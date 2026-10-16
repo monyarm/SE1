@@ -1215,6 +1215,7 @@ set(ENGINE_SRCS
     ${ENGINE_ENTITIES_CPP}
     Engine/Engine.cpp
     Engine/Game/Se1GameInfo.cpp
+    Engine/Game/Se1Vfs.cpp
     Engine/Base/Anim.cpp
     Engine/Base/CRC.cpp
     Engine/Base/CRCTable.cpp

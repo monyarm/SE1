@@ -1,0 +1,52 @@
+#include "Engine/Game/Se1Vfs.h"
+#include <vector>
+#include <string>
+#include <algorithm>
+#include <ctype.h>
+#include <dirent.h>
+#include <sys/stat.h>
+#include <string.h>
+
+static std::vector<std::string> _vfs;
+
+void SE_VfsClear(void) { _vfs.clear(); }
+
+static void add_file(const char *p) { _vfs.emplace_back(p); }
+
+// Case-insensitive test for a trailing ".gro".
+static bool has_gro_suffix(const std::string &p) {
+  if (p.size() <= 4) return false;
+  const char *s = p.c_str() + p.size() - 4;
+  return s[0] == '.' && (tolower((unsigned char)s[1]) == 'g')
+                    && (tolower((unsigned char)s[2]) == 'r')
+                    && (tolower((unsigned char)s[3]) == 'o');
+}
+
+// Deterministic depth-first scan: each directory's archives are emitted in
+// sorted order, then its subdirectories are visited in sorted order.
+static void scan_recursive(const std::string &dir) {
+  DIR *d = opendir(dir.c_str());
+  if (d == NULL) return;
+  std::vector<std::string> arcs;
+  std::vector<std::string> subdirs;
+  for (struct dirent *e; (e = readdir(d)) != NULL; ) {
+    if (strcmp(e->d_name, ".") == 0 || strcmp(e->d_name, "..") == 0) continue;
+    std::string p = dir + "/" + e->d_name;
+    struct stat st;
+    if (stat(p.c_str(), &st) != 0) continue;
+    if (S_ISDIR(st.st_mode)) subdirs.push_back(p);
+    else if (has_gro_suffix(p)) arcs.push_back(p);
+  }
+  closedir(d);
+  std::sort(arcs.begin(), arcs.end());
+  std::sort(subdirs.begin(), subdirs.end());
+  for (const std::string &a : arcs) add_file(a.c_str());
+  for (const std::string &s : subdirs) scan_recursive(s);
+}
+
+void SE_VfsAddDir(const char *dir) { if (dir) scan_recursive(dir); }
+void SE_VfsAddGro(const char *file) { if (file) add_file(file); }
+int  SE_VfsCount(void) { return (int)_vfs.size(); }
+const char *SE_VfsEntry(int i) {
+  return (i >= 0 && i < (int)_vfs.size()) ? _vfs[i].c_str() : "";
+}

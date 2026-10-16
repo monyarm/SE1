@@ -48,6 +48,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "CmdLine.h"
 #include "Credits.h"
 #include "Engine/Game/Se1GameInfo.h"
+#include "Engine/Game/Se1Vfs.h"
 #include <cstdio>
 #include <cstring>
 
@@ -1797,6 +1798,16 @@ int main(int argc, char **argv)
       else SE_SetGame(SE_DetectGame(dir));
       const Se1GameInfo &g = SE_GetGameInfo();
       printf("game=%s\nmoduleSuffix=%s\ndataTestFile=%s\n", g.id, g.moduleSuffix, g.dataTestFile);
+      return 0;
+    }
+    if (strcmp(argv[i], "--list-content") == 0) {
+      SE_VfsClear();
+      for (int j = 1; j < argc; ++j) {
+        if (strcmp(argv[j], "--folder") == 0 && j + 1 < argc) SE_VfsAddDir(argv[j+1]);
+        if (strcmp(argv[j], "--gro")    == 0 && j + 1 < argc) SE_VfsAddGro(argv[j+1]);
+      }
+      if (SE_VfsCount() == 0) SE_VfsAddDir(".");
+      for (int k = 0; k < SE_VfsCount(); ++k) printf("%s\n", SE_VfsEntry(k));
       return 0;
     }
   }
