@@ -1,22 +1,82 @@
-#!/usr/bin/env sh
-# Build and run SE1 self-checks. Exit non-zero on first failure.
+#!/usr/bin/env bash
+# Build the SE1 unified tree and run its self-checks. Exit non-zero on the first
+# failure (never silently skip a missing build environment).
+#
+# One configure emits BOTH games' module sets; this script asserts that and then
+# exercises each game's self-check flags. It also smoke-runs both games against
+# installed data when available (skip with --no-smoke).
+#
+# Usage: tools/check.sh [--both-games] [--no-smoke]
 set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 [ -f "$ROOT/tools/se1-env.sh" ] && . "$ROOT/tools/se1-env.sh"
+
+RUN_SMOKE=1
+for arg in "$@"; do
+  case "$arg" in
+    --both-games) ;;            # both sets are always built now
+    --no-smoke)   RUN_SMOKE=0 ;;
+    *) echo "unknown option: $arg" >&2; exit 2 ;;
+  esac
+done
+
+die() { echo "FATAL: $*" >&2; exit 1; }
+
+# --- Preflight: fail loudly rather than mis-build -------------------------
+command -v cmake >/dev/null 2>&1 || die "cmake not found in PATH"
+if [ -n "${SE1_NIX_PROFILE:-}" ] && [ ! -d "$SE1_NIX_PROFILE" ]; then
+  die "SE1_NIX_PROFILE='$SE1_NIX_PROFILE' does not exist (set it to your toolchain prefix)"
+fi
+
 BUILD="${BUILD_DIR:-$ROOT/build}"
-cmake -S "$ROOT" -B "$BUILD" -DCMAKE_BUILD_TYPE=RelWithDebInfo ${SE1_CMAKE_FLAGS:-} >/dev/null
-cmake --build "$BUILD" -j"$(nproc)"
+echo "== configure+build ($BUILD) =="
+cmake -S "$ROOT" -B "$BUILD" -DCMAKE_BUILD_TYPE=RelWithDebInfo ${SE1_CMAKE_FLAGS:-} >/dev/null \
+  || die "cmake configure failed for $BUILD"
+cmake --build "$BUILD" -j"$(nproc 2>/dev/null || echo 2)" || die "build failed"
 
 SE1="$BUILD/Sources/SE1"
+[ -x "$SE1" ] || die "no executable at $SE1"
 # Engine modules are shared objects emitted under <build>/Sources/Debug.
-export LD_LIBRARY_PATH="$BUILD/Sources/Debug${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+LIBDIR="$BUILD/Sources/Debug"
+export LD_LIBRARY_PATH="$LIBDIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+# --- One build must contain BOTH games' module sets -----------------------
+echo "== module sets =="
+for m in libEntities.so libEntitiesMP.so libGame.so libGameMP.so libShaders.so; do
+  [ -f "$LIBDIR/$m" ] || die "missing module $LIBDIR/$m (both game sets must build)"
+  echo "  ok $m"
+done
+
+# --- Self-check flags (fail = non-zero exit) ------------------------------
 run() { # run <label> <args...>
   label="$1"; shift
-  if [ ! -x "$SE1" ]; then echo "SKIP $label (SE1 not built yet)"; return 0; fi
-  if ! grep -qa -- "--$label" "$SE1"; then echo "SKIP $label (flag not implemented yet)"; return 0; fi
-  if "$SE1" "$@" >/tmp/se1_check.out 2>&1; then echo "PASS $label"; else echo "FAIL $label"; sed -n '1,80p' /tmp/se1_check.out; exit 1; fi
+  if "$SE1" "$@" >/tmp/se1_check.out 2>&1; then echo "PASS $label"; else
+    echo "FAIL $label"; sed -n '1,80p' /tmp/se1_check.out; exit 1; fi
 }
-run "print-game-info" --print-game-info tfe
-run "list-content"    --list-content tfe
-run "dump-config"     --dump-config
+run "print-game-info tfe" --game tfe --print-game-info
+run "print-game-info tse" --game tse --print-game-info
+run "list-content tfe"    --game tfe --list-content
+run "list-content tse"    --game tse --list-content
+run "dump-config"         --dump-config
+
+# Unknown --dump-config token must fail like --print-game-info.
+echo "== negative checks =="
+if "$SE1" --dump-config bogus >/tmp/se1_check.out 2>&1; then
+  echo "FAIL dump-config bogus (expected non-zero)"; exit 1
+else
+  grep -q "unknown game 'bogus'" /tmp/se1_check.out \
+    || { echo "FAIL dump-config bogus (wrong message)"; sed -n '1,20p' /tmp/se1_check.out; exit 1; }
+  echo "PASS dump-config bogus rejected"
+fi
+
+# --- Smoke-run both games against the same binary -------------------------
+if [ "$RUN_SMOKE" = 1 ]; then
+  if [ -d "${SE1_TFE_DATA:-}" ] && [ -d "${SE1_TSE_DATA:-}" ]; then
+    bash "$ROOT/tools/smoke.sh" tfe "$SE1"
+    bash "$ROOT/tools/smoke.sh" tse "$SE1"
+  else
+    echo "SKIP smoke (set SE1_TFE_DATA/SE1_TSE_DATA to run both games)"
+  fi
+fi
+
 echo "all checks passed"
