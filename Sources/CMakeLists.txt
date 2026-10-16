@@ -408,6 +408,10 @@ if(CMAKE_COMPILER_IS_GNUCC OR CMAKE_C_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_
 	# This section and the like are for flags/defines that can be shared between 
 	# c and c++ compile options
 	add_compile_options(-Wall)
+	# FixInt.h names constructors with a template-id (FixInt<iInt,iFrac>); that
+	# idiom is valid pre-C++20 but ill-formed in C++20, so -Wall's template-id-cdtor
+	# warns about it under -std=c++17. Silence the forward-compat warning.
+	add_compile_options(-Wno-template-id-cdtor)
 	add_compile_options(-pipe)
 	add_compile_options(-fPIC)
 	add_compile_options(-fms-extensions)
