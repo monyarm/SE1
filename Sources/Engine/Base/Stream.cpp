@@ -37,6 +37,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Base/ProgressHook.h>
 #include <Engine/Base/Unzip.h>
 #include <Engine/Base/CRC.h>
+#include <Engine/Game/Se1Vfs.h>
 #include <Engine/Base/Shell.h>
 #include <Engine/Base/FileSystem.h>
 #include <Engine/Templates/NameTable_CTFileName.h>
@@ -213,18 +214,31 @@ void InitStreams(void)
   CPrintF(TRANSV("Loading group files...\n"));
 
   CDynamicArray<CTString> *files = NULL;
+  int max = 0;
+  int i = 0;
 
-  // for each group file in base directory
-  files = _pFileSystem->FindFiles(_fnmApplicationPath, "*.gro");
-  int max = files->Count();
-  int i;
+  // Unified SE1: the app-built content VFS (config/detection) is authoritative
+  // for base content. The legacy application-path scan below remains as a
+  // fallback, used only when no VFS was built, so nothing that used to load
+  // breaks.
+  if (SE_VfsCount() > 0) {
+    for (int iVfs = 0; iVfs < SE_VfsCount(); ++iVfs) {
+      // explicit priority => VFS content outranks legacy base/mod/CD content,
+      // and later VFS entries win among themselves.
+      UNZIPAddArchivePriority(CTFileName(CTString(SE_VfsEntry(iVfs))), 1);
+    }
+  } else {
+    // for each group file in base directory
+    files = _pFileSystem->FindFiles(_fnmApplicationPath, "*.gro");
+    max = files->Count();
 
-  // for each .gro file in the directory
-  for (i = 0; i < max; i++) {
-    // add it to active set
-    UNZIPAddArchive( _fnmApplicationPath+((*files)[i]) );
+    // for each .gro file in the directory
+    for (i = 0; i < max; i++) {
+      // add it to active set
+      UNZIPAddArchive( _fnmApplicationPath+((*files)[i]) );
+    }
+    delete files;
   }
-  delete files;
 
   // if there is a mod active
   if (_fnmMod!="") {

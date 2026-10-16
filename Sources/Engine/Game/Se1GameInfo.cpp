@@ -5,21 +5,20 @@
 #include <stdio.h>
 #include <sys/stat.h>
 
+// Detection/fallback selector for the built-in games. Config ([game.<name>])
+// is authoritative for the active profile (SE_SetGameInfo); this table only
+// backs SE_DetectGame and the no-config fallback (SE_SetGame), so there is no
+// second copy of the profile data that can disagree with config.
 static const Se1GameInfo _se1Games[2] = {
-  { Se1Game::TFE, "tfe", "",   "1_00_music.gro"    },
-  { Se1Game::TSE, "tse", "MP", "SE1_00_Levels.gro" },
+  { "tfe", "",   "1_00_music.gro"    },
+  { "tse", "MP", "SE1_00_Levels.gro" },
 };
 
-static Se1Game _se1CurrentGame = Se1Game::TFE;
-
-// Active profile, reloaded by SE_SetGame(); optionally overridden from config
-// by SE_SetGameInfo(). The override strings are stored statically so the
-// const char* fields stay valid.
+// Active profile: the single source of truth for the resolved game.
 static Se1GameInfo _se1Active = _se1Games[(int)Se1Game::TFE];
 
 const Se1GameInfo &SE_GetGameInfo(void) { return _se1Active; }
 void SE_SetGame(Se1Game game) {
-  _se1CurrentGame = game;
   _se1Active = _se1Games[(int)game];
 }
 
@@ -51,13 +50,16 @@ static bool read_first_line(const char *dir, const char *name, char *out, size_t
 
 Se1Game SE_DetectGame(const char *dataDir) {
   if (dataDir == NULL) return Se1Game::TFE;
-  // 1. ModEXT.txt: "MP" => TSE, empty/absent => TFE
+  // 1. ModEXT.txt: the TSE module suffix => TSE, empty/absent => TFE
   char suffix[64];
   if (read_first_line(dataDir, "ModEXT.txt", suffix, sizeof(suffix))) {
-    if (strcmp(suffix, "MP") == 0) return Se1Game::TSE;
+    if (strcmp(suffix, _se1Games[(int)Se1Game::TSE].moduleSuffix) == 0)
+      return Se1Game::TSE;
   }
-  // 2. gro sniff
-  if (file_exists(dataDir, "SE1_00_Levels.gro")) return Se1Game::TSE;
-  if (file_exists(dataDir, "1_00_music.gro"))     return Se1Game::TFE;
+  // 2. gro sniff (names come from the detection/fallback selector table)
+  if (file_exists(dataDir, _se1Games[(int)Se1Game::TSE].dataTestFile))
+    return Se1Game::TSE;
+  if (file_exists(dataDir, _se1Games[(int)Se1Game::TFE].dataTestFile))
+    return Se1Game::TFE;
   return Se1Game::TFE;
 }

@@ -25,6 +25,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Base/Synchronization.h>
 #include <Engine/Math/Functions.h>
 
+#include <vector>
+#include <algorithm>
+
 #include <Engine/Templates/StaticArray.cpp>
 #include <Engine/Templates/StaticStackArray.cpp>
 
@@ -214,6 +217,10 @@ static CStaticStackArray<CZipEntry>  _azeFiles;
 static CStaticStackArray<CZipHandle> _azhHandles;
 // filenames of all archives
 static CStaticStackArray<CTFileName> _afnmArchives;
+// explicit priority of each archive (parallel to _afnmArchives); -1 means the
+// legacy, path-derived priority. Non-negative values are VFS content and always
+// outrank the legacy archives.
+static CStaticStackArray<INDEX> _aiArchivePriority;
 
 // convert slashes to backslashes in a file path
 void ConvertSlashes(char *p)
@@ -397,7 +404,16 @@ void UNZIPAddArchive(const CTFileName &fnm)
   // remember its filename
   CTFileName &fnmNew = _afnmArchives.Push();
   fnmNew = fnm;
+  _aiArchivePriority.Push() = -1;  // legacy (path-derived) priority
 } 
+
+// add one zip archive with an explicit (non-negative) priority
+void UNZIPAddArchivePriority(const CTFileName &fnm, INDEX iPriority)
+{
+  CTFileName &fnmNew = _afnmArchives.Push();
+  fnmNew = fnm;
+  _aiArchivePriority.Push() = iPriority;
+}
 
 // read directory of an archive
 void ReadOneArchiveDir_t(CTFileName &fnm)
@@ -425,82 +441,78 @@ void ReadOneArchiveDir_t(CTFileName &fnm)
   }
 }
 
-int qsort_ArchiveCTFileName_reverse(const void *elem1, const void *elem2 )
-{                   
-  // get the filenames
-  const CTFileName &fnm1 = *(CTFileName *)elem1;
-  const CTFileName &fnm2 = *(CTFileName *)elem2;
-
+// Legacy priority of an archive based on its location; higher is resolved
+// first (and therefore wins a same-name lookup).
+static INDEX LegacyArchivePriority(const CTFileName &fnm)
+{
 #ifdef PLATFORM_WIN32
-  // find if any is in a mod or on CD
-  BOOL bMod1 = fnm1.HasPrefix(_fnmApplicationPath+"Mods\\");
-  BOOL bCD1 = fnm1.HasPrefix(_fnmCDPath);
-  BOOL bModCD1 = fnm1.HasPrefix(_fnmCDPath+"Mods\\");
-  BOOL bMod2 = fnm2.HasPrefix(_fnmApplicationPath+"Mods\\");
-  BOOL bCD2 = fnm2.HasPrefix(_fnmCDPath);
-  BOOL bModCD2 = fnm2.HasPrefix(_fnmCDPath+"Mods\\");
+  // find if it is in a mod or on CD
+  BOOL bMod   = fnm.HasPrefix(_fnmApplicationPath+"Mods\\");
+  BOOL bCD    = fnm.HasPrefix(_fnmCDPath);
+  BOOL bModCD = fnm.HasPrefix(_fnmCDPath+"Mods\\");
 #else
-  // find if any is in a mod or on CD
-  BOOL bMod1 = fnm1.HasPrefix(_fnmApplicationPath+"Mods/");
-  BOOL bCD1 = fnm1.HasPrefix(_fnmCDPath);
-  BOOL bModCD1 = fnm1.HasPrefix(_fnmCDPath+"Mods/");
-  BOOL bMod2 = fnm2.HasPrefix(_fnmApplicationPath+"Mods/");
-  BOOL bCD2 = fnm2.HasPrefix(_fnmCDPath);
-  BOOL bModCD2 = fnm2.HasPrefix(_fnmCDPath+"Mods/");
+  BOOL bMod   = fnm.HasPrefix(_fnmApplicationPath+"Mods/");
+  BOOL bCD    = fnm.HasPrefix(_fnmCDPath);
+  BOOL bModCD = fnm.HasPrefix(_fnmCDPath+"Mods/");
 #endif
 
-  // calculate priorities based on location of gro file
-  INDEX iPriority1 = 0;
-  if (bMod1) {
-    iPriority1 = 3;
-  } else if (bModCD1) {
-    iPriority1 = 2;
-  } else if (bCD1) {
-    iPriority1 = 0;
+  if (bMod) {
+    return 3;
+  } else if (bModCD) {
+    return 2;
+  } else if (bCD) {
+    return 0;
   } else {
-    iPriority1 = 1;
-  }
-
-  INDEX iPriority2 = 0;
-  if (bMod2) {
-    iPriority2 = 3;
-  } else if (bModCD2) {
-    iPriority2 = 2;
-  } else if (bCD2) {
-    iPriority2 = 0;
-  } else {
-    iPriority2 = 1;
-  }
-
-  // find sorting order
-  if (iPriority1<iPriority2) {
-    return +1;
-  } else if (iPriority1>iPriority2) {
-    return -1;
-  } else {
-    return -stricmp(fnm1, fnm2);
+    return 1;
   }
 }
+
+// Read order (earlier read wins, since UNZIPOpen_t returns the first match):
+// VFS archives (explicit priority) always precede legacy ones; among VFS
+// archives later-added wins; among legacy archives the higher location
+// priority first, then reverse alphabetical (as before).
+static bool ArchiveComesFirst(INDEX i, INDEX j)
+{
+  INDEX pi = _aiArchivePriority[i];
+  INDEX pj = _aiArchivePriority[j];
+  bool ei = (pi >= 0);
+  bool ej = (pj >= 0);
+  if (ei != ej) {
+    return ei;                      // explicit (VFS) before legacy
+  }
+  if (ei && ej) {
+    if (pi != pj) return pi > pj;   // higher explicit priority first
+    return i > j;                   // later-added VFS entry wins
+  }
+  INDEX li = LegacyArchivePriority(_afnmArchives[i]);
+  INDEX lj = LegacyArchivePriority(_afnmArchives[j]);
+  if (li != lj) return li > lj;
+  return stricmp(_afnmArchives[i], _afnmArchives[j]) > 0;  // reverse alphabetical
+}
+
 // read directories of all currently added archives, in reverse alphabetical order
 void UNZIPReadDirectoriesReverse_t(void)
 {
+  INDEX ctArchives = _afnmArchives.Count();
   // if no archives
-  if (_afnmArchives.Count()==0) {
+  if (ctArchives==0) {
     // do nothing
     return;
   }
 
-  // sort the archive filenames reversely
-  qsort(&_afnmArchives[0], _afnmArchives.Count(), sizeof(CTFileName), 
-    qsort_ArchiveCTFileName_reverse);
+  // sort the archive indices by read order (see ArchiveComesFirst)
+  std::vector<INDEX> aorder(ctArchives);
+  for (INDEX i=0; i<ctArchives; ++i) aorder[i] = i;
+  std::sort(aorder.begin(), aorder.end(), ArchiveComesFirst);
 
   CTString strAllErrors = "";
-  // for each archive
-  for (INDEX iArchive=0; iArchive<_afnmArchives.Count(); iArchive++) {
+  // for each archive, in read order
+  for (INDEX k=0; k<ctArchives; k++) {
+    CTFileName &fnm = _afnmArchives[aorder[k]];
     //try to
     try {
       // read its directory
-      ReadOneArchiveDir_t(_afnmArchives[iArchive]);
+      ReadOneArchiveDir_t(fnm);
     // if failed
     } catch (const char *strError) {
       // remember the error

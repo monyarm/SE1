@@ -21,6 +21,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 // add one zip archive to current active set
 void UNZIPAddArchive(const CTFileName &fnm);
+// add one zip archive with an explicit priority: any archive added this way
+// (i.e. VFS content) is resolved before the legacy base/mod/CD archives, and
+// among these later-added ones win. Use a non-negative priority.
+void UNZIPAddArchivePriority(const CTFileName &fnm, INDEX iPriority);
 // read directories of all currently added archives, in reverse alphabetical order
 void UNZIPReadDirectoriesReverse_t(void);
 // check if a zip file entry exists

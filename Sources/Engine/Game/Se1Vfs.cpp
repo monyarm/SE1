@@ -22,6 +22,16 @@ static bool has_gro_suffix(const std::string &p) {
                     && (tolower((unsigned char)s[3]) == 'o');
 }
 
+// Case-insensitive equality of a directory entry name with "Mods".
+static bool is_mods_dir(const char *name) {
+  const char *want = "Mods";
+  while (*name != 0 && *want != 0) {
+    if (tolower((unsigned char)*name) != tolower((unsigned char)*want)) return false;
+    ++name; ++want;
+  }
+  return *name == 0 && *want == 0;
+}
+
 // Deterministic depth-first scan: each directory's archives are emitted in
 // sorted order, then its subdirectories are visited in sorted order.
 static void scan_recursive(const std::string &dir) {
@@ -34,7 +44,12 @@ static void scan_recursive(const std::string &dir) {
     std::string p = dir + "/" + e->d_name;
     struct stat st;
     if (stat(p.c_str(), &st) != 0) continue;
-    if (S_ISDIR(st.st_mode)) subdirs.push_back(p);
+    if (S_ISDIR(st.st_mode)) {
+      // Legacy mods live under Mods/ and are loaded by the mod path, not as
+      // base content; don't pull them into the content VFS.
+      if (is_mods_dir(e->d_name)) continue;
+      subdirs.push_back(p);
+    }
     else if (has_gro_suffix(p)) arcs.push_back(p);
   }
   closedir(d);
