@@ -610,7 +610,7 @@ COLOR AddColors( COLOR col1, COLOR col2)
 
 
 
-// multiple conversion from OpenGL color to DirectX color
+// multiple conversion between color formats
 extern void abgr2argb( ULONG *pulSrc, ULONG *pulDst, INDEX ct)
 {
 #if (defined __MSVC_INLINE__)

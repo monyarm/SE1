@@ -1550,11 +1550,9 @@ void RSRenderGroup( ScenePolygon *pspoGroup, ULONG ulGroupFlags, ULONG ulTestedF
 
   // render one group
   extern INDEX ogl_iMaxBurstSize;
-  extern INDEX d3d_iMaxBurstSize;
   ogl_iMaxBurstSize = Clamp( ogl_iMaxBurstSize, (INDEX)0, (INDEX)9999);
-  d3d_iMaxBurstSize = Clamp( d3d_iMaxBurstSize, (INDEX)0, (INDEX)9999);
 
-  const INDEX iMaxBurstSize = (eAPI == GAT_OGL) ? ogl_iMaxBurstSize : d3d_iMaxBurstSize;
+  const INDEX iMaxBurstSize = ogl_iMaxBurstSize;
 
   // if unlimited lock count
   if( iMaxBurstSize==0)
@@ -1845,11 +1843,7 @@ void RenderScene( CDrawPort *pDP, ScenePolygon *pspoFirst, CAnyProjection3D &prP
   eAPI = _pGfx->gl_eCurrentAPI;
   ASSERT( GfxValidApi(eAPI) );
 
-#ifdef SE1_D3D
-  if( eAPI!=GAT_OGL && eAPI!=GAT_D3D) return;
-#else
   if( eAPI!=GAT_OGL) return;
-#endif
 
   // some cvars cannot be altered in multiplayer mode!
   if( _bMultiPlayer) {

@@ -19,9 +19,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
   #pragma once
 #endif
 
-#ifdef SE1_D3D
-#include <d3d8.h>
-#endif // SE1_D3D
 #include <Engine/Base/Timer.h>
 #include <Engine/Base/CTString.h>
 #include <Engine/Base/Lists.h>
@@ -45,39 +42,28 @@ extern CStaticStackArray<INDEX_T>     _aiCommonQuads;
 #define SQRTTABLESIZELOG2 13
 
 #define GFX_MAXTEXUNITS (4) // maximum number of supported texture units for multitexturing
-#define GFX_MINSTREAMS  (3) // minimum number of D3D streams in order to support HW T&L
 #define GFX_MAXLAYERS   (5) // suggested maximum number of multi-passes per one polygon
 
-// D3D vertex for simple draw functions
+// vertex for simple draw functions
 struct CTVERTEX {
   FLOAT fX,fY,fZ;  // position
   ULONG ulColor;   // color
   FLOAT fU,fV;     // texture coordinates
 };
 
-#ifdef SE1_D3D
-#define D3DFVF_CTVERTEX (D3DFVF_XYZ|D3DFVF_DIFFUSE|D3DFVF_TEX1)
-#endif
 
 // Gfx API type 
 enum GfxAPIType
 {
   GAT_NONE = -1,     // no gfx API (gfx functions are disabled)
   GAT_OGL  =  0,     // OpenGL
-#ifdef SE1_D3D
-  GAT_D3D  =  1,     // Direct3D
-#endif // SE1_D3D
   GAT_CURRENT = 9,   // current API
 };
 
 
 __forceinline bool GfxValidApi(GfxAPIType eAPI)
 {
-#ifdef SE1_D3D
-  return(eAPI==GAT_OGL || eAPI==GAT_D3D || eAPI==GAT_NONE);
-#else
   return(eAPI==GAT_OGL || eAPI==GAT_NONE);
-#endif
 }
 
 
@@ -100,13 +86,6 @@ enum VtxType
 #define GLF_32BITTEXTURES      (1UL<<4)   // 32-bit textures
 #define GLF_VSYNC              (1UL<<5)   // supports wait for VSYNC
 #define GLF_FULLSCREEN         (1UL<<9)   // currently in full-screen mode
-
-// Direct3D specific
-#define GLF_D3D_HASHWTNL    (1UL<<10)   // supports hardware T&L
-#define GLF_D3D_USINGHWTNL  (1UL<<11)   // using hardware T&L
-#define GLF_D3D_CLIPPLANE   (1UL<<12)   // supports at least one custom clip plane
-#define GLF_D3D_COLORWRITES (1UL<<13)   // supports enable/disable writes to color buffer
-#define GLF_D3D_ZBIAS       (1UL<<14)   // supports z-biasing
 
 // OpenGL extensions (part of flags!)
 #define GLF_EXT_TBUFFER             (1UL<<19)   // 3DFX's T-Buffer (for partial FSAA & Motion-blur effects)
@@ -132,26 +111,13 @@ public:
   CViewPort *gl_pvpActive;   // active viewport
   CDynamicLoader *gl_hiDriver;     // DLL handle
 
-  GfxAPIType   gl_eCurrentAPI;  // (0=none, 1=OpenGL, 2=DirectX8) 
+  GfxAPIType   gl_eCurrentAPI;  // (0=none, 1=OpenGL) 
   CDisplayMode gl_dmCurrentDisplayMode;
   INDEX gl_iCurrentAdapter;
   INDEX gl_iCurrentDepth; 
   INDEX gl_ctDriverChanges;        // count of driver changes
   ULONG gl_ulFlags;
 
-#ifdef SE1_D3D
-  // DirectX info
-  LPDIRECT3D8       gl_pD3D;       // used to create the D3DDevice
-  LPDIRECT3DDEVICE8 gl_pd3dDevice; // rendering device
-  D3DFORMAT gl_d3dColorFormat;     // current color format
-  D3DFORMAT gl_d3dDepthFormat;     // z-buffer depth format
-  // DirectX vertex/index buffers
-  LPDIRECT3DVERTEXBUFFER8 gl_pd3dVtx;
-  LPDIRECT3DVERTEXBUFFER8 gl_pd3dNor;
-  LPDIRECT3DVERTEXBUFFER8 gl_pd3dCol[GFX_MAXLAYERS];
-  LPDIRECT3DVERTEXBUFFER8 gl_pd3dTex[GFX_MAXLAYERS];
-  LPDIRECT3DINDEXBUFFER8  gl_pd3dIdx;
-#endif // SE1_D3D
   INDEX gl_ctVertices, gl_ctIndices;  // size of buffers
   INDEX gl_ctColBuffers, gl_ctTexBuffers; // number of color and texture buffers (for multi-pass rendering)
   INDEX gl_ctMaxStreams;              // maximum number of streams
@@ -212,17 +178,6 @@ private:
   void UploadPattern_OGL( ULONG ulPatternEven); 
   void SwapBuffers_OGL( CViewPort *pvpToSwap);
 
-  // Direct3D specific
-#ifdef SE1_D3D
-  BOOL InitDriver_D3D(void);
-  void EndDriver_D3D(void);
-  BOOL InitDisplay_D3D( INDEX iAdapter, PIX pixSizeI, PIX pixSizeJ, enum DisplayDepth eColorDepth);
-  void InitContext_D3D(void);
-  BOOL SetCurrentViewport_D3D( CViewPort *pvp);
-  void UploadPattern_D3D( ULONG ulPatternEven);
-  void SwapBuffers_D3D( CViewPort *pvpToSwap);
-#endif
-
 public:
 
   // common
@@ -275,9 +230,6 @@ public:
   inline BOOL HasAPI( enum GfxAPIType eAPI) {
     if( eAPI==GAT_CURRENT) return TRUE;
     if( eAPI==GAT_OGL) return (gl_gaAPI[0].ga_ctAdapters>0);
-#ifdef SE1_D3D
-    if( eAPI==GAT_D3D) return (gl_gaAPI[1].ga_ctAdapters>0);
-#endif // SE1_D3D
     return FALSE;
   };
 

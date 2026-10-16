@@ -280,15 +280,6 @@
     <ClCompile Include="Graphics\Font.cpp">
       <Filter>Source Files\Graphics</Filter>
     </ClCompile>
-    <ClCompile Include="Graphics\Gfx_Direct3D.cpp">
-      <Filter>Source Files\Graphics</Filter>
-    </ClCompile>
-    <ClCompile Include="Graphics\Gfx_Direct3D_Colors.cpp">
-      <Filter>Source Files\Graphics</Filter>
-    </ClCompile>
-    <ClCompile Include="Graphics\Gfx_Direct3D_Textures.cpp">
-      <Filter>Source Files\Graphics</Filter>
-    </ClCompile>
     <ClCompile Include="Graphics\Gfx_OpenGL.cpp">
       <Filter>Source Files\Graphics</Filter>
     </ClCompile>
@@ -296,9 +287,6 @@
       <Filter>Source Files\Graphics</Filter>
     </ClCompile>
     <ClCompile Include="Graphics\Gfx_wrapper.cpp">
-      <Filter>Source Files\Graphics</Filter>
-    </ClCompile>
-    <ClCompile Include="Graphics\Gfx_wrapper_Direct3D.cpp">
       <Filter>Source Files\Graphics</Filter>
     </ClCompile>
     <ClCompile Include="Graphics\Gfx_wrapper_OpenGL.cpp">
@@ -752,12 +740,6 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="Base\Win32\Win32FileSystem.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="Graphics\Win32\Win32Adapter.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="Graphics\Win32\Win32OpenGL.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="Base\Win32\Win32Input.cpp">

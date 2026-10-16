@@ -73,7 +73,7 @@ enum GfxPolyMode
 };
 
 
-// functions initialization for OGL, D3D or NONE (dummy)
+// functions initialization for OGL or NONE (dummy)
 extern void GFX_SetFunctionPointers( INDEX iAPI);
 
 
@@ -158,7 +158,7 @@ public:
   // sizes/forcing
   PIX ts_pixNormSize;
   PIX ts_pixAnimSize;
-  // texture formats (set by OGL or D3D)
+  // texture formats (set by OGL)
   ULONG ts_tfRGB8, ts_tfRGBA8;               // true color
   ULONG ts_tfRGB5, ts_tfRGBA4, ts_tfRGB5A1;  // high color
   ULONG ts_tfLA8,  ts_tfL8;                  // grayscale
@@ -208,11 +208,11 @@ extern void (*gfxDeleteTexture)( ULONG &ulTexObject);
 
 
 // set texture as current
-//  - ulTexture = bind number for OGL, or *LPDIRECT3DTEXTURE8 for D3D (pointer to pointer!)
+//  - ulTexture = bind number for OGL
 extern void gfxSetTexture( ULONG &ulTexObject, CTexParams &tpLocal);
 
 // upload texture
-// - ulTexture  = bind number for OGL, or LPDIRECT3DTEXTURE8 for D3D
+// - ulTexture  = bind number for OGL
 // - pulTexture = pointer to texture in 32-bit R,G,B,A format (in that byte order)
 // - ulFormat   = format in which the texture will be stored in accelerator's (or driver's) memory
 // - bNoDiscard = no need to discard old texture (for OGL, this is like "use SubImage")
@@ -278,13 +278,8 @@ extern void gfxFlushQuads(void);
   extern void OGL_CheckError(void);
   #define OGL_CHECKERROR     OGL_CheckError();
 
-  #ifdef SE1_D3D
-  extern void D3D_CheckError(HRESULT hr);
-  #define D3D_CHECKERROR(hr) D3D_CheckError(hr);
-  #endif
 #else
   #define OGL_CHECKERROR     (void)(0);
-  #define D3D_CHECKERROR(hr) (void)(0);
 #endif
 
 
@@ -297,21 +292,6 @@ extern void gfxSetTruform( const INDEX iLevel, BOOL bLinearNormals);
 extern void (*gfxEnableTruform)( void);
 extern void (*gfxDisableTruform)(void);
 
-
-// set D3D vertex shader only if different than last time
-extern void d3dSetVertexShader(DWORD dwHandle);
-
-
-// macro for releasing D3D objects
-#define D3DRELEASE(object,check) \
-{ \
-  INDEX ref; \
-  do { \
-    ref = (object)->Release(); \
-    if(check) ASSERT(ref==0); \
-  } while(ref>0);  \
-  object = NONE; \
-}
 
 #endif /* include-once wrapper. */
 

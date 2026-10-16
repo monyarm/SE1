@@ -570,8 +570,6 @@ copy Release\$(TargetName).lib $(SolutionDir)..\Bin\ &gt;nul</Command>
     <ClCompile Include="Base\Win32\Win32Input.cpp" />
     <ClCompile Include="Base\Win32\Win32Synchronization.cpp" />
     <ClCompile Include="Base\Win32\Win32Timer.cpp" />
-    <ClCompile Include="Graphics\Win32\Win32Adapter.cpp" />
-    <ClCompile Include="Graphics\Win32\Win32OpenGL.cpp" />
     <ClCompile Include="Math\Float.cpp" />
     <ClCompile Include="Math\Functions.cpp" />
     <ClCompile Include="Math\Geometry.cpp">
@@ -663,9 +661,6 @@ copy Release\$(TargetName).lib $(SolutionDir)..\Bin\ &gt;nul</Command>
       <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Engine/StdH.h</PrecompiledHeaderFile>
       <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Engine/StdH.h</PrecompiledHeaderFile>
     </ClCompile>
-    <ClCompile Include="Graphics\Gfx_Direct3D.cpp" />
-    <ClCompile Include="Graphics\Gfx_Direct3D_Colors.cpp" />
-    <ClCompile Include="Graphics\Gfx_Direct3D_Textures.cpp" />
     <ClCompile Include="Graphics\Gfx_OpenGL.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Use</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Use</PrecompiledHeader>
@@ -679,12 +674,6 @@ copy Release\$(TargetName).lib $(SolutionDir)..\Bin\ &gt;nul</Command>
       <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Engine/StdH.h</PrecompiledHeaderFile>
     </ClCompile>
     <ClCompile Include="Graphics\Gfx_wrapper.cpp" />
-    <ClCompile Include="Graphics\Gfx_wrapper_Direct3D.cpp">
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
-    </ClCompile>
     <ClCompile Include="Graphics\Gfx_wrapper_OpenGL.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>

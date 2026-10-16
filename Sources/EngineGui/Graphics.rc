@@ -50,7 +50,7 @@ BEGIN
     RTEXT           "Colors:",IDC_STATIC,52,101,22,8
     LTEXT           "Display mode:",IDC_STATIC,13,30,45,8
     LTEXT           "Display API:",IDC_STATIC,13,19,44,8
-    LTEXT           "OpenGL or Direct3D",IDC_CURRENT_DRIVER,64,19,66,8
+    LTEXT           "OpenGL",IDC_CURRENT_DRIVER,64,19,66,8
     GROUPBOX        "Current settings",IDC_STATIC,7,8,130,34
     GROUPBOX        "New settings",IDC_STATIC,7,49,130,89
 END

@@ -978,11 +978,6 @@ void PrintDisplayModeInfo(void)
   if( dm.IsDualHead())   strRes += TRANS(" DualMonitor");
   if( dm.IsWideScreen()) strRes += TRANS(" WideScreen");
        if( _pGfx->gl_eCurrentAPI==GAT_OGL) strRes += " (OpenGL)";
-#ifdef PLATFORM_WIN32
-#ifdef SE1_D3D
-  else if( _pGfx->gl_eCurrentAPI==GAT_D3D) strRes += " (Direct3D)";
-#endif // SE1_D3D
-#endif // PLATFORM_WIN32
 
 
   CTString strDescr;
@@ -2028,20 +2023,11 @@ BOOL TryToSetDisplayMode( enum GfxAPIType eGfxAPI, INDEX iAdapter, PIX pixSizeI,
    
   // TODO: enable full screen
   if( bFullScreenMode) {
-#ifdef SE1_D3D
-    if( eGfxAPI==GAT_D3D) OpenMainWindowFullScreen( pixSizeI, pixSizeJ);
-#endif // SE1_D3D
     bSuccess = _pGfx->SetDisplayMode( eGfxAPI, iAdapter, pixSizeI, pixSizeJ, eColorDepth);
     if( bSuccess && eGfxAPI==GAT_OGL) OpenMainWindowFullScreen( pixSizeI, pixSizeJ);
   } else {
-#ifdef SE1_D3D
-    if( eGfxAPI==GAT_D3D) OpenMainWindowNormal( pixSizeI, pixSizeJ);
-#endif // SE1_D3D
     bSuccess = _pGfx->ResetDisplayMode( eGfxAPI);
     if( bSuccess && eGfxAPI==GAT_OGL) OpenMainWindowNormal( pixSizeI, pixSizeJ);
-#ifdef SE1_D3D
-    if( bSuccess && eGfxAPI==GAT_D3D) ResetMainWindowNormal();
-#endif // SE1_D3D
   }
 
   // if new mode was set
@@ -2126,11 +2112,6 @@ const INDEX aDefaultModes[][3] =
   { DD_DEFAULT, GAT_OGL, 0},
   { DD_16BIT,   GAT_OGL, 0},
   { DD_16BIT,   GAT_OGL, 1}, // 3dfx Voodoo2
-#ifdef SE1_D3D
-  { DD_DEFAULT, GAT_D3D, 0},
-  { DD_16BIT,   GAT_D3D, 0},
-  { DD_16BIT,   GAT_D3D, 1},
-#endif // SE1_D3D
 };
 const INDEX ctDefaultModes = ARRAYCOUNT(aDefaultModes);
 

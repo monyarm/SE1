@@ -199,7 +199,7 @@ ENGINE_API extern COLOR AddColors( COLOR col1, COLOR col2); // fast color addito
 
 
 
-// converts colors between Croteam, OpenGL and DirectX
+// converts colors between Croteam and OpenGL
 
 __forceinline ULONG ByteSwap( ULONG ul)
 {
@@ -297,7 +297,7 @@ __forceinline ULONG abgr2argb( COLOR col)
 }
 
 
-// multiple conversion from OpenGL color to DirectX color
+// multiple conversion between color formats
 extern void abgr2argb( ULONG *pulSrc, ULONG *pulDst, INDEX ct);
 
 

@@ -491,9 +491,6 @@ CMGTitle mgVideoOptionsTitle;
 CMGTrigger mgDisplayAPITrigger;
 CTString astrDisplayAPIRadioTexts[] = {
   RADIOTRANS( "OpenGL"),
-#ifdef SE1_D3D
-  RADIOTRANS( "Direct3D"),
-#endif 
 
 };
 CMGTrigger mgDisplayAdaptersTrigger;
@@ -2002,9 +1999,6 @@ static INDEX APIToSwitch(enum GfxAPIType gat)
 {
   switch(gat) {
   case GAT_OGL: return 0;
-#ifdef SE1_D3D
-  case GAT_D3D: return 1;
-#endif // SE1_D3D
   default: ASSERT(FALSE); return 0;
   }
 }
@@ -2012,9 +2006,6 @@ static enum GfxAPIType SwitchToAPI(INDEX i)
 {
   switch(i) {
   case 0: return GAT_OGL;
-#ifdef SE1_D3D
-  case 1: return GAT_D3D;
-#endif // SE1_D3D
   default: ASSERT(FALSE); return GAT_OGL;
   }
 }
@@ -5102,12 +5093,7 @@ static void UpdateVideoOptionsButtons(INDEX iSelected)
   const BOOL _bVideoOptionsChanged = (iSelected != -1);
 
   const BOOL bOGLEnabled = _pGfx->HasAPI(GAT_OGL);
-#ifdef SE1_D3D
-  const BOOL bD3DEnabled = _pGfx->HasAPI(GAT_D3D);
-  ASSERT( bOGLEnabled || bD3DEnabled); 
-#else //
   ASSERT( bOGLEnabled );
-#endif // SE1_D3D
   CDisplayAdapter &da = _pGfx->gl_gaAPI[SwitchToAPI(mgDisplayAPITrigger.mg_iSelected)]
                                 .ga_adaAdapter[mgDisplayAdaptersTrigger.mg_iSelected];
 
@@ -5119,11 +5105,7 @@ static void UpdateVideoOptionsButtons(INDEX iSelected)
   FillAdaptersList();
 
   // show or hide buttons
-#ifdef SE1_D3D
-  mgDisplayAPITrigger.mg_bEnabled = bOGLEnabled && bD3DEnabled;
-#else
   mgDisplayAPITrigger.mg_bEnabled = bOGLEnabled;
-#endif
   mgDisplayAdaptersTrigger.mg_bEnabled = _ctAdapters>1;
   mgVideoOptionsApply.mg_bEnabled = _bVideoOptionsChanged;
   // determine which should be visible
