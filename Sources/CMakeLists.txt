@@ -110,7 +110,7 @@ message(STATUS "Using CMakeLists.txt from unified Sources tree")
 # A later layer shadows a same-named file from an earlier layer (last wins);
 # files living in an overlay subdirectory are never picked up by an earlier
 # layer's glob, so base files are not compiled twice.
-function(serious_overlay_sources BASE_DIR OUT_VAR)
+function(serious_overlay_sources BASE_DIR OUT_VAR GAME)
   set(_files)
   set(_seen)
   # Add one layer's file by name, replacing an earlier layer's same-named file.
@@ -144,8 +144,8 @@ function(serious_overlay_sources BASE_DIR OUT_VAR)
     endforeach()
   endif()
   # 3. game layer: everything under Sam1/<GAME>/
-  if(SERIOUS_GAME)
-    string(TOUPPER "${SERIOUS_GAME}" _game_dir)
+  if(GAME)
+    string(TOUPPER "${GAME}" _game_dir)
     if(EXISTS "${BASE_DIR}/Sam1/${_game_dir}")
       file(GLOB_RECURSE _game_files RELATIVE "${BASE_DIR}/Sam1/${_game_dir}"
            "${BASE_DIR}/Sam1/${_game_dir}/*")
@@ -160,13 +160,17 @@ endfunction()
 
 option(TFE "Compile a The First Encounter version" FALSE)
 
+# The primary game (SERIOUS_GAME) still selects the executable's default profile
+# and which engine/tool targets are built, but both games' module sets are built
+# in one configure (see se1_build_game_modules below). FIRST_ENCOUNTER is applied
+# per-target, never directory-wide, so the TSE modules built alongside a TFE
+# primary are not contaminated by the TFE define.
 if(INTERNAL_NAME STREQUAL "serioussam")
- add_definitions(-DFIRST_ENCOUNTER=1)
  set(MP "")
- message(STATUS "Building Serious Sam Classic The First Encounter")
+ message(STATUS "Building Serious Sam Classic The First Encounter (primary)")
 else()
  set(MP "MP")
- message(STATUS "Building Serious Sam Classic The Second Encounter")
+ message(STATUS "Building Serious Sam Classic The Second Encounter (primary)")
 endif()
 
 ###############################################################
@@ -634,19 +638,6 @@ if (USE_TREMOR)
 endif()
 
 option(XPLUS "Compile a XPLUS modification" FALSE)
-if(XPLUS)
-    execute_process (
-        COMMAND bash -c "cp -fr ${CMAKE_ADD_TARGET_DIR}/${ENT_DIR}/PlayerWeaponsHD.es ${CMAKE_ADD_TARGET_DIR}/${ENT_DIR}/PlayerWeapons.es;"
-        OUTPUT_VARIABLE outVar
-    )
-    message(STATUS "Compile a XPLUS modification")
-else()
-    execute_process (
-        COMMAND bash -c "cp -fr ${CMAKE_ADD_TARGET_DIR}/${ENT_DIR}/PlayerWeapons_old.es ${CMAKE_ADD_TARGET_DIR}/${ENT_DIR}/PlayerWeapons.es;"
-        OUTPUT_VARIABLE outVar
-    )
-    message(STATUS "Compile a standard game")
-endif()
 
 # !!! FIXME: I currently force this, but you shouldn't _have_ to.
 option(USE_SINGLE_THREAD "Use Single Threaded version" FALSE)
@@ -670,22 +661,18 @@ else()
     include_directories(External/libvorbis/include)
 endif()
 
-# Game-specific include roots.
-#  * Overlay game sources live in Game/Sam1/<GAME>/GameMP/ but include their
-#    sibling headers by bare name, so GameMP/ must be on the include path.
-#  * TSE entity sources live in Entities/Sam1/TSE/ yet keep the upstream
-#    "EntitiesMP/" include prefix, so expose the overlay under that name; the
-#    generated headers then resolve to the overlay instead of the stale base copy.
+# Game-specific include roots. Both module sets are built in one configure, so
+# the TSE overlay alias is always present: the TFE sources use the "Entities/"
+# prefix while the TSE overlay uses "EntitiesMP/", so the alias never shadows a
+# TFE header. Likewise GameMP/ serves both game libs.
 include_directories(${SERIOUS_TREE_ROOT}/Sources/GameMP)
-if(SERIOUS_GAME STREQUAL "tse")
-    set(_se1_alias_dir "${CMAKE_CURRENT_BINARY_DIR}/se1-overlay-include")
-    file(MAKE_DIRECTORY "${_se1_alias_dir}")
-    file(REMOVE "${_se1_alias_dir}/EntitiesMP")
-    execute_process(COMMAND ${CMAKE_COMMAND} -E create_symlink
-        "${SERIOUS_TREE_ROOT}/Sources/Entities/Sam1/TSE"
-        "${_se1_alias_dir}/EntitiesMP")
-    include_directories(BEFORE "${_se1_alias_dir}")
-endif()
+set(_se1_alias_dir "${CMAKE_CURRENT_BINARY_DIR}/se1-overlay-include")
+file(MAKE_DIRECTORY "${_se1_alias_dir}")
+file(REMOVE "${_se1_alias_dir}/EntitiesMP")
+execute_process(COMMAND ${CMAKE_COMMAND} -E create_symlink
+    "${SERIOUS_TREE_ROOT}/Sources/Entities/Sam1/TSE"
+    "${_se1_alias_dir}/EntitiesMP")
+include_directories(BEFORE "${_se1_alias_dir}")
 
 # We build ECC, then use it to generate C++ code for the game entities...
 macro(add_parser_and_scanner _PARSER _SCANNER)
@@ -737,22 +724,6 @@ macro(entity _NAME)
     list(APPEND ENTITIES_H "${CMAKE_CURRENT_SOURCE_DIR}/${_NAME}_tables.h")
 endmacro()
 
-# Resolve every entity class through the active game's overlay stack. The .es
-# files are the source of truth; a same-named file in a later layer (Sam1/,
-# then Sam1/<GAME>/) shadows the base one. Only classes named by the game's
-# `game_entity` list below are actually compiled, so the effective set is
-# exactly the base set with the game overlay applied additively.
-serious_overlay_sources("${SERIOUS_TREE_ROOT}/Sources/Entities" ENTITY_SOURCES)
-foreach(_ef IN LISTS ENTITY_SOURCES)
-    if(NOT _ef MATCHES "\\.es$")
-        continue()
-    endif()
-    file(RELATIVE_PATH _erel "${SERIOUS_TREE_ROOT}/Sources" "${_ef}")
-    string(REGEX REPLACE "\\.es$" "" _erel "${_erel}")
-    get_filename_component(_ekey "${_erel}" NAME)
-    set("ENTITY_SRC_${_ekey}" "${_erel}")
-endforeach()
-
 # Compile the named entity class from wherever the overlay stack resolved it.
 macro(game_entity _NAME)
     if(NOT DEFINED ENTITY_SRC_${_NAME})
@@ -761,6 +732,8 @@ macro(game_entity _NAME)
     entity(${ENTITY_SRC_${_NAME}})
 endmacro()
 
+# Engine entity classes are game-agnostic: generate them once, before both
+# per-game module passes, so a single set of custom commands is defined.
 set(ENTITIES_CPP "")
 set(ENTITIES_H "")
 entity(Engine/Classes/BaseEvents)
@@ -769,9 +742,58 @@ entity(Engine/Classes/MovableEntity)
 entity(Engine/Classes/MovableModelEntity)
 entity(Engine/Classes/PlayerEntity)
 set(ENGINE_ENTITIES_CPP ${ENTITIES_CPP})
+set(ENGINE_ENTITIES_H ${ENTITIES_H})
+# One shared target generates the engine entity classes exactly once; the two
+# per-game parse targets depend on it instead of each listing the same custom
+# command outputs (which would run ECC twice, concurrently, on one file).
+add_custom_target(ParseEngineEntities DEPENDS ${ENGINE_ENTITIES_H})
 
-set(ENTITIES_CPP "")
-if(INTERNAL_NAME STREQUAL "serioussam")
+# Build one game's module set (Entities + Game) from its overlay source stack.
+# Called once per game so a single configure emits both suffixes' modules; the
+# executable then loads the set named by the resolved profile's module suffix.
+function(se1_build_game_modules GAME)
+  # Per-game identities.
+  if(GAME STREQUAL "tse")
+    set(INTERNAL_NAME "serioussamse")
+    set(MP "MP")
+    set(ENT_DIR "Entities/Sam1/TSE")
+    set(_fe_defs "")
+  else()
+    set(INTERNAL_NAME "serioussam")
+    set(MP "")
+    set(ENT_DIR "Entities")
+    set(_fe_defs "FIRST_ENCOUNTER=1")
+  endif()
+
+  # XPLUS picks the HD or classic PlayerWeapons overlay file for this game.
+  if(XPLUS)
+    execute_process (
+        COMMAND bash -c "cp -fr ${CMAKE_ADD_TARGET_DIR}/${ENT_DIR}/PlayerWeaponsHD.es ${CMAKE_ADD_TARGET_DIR}/${ENT_DIR}/PlayerWeapons.es;"
+        OUTPUT_VARIABLE outVar
+    )
+  else()
+    execute_process (
+        COMMAND bash -c "cp -fr ${CMAKE_ADD_TARGET_DIR}/${ENT_DIR}/PlayerWeapons_old.es ${CMAKE_ADD_TARGET_DIR}/${ENT_DIR}/PlayerWeapons.es;"
+        OUTPUT_VARIABLE outVar
+    )
+  endif()
+
+  # Resolve every entity class through this game's overlay stack.
+  serious_overlay_sources("${SERIOUS_TREE_ROOT}/Sources/Entities" ENTITY_SOURCES "${GAME}")
+  foreach(_ef IN LISTS ENTITY_SOURCES)
+    if(NOT _ef MATCHES "\\.es$")
+      continue()
+    endif()
+    file(RELATIVE_PATH _erel "${SERIOUS_TREE_ROOT}/Sources" "${_ef}")
+    string(REGEX REPLACE "\\.es$" "" _erel "${_erel}")
+    get_filename_component(_ekey "${_erel}" NAME)
+    set("ENTITY_SRC_${_ekey}" "${_erel}")
+  endforeach()
+
+  set(ENTITIES_CPP "")
+  set(ENTITIES_H "")
+
+  if(INTERNAL_NAME STREQUAL "serioussam")
  game_entity(Acid)
  game_entity(AirWave)
  game_entity(AmmoItem)
@@ -1038,6 +1060,7 @@ else()
 endif()
 
 add_custom_target(ParseEntities${MP} DEPENDS ${ENTITIES_H})
+add_dependencies(ParseEntities${MP} ParseEngineEntities)
 
 set(ENTITIESMPLIB "Entities${MP}${DEBUGSUFFIX}")
 if(INTERNAL_NAME STREQUAL "serioussam")
@@ -1064,6 +1087,9 @@ endif()
 if(MACOSX)
     target_link_libraries(${ENTITIESMPLIB} "-undefined dynamic_lookup")
 endif()
+if(_fe_defs)
+    target_compile_definitions(${ENTITIESMPLIB} PRIVATE ${_fe_defs})
+endif()
 add_dependencies(${ENTITIESMPLIB} ParseEntities${MP})
 
 set(GAMEMPLIB "Game${MP}${DEBUGSUFFIX}")
@@ -1084,7 +1110,7 @@ set(GAME_BASE_SOURCES
     GameMP/WEDInterface.cpp
 )
 set(GAME_SOURCES ${GAME_BASE_SOURCES})
-if(SERIOUS_GAME STREQUAL "tse")
+if(GAME STREQUAL "tse")
     list(REMOVE_ITEM GAME_SOURCES
         GameMP/Computer.cpp
         GameMP/Console.cpp
@@ -1106,7 +1132,29 @@ add_library(${GAMEMPLIB} SHARED
 if(MACOSX)
     target_link_libraries(${GAMEMPLIB} "-undefined dynamic_lookup")
 endif()
+if(_fe_defs)
+    target_compile_definitions(${GAMEMPLIB} PRIVATE ${_fe_defs})
+endif()
 add_dependencies(${GAMEMPLIB} ParseEntities${MP})
+
+  # Expose this game's library names and accumulate the module set for install
+  # (the primary pass runs last, so INTERNAL_NAME/MP match the executable).
+  set(INTERNAL_NAME "${INTERNAL_NAME}" PARENT_SCOPE)
+  set(MP "${MP}" PARENT_SCOPE)
+  set(ENTITIESMPLIB "${ENTITIESMPLIB}" PARENT_SCOPE)
+  set(GAMEMPLIB "${GAMEMPLIB}" PARENT_SCOPE)
+  set(SE1_MODULE_LIBS "${SE1_MODULE_LIBS}" "${GAMEMPLIB}" "${ENTITIESMPLIB}" PARENT_SCOPE)
+endfunction()
+
+# One configure emits BOTH module suffixes: the primary game (SERIOUS_GAME) is
+# built last so its identity drives the engine, executable and install.
+set(SE1_MODULE_LIBS "")
+if(SERIOUS_GAME STREQUAL "tse")
+    se1_build_game_modules("tfe")
+else()
+    se1_build_game_modules("tse")
+endif()
+se1_build_game_modules("${SERIOUS_GAME}")
 
 if(NOT XPLUS)
 set(SHADERSLIB "Shaders${MP}${DEBUGSUFFIX}")
@@ -1391,6 +1439,9 @@ if(MACOSX)
     target_link_libraries(${ENGINELIB} "-undefined dynamic_lookup")
 endif()
 add_dependencies(${ENGINELIB} ParseEntities${MP})
+if(NOT MP)
+    target_compile_definitions(${ENGINELIB} PRIVATE FIRST_ENCOUNTER=1)
+endif()
 target_link_libraries(${ENGINELIB} engine_safemath${MP})
 if(FREEBSD)
 target_link_libraries(${ENGINELIB} ${SDL2_LIBRARY})
@@ -1433,6 +1484,9 @@ target_link_libraries(SeriousSam${MP} ${ENGINELIB})
 add_dependencies(SeriousSam${MP} ParseEntities${MP})
 # Make symbols in the main executable available to dynamic objects
 set_target_properties(SeriousSam${MP} PROPERTIES ENABLE_EXPORTS ON)
+if(NOT MP)
+    target_compile_definitions(SeriousSam${MP} PRIVATE FIRST_ENCOUNTER=1)
+endif()
 
 
 # !!! FIXME: this is an option because you have to recompile the entire engine twice.
@@ -1445,6 +1499,9 @@ if(BUILD_DEDICATED_SERVER)
     add_dependencies(DedicatedServer${MP} ParseEntities${MP})
     # Make symbols in the main executable available to dynamic objects
     set_target_properties(DedicatedServer${MP} PROPERTIES ENABLE_EXPORTS ON)
+    if(NOT MP)
+        target_compile_definitions(DedicatedServer${MP} PRIVATE FIRST_ENCOUNTER=1)
+    endif()
 endif()
 
 option(BUILD_MAKEFONT "Compile the MakeFONT, too" TRUE)
@@ -1583,7 +1640,7 @@ endif() # NOT XPLUS
 # RAKE! Install Section.
 if(LOCAL_INSTALL AND NOT XPLUS)
 if(DEBUG) # RAKE! Will this work with TFE?
-    install(TARGETS SeriousSam${MP} ${SHADERSLIB} ${GAMEMPLIB} ${ENTITIESMPLIB}
+    install(TARGETS SeriousSam${MP} ${SHADERSLIB} ${SE1_MODULE_LIBS}
             RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
             LIBRARY DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin/Debug"
             PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
@@ -1611,7 +1668,7 @@ if(DEBUG) # RAKE! Will this work with TFE?
                 PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
     endif()
 else()
-    install(TARGETS SeriousSam${MP} ${SHADERSLIB} ${GAMEMPLIB} ${ENTITIESMPLIB} ${ENGINELIB}
+    install(TARGETS SeriousSam${MP} ${SHADERSLIB} ${SE1_MODULE_LIBS} ${ENGINELIB}
             RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
             LIBRARY DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
             PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
@@ -1643,7 +1700,7 @@ elseif(LOCAL_INSTALL AND XPLUS)
 # NOT LOCAL INSTALL
 elseif(NOT LOCAL_INSTALL AND NOT XPLUS)
 if(DEBUG) # RAKE! Will this work with TFE?
-    install(TARGETS SeriousSam${MP} ${SHADERSLIB} ${GAMEMPLIB} ${ENTITIESMPLIB} ${ENGINELIB}
+    install(TARGETS SeriousSam${MP} ${SHADERSLIB} ${SE1_MODULE_LIBS} ${ENGINELIB}
             RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
             LIBRARY DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin/Debug"
             PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
@@ -1668,7 +1725,7 @@ if(DEBUG) # RAKE! Will this work with TFE?
                 PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
     endif()
 else()
-    install(TARGETS SeriousSam${MP} ${SHADERSLIB} ${GAMEMPLIB} ${ENTITIESMPLIB}
+    install(TARGETS SeriousSam${MP} ${SHADERSLIB} ${SE1_MODULE_LIBS}
             RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/bin"
             LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}/${INTERNAL_NAME}"
             PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)

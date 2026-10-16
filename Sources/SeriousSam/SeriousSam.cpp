@@ -729,6 +729,7 @@ BOOL Init( HINSTANCE hInstance, int nCmdShow, CTString strCmdLine)
   // modules load. Startup resolution (config/detection) is authoritative over
   // the ModEXT.txt default read while the engine initialised its streams.
   _strModExt = SE_GetGameInfo().moduleSuffix;
+  SE_UpdateModExt();  // keep sys_strModExt from being a stale ModEXT.txt snapshot
   SE_LoadDefaultFonts();
   // now print the output of command line parsing
   CPrintF("%s", (const char *) cmd_strOutput);
@@ -1868,6 +1869,25 @@ static void se1_build_vfs(int argc, char **argv, const char *defaultDir) {
 }
 
 
+static void se1_apply_profile(const Se1GameProfile &g) {
+  SE_SetGameInfo(g.id.c_str(), g.moduleSuffix.c_str(), g.dataTestFile.c_str(),
+                 g.gameName.c_str(), g.firstLevel.c_str(), g.introLevel.c_str(),
+                 g.techTestLevel.c_str(), g.trainingLevel.c_str());
+}
+
+// Copies the resolved profile's startup data onto the engine/app globals so a
+// single executable runs either game without compile-time `FIRST_ENCOUNTER`
+// constants (the modules to load already follow _strModExt).
+static void se1_apply_game_strings(void) {
+  const Se1GameInfo &g = SE_GetGameInfo();
+  if (g.gameName     != NULL && g.gameName[0]     != 0) sam_strGameName     = g.gameName;
+  if (g.firstLevel   != NULL && g.firstLevel[0]   != 0) sam_strFirstLevel   = g.firstLevel;
+  if (g.introLevel   != NULL && g.introLevel[0]   != 0) sam_strIntroLevel   = g.introLevel;
+  if (g.techTestLevel!= NULL && g.techTestLevel[0]!= 0) sam_strTechTestLevel= g.techTestLevel;
+  if (g.trainingLevel!= NULL && g.trainingLevel[0]!= 0) sam_strTrainingLevel= g.trainingLevel;
+}
+
+
 int main(int argc, char **argv)
 {
   #ifdef BETAEXPIRE
@@ -1896,7 +1916,7 @@ int main(int argc, char **argv)
           fprintf(stderr, "unknown game '%s'\n", token);
           return 1;
         }
-        SE_SetGameInfo(g.id.c_str(), g.moduleSuffix.c_str(), g.dataTestFile.c_str());
+        se1_apply_profile(g);
         printf("game=%s\nmoduleSuffix=%s\ndataTestFile=%s\n",
                g.id.c_str(), g.moduleSuffix.c_str(), g.dataTestFile.c_str());
         return 0;
@@ -1919,10 +1939,12 @@ int main(int argc, char **argv)
       SE_ConfigLoad();
       if (token != NULL) {
         Se1GameProfile g;
-        if (SE_ConfigResolveGame(token, g)) {
-          SE_SetGameInfo(g.id.c_str(), g.moduleSuffix.c_str(), g.dataTestFile.c_str());
-          SE_ConfigLoad();  // pick up <game>.toml for the resolved active game
+        if (!SE_ConfigResolveGame(token, g)) {
+          fprintf(stderr, "unknown game '%s'\n", token);
+          return 1;
         }
+        se1_apply_profile(g);
+        SE_ConfigLoad();  // pick up <game>.toml for the resolved active game
       }
       printf("%s", SE_ConfigDump().c_str());
       return 0;
@@ -1940,7 +1962,7 @@ int main(int argc, char **argv)
     if (token != NULL) {
       Se1GameProfile g;
       if (SE_ConfigResolveGame(token, g)) {
-        SE_SetGameInfo(g.id.c_str(), g.moduleSuffix.c_str(), g.dataTestFile.c_str());
+        se1_apply_profile(g);
       } else {
         fprintf(stderr, "unknown game '%s'\n", token);
         token = NULL;  // fall through to the detection path below
@@ -1953,12 +1975,15 @@ int main(int argc, char **argv)
       const char *id = SE_GetGameInfo().id;
       Se1GameProfile g;
       if (id != NULL && SE_ConfigResolveGame(id, g)) {
-        SE_SetGameInfo(g.id.c_str(), g.moduleSuffix.c_str(), g.dataTestFile.c_str());
+        se1_apply_profile(g);
       }
     }
     SE_ConfigLoad();  // reload so the active game's <id>.toml is merged
     se1_build_vfs(argc, argv, folder);
   }
+
+  // Apply the resolved profile's startup data before the engine boots.
+  se1_apply_game_strings();
 
   CTString cmdLine;
   for (int i = 1; i < argc; i++) {

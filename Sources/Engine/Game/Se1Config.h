@@ -13,6 +13,11 @@ struct Se1GameProfile {
   std::string id;
   std::string moduleSuffix;
   std::string dataTestFile;
+  std::string gameName;
+  std::string firstLevel;
+  std::string introLevel;
+  std::string techTestLevel;
+  std::string trainingLevel;
 };
 
 // Loads the merged SE1 configuration:

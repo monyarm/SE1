@@ -33,8 +33,10 @@ static bool is_mods_dir(const char *name) {
 }
 
 // Deterministic depth-first scan: each directory's archives are emitted in
-// sorted order, then its subdirectories are visited in sorted order.
-static void scan_recursive(const std::string &dir) {
+// sorted order, then its subdirectories are visited in sorted order. Bounded
+// depth (mirrors Se1Config.cpp) and symlinked directories are never followed.
+static void scan_recursive(const std::string &dir, int depth) {
+  if (depth > 8) return;
   DIR *d = opendir(dir.c_str());
   if (d == NULL) return;
   std::vector<std::string> arcs;
@@ -43,23 +45,29 @@ static void scan_recursive(const std::string &dir) {
     if (strcmp(e->d_name, ".") == 0 || strcmp(e->d_name, "..") == 0) continue;
     std::string p = dir + "/" + e->d_name;
     struct stat st;
-    if (stat(p.c_str(), &st) != 0) continue;
-    if (S_ISDIR(st.st_mode)) {
+    if (lstat(p.c_str(), &st) != 0) continue;
+    if (S_ISLNK(st.st_mode)) {
+      // Never follow symlinked directories (cycles / escaping the content
+      // root); a symlinked *.gro is still valid content and is kept.
+      struct stat stTarget;
+      if (stat(p.c_str(), &stTarget) == 0 && S_ISDIR(stTarget.st_mode)) continue;
+    } else if (S_ISDIR(st.st_mode)) {
       // Legacy mods live under Mods/ and are loaded by the mod path, not as
       // base content; don't pull them into the content VFS.
       if (is_mods_dir(e->d_name)) continue;
       subdirs.push_back(p);
+      continue;
     }
-    else if (has_gro_suffix(p)) arcs.push_back(p);
+    if (has_gro_suffix(p)) arcs.push_back(p);
   }
   closedir(d);
   std::sort(arcs.begin(), arcs.end());
   std::sort(subdirs.begin(), subdirs.end());
   for (const std::string &a : arcs) add_file(a.c_str());
-  for (const std::string &s : subdirs) scan_recursive(s);
+  for (const std::string &s : subdirs) scan_recursive(s, depth + 1);
 }
 
-void SE_VfsAddDir(const char *dir) { if (dir) scan_recursive(dir); }
+void SE_VfsAddDir(const char *dir) { if (dir) scan_recursive(dir, 0); }
 void SE_VfsAddGro(const char *file) { if (file) add_file(file); }
 int  SE_VfsCount(void) { return (int)_vfs.size(); }
 const char *SE_VfsEntry(int i) {

@@ -16,6 +16,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "Engine/StdH.h"
 
 #include <Engine/Build.h>
+#include <Engine/Game/Se1GameInfo.h>
 #include <Engine/Base/Profiling.h>
 #include <Engine/Base/Input.h>
 #include <Engine/Base/Protection.h>
@@ -115,6 +116,11 @@ static INDEX sys_iHDDMisc = 0;
 // MOD info
 static CTString sys_strModName = "";
 static CTString sys_strModExt  = "";
+
+// Re-publish _strModExt to the shell-visible sys_strModExt snapshot. The app
+// calls this after overriding _strModExt from the resolved game profile, so the
+// cvar does not stay a stale snapshot of the ModEXT.txt default.
+ENGINE_API void SE_UpdateModExt(void) { sys_strModExt = _strModExt; }
 
 // Path vars
 static INDEX sys_iGameBits = 0;
@@ -993,6 +999,13 @@ ENGINE_API void SE_InitEngine(CTString strGameID)
   // init MODs and stuff ...
   extern void InitStreams(void);
   InitStreams();
+  // The resolved game profile is authoritative over the ModEXT.txt default:
+  // apply its module suffix before any entity class is loaded, so the correct
+  // Entities/Game module set resolves (a build carries both). Apps that never
+  // resolve a game keep InitStreams' value.
+  if (SE_GameInfoResolved()) {
+    _strModExt = SE_GetGameInfo().moduleSuffix;
+  }
   // keep mod name in sys cvar
   sys_strModName = _strModName;
   sys_strModExt  = _strModExt;

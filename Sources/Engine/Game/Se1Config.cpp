@@ -207,5 +207,10 @@ bool SE_ConfigResolveGame(const char *name, Se1GameProfile &out) {
   out.id = t.at_path("id").value_or(std::string(name));
   out.moduleSuffix = t.at_path("module_suffix").value_or(std::string());
   out.dataTestFile = t.at_path("data_test_file").value_or(std::string());
+  out.gameName = t.at_path("game_name").value_or(std::string());
+  out.firstLevel = t.at_path("first_level").value_or(std::string());
+  out.introLevel = t.at_path("intro_level").value_or(std::string());
+  out.techTestLevel = t.at_path("tech_test_level").value_or(std::string());
+  out.trainingLevel = t.at_path("training_level").value_or(std::string());
   return true;
 }

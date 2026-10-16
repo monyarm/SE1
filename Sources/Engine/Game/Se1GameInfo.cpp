@@ -10,27 +10,45 @@
 // backs SE_DetectGame and the no-config fallback (SE_SetGame), so there is no
 // second copy of the profile data that can disagree with config.
 static const Se1GameInfo _se1Games[2] = {
-  { "tfe", "",   "1_00_music.gro"    },
-  { "tse", "MP", "SE1_00_Levels.gro" },
+  { "tfe", "",   "1_00_music.gro",    "serioussam",   "Levels\\01_Hatshepsut.wld",
+    "Levels\\Intro.wld", "Levels\\TechTest.wld", "Levels\\KarnakDemo.wld" },
+  { "tse", "MP", "SE1_00_Levels.gro", "serioussamse", "Levels\\LevelsMP\\1_0_InTheLastEpisode.wld",
+    "Levels\\LevelsMP\\Intro.wld", "Levels\\LevelsMP\\Technology\\TechTest.wld", "Levels\\KarnakDemo.wld" },
 };
 
 // Active profile: the single source of truth for the resolved game.
 static Se1GameInfo _se1Active = _se1Games[(int)Se1Game::TFE];
+static bool _se1Resolved = false;
 
 const Se1GameInfo &SE_GetGameInfo(void) { return _se1Active; }
+bool SE_GameInfoResolved(void) { return _se1Resolved; }
 void SE_SetGame(Se1Game game) {
   _se1Active = _se1Games[(int)game];
+  _se1Resolved = true;
 }
 
 void SE_SetGameInfo(const char *id, const char *moduleSuffix,
-                    const char *dataTestFile) {
-  static std::string sId, sSuffix, sTest;
+                    const char *dataTestFile, const char *gameName,
+                    const char *firstLevel, const char *introLevel,
+                    const char *techTestLevel, const char *trainingLevel) {
+  static std::string sId, sSuffix, sTest, sName, sFirst, sIntro, sTech, sTrain;
   sId = (id != NULL) ? id : "";
   sSuffix = (moduleSuffix != NULL) ? moduleSuffix : "";
   sTest = (dataTestFile != NULL) ? dataTestFile : "";
+  sName = (gameName != NULL) ? gameName : "";
+  sFirst = (firstLevel != NULL) ? firstLevel : "";
+  sIntro = (introLevel != NULL) ? introLevel : "";
+  sTech = (techTestLevel != NULL) ? techTestLevel : "";
+  sTrain = (trainingLevel != NULL) ? trainingLevel : "";
   _se1Active.id = sId.c_str();
   _se1Active.moduleSuffix = sSuffix.c_str();
   _se1Active.dataTestFile = sTest.c_str();
+  _se1Active.gameName = sName.c_str();
+  _se1Active.firstLevel = sFirst.c_str();
+  _se1Active.introLevel = sIntro.c_str();
+  _se1Active.techTestLevel = sTech.c_str();
+  _se1Active.trainingLevel = sTrain.c_str();
+  _se1Resolved = true;
 }
 
 static bool file_exists(const char *dir, const char *name) {

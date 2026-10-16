@@ -194,6 +194,9 @@ ENGINE_API void SE_InitEngine(const char *argv0, CTString strGameID);
 ENGINE_API void SE_InitEngine(CTString strGameID);
 #endif
 ENGINE_API void SE_EndEngine(void);
+// Re-publish _strModExt to the sys_strModExt shell cvar after the app overrides
+// _strModExt from the resolved game profile.
+ENGINE_API void SE_UpdateModExt(void);
 ENGINE_API void SE_LoadDefaultFonts(void);
 ENGINE_API void SE_UpdateWindowHandle( HWND hwndWindowed);
 ENGINE_API void SE_PretouchIfNeeded(void);
