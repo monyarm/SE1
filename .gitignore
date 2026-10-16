@@ -70,6 +70,8 @@ Sources/Engine/Classes/*.h
 Sources/Engine/Classes/*.cpp
 Sources/Entities/*.h
 Sources/Entities/*.cpp
+Sources/Entities/Sam1/TSE/*.h
+Sources/Entities/Sam1/TSE/*.cpp
 
 # Other generated files:
 Sources/Engine/Ska/smcScan.cpp
