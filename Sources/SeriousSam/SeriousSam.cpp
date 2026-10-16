@@ -1779,6 +1779,7 @@ int main(int argc, char **argv)
   #endif
 
   argv0 = argv[0];
+  _strInvokedPath = argv[0];
 
   CTString cmdLine;
   for (int i = 1; i < argc; i++) {

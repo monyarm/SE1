@@ -50,12 +50,16 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <limits.h>
 #include <pwd.h>
 #include <dirent.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
 #endif
 
 // this version string can be referenced from outside the engine
 ENGINE_API CTString _strEngineBuild  = "";
 ENGINE_API ULONG _ulEngineBuildMajor = _SE_BUILD_MAJOR;
 ENGINE_API ULONG _ulEngineBuildMinor = _SE_BUILD_MINOR;
+ENGINE_API CTString _strInvokedPath = "";
 
 ENGINE_API BOOL _bDedicatedServer = FALSE;
 ENGINE_API BOOL _bWorldEditorApp  = FALSE;
@@ -393,7 +397,29 @@ static void AnalyzeApplicationPath(void)
 
 	char strTmpPath[MAX_PATH] = "";
 
-	_pFileSystem->GetExecutablePath(strExePath, sizeof(strExePath) - 1);
+	// Prefer the path the program was invoked with over the OS-resolved
+	// executable path: GetExecutablePath() follows symlinks, so a symlinked
+	// binary would report the symlink target's directory and miss its data.
+	// Resolve argv[0] against the CWD, but never realpath() it, which would
+	// follow the symlink and defeat the purpose. If argv[0] has no separator
+	// (found via $PATH), fall back to GetExecutablePath().
+	if (_strInvokedPath != "" && strchr((const char *) _strInvokedPath, dirsep[0]) != NULL) {
+		if (((const char *) _strInvokedPath)[0] == dirsep[0]) {
+			// already absolute
+			strncpy(strExePath, (const char *) _strInvokedPath, sizeof(strExePath) - 1);
+		} else {
+			char strCwd[MAX_PATH] = "";
+			if (getcwd(strCwd, sizeof(strCwd) - 1) == NULL) {
+				// cannot resolve a relative argv[0]; fall back to the OS path
+				_pFileSystem->GetExecutablePath(strExePath, sizeof(strExePath) - 1);
+			} else {
+				snprintf(strExePath, sizeof(strExePath), "%s%s%s", strCwd, _dirsep, (const char *) _strInvokedPath);
+			}
+		}
+		strExePath[sizeof(strExePath) - 1] = 0;
+	} else {
+		_pFileSystem->GetExecutablePath(strExePath, sizeof(strExePath) - 1);
+	}
 	strncpy(strTmpPath, strExePath, sizeof(strTmpPath));
 	strDirPath[sizeof(strTmpPath) - 1] = 0;
 	// remove name from application path

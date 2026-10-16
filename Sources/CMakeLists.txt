@@ -1,6 +1,9 @@
 cmake_minimum_required(VERSION 3.7)
 project(SeriousEngine)
 
+# Unified tree root (was the SamTFE/SamTSE directory upstream).
+get_filename_component(SERIOUS_TREE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
+
 # set minimal standart
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -24,7 +27,7 @@ if(NOT COMMAND add_compile_options)
 	endfunction()
 endif()
 
-set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_SOURCE_DIR}/cmake")
+set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${SERIOUS_TREE_ROOT}/Sources/cmake")
 include(CheckCXXCompilerFlag)
 
 # SeriousSam expects the libs to be in Debug/
@@ -45,7 +48,7 @@ endif()
 # allows for a setup like this. Maybe use a SDL2_DIR var or
 # some thing set in the system enviroment.
 if(NOT USE_SYSTEM_SDL2)
-    include_directories(${CMAKE_SOURCE_DIR}/External/SDL2)
+    include_directories(${SERIOUS_TREE_ROOT}/Sources/External/SDL2)
 else()
     find_package(SDL2 REQUIRED)
     if(SDL2_FOUND)
@@ -86,25 +89,9 @@ set(INTERNAL_NAME "serioussam")
 ###############################################################
 
 # Define Target install dir
-string(FIND "${CMAKE_SOURCE_DIR}" "SamTFE/Sources" Found_SamTFE)
-string(FIND "${CMAKE_SOURCE_DIR}" "SamTSE/Sources" Found_SamTSE)
-if(("${Found_SamTFE}" EQUAL "-1") AND ("${Found_SamTSE}" EQUAL "-1"))
-  set(Found_Sam "0")
-else()
-  set(Found_Sam "10")
-endif()
-
-if("${Found_Sam}" EQUAL "0")
-  if(INTERNAL_NAME STREQUAL "serioussam")
-    set(CMAKE_ADD_TARGET_DIR "${CMAKE_SOURCE_DIR}/SamTFE/Sources")
-  else()
-    set(CMAKE_ADD_TARGET_DIR "${CMAKE_SOURCE_DIR}/SamTSE/Sources")
-  endif()
-    message(STATUS "Using CMakeLists.txt from main directory")
-else()
-    set(CMAKE_ADD_TARGET_DIR "${CMAKE_SOURCE_DIR}")
-    message(STATUS "Using CMakeLists.txt from subdirectory")
-endif()
+# Unified tree: the source set always lives in Sources/ under the tree root.
+set(CMAKE_ADD_TARGET_DIR "${SERIOUS_TREE_ROOT}/Sources")
+message(STATUS "Using CMakeLists.txt from unified Sources tree")
 
 option(TFE "Compile a The First Encounter version" FALSE)
 
@@ -192,15 +179,8 @@ endif()
 # RAKE! Where to install the binaries.
 if(CMAKE_INSTALL_PREFIX STREQUAL "/usr/local" OR CMAKE_INSTALL_PREFIX STREQUAL "") # Only works for linux since I don't
                                                                                    # know what default is for windows/macos/freebsd.
-    if("${Found_Sam}" EQUAL "0")
-        if(INTERNAL_NAME STREQUAL "serioussam")
-            set(CMAKE_INSTALL_PREFIX "${CMAKE_SOURCE_DIR}/SamTFE/Sources/../")     # set install path to project root directory since
-        else()                                                                     # since one wasn't set during config
-            set(CMAKE_INSTALL_PREFIX "${CMAKE_SOURCE_DIR}/SamTSE/Sources/../")     # set install path to project root directory since
-        endif()                                                                    # since one wasn't set during config
-    else()
-        set(CMAKE_INSTALL_PREFIX "${CMAKE_SOURCE_DIR}/../")                        # set install path to project root directory since
-    endif()                                                                        # since one wasn't set during config
+    set(CMAKE_INSTALL_PREFIX "${SERIOUS_TREE_ROOT}")                               # set install path to project root directory since
+                                                                                   # since one wasn't set during config
     if(NOT USE_SYSTEM_INSTALL)
         set(LOCAL_INSTALL TRUE)
         message(STATUS "Using LOCAL Install")
@@ -612,7 +592,7 @@ endif()
 
 include_directories(
     .
-    ${CMAKE_SOURCE_DIR}/External/libogg/include
+    ${SERIOUS_TREE_ROOT}/Sources/External/libogg/include
 )
 if(USE_TREMOR)
 if(PANDORA)

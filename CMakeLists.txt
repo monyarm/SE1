@@ -144,5 +144,6 @@ if(LINUX)
     endif(DEBIAN_FOUND)
 endif(LINUX)
 
-add_subdirectory(SamTFE/Sources)
-add_subdirectory(SamTSE/Sources)
+# Unified tree: one source set, per-game modules built via overlays (added in Task 5).
+set(SERIOUS_GAME "tfe" CACHE STRING "Game to build (tfe|tse)")
+add_subdirectory(Sources)

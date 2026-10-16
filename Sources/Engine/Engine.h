@@ -202,6 +202,11 @@ extern ENGINE_API CTString _strEngineBuild;  // not valid before InitEngine()!
 extern ENGINE_API ULONG _ulEngineBuildMajor;
 extern ENGINE_API ULONG _ulEngineBuildMinor;
 
+// argv[0] exactly as the program was invoked (set from main() before SE_InitEngine()).
+// Used to locate game data next to a symlinked executable, whose real path
+// (GetExecutablePath) would point at the symlink target instead.
+ENGINE_API extern CTString _strInvokedPath;
+
 extern ENGINE_API BOOL _bDedicatedServer;
 extern ENGINE_API BOOL _bWorldEditorApp; // is this world edtior app
 extern ENGINE_API CTString _strLogFile;
