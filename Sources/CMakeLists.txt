@@ -5,8 +5,13 @@ project(SeriousEngine)
 get_filename_component(SERIOUS_TREE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
 
 # set minimal standart
-set(CMAKE_CXX_STANDARD 14)
+set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# Unified Sources tree is compiled as C++17.
+if(NOT MSVC)
+  add_compile_options(-std=c++17)
+endif()
 
 # Set @rpath for Mac OS X shared library install names.
 #cmake_policy(SET CMP0042 NEW)
@@ -1086,6 +1091,7 @@ add_dependencies(engine_safemath${MP} ParseEntities${MP})
 set(ENGINE_SRCS
     ${ENGINE_ENTITIES_CPP}
     Engine/Engine.cpp
+    Engine/Game/Se1GameInfo.cpp
     Engine/Base/Anim.cpp
     Engine/Base/CRC.cpp
     Engine/Base/CRCTable.cpp
@@ -1432,14 +1438,14 @@ endif()
 
 # Set output name for not local installation
 if(LOCAL_INSTALL)
- set_target_properties(SeriousSam${MP} PROPERTIES OUTPUT_NAME "SeriousSam")
+ set_target_properties(SeriousSam${MP} PROPERTIES OUTPUT_NAME "SE1")
  set_target_properties(DedicatedServer${MP}  PROPERTIES OUTPUT_NAME "DedicatedServer")
  set_target_properties(MakeFONT${MP} PROPERTIES OUTPUT_NAME "MakeFONT")
  set_target_properties(TEXConv${MP} PROPERTIES OUTPUT_NAME "TEXConv")
  set_target_properties(amp11lib${MP} PROPERTIES OUTPUT_NAME "amp11lib${DEBUGSUFFIX}")
  set_target_properties(${SHADERSLIBSE} PROPERTIES OUTPUT_NAME "Shaders${DEBUGSUFFIX}")
 else()
- set_target_properties(SeriousSam${MP} PROPERTIES OUTPUT_NAME "${INTERNAL_NAME}")
+ set_target_properties(SeriousSam${MP} PROPERTIES OUTPUT_NAME "SE1")
  set_target_properties(DedicatedServer${MP}  PROPERTIES OUTPUT_NAME "${INTERNAL_NAME}-ded")
  set_target_properties(MakeFONT${MP} PROPERTIES OUTPUT_NAME "${INTERNAL_NAME}-mkfont")
  set_target_properties(TEXConv${MP} PROPERTIES OUTPUT_NAME "${INTERNAL_NAME}-texconv")

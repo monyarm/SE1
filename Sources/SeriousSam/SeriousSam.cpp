@@ -47,6 +47,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "LCDDrawing.h"
 #include "CmdLine.h"
 #include "Credits.h"
+#include "Engine/Game/Se1GameInfo.h"
+#include <cstdio>
+#include <cstring>
 
 
 CGame *_pGame = NULL;
@@ -1780,6 +1783,20 @@ int main(int argc, char **argv)
 
   argv0 = argv[0];
   _strInvokedPath = argv[0];
+
+  // Self-check: print the active game profile and exit.
+  for (int i = 1; i < argc; ++i) {
+    if (strcmp(argv[i], "--print-game-info") == 0) {
+      if (i + 1 < argc) {
+        if (strcmp(argv[i+1], "tse") == 0) SE_SetGame(Se1Game::TSE);
+        else if (strcmp(argv[i+1], "tfe") == 0) SE_SetGame(Se1Game::TFE);
+        else if (SE_GameIdFromArg(argv[i+1]) == NULL) { fprintf(stderr, "unknown game '%s'\n", argv[i+1]); return 2; }
+      }
+      const Se1GameInfo &g = SE_GetGameInfo();
+      printf("game=%s\nmoduleSuffix=%s\ndataTestFile=%s\n", g.id, g.moduleSuffix, g.dataTestFile);
+      return 0;
+    }
+  }
 
   CTString cmdLine;
   for (int i = 1; i < argc; i++) {
