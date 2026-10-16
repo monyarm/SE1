@@ -1787,11 +1787,14 @@ int main(int argc, char **argv)
   // Self-check: print the active game profile and exit.
   for (int i = 1; i < argc; ++i) {
     if (strcmp(argv[i], "--print-game-info") == 0) {
-      if (i + 1 < argc) {
-        if (strcmp(argv[i+1], "tse") == 0) SE_SetGame(Se1Game::TSE);
-        else if (strcmp(argv[i+1], "tfe") == 0) SE_SetGame(Se1Game::TFE);
-        else if (SE_GameIdFromArg(argv[i+1]) == NULL) { fprintf(stderr, "unknown game '%s'\n", argv[i+1]); return 2; }
+      const char *dir = ".";
+      const char *explicitGame = NULL;
+      for (int j = 1; j < argc; ++j) {
+        if (strcmp(argv[j], "--folder") == 0 && j + 1 < argc) dir = argv[j+1];
+        if (strcmp(argv[j], "tfe") == 0 || strcmp(argv[j], "tse") == 0) explicitGame = argv[j];
       }
+      if (explicitGame != NULL) SE_SetGame(strcmp(explicitGame, "tse") == 0 ? Se1Game::TSE : Se1Game::TFE);
+      else SE_SetGame(SE_DetectGame(dir));
       const Se1GameInfo &g = SE_GetGameInfo();
       printf("game=%s\nmoduleSuffix=%s\ndataTestFile=%s\n", g.id, g.moduleSuffix, g.dataTestFile);
       return 0;

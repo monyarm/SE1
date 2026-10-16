@@ -22,4 +22,8 @@ ENGINE_API void SE_SetGame(Se1Game game);
 // Maps a CLI/config token to a game id string, or NULL if unknown.
 ENGINE_API const char *SE_GameIdFromArg(const char *arg);
 
+// Detects the game installed in a data directory (ModEXT.txt + gro sniff).
+// Returns Se1Game::TFE as the fallback.
+ENGINE_API Se1Game SE_DetectGame(const char *dataDir);
+
 #endif
