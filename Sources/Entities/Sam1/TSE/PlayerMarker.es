@@ -15,11 +15,11 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 404
 %{
-#include "EntitiesMP/StdH/StdH.h"
-#include "EntitiesMP/MusicHolder.h"
+#include "Entities/StdH/StdH.h"
+#include "Entities/MusicHolder.h"
 %}
 
-uses "EntitiesMP/Marker";
+uses "Entities/Marker";
 
 %{
   extern void CPlayerWeapons_Precache(ULONG ulAvailable);

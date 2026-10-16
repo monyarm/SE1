@@ -15,11 +15,11 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 323
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 #include "Models/Enemies/Eyeman/Eyeman.h"
 %}
 
-uses "EntitiesMP/EnemyFly";
+uses "Entities/EnemyFly";
 
 enum EyemanChar {
   0 EYC_SOLDIER   "Soldier",    // soldier

@@ -15,12 +15,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 343
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 #include "ModelsMP/Enemies/Grunt/Grunt.h"
 %}
 
-uses "EntitiesMP/EnemyBase";
-uses "EntitiesMP/BasicEffects";
+uses "Entities/EnemyBase";
+uses "Entities/BasicEffects";
 
 enum GruntType {
   0 GT_SOLDIER    "Grunt soldier",

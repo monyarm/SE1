@@ -15,7 +15,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 504
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 #define TM_APPLY_DAMAGE_QUANTUM 0.25f
 #define TM_APPLY_WHOLE_DAMAGE 7.5f
 #define DAMAGE_AMMOUNT 30.0f
@@ -23,10 +23,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #define MAX_DAMAGE_QUANTUM (MIN_DAMAGE_QUANTUM*10.0f)
 #define DEATH_BURN_TIME 4.0f
 
-#include "EntitiesMP/MovingBrush.h"
+#include "Entities/MovingBrush.h"
 %}
 
-uses "EntitiesMP/Light";
+uses "Entities/Light";
 
 // input parameter for flame
 event EFlame {

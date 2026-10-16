@@ -15,7 +15,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 603
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 %}
 
 // input parameter for spawning a blood spray

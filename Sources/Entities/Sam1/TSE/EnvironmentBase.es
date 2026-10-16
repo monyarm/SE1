@@ -15,11 +15,11 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 900
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 %}
 
-uses "EntitiesMP/EnvironmentMarker";
-uses "EntitiesMP/WatchPlayers";
+uses "Entities/EnvironmentMarker";
+uses "Entities/WatchPlayers";
 
 class CEnvironmentBase: CMovableEntity {
 name      "Environment Base";

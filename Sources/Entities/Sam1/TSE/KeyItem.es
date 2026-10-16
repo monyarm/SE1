@@ -15,11 +15,11 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 805
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 #include "Models/Items/ItemHolder/ItemHolder.h"
 %}
 
-uses "EntitiesMP/Item";
+uses "Entities/Item";
 
 // key type 
 enum KeyItemType {

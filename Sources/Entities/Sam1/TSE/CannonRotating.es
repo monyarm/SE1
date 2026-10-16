@@ -15,16 +15,16 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 345
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 #include "ModelsMP/Enemies/CannonRotating/Turret.h"
 #include "ModelsMP/Enemies/CannonRotating/RotatingMechanism.h"
 %}
 
-uses "EntitiesMP/ModelHolder2";
-uses "EntitiesMP/Projectile";
-uses "EntitiesMP/SoundHolder";
-uses "EntitiesMP/BloodSpray";
-uses "EntitiesMP/CannonBall";
+uses "Entities/ModelHolder2";
+uses "Entities/Projectile";
+uses "Entities/SoundHolder";
+uses "Entities/BloodSpray";
+uses "Entities/CannonBall";
 
 %{
 #define CANNONR_SIZE 2.0f

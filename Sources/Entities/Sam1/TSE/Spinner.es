@@ -15,10 +15,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 348
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 %}
 
-uses "EntitiesMP/Twister";
+uses "Entities/Twister";
 
 // input parameter for timer
 event ESpinnerInit {

@@ -15,8 +15,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 339
 %{
-#include "EntitiesMP/StdH/StdH.h"
-#include <EntitiesMP/MusicHolder.h>
+#include "Entities/StdH/StdH.h"
+#include <Entities/MusicHolder.h>
 %}
 
 class CEnemyCounter : CRationalEntity {

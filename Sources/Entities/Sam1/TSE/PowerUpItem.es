@@ -15,12 +15,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 808
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 #include "Models/Items/ItemHolder/ItemHolder.h"
 %}
 
-uses "EntitiesMP/Item";
-uses "EntitiesMP/Player";
+uses "Entities/Item";
+uses "Entities/Player";
 
 // health type 
 enum PowerUpItemType {

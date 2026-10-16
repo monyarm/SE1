@@ -15,7 +15,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 803
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 #include "Models/Items/ItemHolder/ItemHolder.h"
 #include "Models/Items/Ammo/Shells/Shells.h"
 #include "Models/Items/Ammo/Bullets/Bullets.h"
@@ -28,7 +28,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "ModelsMP/Items/Ammo/SniperBullets/SniperBullets.h"
 %}
 
-uses "EntitiesMP/Item";
+uses "Entities/Item";
 
 // ammo type 
 enum AmmoItemType {

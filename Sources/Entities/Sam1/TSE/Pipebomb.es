@@ -15,12 +15,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 503
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 %}
 
-uses "EntitiesMP/BasicEffects";
-uses "EntitiesMP/Light";
-uses "EntitiesMP/AmmoItem";
+uses "Entities/BasicEffects";
+uses "Entities/Light";
+uses "Entities/AmmoItem";
 
 // input parameter for launching the projectile
 event EDropPipebomb {

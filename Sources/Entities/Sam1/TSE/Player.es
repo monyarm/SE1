@@ -16,7 +16,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 401
 %{
 
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 #include "GameMP/SEColors.h"
 
 #include <Engine/Build.h>
@@ -27,34 +27,34 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "ModelsMP/Player/SeriousSam/Body.h"
 #include "ModelsMP/Player/SeriousSam/Head.h"
 
-#include "EntitiesMP/PlayerMarker.h"
-#include "EntitiesMP/PlayerWeapons.h"
-#include "EntitiesMP/PlayerAnimator.h"
-#include "EntitiesMP/PlayerView.h"
-#include "EntitiesMP/MovingBrush.h"
-#include "EntitiesMP/Switch.h"
-#include "EntitiesMP/MessageHolder.h"
-#include "EntitiesMP/Camera.h"
-#include "EntitiesMP/WorldLink.h"
-#include "EntitiesMP/HealthItem.h"
-#include "EntitiesMP/ArmorItem.h"
-#include "EntitiesMP/WeaponItem.h"
-#include "EntitiesMP/AmmoItem.h"
-#include "EntitiesMP/PowerUpItem.h"
-#include "EntitiesMP/MessageItem.h"
-#include "EntitiesMP/AmmoPack.h"
-#include "EntitiesMP/KeyItem.h"
-#include "EntitiesMP/MusicHolder.h"
-#include "EntitiesMP/EnemyBase.h"
-#include "EntitiesMP/PlayerActionMarker.h"
-#include "EntitiesMP/BasicEffects.h"
-#include "EntitiesMP/BackgroundViewer.h"
-#include "EntitiesMP/WorldSettingsController.h"
-#include "EntitiesMP/ScrollHolder.h"
-#include "EntitiesMP/TextFXHolder.h"
-#include "EntitiesMP/SeriousBomb.h"
-#include "EntitiesMP/CreditsHolder.h"
-#include "EntitiesMP/HudPicHolder.h"
+#include "Entities/PlayerMarker.h"
+#include "Entities/PlayerWeapons.h"
+#include "Entities/PlayerAnimator.h"
+#include "Entities/PlayerView.h"
+#include "Entities/MovingBrush.h"
+#include "Entities/Switch.h"
+#include "Entities/MessageHolder.h"
+#include "Entities/Camera.h"
+#include "Entities/WorldLink.h"
+#include "Entities/HealthItem.h"
+#include "Entities/ArmorItem.h"
+#include "Entities/WeaponItem.h"
+#include "Entities/AmmoItem.h"
+#include "Entities/PowerUpItem.h"
+#include "Entities/MessageItem.h"
+#include "Entities/AmmoPack.h"
+#include "Entities/KeyItem.h"
+#include "Entities/MusicHolder.h"
+#include "Entities/EnemyBase.h"
+#include "Entities/PlayerActionMarker.h"
+#include "Entities/BasicEffects.h"
+#include "Entities/BackgroundViewer.h"
+#include "Entities/WorldSettingsController.h"
+#include "Entities/ScrollHolder.h"
+#include "Entities/TextFXHolder.h"
+#include "Entities/SeriousBomb.h"
+#include "Entities/CreditsHolder.h"
+#include "Entities/HudPicHolder.h"
 
 #ifdef PLATFORM_UNIX
 extern "C" __attribute__ ((visibility("default"))) FLOAT _fWeaponFOVAdjuster;
@@ -79,7 +79,7 @@ extern void JumpFromBouncer(CEntity *penToBounce, CEntity *penBouncer);
 
 %}
 
-uses "EntitiesMP/WorldLink";
+uses "Entities/WorldLink";
 
 enum PlayerViewType {
   0 PVT_PLAYEREYES      "",

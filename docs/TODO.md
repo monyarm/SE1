@@ -36,6 +36,32 @@ plan. Ordered roughly by the recommended implementation sequence.
   preserved (serialized into worlds/saves/network).
 - Shrinking overlays reduces both duplication and the per-game rebuild surface.
 
+## Single game module + feature toggles
+
+- **Merge `libGame` into one module** once entities are no longer compile-time (after the
+  superset merge / data-driven entities): a single game module usable by base, Sam1 and
+  TSE, with per-game behaviour chosen at runtime. The engine/exe/tools/shaders are already
+  built once, unsuffixed. (Deferred because the game module references entity classes whose
+  per-game definitions currently differ; unifying game before entities would mismatch.)
+- **Version-locked features become toggleable.** Behaviour gated by game/version (TFE vs
+  TSE) should be runtime-togglable — e.g. run TFE with a specific TSE feature enabled —
+  and later de-hardcoded entirely (see HUD / level fixups).
+
+## Base test assets
+
+- **Engine bundle: probably OK for non-branded resources, needs care for logos.** Croteam's
+  official GPLv2 repo commits `SE1_10.gro` ("resources that allow you to freely use the
+  engine…"), so redistributing it in our GPLv2 repo is likely fine for *copyright* — but
+  GPLv2 is a software licence and art-under-GPL is ambiguous. The **Croteam / Serious Engine
+  logos are trademarks** (copyright ≠ trademark; a logo can imply endorsement), and the
+  bundle/intros may contain third-party publisher marks. So: don't bank on the logo — use a
+  textual "built on Serious Engine" credit; prefer CC/original art for anything branded.
+  The **retail** game data (`SE1_00.gro` etc.) still requires owning TFE/TSE.
+- **Add CC-licensed assets** where the engine bundle lacks something (models, a small test
+  map) so features can be exercised without the games and the base/`none` entities have
+  assets.
+- Lets `none` (and CI/smoke) run a real level built from base entities.
+
 ## HUD subsystem
 
 - **Extract HUD from `Entities` into a shared, parameterised subsystem.** The two
@@ -82,6 +108,17 @@ plan. Ordered roughly by the recommended implementation sequence.
 - **`--dump-config` with an unknown token should error** like `--print-game-info`
   (currently silently ignored).
 - **Stricter `[game.<name>]` validation** (required keys, bad values, duplicate ids).
+
+## Demo replay fidelity
+
+- **Retail demos don't replay faithfully on this fork.** `.dem` files recorded by the
+  retail (DirectX) build **desync** on the SDL2/OpenGL fork — on **both** TFE and TSE, and
+  also on the pre-merge fork (`3bc0196`) build, so it is an engine-level divergence, not
+  the source unification. Investigate the mismatches (timer, RNG / network determinism,
+  entity behaviour) and make demo playback exact **if possible**; until then demos are not
+  a correctness oracle.
+- Consequence: `tools/check.sh` no longer runs the demo smoke (commented out).
+  `tools/smoke.sh` still accepts a `[demo]` argument for manual play/observation.
 
 ## Known deferred minors (from reviews)
 

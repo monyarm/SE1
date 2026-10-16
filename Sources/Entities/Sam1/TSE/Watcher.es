@@ -15,9 +15,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 700
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 
-#include "EntitiesMP/EnemyBase.h"
+#include "Entities/EnemyBase.h"
 %}
 
 // input parameter for watcher

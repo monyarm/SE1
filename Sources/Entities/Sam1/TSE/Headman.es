@@ -15,12 +15,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 303
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 #include "Models/Enemies/Headman/headman.h"
 %}
 
-uses "EntitiesMP/EnemyBase";
-uses "EntitiesMP/BasicEffects";
+uses "Entities/EnemyBase";
+uses "Entities/BasicEffects";
 
 enum HeadmanType {
   0 HDT_FIRECRACKER   "Fire Cracker",

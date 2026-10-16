@@ -15,9 +15,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 608
 %{
-#include "EntitiesMP/StdH/StdH.h"
-#include "EntitiesMP/Effector.h"
-#include <EntitiesMP/BloodSpray.h>
+#include "Entities/StdH/StdH.h"
+#include "Entities/Effector.h"
+#include <Entities/BloodSpray.h>
 %}
 
 enum EffectorEffectType {

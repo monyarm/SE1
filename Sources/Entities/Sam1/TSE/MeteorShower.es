@@ -15,10 +15,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 615
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 %}
 
-uses "EntitiesMP/Projectile";
+uses "Entities/Projectile";
 //uses "Entities/EnemyMarker";
 
 class CMeteorShower : CRationalEntity {

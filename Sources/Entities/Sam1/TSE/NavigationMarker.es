@@ -15,13 +15,13 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 704
 %{
-#include "EntitiesMP/StdH/StdH.h"
-#include "EntitiesMP/Common/PathFinding.h"
+#include "Entities/StdH/StdH.h"
+#include "Entities/Common/PathFinding.h"
 
 #define MAX_TARGETS 6
 %}
 
-uses "EntitiesMP/Marker";
+uses "Entities/Marker";
 
 %{
 // info structure

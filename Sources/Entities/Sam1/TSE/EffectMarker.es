@@ -15,14 +15,14 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 611
 %{
-#include "EntitiesMP/StdH/StdH.h"
-#include "EntitiesMP/Effector.h"
-#include "EntitiesMP/BackgroundViewer.h"
-#include "EntitiesMP/WorldSettingsController.h"
+#include "Entities/StdH/StdH.h"
+#include "Entities/Effector.h"
+#include "Entities/BackgroundViewer.h"
+#include "Entities/WorldSettingsController.h"
 %}
 
-uses "EntitiesMP/Marker";
-uses "EntitiesMP/BasicEffects";
+uses "Entities/Marker";
+uses "Entities/BasicEffects";
 enum EffectMarkerType {
   0 EMT_NONE                      "None",                      // no FX
   1 EMT_PLAYER_APPEAR             "Player appear",             // effect of player appearing

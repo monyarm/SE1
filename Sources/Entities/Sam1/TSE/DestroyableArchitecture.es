@@ -15,14 +15,14 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 107
 %{
-#include "EntitiesMP/StdH/StdH.h"
-#include "EntitiesMP/Effector.h"
-#include "EntitiesMP/MovingBrush.h"
+#include "Entities/StdH/StdH.h"
+#include "Entities/Effector.h"
+#include "Entities/MovingBrush.h"
 %}
-uses "EntitiesMP/Devil";
-uses "EntitiesMP/Debris";
-uses "EntitiesMP/GradientMarker";
-uses "EntitiesMP/Effector";
+uses "Entities/Devil";
+uses "Entities/Debris";
+uses "Entities/GradientMarker";
+uses "Entities/Effector";
 
 %{
 struct DebrisInfo {

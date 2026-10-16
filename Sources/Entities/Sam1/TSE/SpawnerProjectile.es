@@ -15,7 +15,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 507
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
   
 #define ECF_SPAWNERPROJECTILE ( \
   ((ECBI_BRUSH)<<ECB_TEST) |\
@@ -28,8 +28,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 %}
 
 
-uses "EntitiesMP/BasicEffects";
-uses "EntitiesMP/Summoner";
+uses "Entities/BasicEffects";
+uses "Entities/Summoner";
 
 
 // input parameter for twister

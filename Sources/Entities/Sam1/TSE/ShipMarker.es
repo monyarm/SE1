@@ -15,10 +15,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 104
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 %}
 
-uses "EntitiesMP/Marker";
+uses "Entities/Marker";
 
 class CShipMarker: CMarker {
 name      "Ship Marker";

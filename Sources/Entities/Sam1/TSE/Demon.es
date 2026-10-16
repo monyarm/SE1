@@ -16,12 +16,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 336
 
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 #include "ModelsMP/Enemies/Demon/Demon.h"
 %}
 
-uses "EntitiesMP/EnemyBase";
-uses "EntitiesMP/BasicEffects";
+uses "Entities/EnemyBase";
+uses "Entities/BasicEffects";
 
 
 %{

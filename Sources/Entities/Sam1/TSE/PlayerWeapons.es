@@ -15,13 +15,13 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 402
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 #include "GameMP/SEColors.h"
   
 #include <Engine/Build.h>
 
-#include "EntitiesMP/Player.h"
-#include "EntitiesMP/Bullet.h"
+#include "Entities/Player.h"
+#include "Entities/Bullet.h"
 #include "Models/Weapons/Knife/Knife.h"
 #include "Models/Weapons/Knife/KnifeItem.h"
 #include "Models/Weapons/Colt/colt.h"
@@ -58,12 +58,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "ModelsMP/Player/SeriousSam/Body.h"
 #include "ModelsMP/Player/SeriousSam/Player.h"
 
-#include "EntitiesMP/Switch.h"
-#include "EntitiesMP/PlayerView.h"
-#include "EntitiesMP/PlayerAnimator.h"
-#include "EntitiesMP/MovingBrush.h"
-#include "EntitiesMP/MessageHolder.h"
-#include "EntitiesMP/EnemyBase.h"
+#include "Entities/Switch.h"
+#include "Entities/PlayerView.h"
+#include "Entities/PlayerAnimator.h"
+#include "Entities/MovingBrush.h"
+#include "Entities/MessageHolder.h"
+#include "Entities/EnemyBase.h"
 
 extern INDEX hud_bShowWeapon;
 
@@ -79,18 +79,18 @@ extern __declspec(dllimport) FLOAT _fGlobalFOV;
 
 %}
 
-uses "EntitiesMP/Player";
-uses "EntitiesMP/PlayerWeaponsEffects";
-uses "EntitiesMP/Projectile";
-uses "EntitiesMP/Bullet";
-uses "EntitiesMP/BasicEffects";
-uses "EntitiesMP/WeaponItem";
-uses "EntitiesMP/AmmoItem";
-uses "EntitiesMP/AmmoPack";
-uses "EntitiesMP/ModelHolder2";
-//uses "EntitiesMP/Pipebomb";
-//uses "EntitiesMP/GhostBusterRay";
-uses "EntitiesMP/CannonBall";
+uses "Entities/Player";
+uses "Entities/PlayerWeaponsEffects";
+uses "Entities/Projectile";
+uses "Entities/Bullet";
+uses "Entities/BasicEffects";
+uses "Entities/WeaponItem";
+uses "Entities/AmmoItem";
+uses "Entities/AmmoPack";
+uses "Entities/ModelHolder2";
+//uses "Entities/Pipebomb";
+//uses "Entities/GhostBusterRay";
+uses "Entities/CannonBall";
 
 
 // input parameter for weapons

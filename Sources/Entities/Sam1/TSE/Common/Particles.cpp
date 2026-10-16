@@ -13,12 +13,12 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-#include "EntitiesMP/StdH/StdH.h"
-#include "EntitiesMP/BloodSpray.h"
-#include "EntitiesMP/PlayerWeapons.h"
-#include "EntitiesMP/WorldSettingsController.h"
-#include "EntitiesMP/BackgroundViewer.h"
-#include "EntitiesMP/EnvironmentParticlesHolder.h"
+#include "Entities/StdH/StdH.h"
+#include "Entities/BloodSpray.h"
+#include "Entities/PlayerWeapons.h"
+#include "Entities/WorldSettingsController.h"
+#include "Entities/BackgroundViewer.h"
+#include "Entities/EnvironmentParticlesHolder.h"
 
 static CTextureObject _toRomboidTrail;
 static CTextureObject _toBombTrail;

@@ -15,11 +15,11 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 100
 %{
-#include "EntitiesMP/StdH/StdH.h"
-#include "EntitiesMP/BackgroundViewer.h"
-#include "EntitiesMP/WorldSettingsController.h"
+#include "Entities/StdH/StdH.h"
+#include "Entities/BackgroundViewer.h"
+#include "Entities/WorldSettingsController.h"
 // for error checking:
-#include "EntitiesMP/SoundHolder.h"
+#include "Entities/SoundHolder.h"
 
 // !!! rcg01202003 do something with this.
 #ifdef PLATFORM_UNIX
@@ -39,10 +39,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 %}
 
-uses "EntitiesMP/FogMarker";
-uses "EntitiesMP/HazeMarker";
-uses "EntitiesMP/MirrorMarker";
-uses "EntitiesMP/GradientMarker";
+uses "Entities/FogMarker";
+uses "Entities/HazeMarker";
+uses "Entities/MirrorMarker";
+uses "Entities/GradientMarker";
 
 %{
 

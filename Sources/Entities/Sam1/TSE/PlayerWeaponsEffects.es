@@ -15,14 +15,14 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 405
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 #define EPF_MODEL_SHELL (EPF_ONBLOCK_BOUNCE|EPF_TRANSLATEDBYGRAVITY|EPF_MOVABLE)
 #define ECF_MODEL_SHELL ( \
   ((ECBI_BRUSH|ECBI_MODEL_HOLDER)<<ECB_TEST) |\
   ((ECBI_CORPSE)<<ECB_IS))
 %}
 
-uses "EntitiesMP/Player";
+uses "Entities/Player";
 
 enum WeaponEffectType {
   0 WET_SHOTGUNSHELL          "",   // shotgun shell

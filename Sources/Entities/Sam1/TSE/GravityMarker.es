@@ -15,11 +15,11 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 212
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 %}
 
-uses "EntitiesMP/Marker";
-uses "EntitiesMP/GravityRouter";
+uses "Entities/Marker";
+uses "Entities/GravityRouter";
 
 enum GravityType {
   0 LT_PARALLEL     "Parallel",

@@ -15,15 +15,15 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 347
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 #include "ModelsMP/Enemies/AirElemental/AirElemental.h"
 #include "ModelsMP/Enemies/AirElemental/Elemental.h"
 #include "Models/Enemies/Elementals/Twister.h"
 %}
 
-uses "EntitiesMP/EnemyBase";
-uses "EntitiesMP/Twister";
-//uses "EntitiesMP/AirShockwave";
+uses "Entities/EnemyBase";
+uses "Entities/Twister";
+//uses "Entities/AirShockwave";
 
 event EElementalGrow {
 };

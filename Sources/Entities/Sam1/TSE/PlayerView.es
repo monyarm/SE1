@@ -15,9 +15,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 403
 %{
-#include "EntitiesMP/StdH/StdH.h"
-#include "EntitiesMP/Player.h"
-#include "EntitiesMP/PlayerWeapons.h"
+#include "Entities/StdH/StdH.h"
+#include "Entities/Player.h"
+#include "Entities/PlayerWeapons.h"
 %}
 
 

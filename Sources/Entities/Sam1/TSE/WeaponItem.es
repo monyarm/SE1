@@ -15,7 +15,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 802
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 #include "Models/Items/ItemHolder/ItemHolder.h"
 #include "Models/Weapons/Colt/ColtItem.h"
 #include "Models/Weapons/SingleShotgun/SingleShotgunItem.h"
@@ -32,11 +32,11 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "Models/Weapons/Laser/LaserItem.h"
 #include "Models/Weapons/Cannon/Cannon.h"
 
-#include "EntitiesMP/PlayerWeapons.h"
+#include "Entities/PlayerWeapons.h"
 
 %}
 
-uses "EntitiesMP/Item";
+uses "Entities/Item";
 
 // weapon type 
 enum WeaponItemType {

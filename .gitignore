@@ -98,3 +98,17 @@ Sources/SeriousSkaStudio/Scanner.cpp
 
 # Internal design/plan notes (not part of the repo)
 .superpowers/
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Sam1-layer ECC output (generated)
+Sources/Entities/Sam1/*.h
+Sources/Entities/Sam1/*.cpp
+
+# variants ECC output (generated)
+Sources/Entities/variants/*.h
+Sources/Entities/variants/*.cpp
+Sources/Entities/Sam1/TSE/variants/*.h
+Sources/Entities/Sam1/TSE/variants/*.cpp

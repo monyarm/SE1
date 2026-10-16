@@ -13,14 +13,14 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-#include "EntitiesMP/StdH/StdH.h"
-#include "EntitiesMP/Reminder.h"
-#include "EntitiesMP/Flame.h"
-#include "EntitiesMP/Debris.h"
-#include "EntitiesMP/Player.h"
-#include "EntitiesMP/Bullet.h"
-#include "EntitiesMP/BackgroundViewer.h"
-#include "EntitiesMP/SoundHolder.h"
+#include "Entities/StdH/StdH.h"
+#include "Entities/Reminder.h"
+#include "Entities/Flame.h"
+#include "Entities/Debris.h"
+#include "Entities/Player.h"
+#include "Entities/Bullet.h"
+#include "Entities/BackgroundViewer.h"
+#include "Entities/SoundHolder.h"
 #include "GameMP/PlayerSettings.h"
 #include "ModelsMP/Player/SeriousSam/Player.h"
 #include "ModelsMP/Player/SeriousSam/Body.h"

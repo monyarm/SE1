@@ -4,6 +4,21 @@ project(SeriousEngine)
 # Unified tree root (was the SamTFE/SamTSE directory upstream).
 get_filename_component(SERIOUS_TREE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
 
+# In-game build identity: "<commit-date>-<short-hash>" of the current checkout.
+find_program(GIT_EXECUTABLE git)
+set(SE1_BUILD_ID "unknown")
+if(GIT_EXECUTABLE)
+  execute_process(COMMAND ${GIT_EXECUTABLE} -C ${SERIOUS_TREE_ROOT} log -1
+                  --format=%cd --date=format:%Y.%m.%d
+                  OUTPUT_VARIABLE _se1_bdate OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+  execute_process(COMMAND ${GIT_EXECUTABLE} -C ${SERIOUS_TREE_ROOT} rev-parse --short HEAD
+                  OUTPUT_VARIABLE _se1_bhash OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+  if(_se1_bdate AND _se1_bhash)
+    set(SE1_BUILD_ID "${_se1_bdate}-${_se1_bhash}")
+  endif()
+endif()
+message(STATUS "SE1 build id: ${SE1_BUILD_ID}")
+
 # set minimal standart
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -126,7 +141,7 @@ function(serious_overlay_sources BASE_DIR OUT_VAR GAME)
   # 1. base layer: the whole tree except the overlay subdirectories
   file(GLOB_RECURSE _base_files RELATIVE "${BASE_DIR}" "${BASE_DIR}/*")
   foreach(f IN LISTS _base_files)
-    if(f MATCHES "^Sam1/")
+    if(f MATCHES "^Sam1/" OR f MATCHES "(^|/)variants/")
       continue()
     endif()
     get_filename_component(_name "${f}" NAME)
@@ -150,6 +165,9 @@ function(serious_overlay_sources BASE_DIR OUT_VAR GAME)
       file(GLOB_RECURSE _game_files RELATIVE "${BASE_DIR}/Sam1/${_game_dir}"
            "${BASE_DIR}/Sam1/${_game_dir}/*")
       foreach(f IN LISTS _game_files)
+        if(f MATCHES "(^|/)variants/")
+          continue()
+        endif()
         get_filename_component(_name "${f}" NAME)
         _overlay_add("${BASE_DIR}/Sam1/${_game_dir}/${f}" "${_name}")
       endforeach()
@@ -166,10 +184,10 @@ option(TFE "Compile a The First Encounter version" FALSE)
 # per-target, never directory-wide, so the TSE modules built alongside a TFE
 # primary are not contaminated by the TFE define.
 if(INTERNAL_NAME STREQUAL "serioussam")
- set(MP "")
+ set(MP "TFE")
  message(STATUS "Building Serious Sam Classic The First Encounter (primary)")
 else()
- set(MP "MP")
+ set(MP "TSE")
  message(STATUS "Building Serious Sam Classic The Second Encounter (primary)")
 endif()
 
@@ -665,18 +683,45 @@ else()
     include_directories(External/libvorbis/include)
 endif()
 
-# Game-specific include roots. Both module sets are built in one configure, so
-# the TSE overlay alias is always present: the TFE sources use the "Entities/"
-# prefix while the TSE overlay uses "EntitiesMP/", so the alias never shadows a
-# TFE header. Likewise GameMP/ serves both game libs.
+# Layered entity include roots. Every source uses ONE "Entities/..." prefix; each
+# game's targets are given its layers highest-first, so a layer's header shadows the
+# base and the base is the fallback. (Replaces the old single EntitiesMP/ symlink.)
+#   none -> [base]            tfe -> [Sam1, base]         tse -> [Sam1/TSE, Sam1, base]
+function(se1_entity_include_layers GAME OUT_VAR)
+  set(_base "${SERIOUS_TREE_ROOT}/Sources/Entities")
+  set(_root "${CMAKE_CURRENT_BINARY_DIR}/se1-include/${GAME}")
+  set(_layers)
+  if(GAME STREQUAL "tse")
+    list(APPEND _layers "Sam1/TSE")
+  endif()
+  if(NOT GAME STREQUAL "none")
+    list(APPEND _layers "Sam1")
+  endif()
+  list(APPEND _layers ".")   # base layer, searched last
+  set(_dirs)
+  set(_i 0)
+  foreach(_l IN LISTS _layers)
+    set(_d "${_root}/l${_i}")
+    file(MAKE_DIRECTORY "${_d}")
+    file(REMOVE "${_d}/Entities")
+    if(_l STREQUAL ".")
+      set(_target "${_base}")
+    else()
+      set(_target "${_base}/${_l}")
+    endif()
+    execute_process(COMMAND ${CMAKE_COMMAND} -E create_symlink
+        "${_target}" "${_d}/Entities")
+    list(APPEND _dirs "${_d}")
+    math(EXPR _i "${_i}+1")
+  endforeach()
+  set(${OUT_VAR} "${_dirs}" PARENT_SCOPE)
+endfunction()
+
 include_directories(${SERIOUS_TREE_ROOT}/Sources/GameMP)
-set(_se1_alias_dir "${CMAKE_CURRENT_BINARY_DIR}/se1-overlay-include")
-file(MAKE_DIRECTORY "${_se1_alias_dir}")
-file(REMOVE "${_se1_alias_dir}/EntitiesMP")
-execute_process(COMMAND ${CMAKE_COMMAND} -E create_symlink
-    "${SERIOUS_TREE_ROOT}/Sources/Entities/Sam1/TSE"
-    "${_se1_alias_dir}/EntitiesMP")
-include_directories(BEFORE "${_se1_alias_dir}")
+# The engine, executable, GameGUI and DedicatedServer are built once for the primary
+# game, so they get that game's layers.
+se1_entity_include_layers("${SERIOUS_GAME}" _se1_primary_ent_inc)
+include_directories(BEFORE ${_se1_primary_ent_inc})
 
 # We build ECC, then use it to generate C++ code for the game entities...
 macro(add_parser_and_scanner _PARSER _SCANNER)
@@ -728,14 +773,6 @@ macro(entity _NAME)
     list(APPEND ENTITIES_H "${CMAKE_CURRENT_SOURCE_DIR}/${_NAME}_tables.h")
 endmacro()
 
-# Compile the named entity class from wherever the overlay stack resolved it.
-macro(game_entity _NAME)
-    if(NOT DEFINED ENTITY_SRC_${_NAME})
-        message(FATAL_ERROR "entity '${_NAME}' was not found in the overlay stack")
-    endif()
-    entity(${ENTITY_SRC_${_NAME}})
-endmacro()
-
 # Engine entity classes are game-agnostic: generate them once, before both
 # per-game module passes, so a single set of custom commands is defined.
 set(ENTITIES_CPP "")
@@ -752,6 +789,40 @@ set(ENGINE_ENTITIES_H ${ENTITIES_H})
 # command outputs (which would run ECC twice, concurrently, on one file).
 add_custom_target(ParseEngineEntities DEPENDS ${ENGINE_ENTITIES_H})
 
+# Game entity classes: generate EVERY layer's .es exactly once, up front. Each
+# game's module then compiles the layer-resolved set (see se1_build_game_modules),
+# so a shared class that exists in several layers is generated once per layer but
+# never generated twice by two games (which would race ECC on the same output).
+macro(gen_entity _REL)
+    add_custom_command(
+        OUTPUT "${CMAKE_CURRENT_SOURCE_DIR}/${_REL}.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/${_REL}.h" "${CMAKE_CURRENT_SOURCE_DIR}/${_REL}_tables.h"
+        MAIN_DEPENDENCY "${CMAKE_CURRENT_SOURCE_DIR}/${_REL}.es"
+        DEPENDS ${ECC}
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        COMMAND ${ECC}
+        ARGS "${_REL}.es"
+    )
+endmacro()
+file(GLOB_RECURSE _se1_ent_es RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}"
+     "${CMAKE_CURRENT_SOURCE_DIR}/Entities/*.es")
+set(SE1_ALL_ENT_H "")
+foreach(_rel IN LISTS _se1_ent_es)
+    if(_rel MATCHES "(^|/)variants/")
+        continue()
+    endif()
+    get_filename_component(_fn "${_rel}" NAME)
+    if(_fn STREQUAL "GhostBusterRay.es")   # dead code (removed GhostBuster weapon)
+        continue()
+    endif()
+    string(REGEX REPLACE "\\.es$" "" _rel "${_rel}")
+    gen_entity("${_rel}")
+    list(APPEND SE1_ALL_ENT_H "${CMAKE_CURRENT_SOURCE_DIR}/${_rel}.h"
+                              "${CMAKE_CURRENT_SOURCE_DIR}/${_rel}_tables.h")
+endforeach()
+# A single target owns every generated entity header, so each .es is ECC'd once
+# even though several games' modules compile from overlapping layers.
+add_custom_target(ParseGameEntities DEPENDS ${SE1_ALL_ENT_H})
+
 # Build one game's module set (Entities + Game) from its overlay source stack.
 # Called once per game so a single configure emits both suffixes' modules; the
 # executable then loads the set named by the resolved profile's module suffix.
@@ -759,312 +830,40 @@ function(se1_build_game_modules GAME)
   # Per-game identities.
   if(GAME STREQUAL "tse")
     set(INTERNAL_NAME "serioussamse")
-    set(MP "MP")
+    set(MP "TSE")
     set(ENT_DIR "Entities/Sam1/TSE")
     set(_fe_defs "")
   else()
     set(INTERNAL_NAME "serioussam")
-    set(MP "")
+    set(MP "TFE")
     set(ENT_DIR "Entities")
     set(_fe_defs "FIRST_ENCOUNTER=1")
   endif()
 
-  # XPLUS picks the HD or classic PlayerWeapons overlay file for this game.
-  if(XPLUS)
-    execute_process (
-        COMMAND bash -c "cp -fr ${CMAKE_ADD_TARGET_DIR}/${ENT_DIR}/PlayerWeaponsHD.es ${CMAKE_ADD_TARGET_DIR}/${ENT_DIR}/PlayerWeapons.es;"
-        OUTPUT_VARIABLE outVar
-    )
-  else()
-    execute_process (
-        COMMAND bash -c "cp -fr ${CMAKE_ADD_TARGET_DIR}/${ENT_DIR}/PlayerWeapons_old.es ${CMAKE_ADD_TARGET_DIR}/${ENT_DIR}/PlayerWeapons.es;"
-        OUTPUT_VARIABLE outVar
-    )
-  endif()
+  # PlayerWeapons.es is the canonical (classic) file. The XPLUS HD alternate is
+  # parked in variants/ (glob-skipped) pending the full de-hardcoding.
 
-  # Resolve every entity class through this game's overlay stack.
-  serious_overlay_sources("${SERIOUS_TREE_ROOT}/Sources/Entities" ENTITY_SOURCES "${GAME}")
-  foreach(_ef IN LISTS ENTITY_SOURCES)
-    if(NOT _ef MATCHES "\\.es$")
-      continue()
-    endif()
-    file(RELATIVE_PATH _erel "${SERIOUS_TREE_ROOT}/Sources" "${_ef}")
-    string(REGEX REPLACE "\\.es$" "" _erel "${_erel}")
-    get_filename_component(_ekey "${_erel}" NAME)
-    set("ENTITY_SRC_${_ekey}" "${_erel}")
-  endforeach()
-
+  # This game's entity classes: the layer-resolved set (base <- Sam1 <- <GAME>).
+  # Generation of each .es happened once above; here the module just compiles the
+  # winning layer's generated sources.
+  serious_overlay_sources("${SERIOUS_TREE_ROOT}/Sources/Entities" _se1_ent_stack "${GAME}")
   set(ENTITIES_CPP "")
   set(ENTITIES_H "")
+  foreach(_f IN LISTS _se1_ent_stack)
+    if(NOT _f MATCHES "\\.es$")
+      continue()
+    endif()
+    get_filename_component(_fn "${_f}" NAME)
+    if(_fn STREQUAL "GhostBusterRay.es")
+      continue()
+    endif()
+    string(REGEX REPLACE "\\.es$" "" _base "${_f}")
+    list(APPEND ENTITIES_CPP "${_base}.cpp")
+    list(APPEND ENTITIES_H "${_base}.h" "${_base}_tables.h")
+  endforeach()
 
-  if(INTERNAL_NAME STREQUAL "serioussam")
- game_entity(Acid)
- game_entity(AirWave)
- game_entity(AmmoItem)
- game_entity(AmmoPack)
- game_entity(AnimationChanger)
- game_entity(AnimationHub)
- game_entity(ArmorItem)
- game_entity(BackgroundViewer)
- game_entity(BasicEffects)
- game_entity(Beast)
- game_entity(BigHead)
- game_entity(BlendController)
- game_entity(BloodSpray)
- game_entity(Boneman)
- game_entity(Bouncer)
- game_entity(Bullet)
- game_entity(Camera)
- game_entity(CameraMarker)
- game_entity(CannonBall)
- game_entity(Catman)
- game_entity(Copier)
- game_entity(Counter)
- game_entity(CrateRider)
- game_entity(CyborgBike)
- game_entity(Cyborg)
- game_entity(Damager)
- game_entity(Debris)
- game_entity(DestroyableArchitecture)
- game_entity(Devil)
- game_entity(DevilMarker)
- game_entity(DevilProjectile)
- game_entity(DoorController)
- game_entity(Dragonman)
- game_entity(EffectMarker)
- game_entity(Effector)
- game_entity(Elemental)
- game_entity(EnemyBase)
- game_entity(EnemyCounter)
- game_entity(EnemyDive)
- game_entity(EnemyFly)
- game_entity(EnemyMarker)
- game_entity(EnemyRunInto)
- game_entity(EnemySpawner)
- game_entity(EnvironmentBase)
- game_entity(EnvironmentMarker)
- game_entity(Eruptor)
- game_entity(Eyeman)
- game_entity(Fish)
- game_entity(Fishman)
- game_entity(Flame)
- game_entity(FogMarker)
- #entity(Entities/GhostBusterRay)
- game_entity(Gizmo)
- game_entity(Global)
- game_entity(GradientMarker)
- game_entity(GravityMarker)
- game_entity(GravityRouter)
- game_entity(HazeMarker)
- game_entity(Headman)
- game_entity(HealthItem)
- game_entity(Huanman)
- game_entity(Item)
- game_entity(KeyItem)
- game_entity(Light)
- game_entity(Lightning)
- game_entity(LightStyle)
- game_entity(Mamut)
- game_entity(Mamutman)
- game_entity(Mantaman)
- game_entity(Marker)
- game_entity(MessageHolder)
- game_entity(MessageItem)
- game_entity(MirrorMarker)
- game_entity(ModelDestruction)
- game_entity(ModelHolder2)
- game_entity(ModelHolder)
- game_entity(MovingBrush)
- game_entity(MovingBrushMarker)
- game_entity(MusicChanger)
- game_entity(MusicHolder)
- game_entity(NavigationMarker)
- game_entity(ParticlesHolder)
- game_entity(Pendulum)
- game_entity(Pipebomb)
- game_entity(PlayerActionMarker)
- game_entity(PlayerAnimator)
- game_entity(Player)
- game_entity(PlayerMarker)
- game_entity(PlayerView)
- game_entity(PlayerWeaponsEffects)
- game_entity(PlayerWeapons)
- game_entity(Projectile)
- game_entity(PyramidSpaceShip)
- game_entity(PyramidSpaceShipMarker)
- game_entity(Reminder)
- game_entity(RobotDriving)
- game_entity(RobotFixed)
- game_entity(RobotFlying)
- game_entity(RollingStone)
- game_entity(Scorpman)
- game_entity(Ship)
- game_entity(ShipMarker)
- game_entity(SoundHolder)
- game_entity(StormController)
- game_entity(Switch)
- game_entity(Teleport)
- game_entity(TouchField)
- game_entity(Trigger)
- game_entity(Twister)
- game_entity(VoiceHolder)
- game_entity(Walker)
- game_entity(Watcher)
- game_entity(WatchPlayers)
- game_entity(Water)
- game_entity(WeaponItem)
- game_entity(Werebull)
- game_entity(Woman)
- game_entity(WorldBase)
- game_entity(WorldLink)
- game_entity(WorldSettingsController)
-else()
- game_entity(AirElemental)
- game_entity(AirShockwave)
- game_entity(AmmoItem)
- game_entity(AmmoPack)
- game_entity(AnimationChanger)
- game_entity(AnimationHub)
- game_entity(AreaMarker)
- game_entity(ArmorItem)
- game_entity(BackgroundViewer)
- game_entity(BasicEffects)
- game_entity(Beast)
- game_entity(BigHead)
- game_entity(BlendController)
- game_entity(BloodSpray)
- game_entity(Boneman)
- game_entity(Bouncer)
- game_entity(Bullet)
- game_entity(Camera)
- game_entity(CameraMarker)
- game_entity(CannonBall)
- game_entity(CannonRotating)
- game_entity(CannonStatic)
- game_entity(ChainsawFreak)
- game_entity(Copier)
- game_entity(Counter)
- game_entity(CrateBus)
- game_entity(CrateRider)
- game_entity(CreditsHolder)
- game_entity(Damager)
- game_entity(Debris)
- game_entity(DebugEntityStatesDisplay)
- game_entity(Demon)
- game_entity(DestroyableArchitecture)
- game_entity(Devil)
- game_entity(DevilMarker)
- game_entity(DevilProjectile)
- game_entity(DoorController)
- game_entity(Dragonman)
- game_entity(EffectMarker)
- game_entity(Effector)
- game_entity(Elemental)
- game_entity(EnemyBase)
- game_entity(EnemyCounter)
- game_entity(EnemyDive)
- game_entity(EnemyFly)
- game_entity(EnemyMarker)
- game_entity(EnemyRunInto)
- game_entity(EnemySpawner)
- game_entity(EnvironmentBase)
- game_entity(EnvironmentMarker)
- game_entity(EnvironmentParticlesHolder)
- game_entity(Eruptor)
- game_entity(ExotechLarva)
- game_entity(ExotechLarvaBattery)
- game_entity(ExotechLarvaCharger)
- game_entity(Eyeman)
- game_entity(Fireworks)
- game_entity(Fish)
- game_entity(Flame)
- game_entity(FogMarker)
- game_entity(Gizmo)
- game_entity(Global)
- game_entity(GradientMarker)
- game_entity(GravityMarker)
- game_entity(GravityRouter)
- game_entity(Grunt)
- game_entity(GruntSka)
- game_entity(Guffy)
- game_entity(HazeMarker)
- game_entity(Headman)
- game_entity(HealthItem)
- game_entity(HudPicHolder)
- game_entity(Item)
- game_entity(KeyItem)
- game_entity(LarvaOffspring)
- game_entity(Light)
- game_entity(Lightning)
- game_entity(Marker)
- game_entity(MessageHolder)
- game_entity(MessageItem)
- game_entity(MeteorShower)
- game_entity(MirrorMarker)
- game_entity(ModelDestruction)
- game_entity(ModelHolder)
- game_entity(ModelHolder2)
- game_entity(ModelHolder3)
- game_entity(MovingBrush)
- game_entity(MovingBrushMarker)
- game_entity(MusicChanger)
- game_entity(MusicHolder)
- game_entity(NavigationMarker)
- game_entity(ParticlesHolder)
- game_entity(Pendulum)
- game_entity(PhotoAlbum)
- game_entity(Pipebomb)
- game_entity(Player)
- game_entity(PlayerActionMarker)
- game_entity(PlayerAnimator)
- game_entity(PlayerMarker)
- game_entity(PlayerView)
- game_entity(PlayerWeapons)
- game_entity(PlayerWeaponsEffects)
- game_entity(PowerUpItem)
- game_entity(Projectile)
- game_entity(PyramidSpaceShip)
- game_entity(PyramidSpaceShipMarker)
- game_entity(Reminder)
- game_entity(RollingStone)
- game_entity(Santa)
- game_entity(Scorpman)
- game_entity(ScrollHolder)
- game_entity(SeriousBomb)
- game_entity(Ship)
- game_entity(ShipMarker)
- game_entity(Shooter)
- game_entity(SoundHolder)
- game_entity(SpawnerProjectile)
- game_entity(Spinner)
- game_entity(StormController)
- game_entity(Summoner)
- game_entity(SummonerMarker)
- game_entity(Switch)
- game_entity(TacticsChanger)
- game_entity(TacticsHolder)
- game_entity(Teleport)
- game_entity(Terrain)
- game_entity(TextFXHolder)
- game_entity(TimeController)
- game_entity(TouchField)
- game_entity(Trigger)
- game_entity(Twister)
- game_entity(VoiceHolder)
- game_entity(Walker)
- game_entity(WatchPlayers)
- game_entity(Watcher)
- game_entity(Water)
- game_entity(WeaponItem)
- game_entity(Werebull)
- game_entity(Woman)
- game_entity(WorldBase)
- game_entity(WorldLink)
- game_entity(WorldSettingsController)
-endif()
-
-add_custom_target(ParseEntities${MP} DEPENDS ${ENTITIES_H})
-add_dependencies(ParseEntities${MP} ParseEngineEntities)
+add_custom_target(ParseEntities${MP})
+add_dependencies(ParseEntities${MP} ParseGameEntities ParseEngineEntities)
 
 set(ENTITIESMPLIB "Entities${MP}${DEBUGSUFFIX}")
 if(INTERNAL_NAME STREQUAL "serioussam")
@@ -1141,6 +940,11 @@ if(_fe_defs)
 endif()
 add_dependencies(${GAMEMPLIB} ParseEntities${MP})
 
+  # Give this game's entity + game libs its own layer stack (highest first).
+  se1_entity_include_layers("${GAME}" _se1_ent_inc)
+  target_include_directories(${ENTITIESMPLIB} BEFORE PRIVATE ${_se1_ent_inc})
+  target_include_directories(${GAMEMPLIB} BEFORE PRIVATE ${_se1_ent_inc})
+
   # Expose this game's library names and accumulate the module set for install
   # (the primary pass runs last, so INTERNAL_NAME/MP match the executable).
   set(INTERNAL_NAME "${INTERNAL_NAME}" PARENT_SCOPE)
@@ -1161,7 +965,7 @@ endif()
 se1_build_game_modules("${SERIOUS_GAME}")
 
 if(NOT XPLUS)
-set(SHADERSLIB "Shaders${MP}${DEBUGSUFFIX}")
+set(SHADERSLIB "Shaders${DEBUGSUFFIX}")
 add_library(${SHADERSLIB} SHARED
     Shaders/AddShader.cpp
     Shaders/AddShaderDS.cpp
@@ -1255,14 +1059,14 @@ set(ENGINE_SAFEMATH_SRCS
     Engine/Math/Projection_Simple_DOUBLE.cpp
     Engine/Math/Geometry_DOUBLE.cpp
 )
-add_library(engine_safemath${MP} STATIC
+add_library(engine_safemath STATIC
     ${ENGINE_SAFEMATH_SRCS}
 )
-target_compile_options(engine_safemath${MP} PRIVATE "-fno-unsafe-math-optimizations")
+target_compile_options(engine_safemath PRIVATE "-fno-unsafe-math-optimizations")
 if(PANDORA)
-    target_compile_options(engine_safemath${MP} PRIVATE "-mfpu=vfpv3")
+    target_compile_options(engine_safemath PRIVATE "-mfpu=vfpv3")
 endif()
-add_dependencies(engine_safemath${MP} ParseEntities${MP})
+add_dependencies(engine_safemath ParseEntities${MP})
 
 set(ENGINE_SRCS
     ${ENGINE_ENTITIES_CPP}
@@ -1434,7 +1238,7 @@ set(ENGINE_SRCS
     ${ADDITIONAL_ENGINE_SRCS}
     ${ZLIB_SRCS}
 )
-set(ENGINELIB "Engine${MP}${DEBUGSUFFIX}")
+set(ENGINELIB "Engine${DEBUGSUFFIX}")
 add_library(${ENGINELIB} SHARED
      ${ENGINE_SRCS}
 )
@@ -1442,10 +1246,7 @@ if(MACOSX)
     target_link_libraries(${ENGINELIB} "-undefined dynamic_lookup")
 endif()
 add_dependencies(${ENGINELIB} ParseEntities${MP})
-if(NOT MP)
-    target_compile_definitions(${ENGINELIB} PRIVATE FIRST_ENCOUNTER=1)
-endif()
-target_link_libraries(${ENGINELIB} engine_safemath${MP})
+target_link_libraries(${ENGINELIB} engine_safemath)
 if(FREEBSD)
 target_link_libraries(${ENGINELIB} ${SDL2_LIBRARY})
 target_link_libraries(${ENGINELIB} ${ZLIB_LIBRARIES})
@@ -1468,7 +1269,7 @@ if(RPI4)
 endif()
 set_target_properties(${ENGINELIB} PROPERTIES ENABLE_EXPORTS ON LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
 
-add_executable(SeriousSam${MP}
+add_executable(SeriousSam
     #${ENGINE_SRCS}
     SeriousSam/LevelInfo.cpp
     SeriousSam/CmdLine.cpp
@@ -1483,46 +1284,39 @@ add_executable(SeriousSam${MP}
     SeriousSam/MenuGadgets.cpp
     SeriousSam/MenuPrinting.cpp
 )
-target_link_libraries(SeriousSam${MP} ${ENGINELIB})
-add_dependencies(SeriousSam${MP} ParseEntities${MP})
+target_link_libraries(SeriousSam ${ENGINELIB})
+add_dependencies(SeriousSam ParseEntities${MP})
 # Make symbols in the main executable available to dynamic objects
-set_target_properties(SeriousSam${MP} PROPERTIES ENABLE_EXPORTS ON)
-if(NOT MP)
-    target_compile_definitions(SeriousSam${MP} PRIVATE FIRST_ENCOUNTER=1)
-endif()
-
-
+set_target_properties(SeriousSam PROPERTIES ENABLE_EXPORTS ON)
+target_compile_definitions(SeriousSam PRIVATE "SE1_BUILD_ID=\"${SE1_BUILD_ID}\"")
 # !!! FIXME: this is an option because you have to recompile the entire engine twice.
 # !!! FIXME:  If we can put the engine in a static library and not lose symbols,
 # !!! FIXME:  that's a better plan and we can remove the toggle here.
 option(BUILD_DEDICATED_SERVER "Compile the dedicated server, too" TRUE)
 if(BUILD_DEDICATED_SERVER)
-    add_executable(DedicatedServer${MP} DedicatedServer/DedicatedServer.cpp)
-    target_link_libraries(DedicatedServer${MP} ${ENGINELIB})
-    add_dependencies(DedicatedServer${MP} ParseEntities${MP})
+    add_executable(DedicatedServer DedicatedServer/DedicatedServer.cpp)
+    target_link_libraries(DedicatedServer ${ENGINELIB})
+    add_dependencies(DedicatedServer ParseEntities${MP})
     # Make symbols in the main executable available to dynamic objects
-    set_target_properties(DedicatedServer${MP} PROPERTIES ENABLE_EXPORTS ON)
-    if(NOT MP)
-        target_compile_definitions(DedicatedServer${MP} PRIVATE FIRST_ENCOUNTER=1)
+    set_target_properties(DedicatedServer PROPERTIES ENABLE_EXPORTS ON)
     endif()
-endif()
 
 option(BUILD_MAKEFONT "Compile the MakeFONT, too" TRUE)
 if(BUILD_MAKEFONT)
-    add_executable(MakeFONT${MP} MakeFONT/MakeFONT.cpp)
-    target_link_libraries(MakeFONT${MP} ${ENGINELIB})
-    add_dependencies(MakeFONT${MP} ParseEntities${MP})
+    add_executable(MakeFONT MakeFONT/MakeFONT.cpp)
+    target_link_libraries(MakeFONT ${ENGINELIB})
+    add_dependencies(MakeFONT ParseEntities${MP})
     # Make symbols in the main executable available to dynamic objects
-    set_target_properties(MakeFONT${MP} PROPERTIES ENABLE_EXPORTS ON)
+    set_target_properties(MakeFONT PROPERTIES ENABLE_EXPORTS ON)
 endif()
 
 option(BUILD_TEXConv "Compile the TEXConv, too" TRUE)
 if(BUILD_TEXConv)
-    add_executable(TEXConv${MP} TEXConv/TEXConv.cpp)
-    target_link_libraries(TEXConv${MP} ${ENGINELIB})
-    add_dependencies(TEXConv${MP} ParseEntities${MP})
+    add_executable(TEXConv TEXConv/TEXConv.cpp)
+    target_link_libraries(TEXConv ${ENGINELIB})
+    add_dependencies(TEXConv ParseEntities${MP})
     # Make symbols in the main executable available to dynamic objects
-    set_target_properties(TEXConv${MP} PROPERTIES ENABLE_EXPORTS ON)
+    set_target_properties(TEXConv PROPERTIES ENABLE_EXPORTS ON)
 endif()
 
 option(BUILD_AMP11LIB "Compile the AMP11LIB, too" TRUE)
@@ -1550,92 +1344,92 @@ set(AMP11LIB_SOURCE_FILES
     amp11lib/ampdec.h
     amp11lib/ampsynth.cpp)
 
-add_library(amp11lib${MP} SHARED ${AMP11LIB_SOURCE_FILES})
+add_library(amp11lib SHARED ${AMP11LIB_SOURCE_FILES})
 endif()
 
 if(MACOSX)
-    target_link_libraries(SeriousSam${MP} ${ZLIB_LIBRARIES})
+    target_link_libraries(SeriousSam ${ZLIB_LIBRARIES})
     if(USE_SYSTEM_SDL2) # use sdl2 framework on system
-      target_link_libraries(SeriousSam${MP} ${SDL2_LIBRARY})
+      target_link_libraries(SeriousSam ${SDL2_LIBRARY})
     else() # use local libsdl2
 	  find_library(COCOA_FRAMEWORK Cocoa)
-      target_link_libraries(SeriousSam${MP} "${COCOA_FRAMEWORK}")
-      target_link_libraries(SeriousSam${MP} "${CMAKE_CURRENT_SOURCE_DIR}/lib/macosx/libSDL2-2.0.0.dylib")
+      target_link_libraries(SeriousSam "${COCOA_FRAMEWORK}")
+      target_link_libraries(SeriousSam "${CMAKE_CURRENT_SOURCE_DIR}/lib/macosx/libSDL2-2.0.0.dylib")
     endif()
     
     if(BUILD_DEDICATED_SERVER)
-		target_link_libraries(DedicatedServer${MP} ${ZLIB_LIBRARIES})
+		target_link_libraries(DedicatedServer ${ZLIB_LIBRARIES})
 		if(USE_SYSTEM_SDL2)
-			target_link_libraries(DedicatedServer${MP} ${SDL2_LIBRARY})
+			target_link_libraries(DedicatedServer ${SDL2_LIBRARY})
 		else()
-			target_link_libraries(DedicatedServer${MP} "${COCOA_FRAMEWORK}")
-			target_link_libraries(DedicatedServer${MP} "${CMAKE_CURRENT_SOURCE_DIR}/lib/macosx/libSDL2-2.0.0.dylib")
+			target_link_libraries(DedicatedServer "${COCOA_FRAMEWORK}")
+			target_link_libraries(DedicatedServer "${CMAKE_CURRENT_SOURCE_DIR}/lib/macosx/libSDL2-2.0.0.dylib")
 		endif()
     endif()
 endif()
 
 if(LINUX)
-    set_target_properties(SeriousSam${MP} PROPERTIES LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
-    target_link_libraries(SeriousSam${MP} "m")
-    target_link_libraries(SeriousSam${MP} "dl")
-    target_link_libraries(SeriousSam${MP} "pthread")
-    target_link_libraries(SeriousSam${MP} ${SDL2_LIBRARY})
-    target_link_libraries(SeriousSam${MP} ${ZLIB_LIBRARIES})
+    set_target_properties(SeriousSam PROPERTIES LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
+    target_link_libraries(SeriousSam "m")
+    target_link_libraries(SeriousSam "dl")
+    target_link_libraries(SeriousSam "pthread")
+    target_link_libraries(SeriousSam ${SDL2_LIBRARY})
+    target_link_libraries(SeriousSam ${ZLIB_LIBRARIES})
     if(BUILD_DEDICATED_SERVER)
-        set_target_properties(DedicatedServer${MP} PROPERTIES LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
-        target_link_libraries(DedicatedServer${MP} "m")
-        target_link_libraries(DedicatedServer${MP} "dl")
-        target_link_libraries(DedicatedServer${MP} "pthread")
-	    target_link_libraries(DedicatedServer${MP} ${SDL2_LIBRARY})
-        target_link_libraries(DedicatedServer${MP} ${ZLIB_LIBRARIES})
+        set_target_properties(DedicatedServer PROPERTIES LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
+        target_link_libraries(DedicatedServer "m")
+        target_link_libraries(DedicatedServer "dl")
+        target_link_libraries(DedicatedServer "pthread")
+	    target_link_libraries(DedicatedServer ${SDL2_LIBRARY})
+        target_link_libraries(DedicatedServer ${ZLIB_LIBRARIES})
     endif()
     if(BUILD_MAKEFONT)
-        set_target_properties(MakeFONT${MP} PROPERTIES LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
-        target_link_libraries(MakeFONT${MP} "m")
-        target_link_libraries(MakeFONT${MP} "dl")
-        target_link_libraries(MakeFONT${MP} "pthread")
-	    target_link_libraries(MakeFONT${MP} ${SDL2_LIBRARY})
-        target_link_libraries(MakeFONT${MP} ${ZLIB_LIBRARIES})
+        set_target_properties(MakeFONT PROPERTIES LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
+        target_link_libraries(MakeFONT "m")
+        target_link_libraries(MakeFONT "dl")
+        target_link_libraries(MakeFONT "pthread")
+	    target_link_libraries(MakeFONT ${SDL2_LIBRARY})
+        target_link_libraries(MakeFONT ${ZLIB_LIBRARIES})
     endif()
     if(BUILD_TEXConv)
-        set_target_properties(TEXConv${MP} PROPERTIES LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
-        target_link_libraries(TEXConv${MP} "m")
-        target_link_libraries(TEXConv${MP} "dl")
-        target_link_libraries(TEXConv${MP} "pthread")
-	    target_link_libraries(TEXConv${MP} ${SDL2_LIBRARY})
-        target_link_libraries(TEXConv${MP} ${ZLIB_LIBRARIES})
+        set_target_properties(TEXConv PROPERTIES LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
+        target_link_libraries(TEXConv "m")
+        target_link_libraries(TEXConv "dl")
+        target_link_libraries(TEXConv "pthread")
+	    target_link_libraries(TEXConv ${SDL2_LIBRARY})
+        target_link_libraries(TEXConv ${ZLIB_LIBRARIES})
     endif()
 endif()
 
 if(FREEBSD)
-    set_target_properties(SeriousSam${MP} PROPERTIES LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
-    target_link_libraries(SeriousSam${MP} "m")
-    target_link_libraries(SeriousSam${MP} "pthread")
-    target_link_libraries(SeriousSam${MP} ${SDL2_LIBRARY})
-    target_link_libraries(SeriousSam${MP} ${ZLIB_LIBRARIES})
+    set_target_properties(SeriousSam PROPERTIES LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
+    target_link_libraries(SeriousSam "m")
+    target_link_libraries(SeriousSam "pthread")
+    target_link_libraries(SeriousSam ${SDL2_LIBRARY})
+    target_link_libraries(SeriousSam ${ZLIB_LIBRARIES})
     if(BUILD_DEDICATED_SERVER)
-        set_target_properties(DedicatedServer${MP} PROPERTIES LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
-        target_link_libraries(DedicatedServer${MP} "m")
-        target_link_libraries(DedicatedServer${MP} "pthread")
-        target_link_libraries(DedicatedServer${MP} ${SDL2_LIBRARY})
-        target_link_libraries(DedicatedServer${MP} ${ZLIB_LIBRARIES})
+        set_target_properties(DedicatedServer PROPERTIES LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
+        target_link_libraries(DedicatedServer "m")
+        target_link_libraries(DedicatedServer "pthread")
+        target_link_libraries(DedicatedServer ${SDL2_LIBRARY})
+        target_link_libraries(DedicatedServer ${ZLIB_LIBRARIES})
     endif()
 endif()
 
 # Set output name for not local installation
 if(LOCAL_INSTALL)
- set_target_properties(SeriousSam${MP} PROPERTIES OUTPUT_NAME "SE1")
- set_target_properties(DedicatedServer${MP}  PROPERTIES OUTPUT_NAME "DedicatedServer")
- set_target_properties(MakeFONT${MP} PROPERTIES OUTPUT_NAME "MakeFONT")
- set_target_properties(TEXConv${MP} PROPERTIES OUTPUT_NAME "TEXConv")
- set_target_properties(amp11lib${MP} PROPERTIES OUTPUT_NAME "amp11lib${DEBUGSUFFIX}")
+ set_target_properties(SeriousSam PROPERTIES OUTPUT_NAME "SE1")
+ set_target_properties(DedicatedServer  PROPERTIES OUTPUT_NAME "DedicatedServer")
+ set_target_properties(MakeFONT PROPERTIES OUTPUT_NAME "MakeFONT")
+ set_target_properties(TEXConv PROPERTIES OUTPUT_NAME "TEXConv")
+ set_target_properties(amp11lib PROPERTIES OUTPUT_NAME "amp11lib${DEBUGSUFFIX}")
  set_target_properties(${SHADERSLIBSE} PROPERTIES OUTPUT_NAME "Shaders${DEBUGSUFFIX}")
 else()
- set_target_properties(SeriousSam${MP} PROPERTIES OUTPUT_NAME "SE1")
- set_target_properties(DedicatedServer${MP}  PROPERTIES OUTPUT_NAME "${INTERNAL_NAME}-ded")
- set_target_properties(MakeFONT${MP} PROPERTIES OUTPUT_NAME "${INTERNAL_NAME}-mkfont")
- set_target_properties(TEXConv${MP} PROPERTIES OUTPUT_NAME "${INTERNAL_NAME}-texconv")
- set_target_properties(amp11lib${MP} PROPERTIES OUTPUT_NAME "amp11lib")
+ set_target_properties(SeriousSam PROPERTIES OUTPUT_NAME "SE1")
+ set_target_properties(DedicatedServer  PROPERTIES OUTPUT_NAME "${INTERNAL_NAME}-ded")
+ set_target_properties(MakeFONT PROPERTIES OUTPUT_NAME "${INTERNAL_NAME}-mkfont")
+ set_target_properties(TEXConv PROPERTIES OUTPUT_NAME "${INTERNAL_NAME}-texconv")
+ set_target_properties(amp11lib PROPERTIES OUTPUT_NAME "amp11lib")
  set_target_properties(${SHADERSLIB} PROPERTIES OUTPUT_NAME "Shaders")
 endif()
 endif() # NOT XPLUS
@@ -1643,7 +1437,7 @@ endif() # NOT XPLUS
 # RAKE! Install Section.
 if(LOCAL_INSTALL AND NOT XPLUS)
 if(DEBUG) # RAKE! Will this work with TFE?
-    install(TARGETS SeriousSam${MP} ${SHADERSLIB} ${SE1_MODULE_LIBS}
+    install(TARGETS SeriousSam ${SHADERSLIB} ${SE1_MODULE_LIBS}
             RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
             LIBRARY DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin/Debug"
             PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
@@ -1651,47 +1445,47 @@ if(DEBUG) # RAKE! Will this work with TFE?
             LIBRARY DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
             PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
     if(BUILD_DEDICATED_SERVER)
-        install(TARGETS DedicatedServer${MP}
+        install(TARGETS DedicatedServer
                 RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
                 PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
     endif()
     if(BUILD_MAKEFONT)
-        install(TARGETS MakeFONT${MP}
+        install(TARGETS MakeFONT
                 RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
                 PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
     endif()
     if(BUILD_TEXConv)
-        install(TARGETS TEXConv${MP}
+        install(TARGETS TEXConv
                 RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
                 PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
     endif()
     if(BUILD_AMP11LIB)
-        install(TARGETS amp11lib${MP}
+        install(TARGETS amp11lib
                 LIBRARY DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin/Debug"
                 PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
     endif()
 else()
-    install(TARGETS SeriousSam${MP} ${SHADERSLIB} ${SE1_MODULE_LIBS} ${ENGINELIB}
+    install(TARGETS SeriousSam ${SHADERSLIB} ${SE1_MODULE_LIBS} ${ENGINELIB}
             RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
             LIBRARY DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
             PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
     if(BUILD_DEDICATED_SERVER)
-        install(TARGETS DedicatedServer${MP}
+        install(TARGETS DedicatedServer
                 RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
                 PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
     endif()
     if(BUILD_MAKEFONT)
-        install(TARGETS MakeFONT${MP}
+        install(TARGETS MakeFONT
                 RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
                 PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
     endif()
     if(BUILD_TEXConv)
-        install(TARGETS TEXConv${MP}
+        install(TARGETS TEXConv
                 RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
                 PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
     endif()
     if(BUILD_AMP11LIB)
-        install(TARGETS amp11lib${MP}
+        install(TARGETS amp11lib
                 LIBRARY DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
                 PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
     endif()
@@ -1703,32 +1497,32 @@ elseif(LOCAL_INSTALL AND XPLUS)
 # NOT LOCAL INSTALL
 elseif(NOT LOCAL_INSTALL AND NOT XPLUS)
 if(DEBUG) # RAKE! Will this work with TFE?
-    install(TARGETS SeriousSam${MP} ${SHADERSLIB} ${SE1_MODULE_LIBS} ${ENGINELIB}
+    install(TARGETS SeriousSam ${SHADERSLIB} ${SE1_MODULE_LIBS} ${ENGINELIB}
             RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
             LIBRARY DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin/Debug"
             PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
     if(BUILD_DEDICATED_SERVER)
-        install(TARGETS DedicatedServer${MP}
+        install(TARGETS DedicatedServer
                 RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
                 PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
     endif()
     if(BUILD_MAKEFONT)
-        install(TARGETS MakeFONT${MP}
+        install(TARGETS MakeFONT
                 RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
                 PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
     endif()
     if(BUILD_TEXConv)
-        install(TARGETS TEXConv${MP}
+        install(TARGETS TEXConv
                 RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
                 PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
     endif()
     if(BUILD_AMP11LIB)
-        install(TARGETS amp11lib${MP}
+        install(TARGETS amp11lib
                 LIBRARY DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin/Debug"
                 PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
     endif()
 else()
-    install(TARGETS SeriousSam${MP} ${SHADERSLIB} ${SE1_MODULE_LIBS}
+    install(TARGETS SeriousSam ${SHADERSLIB} ${SE1_MODULE_LIBS}
             RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/bin"
             LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}/${INTERNAL_NAME}"
             PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
@@ -1736,22 +1530,22 @@ else()
             LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
             PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
     if(BUILD_DEDICATED_SERVER)
-        install(TARGETS DedicatedServer${MP}
+        install(TARGETS DedicatedServer
                 RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/bin"
                 PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
     endif()
     if(BUILD_MAKEFONT)
-        install(TARGETS MakeFONT${MP}
+        install(TARGETS MakeFONT
                 RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/bin"
                 PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
     endif()
     if(BUILD_TEXConv)
-        install(TARGETS TEXConv${MP}
+        install(TARGETS TEXConv
                 RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/bin"
                 PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
     endif()
     if(BUILD_AMP11LIB)
-        install(TARGETS amp11lib${MP}
+        install(TARGETS amp11lib
                 LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}/${INTERNAL_NAME}"
                 PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
     endif()

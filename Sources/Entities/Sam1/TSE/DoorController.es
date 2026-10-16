@@ -15,12 +15,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 221
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 #include <Engine/CurrentVersion.h>
 %}
 
-uses "EntitiesMP/KeyItem";
-uses "EntitiesMP/Player";
+uses "Entities/KeyItem";
+uses "Entities/Player";
 
 enum DoorType {
   0 DT_AUTO       "Auto",       // opens automatically

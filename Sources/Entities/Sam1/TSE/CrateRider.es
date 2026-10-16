@@ -15,13 +15,13 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 341
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 #include "Models/Enemies/Mental/Mental.h"
 #include "Models/CutSequences/CrateRider/Crate.h"
 %}
 
-uses "EntitiesMP/EnemyBase";
-uses "EntitiesMP/BasicEffects";
+uses "Entities/EnemyBase";
+uses "Entities/BasicEffects";
 
 %{
 // info structure

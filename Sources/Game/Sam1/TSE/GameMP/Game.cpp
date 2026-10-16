@@ -179,7 +179,7 @@ BOOL _bUserBreakEnabled = FALSE;
 #ifndef DECL_DLL
 #define DECL_DLL ENGINE_API
 #endif
-#include "EntitiesMP/Light.h"
+#include "Entities/Light.h"
 #undef DECL_DLL
 
 void _ClearLights(void)

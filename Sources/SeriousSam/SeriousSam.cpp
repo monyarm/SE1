@@ -37,7 +37,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #ifdef FIRST_ENCOUNTER
 #include <Entities/Global.h>
 #else
-#include <EntitiesMP/Global.h>
+#include <Entities/Global.h>
 #endif
 #include "resource.h"
 #include "SplashScreen.h"
@@ -848,6 +848,37 @@ BOOL Init( HINSTANCE hInstance, int nCmdShow, CTString strCmdLine)
 
   LoadStringVar(CTString("Data\\Var\\Sam_Version.var"), sam_strVersion);
   LoadStringVar(CTString("Data\\Var\\ModName.var"), sam_strModName);
+  // Show our own build identity (commit date + short hash) with the running game
+  // variant, keeping the actual Sam version in brackets, e.g.
+  // "2026.10.16-abc1234 TSE (1.10)".
+#ifndef SE1_BUILD_ID
+#define SE1_BUILD_ID "dev"
+#endif
+  {
+    CTString strActual(sam_strVersion);
+    const char *strId = SE_GetGameInfo().id;
+    bool bHasGame = (strId != NULL && strId[0] != 0 && strcmp(strId, "none") != 0);
+    // "<commit-date>\n<short-hash>" and, when a game runs, "\n<VARIANT> (<version>)".
+    CTString strBuildId(SE1_BUILD_ID), strDate(SE1_BUILD_ID), strHash("");
+    for (INDEX i = 0; i < strBuildId.Length(); ++i) {
+      if (strBuildId[i] == '-') {
+        strBuildId.Split(i, strDate, strHash);
+        if (strHash.Length() > 0 && strHash[0] == '-') strHash.DeleteChar(0);
+        break;
+      }
+    }
+    if (bHasGame) {
+      char achVariant[64];
+      snprintf(achVariant, sizeof(achVariant), "%s", strId);
+      for (char *p = achVariant; *p != 0; ++p) {
+        if (*p >= 'a' && *p <= 'z') *p = (char)(*p - 'a' + 'A');
+      }
+      sam_strVersion.PrintF("%s\n%s\n%s (%s)", (const char *)strDate, (const char *)strHash,
+                            achVariant, (const char *)strActual);
+    } else {
+      sam_strVersion.PrintF("%s\n%s", (const char *)strDate, (const char *)strHash);
+    }
+  }
   CPrintF(TRANSV("Serious Sam version: %s\n"), (const char *) sam_strVersion);
   CPrintF(TRANSV("Active mod: %s\n"), (const char *) sam_strModName);
   InitializeMenus();

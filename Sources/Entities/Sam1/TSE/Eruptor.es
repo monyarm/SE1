@@ -15,11 +15,11 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 213
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 %}
 
-uses "EntitiesMP/ModelHolder2";
-uses "EntitiesMP/Projectile";
+uses "Entities/ModelHolder2";
+uses "Entities/Projectile";
 
 class CEruptor : CModelHolder2 {
 name      "Eruptor";

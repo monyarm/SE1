@@ -15,13 +15,13 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 320
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 #include "ModelsMP/Enemies/Woman/Woman.h"
 #include "Models/Enemies/Headman/headman.h"
-#include "EntitiesMP/Headman.h"
+#include "Entities/Headman.h"
 %}
 
-uses "EntitiesMP/EnemyFly";
+uses "Entities/EnemyFly";
 
 %{
 // info structure

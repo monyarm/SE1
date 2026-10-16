@@ -18,10 +18,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
  */
 204
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 %}
 
-uses "EntitiesMP/ModelDestruction";
+uses "Entities/ModelDestruction";
 
 class CSoundHolder : CRationalEntity {
 name      "SoundHolder";

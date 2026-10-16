@@ -15,10 +15,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 211
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 %}
 
-uses "EntitiesMP/Marker";
+uses "Entities/Marker";
 
 class CBackgroundViewer: CMarker {
 name      "Background Viewer";

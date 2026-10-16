@@ -15,11 +15,11 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 407
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 %}
 
-uses "EntitiesMP/Marker";
-uses "EntitiesMP/Player";
+uses "Entities/Marker";
+uses "Entities/Player";
 
 enum PlayerAutoAction {
   1 PAA_RUN               "Run",              // run to this marker

@@ -15,12 +15,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 311
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 %}
 
-uses "EntitiesMP/EnemyBase";
-uses "EntitiesMP/Debris";
-uses "EntitiesMP/EnemyMarker";
+uses "Entities/EnemyBase";
+uses "Entities/Debris";
+uses "Entities/EnemyMarker";
 
 
 enum EnemyFlyType {

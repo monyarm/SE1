@@ -15,10 +15,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 602
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 %}
 
-uses "EntitiesMP/BasicEffects";
+uses "Entities/BasicEffects";
 
 enum DebrisParticlesType {
   0 DPT_NONE        "",   // no particles

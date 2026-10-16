@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Golden serializer-ID gate for SE1 entity classes.
+
+Dumps the serialization-critical identity of every compiled entity class and, in
+check mode, fails if any baseline row vanished (additions are allowed).
+
+Rows (tab-separated, sorted):
+    class <Class> <classID> <Base>
+    prop  <Class> <classID> <propNum> <Type>
+    state <Class> 0x<code>
+
+Class IDs, property IDs (classID<<8 | propNum) and state/event codes are baked
+into worlds, savegames and network traffic. A changed row means saved content
+would break. Only *additions* are safe.
+
+Usage:
+    tools/golden-ids.py dump  [file]        # write the table (default: stdout)
+    tools/golden-ids.py check <baseline>    # fail if a baseline row changed
+
+A deliberate refactor (e.g. a reviewed reparenting) may update the baseline by
+re-running `dump` and committing the change with its justification.
+"""
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+# Real entity layers + engine entity classes (EntitiesMP/ is legacy, excluded).
+ROOTS = ["Sources/Engine/Classes", "Sources/Entities", "Sources/Entities/Sam1"]
+
+RE_CLASSDEF = re.compile(
+    r"ENTITY_CLASSDEFINITION\(\s*(\w+)\s*,\s*(\w+)\s*,.*?(0x[0-9a-fA-F]+|\d+)\s*\)\s*;")
+RE_ENTITYCLASS = re.compile(r"#define\s+ENTITYCLASS\s+(\w+)")
+RE_PROP = re.compile(
+    r"CEntityProperty\(\s*CEntityProperty::EPT_(\w+)\s*,\s*[^,]*,\s*"
+    r"\(0x([0-9a-fA-F]+)<<8\)\+(\d+)")
+RE_HANDLER = re.compile(
+    r"\{\s*(0x[0-9a-fA-F]+|\d+)\s*,\s*-?\d+\s*,\s*"
+    r"CEntity::pEventHandler\(&(\w+)::")
+
+
+def collect():
+    lines = set()
+    for root in ROOTS:
+        base = ROOT / root
+        if not base.is_dir():
+            continue
+        for th in sorted(base.rglob("*_tables.h")):
+            text = th.read_text(errors="replace")
+            m = RE_ENTITYCLASS.search(text)
+            name = m.group(1) if m else None
+            cd = RE_CLASSDEF.search(text)
+            if cd:
+                cls, bcls, cid = cd.group(1), cd.group(2), cd.group(3)
+                if not cid.startswith("0x"):
+                    cid = "0x%08x" % int(cid)
+                lines.add("class\t%s\t%s\t%s" % (cls, cid, bcls))
+                name = cls
+            if name is None:
+                continue
+            for ptype, cid, num in RE_PROP.findall(text):
+                lines.add("prop\t%s\t0x%s\t%s\t%s" % (name, cid, num, ptype))
+            for code, cls in RE_HANDLER.findall(text):
+                if not code.startswith("0x"):
+                    code = "0x%08x" % int(code)
+                lines.add("state\t%s\t%s" % (cls, code))
+    return lines
+
+
+def main():
+    mode = sys.argv[1] if len(sys.argv) > 1 else "dump"
+    if mode == "dump":
+        out = "\n".join(sorted(collect())) + "\n"
+        if len(sys.argv) > 2:
+            Path(sys.argv[2]).write_text(out)
+            print("wrote %d rows to %s" % (len(collect()), sys.argv[2]))
+        else:
+            sys.stdout.write(out)
+        return 0
+    if mode == "check":
+        if len(sys.argv) < 3:
+            sys.stderr.write("usage: golden-ids.py check <baseline>\n")
+            return 2
+        baseline = set(Path(sys.argv[2]).read_text().splitlines())
+        current = collect()
+        missing = sorted(baseline - current)
+        added = sorted(current - baseline)
+        if missing:
+            sys.stderr.write(
+                "FAIL: %d baseline serializer ID(s) changed or vanished:\n"
+                % len(missing))
+            for row in missing:
+                sys.stderr.write("  - " + row + "\n")
+            sys.stderr.write(
+                "  (if intentional and reviewed, re-dump the baseline)\n")
+            return 1
+        print("OK: no baseline ID changed (%d added)" % len(added))
+        return 0
+    sys.stderr.write("unknown mode '%s'\n" % mode)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

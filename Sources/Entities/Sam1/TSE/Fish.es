@@ -15,11 +15,11 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 337
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 #include "Models/Enemies/Fish/Fish.h"
 %}
 
-uses "EntitiesMP/EnemyDive";
+uses "Entities/EnemyDive";
 
 %{
 static EntityInfo eiFish = {

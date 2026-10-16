@@ -15,10 +15,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 607
 %{
-#include "EntitiesMP/StdH/StdH.h"
-#include "EntitiesMP/BackgroundViewer.h"
-#include "EntitiesMP/WorldSettingsController.h"
-#include "EntitiesMP/Light.h"
+#include "Entities/StdH/StdH.h"
+#include "Entities/BackgroundViewer.h"
+#include "Entities/WorldSettingsController.h"
+#include "Entities/Light.h"
 %}
 
 %{

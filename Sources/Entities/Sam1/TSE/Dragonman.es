@@ -15,12 +15,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 321
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 #include "Models/Enemies/DragonMan/DragonMan.h"
 %}
 
-uses "EntitiesMP/EnemyFly";
-uses "EntitiesMP/Projectile";
+uses "Entities/EnemyFly";
+uses "Entities/Projectile";
 
 enum DragonmanType {
   0 DT_SOLDIER    "Soldier",

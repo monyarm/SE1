@@ -10,9 +10,9 @@
 // backs SE_DetectGame and the no-config fallback (SE_SetGame), so there is no
 // second copy of the profile data that can disagree with config.
 static const Se1GameInfo _se1Games[2] = {
-  { "tfe", "",   "1_00_music.gro",    "serioussam",   "Levels\\01_Hatshepsut.wld",
+  { "tfe", "TFE",   "1_00_music.gro",    "serioussam",   "Levels\\01_Hatshepsut.wld",
     "Levels\\Intro.wld", "Levels\\TechTest.wld", "Levels\\KarnakDemo.wld" },
-  { "tse", "MP", "SE1_00_Levels.gro", "serioussamse", "Levels\\LevelsMP\\1_0_InTheLastEpisode.wld",
+  { "tse", "TSE", "SE1_00_Levels.gro", "serioussamse", "Levels\\LevelsMP\\1_0_InTheLastEpisode.wld",
     "Levels\\LevelsMP\\Intro.wld", "Levels\\LevelsMP\\Technology\\TechTest.wld", "Levels\\KarnakDemo.wld" },
 };
 
@@ -68,10 +68,12 @@ static bool read_first_line(const char *dir, const char *name, char *out, size_t
 
 Se1Game SE_DetectGame(const char *dataDir) {
   if (dataDir == NULL) return Se1Game::TFE;
-  // 1. ModEXT.txt: the TSE module suffix => TSE, empty/absent => TFE
+  // 1. ModEXT.txt: the TSE install ships the retail mod-extension "MP" => TSE.
+  //    This is a detection marker, independent of our internal module suffix
+  //    (which is "TSE"), so do not compare it against moduleSuffix.
   char suffix[64];
   if (read_first_line(dataDir, "ModEXT.txt", suffix, sizeof(suffix))) {
-    if (strcmp(suffix, _se1Games[(int)Se1Game::TSE].moduleSuffix) == 0)
+    if (strcmp(suffix, "MP") == 0)
       return Se1Game::TSE;
   }
   // 2. gro sniff (names come from the detection/fallback selector table)

@@ -15,10 +15,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 209
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 %}
 
-uses "EntitiesMP/ModelHolder2";
+uses "Entities/ModelHolder2";
 
 enum SwitchType {
   0 SWT_ONCE    "Once",

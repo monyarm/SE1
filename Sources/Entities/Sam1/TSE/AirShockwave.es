@@ -17,12 +17,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 349
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 #include "ModelsMP/Enemies/AirElemental/ShockWaveBase.h"
 #include "ModelsMP/Enemies/AirElemental/ShockWave.h"
 %}
 
-uses "EntitiesMP/BasicEffects";
+uses "Entities/BasicEffects";
 
 // input parameter for launching the projectile
 event EAirShockwave {

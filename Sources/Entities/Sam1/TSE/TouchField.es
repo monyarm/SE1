@@ -15,8 +15,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 206
 %{
-#include "EntitiesMP/StdH/StdH.h"
-#include "EntitiesMP/Projectile.h"
+#include "Entities/StdH/StdH.h"
+#include "Entities/Projectile.h"
 %}
 
 %{

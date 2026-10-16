@@ -1,7 +1,7 @@
 [game.tse]
 id = "tse"
 name = "Serious Sam: The Second Encounter"
-module_suffix = "MP"
+module_suffix = "TSE"
 data_test_file = "SE1_00_Levels.gro"
 game_name = "serioussamse"
 first_level = 'Levels\LevelsMP\1_0_InTheLastEpisode.wld'

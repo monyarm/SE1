@@ -9,10 +9,13 @@ Our base is [**tx00100xt/SeriousSamClassic**](https://github.com/tx00100xt/Serio
 so everything it does is inherited as-is. Features pulled from other forks are listed
 as planned until integrated.
 
-**Status (2026-10-16).** The unified-engine MVP is **delivered**: one `Sources/` tree
-builds a single `SE1` binary for both TFE and TSE, with runtime game selection +
-detection, an ordered content VFS, and TOML config (see *Unified engine* below). The
-remaining sections are still **planned** and are sequenced in [`TODO.md`](TODO.md).
+**Status (2026-10-16).** The unified-engine MVP is **delivered**, and the build is
+**de-hardcoded further**: one `Sources/` tree builds a single `SE1` binary; the
+engine/exe/tools/shaders are built **once** (unsuffixed) while only the per-game
+`Entities`/`Game` modules are duplicated (suffixes `TFE`/`TSE`). Entity sources use a single
+`Entities/` include prefix resolved through per-game layers (`Entities/` ← `Entities/Sam1/` ←
+`Entities/Sam1/TSE/`), each `.es` is ECC-compiled once, and content is being split into
+generic vs Sam1. Remaining sections are **planned** in [`TODO.md`](TODO.md).
 
 ## In the base (source: `tx00100xt/SeriousSamClassic`)
 
@@ -53,7 +56,13 @@ The core unification MVP.
 | --- | --- | --- |
 | Unified source tree | `SamTFE/Sources` + `SamTSE/Sources` collapsed into one `Sources/` tree (removed `SamTFE/`, `SamTSE/`) | done |
 | Single `SE1` binary | One executable target serves both TFE and TSE; per-game differences branch at runtime on `Se1GameInfo` | done |
-| TSE via source overlay | `Entities/` ← `Entities/Sam1/` ← `Entities/Sam1/TSE/` (file-level shadowing) builds the TSE module set from one tree | done |
+| TSE via source overlay | `Entities/` ← `Entities/Sam1/` ← `Entities/Sam1/TSE/` (file-level shadowing); the TSE module set is built from one tree | done |
+| One build of the shared parts | `libEngine`, `SE1`, DedicatedServer, tools, `libShaders`, `libamp11lib` built **once** (unsuffixed); the per-target `FIRST_ENCOUNTER` conditional is gone | done |
+| Layered entity tree | Generic `Entities/` (systems, markers, holders, items, player, effects) ← `Entities/Sam1/` (Sam1 content: enemies, vehicles) ← `Entities/Sam1/TSE/` (TSE overlay); one `Entities/` include prefix resolved per game | in progress |
+| Per-game module suffixes | `libEntitiesTFE`/`libEntitiesTSE` + `libGameTFE`/`libGameTSE` (renamed from `""`/`MP`); `ModEXT.txt` detection still keys on the retail `MP` marker | done |
+| Generate-once entity compilation | Every layer's `.es` is ECC-compiled **once** (single owner target); each game's module compiles its layer-resolved set | done |
+| Build-id version display | In-game version = commit date + short hash + running variant (`2026.10.16` / `<hash>` / `TSE (v1.07)`); base/`none` shows date+hash only | done |
+| Serialization-ID gate | `tools/golden-ids.py` snapshots/verifies every classID, property `(classID<<8\|propNum,type)` and state code; `tools/classify-entities.py` buckets base-vs-TSE `.es` files | done |
 | Runtime game selection | `--game <name>` / positional token resolves a game via the `[game.<name>]` config table (case-insensitive); the selection path special-cases no game name | done |
 | Runtime game detection | `ModEXT.txt` (`MP` → TSE) and `.gro` sniff (`1_00_music.gro` / `SE1_00_Levels.gro`); a built-in TFE/TSE fallback table backs detection | done |
 | Content VFS | Ordered, last-wins content stack via `--folder` (recursive, repeatable) and `--gro` (repeatable); `--list-content` | done |

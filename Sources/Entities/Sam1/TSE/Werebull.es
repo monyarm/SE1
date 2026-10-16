@@ -15,12 +15,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 307
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 #include "Models/Enemies/WereBull/WereBull.h"
 %}
 
-uses "EntitiesMP/EnemyBase";
-uses "EntitiesMP/EnemyRunInto";
+uses "Entities/EnemyBase";
+uses "Entities/EnemyRunInto";
 
 enum BullChar {
   0 BUC_SUMMER   "Summer",

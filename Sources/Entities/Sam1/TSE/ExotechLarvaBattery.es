@@ -15,12 +15,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 351
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 #include "ModelsMP/Enemies/ExotechLarva/Charger/WallCharger.h"
 %}
 
-uses "EntitiesMP/BloodSpray";
-uses "EntitiesMP/Projectile";
+uses "Entities/BloodSpray";
+uses "Entities/Projectile";
 
 class CExotechLarvaBattery : CRationalEntity {
 name      "ExotechLarvaBattery";

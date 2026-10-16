@@ -15,13 +15,13 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 342
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 #include "ModelsMP/Enemies/ChainSawFreak/Freak.h"
 #include "ModelsMP/Enemies/ChainSawFreak/Saw.h"
 %}
 
-uses "EntitiesMP/EnemyBase";
-uses "EntitiesMP/EnemyRunInto";
+uses "Entities/EnemyBase";
+uses "Entities/EnemyRunInto";
 
 %{
 #define FREAK_SIZE 1.05f

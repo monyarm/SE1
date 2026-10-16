@@ -15,11 +15,11 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 200
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 %}
 
-uses "EntitiesMP/ModelDestruction";
-uses "EntitiesMP/AnimationChanger";
+uses "Entities/ModelDestruction";
+uses "Entities/AnimationChanger";
                
 enum LightType {
   0 LT_POINT          "Point light",

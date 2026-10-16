@@ -22,8 +22,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #endif
 
 #if 0
-#include <EntitiesMP/Debris.h>   /* rcg01202003 need enum definition... */
-#include <EntitiesMP/KeyItem.h>  /* rcg01202003 need enum definition... */
+#include <Entities/Debris.h>   /* rcg01202003 need enum definition... */
+#include <Entities/KeyItem.h>  /* rcg01202003 need enum definition... */
 #endif
 
 #define SURFACE_SAND 9

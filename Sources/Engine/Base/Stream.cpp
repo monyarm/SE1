@@ -196,11 +196,11 @@ void InitStreams(void)
   }
   // find eventual extension for the mod's dlls
 #ifdef FIRST_ENCOUNTER
-  _strModExt = "";
+  _strModExt = "TFE";
 #else
-  // Unified tree: the TSE build's module suffix defaults to "MP"; a ModEXT.txt
+  // Unified tree: the TSE build's module suffix defaults to "TSE"; a ModEXT.txt
   // in the data dir (as shipped with TSE) still overrides it below.
-  _strModExt = "MP";
+  _strModExt = "TSE";
 #endif
   // DG: apparently both ModEXT.txt and ModExt.txt exist in the wild.
   CTFileName tmp;

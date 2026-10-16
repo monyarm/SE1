@@ -22,6 +22,10 @@ done
 
 die() { echo "FATAL: $*" >&2; exit 1; }
 
+# Wall-clock bounds so a hung run can't stall the gate forever.
+SELF_TIMEOUT="${SE1_CHECK_TIMEOUT:-30}"
+SMOKE_TIMEOUT="${SE1_SMOKE_WALL_TIMEOUT:-180}"
+
 # --- Preflight: fail loudly rather than mis-build -------------------------
 command -v cmake >/dev/null 2>&1 || die "cmake not found in PATH"
 if [ -n "${SE1_NIX_PROFILE:-}" ] && [ ! -d "$SE1_NIX_PROFILE" ]; then
@@ -42,7 +46,7 @@ export LD_LIBRARY_PATH="$LIBDIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
 # --- One build must contain BOTH games' module sets -----------------------
 echo "== module sets =="
-for m in libEntities.so libEntitiesMP.so libGame.so libGameMP.so libShaders.so; do
+for m in libEntitiesTFE.so libEntitiesTSE.so libGameTFE.so libGameTSE.so libShaders.so; do
   [ -f "$LIBDIR/$m" ] || die "missing module $LIBDIR/$m (both game sets must build)"
   echo "  ok $m"
 done
@@ -50,7 +54,7 @@ done
 # --- Self-check flags (fail = non-zero exit) ------------------------------
 run() { # run <label> <args...>
   label="$1"; shift
-  if "$SE1" "$@" >/tmp/se1_check.out 2>&1; then echo "PASS $label"; else
+  if timeout "$SELF_TIMEOUT" "$SE1" "$@" >/tmp/se1_check.out 2>&1; then echo "PASS $label"; else
     echo "FAIL $label"; sed -n '1,80p' /tmp/se1_check.out; exit 1; fi
 }
 run "print-game-info tfe" --game tfe --print-game-info
@@ -61,7 +65,7 @@ run "dump-config"         --dump-config
 
 # Unknown --dump-config token must fail like --print-game-info.
 echo "== negative checks =="
-if "$SE1" --dump-config bogus >/tmp/se1_check.out 2>&1; then
+if timeout "$SELF_TIMEOUT" "$SE1" --dump-config bogus >/tmp/se1_check.out 2>&1; then
   echo "FAIL dump-config bogus (expected non-zero)"; exit 1
 else
   grep -q "unknown game 'bogus'" /tmp/se1_check.out \
@@ -72,8 +76,15 @@ fi
 # --- Smoke-run both games against the same binary -------------------------
 if [ "$RUN_SMOKE" = 1 ]; then
   if [ -d "${SE1_TFE_DATA:-}" ] && [ -d "${SE1_TSE_DATA:-}" ]; then
-    bash "$ROOT/tools/smoke.sh" tfe "$SE1"
-    bash "$ROOT/tools/smoke.sh" tse "$SE1"
+    timeout "$SMOKE_TIMEOUT" bash "$ROOT/tools/smoke.sh" tfe "$SE1" || die "smoke tfe failed or timed out"
+    timeout "$SMOKE_TIMEOUT" bash "$ROOT/tools/smoke.sh" tse "$SE1" || die "smoke tse failed or timed out"
+    # NOTE: demo replay is disabled by default — retail .dem files desync on the SDL2
+    # fork (see docs/TODO.md "Demo replay fidelity"). Re-enable once fixed:
+    #   DEMO="${SE1_SMOKE_DEMO:-auto-demo0001}"
+    #   for g in tfe tse; do
+    #     case "$g" in tfe) D="${SE1_TFE_DATA:-}";; tse) D="${SE1_TSE_DATA:-}";; esac
+    #     [ -e "$D/Demos/$DEMO.dem" ] && timeout "$SMOKE_TIMEOUT" bash "$ROOT/tools/smoke.sh" "$g" "$SE1" "" "$DEMO"
+    #   done
   else
     echo "SKIP smoke (set SE1_TFE_DATA/SE1_TSE_DATA to run both games)"
   fi

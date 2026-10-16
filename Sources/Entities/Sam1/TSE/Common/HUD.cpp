@@ -13,16 +13,16 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 #include "GameMP/SEColors.h"
 
 #include <Engine/Graphics/DrawPort.h>
 
-#include <EntitiesMP/Player.h>
-#include <EntitiesMP/PlayerWeapons.h>
-#include <EntitiesMP/MusicHolder.h>
-#include <EntitiesMP/EnemyBase.h>
-#include <EntitiesMP/EnemyCounter.h>
+#include <Entities/Player.h>
+#include <Entities/PlayerWeapons.h>
+#include <Entities/MusicHolder.h>
+#include <Entities/EnemyBase.h>
+#include <Entities/EnemyCounter.h>
 
 #define ENTITY_DEBUG
 

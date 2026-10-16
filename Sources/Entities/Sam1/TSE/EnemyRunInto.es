@@ -15,10 +15,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 312
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 %}
 
-uses "EntitiesMP/EnemyBase";
+uses "Entities/EnemyBase";
 
 
 class export CEnemyRunInto : CEnemyBase {

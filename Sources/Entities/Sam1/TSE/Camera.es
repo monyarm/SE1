@@ -15,12 +15,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 220
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 %}
 
-uses "EntitiesMP/WorldLink";
-uses "EntitiesMP/Player";
-uses "EntitiesMP/CameraMarker";
+uses "Entities/WorldLink";
+uses "Entities/Player";
+uses "Entities/CameraMarker";
 
 class CCamera : CMovableModelEntity
 {

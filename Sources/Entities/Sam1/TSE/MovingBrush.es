@@ -15,13 +15,13 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 101
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 %}
 
-uses "EntitiesMP/MovingBrushMarker";
-uses "EntitiesMP/SoundHolder";
-uses "EntitiesMP/MirrorMarker";
-uses "EntitiesMP/Debris";
+uses "Entities/MovingBrushMarker";
+uses "Entities/SoundHolder";
+uses "Entities/MirrorMarker";
+uses "Entities/Debris";
 
 event EHit {
 };

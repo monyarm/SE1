@@ -1,7 +1,7 @@
 [game.tfe]
 id = "tfe"
 name = "Serious Sam: The First Encounter"
-module_suffix = ""
+module_suffix = "TFE"
 data_test_file = "1_00_music.gro"
 game_name = "serioussam"
 first_level = 'Levels\01_Hatshepsut.wld'

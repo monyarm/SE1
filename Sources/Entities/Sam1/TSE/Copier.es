@@ -15,10 +15,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 225
 %{
-#include "EntitiesMP/StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
 %}
 
-uses "EntitiesMP/BasicEffects";
+uses "Entities/BasicEffects";
 
 class CCopier : CRationalEntity {
 name      "Copier";

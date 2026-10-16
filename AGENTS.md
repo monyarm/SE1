@@ -21,12 +21,19 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   cmake/ninja/bison/flex/SDL2/zlib come from a `nix profile` and are **not on PATH by
   default**; install them with `nix profile install nixpkgs#cmake nixpkgs#ninja …`.
 - **`tools/check.sh` is the gate:** configures+builds, asserts both module sets exist
-  (`libEntities.so`+`libEntitiesMP.so`, `libGame.so`+`libGameMP.so`, `libShaders.so`),
+  (`libEntitiesTFE.so`+`libEntitiesTSE.so`, `libGameTFE.so`+`libGameTSE.so`, `libShaders.so`;
+  the engine/exe/tools/shaders/amp11lib are built once, unsuffixed),
   runs the self-check flags, then smoke-runs both games (`--no-smoke` to skip).
-- `tools/smoke.sh <tfe|tse> <SE1-binary> [libdir]` — muted run against the installed game
-  (symlinked exe/data). PASS = reaches gameplay with no `FatalError`. Needs
-  `SE1_TFE_DATA` / `SE1_TSE_DATA` (Steam dirs by default); the executable must be able to
-  resolve its data dir from the **invoked** (symlink) path.
+- `tools/smoke.sh <tfe|tse> <SE1-binary> [libdir] [demo]` — muted run against the installed
+  game (symlinked exe/data). PASS = reaches gameplay with no `FatalError`. The optional
+  `[demo]` (e.g. `auto-demo0001`) plays a `Demos/*.dem` back via `+script` — a deeper
+  entity/gameplay test. Needs `SE1_TFE_DATA` / `SE1_TSE_DATA` (Steam dirs by default); the
+  executable must be able to resolve its data dir from the **invoked** (symlink) path.
+- `tools/golden-ids.py dump|check <file>` — snapshots/verifies every entity classID,
+  property `(classID<<8|propNum,type)` and state code from the generated `*_tables.h`;
+  fails if any baseline ID changed (additions allowed). Protects serialized content.
+- `tools/classify-entities.py` — buckets the base-vs-TSE `.es` files (identical/additive/
+  conflict) for the entity layer merge.
 - Raw CMake: `cmake -S . -B build $SE1_CMAKE_FLAGS && cmake --build build -j`. Needs
   `-DCMAKE_POLICY_VERSION_MINIMUM=3.5` (bundled `amp11lib` uses
   `cmake_minimum_required(VERSION 2.8)`, rejected by CMake 4) and, on Nix,
@@ -35,7 +42,8 @@ merged into one `Sources/` and deleted — do not reintroduce them.
 
 ## The `SE1` binary / game model
 - Selection: positional token or `--game <name>` → resolves a `[game.<name>]` config table
-  (case-insensitive); else detection (`ModEXT.txt` == `MP` → TSE, then a `.gro` sniff).
+  (case-insensitive); else detection (`ModEXT.txt` == `MP` → TSE, then a `.gro` sniff — note
+  `MP` is the retail TSE marker, not our module suffix, which is `TSE`).
   **No game name is special-cased in code** — `tfe`/`tse` are ordinary shipped config.
 - Content: ordered **last-wins** VFS — `--folder <dir>` (recursive, includes `*.gro`) and
   `--gro <file>`; default root = detected install else the current directory.
@@ -49,8 +57,12 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   are `(classID<<8)|propID` and are serialized into worlds/levels, savegames and network.
   Overlay `.es` files must stay byte-identical (never edit IDs); additive classes go in the
   base, true variants shadow via the overlay.
-- No Croteam/Serious Sam game data in the repo (it comes from installs); no Croteam art in
-  shipped UI presets.
+- No **retail** Croteam/Serious Sam game data in the repo (`SE1_00.gro` etc. — it comes from
+  installs). Croteam's engine resource bundle (`SE1_10.gro`) ships in their GPLv2 repo, so it
+  is probably OK for *non-branded* base resources — but weigh carefully: art-under-GPL is
+  ambiguous, and Croteam / Serious Engine **logos are trademarks** (using one may imply
+  endorsement). Prefer CC/original assets; a textual "built on Serious Engine" credit is the
+  safe reference.
 - No third-party native mod code (mods = content + future scripts).
 - `Engine/` is shared; do not fork it per game.
 

@@ -15,12 +15,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 218
 %{
-#include "EntitiesMP/StdH/StdH.h"
-#include <EntitiesMP/AnimationHub.h>
+#include "Entities/StdH/StdH.h"
+#include <Entities/AnimationHub.h>
 %}
 
-uses "EntitiesMP/ModelHolder2";
-uses "EntitiesMP/Light";
+uses "Entities/ModelHolder2";
+uses "Entities/Light";
 
 // event sent to the entity that should change animation
 event EChangeAnim {
