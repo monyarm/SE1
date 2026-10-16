@@ -1952,54 +1952,6 @@ functions:
     }
   }
 
-  // provide info for GameAgent enumeration
-  void GetGameAgentPlayerInfo( INDEX iPlayer, CTString &strOut) 
-  {
-    CTString strPlayerName = GetPlayerName();
-    INDEX iLen = strlen(strPlayerName);
-    for(INDEX i=0; i<iLen; i++) {
-      if(strPlayerName[i] == '\r' || strPlayerName[i] == '\n') {
-        // newline in name!
-        strPlayerName = "\x11";
-        break;
-      } else if(strPlayerName[i] < 32) {
-        // invalid character in name!
-        strPlayerName = "\x12";
-        break;
-      }
-    }
-
-    CTString strKey;
-    strKey.PrintF("player_%d\x02%s\x03", iPlayer, (const char*)strPlayerName);
-    strOut+=strKey;
-    if (GetSP()->sp_bUseFrags) {
-      strKey.PrintF("frags_%d\x02%d\x03", iPlayer, m_psLevelStats.ps_iKills);
-      strOut+=strKey;
-    } else {
-      strKey.PrintF("frags_%d\x02%d\x03", iPlayer, m_psLevelStats.ps_iScore);
-      strOut+=strKey;
-    }
-    strKey.PrintF("ping_%d\x02%d\x03", iPlayer, INDEX(ceil(en_tmPing*1000.0f)));
-    strOut+=strKey;
-  };
-  
-  // provide info for MSLegacy enumeration
-  void GetMSLegacyPlayerInf( INDEX iPlayer, CTString &strOut)
-  {
-    CTString strKey;
-    strKey.PrintF("\\player_%d\\%s", iPlayer, (const char*)GetPlayerName());
-	  strOut+=strKey;
-    if (GetSP()->sp_bUseFrags) {
-      strKey.PrintF("\\frags_%d\\%d", iPlayer, m_psLevelStats.ps_iKills);
-	    strOut+=strKey;
-    } else {
-      strKey.PrintF("\\frags_%d\\%d", iPlayer, m_psLevelStats.ps_iScore);
-	    strOut+=strKey;
-    }
-    strKey.PrintF("\\ping_%d\\%d", iPlayer, INDEX(ceil(en_tmPing*1000.0f)));
-    strOut+=strKey;
-  };
-  
   // check if message is in inbox
   BOOL HasMessage( const CTFileName &fnmMessage)
   {

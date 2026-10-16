@@ -113,12 +113,6 @@
       <UniqueIdentifier>{a16b8831-a69d-41ad-83ab-393fe06504f5}</UniqueIdentifier>
       <Extensions>ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe</Extensions>
     </Filter>
-    <Filter Include="Source Files\GameAgent">
-      <UniqueIdentifier>{3de7b00a-0b6d-478e-a6b7-e12806e1f7f7}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\GameAgent Headers">
-      <UniqueIdentifier>{213d6870-6a86-43c8-b4be-01096c1ccddf}</UniqueIdentifier>
-    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Base\Anim.cpp">
@@ -744,9 +738,6 @@
     </ClCompile>
     <ClCompile Include="Ska\Smcscan.cpp">
       <Filter>Generated Sources</Filter>
-    </ClCompile>
-    <ClCompile Include="GameAgent\GameAgent.cpp">
-      <Filter>Source Files\GameAgent</Filter>
     </ClCompile>
     <ClCompile Include="Base\Win32\Win32DynamicLoader.cpp">
       <Filter>Source Files</Filter>
@@ -1379,12 +1370,6 @@
     </ClInclude>
     <ClInclude Include="Engine/StdH.h">
       <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="GameAgent\GameAgent.h">
-      <Filter>Header Files\GameAgent Headers</Filter>
-    </ClInclude>
-    <ClInclude Include="GameAgent\MSLegacy.h">
-      <Filter>Header Files\GameAgent Headers</Filter>
     </ClInclude>
     <ClInclude Include="Sound\ov_functions.h">
       <Filter>Header Files\Sound Headers</Filter>

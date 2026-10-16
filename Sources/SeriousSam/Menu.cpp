@@ -56,7 +56,6 @@ BOOL  _bPlayerMenuFromSinglePlayer = FALSE;
 
 GameMode _gmMenuGameMode = GM_NONE;
 GameMode _gmRunningGameMode = GM_NONE;
-CListHead _lhServers;
 
 static INDEX sam_old_bFullScreenActive;
 static INDEX sam_old_bBorderLessActive;
@@ -465,14 +464,6 @@ CMGKeyDefinition mgKey[KEYS_ON_SCREEN];
 CMGArrow mgCustomizeArrowUp;
 CMGArrow mgCustomizeArrowDn;
 
-// -------- Choose servers menu
-CServersMenu gmServersMenu;
-CMGTitle mgServersTitle;
-CMGServerList mgServerList;
-CMGButton mgServerColumn[7];
-CMGEdit mgServerFilter[7];
-CMGButton mgServerRefresh;
-
 // -------- Customize axis menu
 CCustomizeAxisMenu gmCustomizeAxisMenu;
 CMGTitle mgCustomizeAxisTitle;
@@ -573,8 +564,6 @@ CMGButton mgNetworkLoad;
 // -------- Network join menu
 CNetworkJoinMenu gmNetworkJoinMenu;
 CMGTitle  mgNetworkJoinTitle;
-CMGButton mgNetworkJoinLAN;
-CMGButton mgNetworkJoinNET;
 CMGButton mgNetworkJoinOpen;
 
 // -------- Network start menu
@@ -1385,35 +1374,6 @@ void StartSelectPlayersMenuFromOpen(void)
     gmLoadSaveMenu.gm_pgmNextMenu = &gmSelectPlayersMenu;
   }
 }
-void StartSelectPlayersMenuFromServers(void)
-{
-  gmSelectPlayersMenu.gm_bAllowDedicated = FALSE;
-  gmSelectPlayersMenu.gm_bAllowObserving = TRUE;
-  mgSelectPlayersStart.mg_pActivatedFunction = &JoinNetworkGame;
-  gmSelectPlayersMenu.gm_pgmParentMenu = &gmServersMenu;
-  ChangeToMenu( &gmSelectPlayersMenu);
-
-  /*if (sam_strNetworkSettings=="")*/ {
-    void StartNetworkSettingsMenu(void);
-    StartNetworkSettingsMenu();
-    gmLoadSaveMenu.gm_bNoEscape = TRUE;
-    gmLoadSaveMenu.gm_pgmParentMenu = &gmServersMenu;
-    gmLoadSaveMenu.gm_pgmNextMenu = &gmSelectPlayersMenu;
-  }
-}
-void StartSelectServerLAN(void)
-{
-  gmServersMenu.m_bInternet = FALSE;
-  ChangeToMenu( &gmServersMenu);
-  gmServersMenu.gm_pgmParentMenu = &gmNetworkJoinMenu;
-}
-void StartSelectServerNET(void)
-{
-  gmServersMenu.m_bInternet = TRUE;
-  ChangeToMenu( &gmServersMenu);
-  gmServersMenu.gm_pgmParentMenu = &gmNetworkJoinMenu;
-}
-
 void StartSelectLevelFromSplit(void)
 {
   FilterLevels(SpawnFlagsForGameType(mgSplitGameType.mg_iSelected));
@@ -2422,11 +2382,6 @@ void InitializeMenus(void)
     gmVarMenu.gm_pmgSelectedByDefault = &mgVar[0];
     gmVarMenu.gm_pgmParentMenu = &gmNetworkStartMenu;
 
-    gmServersMenu.Initialize_t();
-    gmServersMenu.gm_strName="Servers";
-    gmServersMenu.gm_pmgSelectedByDefault = &mgServerList;
-    gmServersMenu.gm_pgmParentMenu = &gmNetworkOpenMenu;
-
     gmNetworkMenu.Initialize_t();
     gmNetworkMenu.gm_strName="Network";
     gmNetworkMenu.gm_pmgSelectedByDefault = &mgNetworkJoin;
@@ -2439,7 +2394,7 @@ void InitializeMenus(void)
     
     gmNetworkJoinMenu.Initialize_t();
     gmNetworkJoinMenu.gm_strName="NetworkJoin";
-    gmNetworkJoinMenu.gm_pmgSelectedByDefault = &mgNetworkJoinLAN;
+    gmNetworkJoinMenu.gm_pmgSelectedByDefault = &mgNetworkJoinOpen;
     gmNetworkJoinMenu.gm_pgmParentMenu = &gmNetworkMenu;
 
     gmSelectPlayersMenu.gm_bAllowDedicated = FALSE;
@@ -2489,7 +2444,6 @@ void ReInitializeMenus(void)
     gmAudioOptionsMenu.gm_lhGadgets.Clear();
     gmLevelsMenu.gm_lhGadgets.Clear();
     gmVarMenu.gm_lhGadgets.Clear();
-    gmServersMenu.gm_lhGadgets.Clear();
     gmNetworkMenu.gm_lhGadgets.Clear();
     gmNetworkStartMenu.gm_lhGadgets.Clear();
     gmNetworkJoinMenu.gm_lhGadgets.Clear();
@@ -2516,7 +2470,6 @@ void ReInitializeMenus(void)
     gmAudioOptionsMenu.Initialize_t();
     gmLevelsMenu.Initialize_t();
     gmVarMenu.Initialize_t();
-    gmServersMenu.Initialize_t();
     gmNetworkMenu.Initialize_t();
     gmNetworkStartMenu.Initialize_t();
     gmNetworkJoinMenu.Initialize_t();
@@ -5636,123 +5589,6 @@ void CVarMenu::Think(void)
   FixupBackButton(this);
 }
 
-// ------------------------ CServersMenu implementation
-void RefreshServerList(void)
-{
-  _pNetwork->EnumSessions(gmServersMenu.m_bInternet);
-}
-
-void RefreshServerListManually(void)
-{
-  ChangeToMenu(&gmServersMenu); // this refreshes the list and sets focuses
-}
-
-void CServersMenu::Think(void)
-{
-  if (!_pNetwork->ga_bEnumerationChange) {
-    return;
-  }
-  _pNetwork->ga_bEnumerationChange = FALSE;
-}
-
-CTString _strServerFilter[7];
-
-void SortByColumn(int i)
-{
-  if (mgServerList.mg_iSort==i) {
-    mgServerList.mg_bSortDown = !mgServerList.mg_bSortDown;
-  } else {
-    mgServerList.mg_bSortDown = FALSE;
-  }
-  mgServerList.mg_iSort=i;
-}
-
-void SortByServer(void) { SortByColumn(0); }
-void SortByMap(void)    { SortByColumn(1); }
-void SortByPing(void)   { SortByColumn(2); }
-void SortByPlayers(void){ SortByColumn(3); }
-void SortByGame(void)   { SortByColumn(4); }
-void SortByMod(void)    { SortByColumn(5); }
-void SortByVer(void)    { SortByColumn(6); }
-
-void CServersMenu::Initialize_t(void)
-{
-  mgServersTitle.mg_boxOnScreen = BoxTitle();
-  mgServersTitle.mg_strText = TRANS("CHOOSE SERVER");
-  gm_lhGadgets.AddTail( mgServersTitle.mg_lnNode);
-
-  mgServerList.mg_boxOnScreen = FLOATaabbox2D(FLOAT2D(0,0), FLOAT2D(1,1));
-  mgServerList.mg_pmgLeft = &mgServerList;  // make sure it can get focus
-  mgServerList.mg_bEnabled = TRUE;
-  gm_lhGadgets.AddTail(mgServerList.mg_lnNode);
-
-  ASSERT(ARRAYCOUNT(mgServerColumn)==ARRAYCOUNT(mgServerFilter));
-  for (INDEX i=0; i < static_cast<INDEX>(ARRAYCOUNT(mgServerFilter)); i++) {
-    mgServerColumn[i].mg_strText = "";
-    mgServerColumn[i].mg_boxOnScreen = BoxPlayerEdit(5.0, _fGlobalProfileAdjuster);
-    mgServerColumn[i].mg_bfsFontSize = BFS_SMALL;
-    mgServerColumn[i].mg_iCenterI = -1;
-    mgServerColumn[i].mg_pmgUp = &mgServerList;
-    mgServerColumn[i].mg_pmgDown = &mgServerFilter[i];
-    gm_lhGadgets.AddTail( mgServerColumn[i].mg_lnNode);
-
-    mgServerFilter[i].mg_ctMaxStringLen = 25;
-    mgServerFilter[i].mg_boxOnScreen = BoxPlayerEdit(5.0, _fGlobalProfileAdjuster);
-    mgServerFilter[i].mg_bfsFontSize = BFS_SMALL;
-    mgServerFilter[i].mg_iCenterI = -1;
-    mgServerFilter[i].mg_pmgUp = &mgServerColumn[i];
-    mgServerFilter[i].mg_pmgDown = &mgServerList;
-    gm_lhGadgets.AddTail( mgServerFilter[i].mg_lnNode);
-    mgServerFilter[i].mg_pstrToChange = &_strServerFilter[i];
-    mgServerFilter[i].SetText( *mgServerFilter[i].mg_pstrToChange);
-  }
-
-  mgServerRefresh.mg_strText = TRANS("REFRESH");
-  mgServerRefresh.mg_boxOnScreen = BoxRefresh();
-  mgServerRefresh.mg_bfsFontSize = BFS_SMALL;
-  mgServerRefresh.mg_iCenterI = -1;
-  mgServerRefresh.mg_pmgDown = &mgServerList;
-  mgServerRefresh.mg_pActivatedFunction = &RefreshServerList;
-  gm_lhGadgets.AddTail( mgServerRefresh.mg_lnNode);
-
-  //CTString astrColumns[7];
-  mgServerColumn[0].mg_strText = TRANS("Server") ;
-  mgServerColumn[1].mg_strText = TRANS("Map")    ;
-  mgServerColumn[2].mg_strText = TRANS("Ping")   ;
-  mgServerColumn[3].mg_strText = TRANS("Players");
-  mgServerColumn[4].mg_strText = TRANS("Game")   ;
-  mgServerColumn[5].mg_strText = TRANS("Mod")    ;
-  mgServerColumn[6].mg_strText = TRANS("Ver")    ;
-  mgServerColumn[0].mg_pActivatedFunction = SortByServer;
-  mgServerColumn[1].mg_pActivatedFunction = SortByMap;
-  mgServerColumn[2].mg_pActivatedFunction = SortByPing;
-  mgServerColumn[3].mg_pActivatedFunction = SortByPlayers;
-  mgServerColumn[4].mg_pActivatedFunction = SortByGame;
-  mgServerColumn[5].mg_pActivatedFunction = SortByMod;
-  mgServerColumn[6].mg_pActivatedFunction = SortByVer;
-  mgServerColumn[0].mg_strTip = TRANS("sort by server") ;
-  mgServerColumn[1].mg_strTip = TRANS("sort by map")    ;
-  mgServerColumn[2].mg_strTip = TRANS("sort by ping")   ;
-  mgServerColumn[3].mg_strTip = TRANS("sort by players");
-  mgServerColumn[4].mg_strTip = TRANS("sort by game")   ;
-  mgServerColumn[5].mg_strTip = TRANS("sort by mod")    ;
-  mgServerColumn[6].mg_strTip = TRANS("sort by version");
-  mgServerFilter[0].mg_strTip = TRANS("filter by server");
-  mgServerFilter[1].mg_strTip = TRANS("filter by map")    ;
-  mgServerFilter[2].mg_strTip = TRANS("filter by ping (ie. <200)")   ;
-  mgServerFilter[3].mg_strTip = TRANS("filter by players (ie. >=2)");
-  mgServerFilter[4].mg_strTip = TRANS("filter by game (ie. coop)")   ;
-  mgServerFilter[5].mg_strTip = TRANS("filter by mod")    ;
-  mgServerFilter[6].mg_strTip = TRANS("filter by version");
-}
-
-void CServersMenu::StartMenu(void)
-{
-  RefreshServerList();
-
-  CGameMenu::StartMenu();
-}
-
 // ------------------------ CNetworkMenu implementation
 void CNetworkMenu::Initialize_t(void)
 {
@@ -5818,28 +5654,11 @@ void CNetworkJoinMenu::Initialize_t(void)
   mgNetworkJoinTitle.mg_strText = TRANS("JOIN GAME");
   gm_lhGadgets.AddTail( mgNetworkJoinTitle.mg_lnNode);
 
-  mgNetworkJoinLAN.mg_bfsFontSize = BFS_LARGE;
-  mgNetworkJoinLAN.mg_boxOnScreen = BoxBigRow(1.0f, _fGlobalButtonAdjuster);
-  mgNetworkJoinLAN.mg_pmgUp = &mgNetworkJoinOpen;
-  mgNetworkJoinLAN.mg_pmgDown = &mgNetworkJoinNET;
-  mgNetworkJoinLAN.mg_strText = TRANS("SEARCH LAN");
-  mgNetworkJoinLAN.mg_strTip = TRANS("search local network for servers");
-  gm_lhGadgets.AddTail( mgNetworkJoinLAN.mg_lnNode);
-  mgNetworkJoinLAN.mg_pActivatedFunction = &StartSelectServerLAN;
-
-  mgNetworkJoinNET.mg_bfsFontSize = BFS_LARGE;
-  mgNetworkJoinNET.mg_boxOnScreen = BoxBigRow(2.0f, _fGlobalButtonAdjuster);
-  mgNetworkJoinNET.mg_pmgUp = &mgNetworkJoinLAN;
-  mgNetworkJoinNET.mg_pmgDown = &mgNetworkJoinOpen;
-  mgNetworkJoinNET.mg_strText = TRANS("SEARCH INTERNET");
-  mgNetworkJoinNET.mg_strTip = TRANS("search internet for servers");
-  gm_lhGadgets.AddTail( mgNetworkJoinNET.mg_lnNode);
-  mgNetworkJoinNET.mg_pActivatedFunction = &StartSelectServerNET;
-
+  // Multiplayer is direct-IP only: join by typing the server address.
   mgNetworkJoinOpen.mg_bfsFontSize = BFS_LARGE;
-  mgNetworkJoinOpen.mg_boxOnScreen = BoxBigRow(3.0f, _fGlobalButtonAdjuster);
-  mgNetworkJoinOpen.mg_pmgUp = &mgNetworkJoinNET;
-  mgNetworkJoinOpen.mg_pmgDown = &mgNetworkJoinLAN;
+  mgNetworkJoinOpen.mg_boxOnScreen = BoxBigRow(1.0f, _fGlobalButtonAdjuster);
+  mgNetworkJoinOpen.mg_pmgUp = &mgNetworkJoinOpen;
+  mgNetworkJoinOpen.mg_pmgDown = &mgNetworkJoinOpen;
   mgNetworkJoinOpen.mg_strText = TRANS("SPECIFY SERVER");
   mgNetworkJoinOpen.mg_strTip = TRANS("type in server address to connect to");
   gm_lhGadgets.AddTail( mgNetworkJoinOpen.mg_lnNode);

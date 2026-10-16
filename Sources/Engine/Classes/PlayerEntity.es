@@ -111,11 +111,6 @@ functions:
   // Called when player character is changed
   export virtual void CharacterChanged(const CPlayerCharacter &pcNew) { en_pcCharacter = pcNew; };
 
-  // provide info for GameAgent enumeration
-  export virtual void GetGameAgentPlayerInfo( INDEX iPlayer, CTString &strOut) { };
-  // provide info for MSLegacy enumeration
-  export virtual void GetMSLegacyPlayerInf( INDEX iPlayer, CTString &strOut) { };
-  
   // create a checksum value for sync-check
   export void ChecksumForSync(ULONG &ulCRC, INDEX iExtensiveSyncCheck)
   {

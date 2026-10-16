@@ -71,9 +71,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Templates/Stock_CShader.h>
 #include <Engine/Templates/Stock_CSkeleton.h>
 
-#include <Engine/GameAgent/GameAgent.h>
-
-
 // pointer to global instance of the only game object in the application
 CNetworkLibrary *_pNetwork= NULL;
 
@@ -104,7 +101,6 @@ __extern INDEX ser_bClientsMayPause = TRUE;
 __extern FLOAT ser_tmSyncCheckFrequency = 1.0f;
 __extern INDEX ser_iSyncCheckBuffer = 60;
 __extern INDEX ser_bEnumeration  = TRUE;
-__extern INDEX ser_bPingGameAgent = TRUE;
 __extern FLOAT ser_tmKeepAlive = 0.1f;
 __extern FLOAT ser_tmPingUpdate = 3.0f;
 __extern INDEX ser_bWaitFirstPlayer = 0;
@@ -816,7 +812,6 @@ void CNetworkLibrary::Init(const CTString &strGameID)
   _pShell->DeclareSymbol("persistent user INDEX net_bLerping;",       (void *)&net_bLerping);
   _pShell->DeclareSymbol("persistent user INDEX ser_bClientsMayPause;", (void *)&ser_bClientsMayPause);
   _pShell->DeclareSymbol("persistent user INDEX ser_bEnumeration;",      (void *)&ser_bEnumeration);
-  _pShell->DeclareSymbol("persistent user INDEX ser_bPingGameAgent;", (void *)&ser_bPingGameAgent);
   _pShell->DeclareSymbol("persistent user FLOAT ser_tmKeepAlive;", (void *)&ser_tmKeepAlive);
   _pShell->DeclareSymbol("persistent user FLOAT ser_tmPingUpdate;", (void *)&ser_tmPingUpdate);
   _pShell->DeclareSymbol("persistent user INDEX ser_bWaitFirstPlayer;", (void *)&ser_bWaitFirstPlayer);
@@ -893,9 +888,6 @@ void CNetworkLibrary::Init(const CTString &strGameID)
 
   _pShell->DeclareSymbol("persistent user INDEX wed_bUseGenericTextureReplacement;", (void *)&wed_bUseGenericTextureReplacement);
 
-  _pShell->DeclareSymbol("persistent user CTString ga_strServer;", (void *)&ga_strServer);
-  _pShell->DeclareSymbol("persistent user CTString ga_strMSLegacy;", (void *)&ga_strMSLegacy);
-  _pShell->DeclareSymbol("persistent user INDEX ga_bMSLegacy;", (void *)&ga_bMSLegacy);
 
 }
 
@@ -1213,23 +1205,6 @@ void CNetworkLibrary::DebugSave(void)
   } catch (const char *strError){
     FatalError("Cannot save debug game:\n%s", strError);
   }
-}
-
-/* Enumerate existing sessions. */
-void CNetworkLibrary::EnumSessions(BOOL bInternet)
-{
-  // clear old list
-  FORDELETELIST(CNetworkSession, ns_lnNode, ga_lhEnumeratedSessions, itns) {
-    delete &*itns;
-  }
-
-  // make sure network is on
-  if (!_cmiComm.IsNetworkEnabled()) {
-    _cmiComm.PrepareForUse(/*network*/TRUE, /*client*/FALSE); // have to enumerate as server
-  }
-
-  // request enumeration
-  GameAgent_EnumTrigger(bInternet);
 }
 
 /*
@@ -1964,9 +1939,6 @@ void CNetworkLibrary::MainLoop(void)
   // if network
   if (_cmiComm.IsNetworkEnabled()) {
 
-    // do services for gameagent querying
-    GameAgent_ServerUpdate();
-
 //    _cmiComm.Broadcast_Update();
 
     // repeat
@@ -2432,61 +2404,11 @@ extern void NET_MakeDefaultState_t(
   _bTempNetwork = FALSE;
 }
 
-// handle broadcast messages (server enumeration)
+// handle broadcast messages
 void CNetworkLibrary::GameInactive(void)
 {
-  GameAgent_EnumUpdate();
-
-  // if no network
-  if (!_cmiComm.IsNetworkEnabled()) {
-    // do not handle
-    return;
-  }
-
-//  _cmiComm.Broadcast_Update();
-
-  // repeat
-  FOREVER {
-    CNetworkMessage nmReceived;
-
-//  _cmiComm.Broadcast_Update();
-    ULONG ulFrom;
-    UWORD uwPort;
-    BOOL bHasMsg = ReceiveBroadcast(nmReceived, ulFrom, uwPort);
-    // if there are no more messages
-    if (!bHasMsg) {
-      // finish
-      break;
-    }
-
-    /* This is handled by GameAgent. 
-
-    // if requesting enumeration and this is server and enumeration is allowed
-    if (nmReceived.GetType()==MSG_REQ_ENUMSERVERS
-      && IsServer()
-      && (ser_bEnumeration && ga_sesSessionState.ses_ctMaxPlayers>1)) {
-      // create response
-      CNetworkMessage nmEnum(MSG_SERVERINFO);
-      nmEnum<<ga_strSessionName;
-      nmEnum<<ga_World.wo_strName;
-      nmEnum<<ga_srvServer.GetPlayersCount();
-      nmEnum<<ga_sesSessionState.ses_ctMaxPlayers;
-
-      // send it
-      SendBroadcast(nmEnum, ulFrom, uwPort);
-    // if receiving enumeration
-    } else if (nmReceived.GetType()==MSG_SERVERINFO) {
-      // create a new session
-      CNetworkSession &ns = *new CNetworkSession;
-      ga_lhEnumeratedSessions.AddTail(ns.ns_lnNode);
-      // read it
-      nmReceived>>ns.ns_strSession;
-      nmReceived>>ns.ns_strWorld;
-      nmReceived>>ns.ns_ctPlayers;
-      nmReceived>>ns.ns_ctMaxPlayers;
-      ns.ns_strAddress = AddressToString(ulFrom);
-    }*/
-  }
+  // GameAgent/GameSpy master-server enumeration was removed; multiplayer is
+  // direct-IP only, so there is nothing to service while a game is inactive.
 }
 
 void CNetworkLibrary::InitCRCGather(void)

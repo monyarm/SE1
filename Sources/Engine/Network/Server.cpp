@@ -35,7 +35,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Entities/InternalClasses.h>
 #include <Engine/Base/CRC.h>
 #include <Engine/Base/ErrorTable.h>
-#include <Engine/GameAgent/GameAgent.h>
 
 #include <Engine/Templates/StaticArray.cpp>
 
@@ -207,9 +206,6 @@ CServer::~CServer()
  */
 void CServer::Stop(void)
 {
-  // stop gameagent
-  GameAgent_ServerEnd();
-
   // tell all clients to disconnect
   INDEX ctClients = srv_assoSessions.sa_Count;
   INDEX iClient;
@@ -277,11 +273,6 @@ void CServer::Start_t(void)
 
   // init network driver server
   _cmiComm.Server_Init_t();
-
-  // init gameagent
-  if (_cmiComm.IsNetworkEnabled()) {
-    GameAgent_ServerInit();
-  }
 }
 
 /*
@@ -1317,9 +1308,6 @@ void CServer::Handle(INDEX iClient, CNetworkMessage &nmMessage)
       CNetworkMessage nmPlayerRegistered(MSG_REP_CONNECTPLAYER);
       nmPlayerRegistered<<iNewPlayer;   // player index
       _pNetwork->SendToClientReliable(iClient, nmPlayerRegistered);
-
-      // notify gameagent
-      GameAgent_ServerStateChanged();
     // if refused
     } else {
       // send him refusal message

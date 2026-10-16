@@ -48,7 +48,6 @@ extern INDEX gam_iStartMode;
 extern INDEX gam_iBlood;
 extern INDEX gam_bGibs;
 extern INDEX gam_bUseExtraEnemies;
-extern CTString gam_strGameAgentExtras;
 
 
 static void SetGameModeParameters(CSessionProperties &sp)
@@ -306,81 +305,6 @@ CTString GetCurrentGameTypeName()
   return GetGameTypeName(sp.sp_gmGameMode);
 }
 
-CTString GetGameAgentRulesInfo(void)
-{
-  CTString strOut;
-  CTString strKey;
-  const CSessionProperties &sp = *GetSP();
-
-  CTString strDifficulty;
-  if (sp.sp_bMental) {
-    strDifficulty = TRANS("Mental");
-  } else {
-    switch(sp.sp_gdGameDifficulty) {
-    case CSessionProperties::GD_TOURIST:
-      strDifficulty = TRANS("Tourist");
-      break;
-    case CSessionProperties::GD_EASY:
-      strDifficulty = TRANS("Easy");
-      break;
-    default:
-      ASSERT(FALSE);
-    case CSessionProperties::GD_NORMAL:
-      strDifficulty = TRANS("Normal");
-      break;
-    case CSessionProperties::GD_HARD:
-      strDifficulty = TRANS("Hard");
-      break;
-    case CSessionProperties::GD_EXTREME:
-      strDifficulty = TRANS("Serious");
-      break;
-    }
-  }
-
-  strKey.PrintF(";difficulty;%s", (const char*)strDifficulty);
-  strOut+=strKey;
-
-  strKey.PrintF(";friendlyfire;%d", sp.sp_bFriendlyFire?0:1);
-  strOut+=strKey;
-
-  strKey.PrintF(";weaponsstay;%d", sp.sp_bWeaponsStay?0:1);
-  strOut+=strKey;
-
-  strKey.PrintF(";ammostays;%d", sp.sp_bAmmoStays                   ?0:1);	strOut+=strKey;
-  strKey.PrintF(";healthandarmorstays;%d", sp.sp_bHealthArmorStays  ?0:1);	strOut+=strKey;
-  strKey.PrintF(";allowhealth;%d", sp.sp_bAllowHealth               ?0:1);	strOut+=strKey;
-  strKey.PrintF(";allowarmor;%d", sp.sp_bAllowArmor                 ?0:1);	strOut+=strKey;
-  strKey.PrintF(";infiniteammo;%d", sp.sp_bInfiniteAmmo             ?0:1);	strOut+=strKey;
-  strKey.PrintF(";respawninplace;%d", sp.sp_bRespawnInPlace         ?0:1);	strOut+=strKey;
-
-  if (sp.sp_bCooperative) {
-    if (sp.sp_ctCredits<0) {
-      strKey.PrintF(";credits;infinite");
-      strOut+=strKey;
-    } else if (sp.sp_ctCredits>0) {
-      strKey.PrintF(";credits;%d", sp.sp_ctCredits);
-      strOut+=strKey;
-      strKey.PrintF(";credits_left;%d", sp.sp_ctCreditsLeft);
-      strOut+=strKey;
-    }
-  } else {
-    if (sp.sp_bUseFrags && sp.sp_iFragLimit>0) {
-      strKey.PrintF(";fraglimit;%d", sp.sp_iFragLimit);
-      strOut+=strKey;
-    }
-    if (!sp.sp_bUseFrags && sp.sp_iScoreLimit>0) {
-      strKey.PrintF(";fraglimit;%d", sp.sp_iScoreLimit);
-      strOut+=strKey;
-    }
-    if (sp.sp_iTimeLimit>0) {
-      strKey.PrintF(";timelimit;%d", sp.sp_iTimeLimit);
-      strOut+=strKey;
-    }
-  }
-
-  strOut+=gam_strGameAgentExtras;
-  return strOut;
-}
 
 ULONG GetSpawnFlagsForGameType(INDEX iGameType)
 {

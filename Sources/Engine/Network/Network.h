@@ -197,7 +197,6 @@ public:
     INDEX ctMaxPlayers, BOOL bWaitAllPlayers,
     void *pvSessionProperties); // throw char *
   /* Trigger sessions enumeration over LAN and iNet. */
-  void EnumSessions(BOOL bInternet);
   /* Join a running multi-player game. */
   void JoinSession_t(const CNetworkSession &nsSesssion, INDEX ctLocalPlayers); // throw char *
   /* Start playing a demo. */

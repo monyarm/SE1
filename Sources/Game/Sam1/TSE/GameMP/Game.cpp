@@ -145,7 +145,6 @@ INDEX gam_iObserverOffset = 0;
 
 INDEX gam_iStartDifficulty = 1;
 INDEX gam_iStartMode = 0;
-CTString gam_strGameAgentExtras = "";
 
 INDEX gam_iBlood = 2;     // 0=none, 1=green, 2=red, 3=hippie
 INDEX gam_bGibs  = TRUE;   
@@ -1065,7 +1064,6 @@ void CGame::InitInternal( void)
   _pShell->DeclareSymbol("user INDEX gam_bQuickStartMP;",       (void *)&gam_bQuickStartMP);
   _pShell->DeclareSymbol("persistent user INDEX gam_iStartDifficulty;", (void *)&gam_iStartDifficulty);
   _pShell->DeclareSymbol("persistent user INDEX gam_iStartMode;",       (void *)&gam_iStartMode);
-  _pShell->DeclareSymbol("persistent user CTString gam_strGameAgentExtras;", (void *)&gam_strGameAgentExtras);
   _pShell->DeclareSymbol("persistent user CTString gam_strCustomLevel;", (void *)&gam_strCustomLevel);
   _pShell->DeclareSymbol("persistent user CTString gam_strSessionName;", (void *)&gam_strSessionName);
   _pShell->DeclareSymbol("persistent user CTString gam_strJoinAddress;", (void *)&gam_strJoinAddress);
@@ -1080,7 +1078,6 @@ void CGame::InitInternal( void)
   _pShell->DeclareSymbol("user INDEX con_bTalk;", (void *)&con_bTalk);
   _pShell->DeclareSymbol("user void ReportDemoProfile(void);", (void *)&ReportDemoProfile);
   _pShell->DeclareSymbol("user void DumpDemoProfile(void);",   (void *)&DumpDemoProfile);
-  extern CTString GetGameAgentRulesInfo(void);
   extern CTString GetGameTypeName(INDEX);
   extern CTString GetGameTypeNameCfunc(void* pArgs);
   extern CTString GetCurrentGameTypeName(void);
@@ -1088,7 +1085,6 @@ void CGame::InitInternal( void)
   extern ULONG GetSpawnFlagsForGameTypeCfunc(void* pArgs);
   extern BOOL IsMenuEnabled_(const CTString &);
   extern BOOL IsMenuEnabledCfunc(void* pArgs);
-  _pShell->DeclareSymbol("user CTString GetGameAgentRulesInfo(void);",   (void *)&GetGameAgentRulesInfo);
   _pShell->DeclareSymbol("user CTString GetGameTypeName(INDEX);",        (void *)&GetGameTypeNameCfunc);
   _pShell->DeclareSymbol("user CTString GetCurrentGameTypeName(void);",  (void *)&GetCurrentGameTypeName);
   _pShell->DeclareSymbol("user INDEX GetSpawnFlagsForGameType(INDEX);",  (void *)&GetSpawnFlagsForGameTypeCfunc);

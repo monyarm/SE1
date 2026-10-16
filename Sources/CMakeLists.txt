@@ -1384,7 +1384,6 @@ set(ENGINE_SRCS
     Engine/Network/ClientInterface.cpp
     Engine/Network/CommunicationInterface.cpp
     Engine/Network/Diff.cpp
-    Engine/GameAgent/GameAgent.cpp
     Engine/Terrain/ArrayHolder.cpp
     Engine/Terrain/Terrain.cpp
     Engine/Terrain/TerrainArchive.cpp

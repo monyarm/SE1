@@ -21,10 +21,7 @@ extern void PlayMenuSound(CSoundData *psd);
 
 #define KEYS_ON_SCREEN 14
 #define LEVELS_ON_SCREEN 16
-#define SERVERS_ON_SCREEN 15
 #define VARS_ON_SCREEN 14
-
-extern CListHead _lhServers;
 
 extern class CPlayerProfileMenu gmPlayerProfile;
 extern class CSelectPlayersMenu gmSelectPlayersMenu;
@@ -131,14 +128,6 @@ public:
   void FillListItems(void);
   void StartMenu(void);
   void EndMenu(void);
-  void Think(void);
-};
-
-class CServersMenu : public CGameMenu {
-public:
-  BOOL m_bInternet;
-  void Initialize_t(void);
-  void StartMenu(void);
   void Think(void);
 };
 
