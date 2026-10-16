@@ -657,6 +657,7 @@ endif()
 
 include_directories(
     .
+    ${SERIOUS_TREE_ROOT}/Sources/External
     ${SERIOUS_TREE_ROOT}/Sources/External/libogg/include
 )
 if(USE_TREMOR)
@@ -1216,6 +1217,7 @@ set(ENGINE_SRCS
     Engine/Engine.cpp
     Engine/Game/Se1GameInfo.cpp
     Engine/Game/Se1Vfs.cpp
+    Engine/Game/Se1Config.cpp
     Engine/Base/Anim.cpp
     Engine/Base/CRC.cpp
     Engine/Base/CRCTable.cpp

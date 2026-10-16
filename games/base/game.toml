@@ -1,0 +1,3 @@
+# Shared SE1 engine defaults, layered underneath every game profile.
+# User overrides live in $XDG_CONFIG_HOME/SE1/config.toml.
+[general]

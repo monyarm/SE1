@@ -1,0 +1,5 @@
+[game.tse]
+id = "tse"
+name = "Serious Sam: The Second Encounter"
+module_suffix = "MP"
+data_test_file = "SE1_00_Levels.gro"

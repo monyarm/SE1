@@ -1,5 +1,6 @@
 #include "Engine/StdH.h"
 #include "Engine/Game/Se1GameInfo.h"
+#include <string>
 #include <string.h>
 #include <stdio.h>
 #include <sys/stat.h>
@@ -11,15 +12,26 @@ static const Se1GameInfo _se1Games[2] = {
 
 static Se1Game _se1CurrentGame = Se1Game::TFE;
 
-const Se1GameInfo &SE_GetGameInfo(void) { return _se1Games[(int)_se1CurrentGame]; }
-void SE_SetGame(Se1Game game)           { _se1CurrentGame = game; }
+// Active profile, reloaded by SE_SetGame(); optionally overridden from config
+// by SE_SetGameInfo(). The override strings are stored statically so the
+// const char* fields stay valid.
+static Se1GameInfo _se1Active = _se1Games[(int)Se1Game::TFE];
 
-const char *SE_GameIdFromArg(const char *arg) {
-  if (arg == NULL) return NULL;
-  for (const Se1GameInfo &g : _se1Games) {
-    if (strcmp(arg, g.id) == 0) return g.id;
-  }
-  return NULL;
+const Se1GameInfo &SE_GetGameInfo(void) { return _se1Active; }
+void SE_SetGame(Se1Game game) {
+  _se1CurrentGame = game;
+  _se1Active = _se1Games[(int)game];
+}
+
+void SE_SetGameInfo(const char *id, const char *moduleSuffix,
+                    const char *dataTestFile) {
+  static std::string sId, sSuffix, sTest;
+  sId = (id != NULL) ? id : "";
+  sSuffix = (moduleSuffix != NULL) ? moduleSuffix : "";
+  sTest = (dataTestFile != NULL) ? dataTestFile : "";
+  _se1Active.id = sId.c_str();
+  _se1Active.moduleSuffix = sSuffix.c_str();
+  _se1Active.dataTestFile = sTest.c_str();
 }
 
 static bool file_exists(const char *dir, const char *name) {

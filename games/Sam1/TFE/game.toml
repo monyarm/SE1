@@ -1,0 +1,5 @@
+[game.tfe]
+id = "tfe"
+name = "Serious Sam: The First Encounter"
+module_suffix = ""
+data_test_file = "1_00_music.gro"

@@ -49,6 +49,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "Credits.h"
 #include "Engine/Game/Se1GameInfo.h"
 #include "Engine/Game/Se1Vfs.h"
+#include "Engine/Game/Se1Config.h"
 #include <cstdio>
 #include <cstring>
 
@@ -1769,6 +1770,24 @@ static inline void warn_profiling(void)
 #endif
 
 
+// A positional (non-flag) argument that names a config-defined game, skipping
+// flags and --folder's value. Returns NULL if none was given; *folder (when
+// non-NULL) receives the --folder value, defaulting to ".".
+static const char *se1_positional_arg(int argc, char **argv, const char **folder) {
+  const char *token = NULL;
+  const char *dir = ".";
+  for (int j = 1; j < argc; ++j) {
+    if (strcmp(argv[j], "--folder") == 0) {
+      if (j + 1 < argc) dir = argv[++j];
+      continue;
+    }
+    if (argv[j][0] == '-' && argv[j][1] != 0) continue;
+    if (token == NULL) token = argv[j];
+  }
+  if (folder != NULL) *folder = dir;
+  return token;
+}
+
 
 int main(int argc, char **argv)
 {
@@ -1789,13 +1808,21 @@ int main(int argc, char **argv)
   for (int i = 1; i < argc; ++i) {
     if (strcmp(argv[i], "--print-game-info") == 0) {
       const char *dir = ".";
-      const char *explicitGame = NULL;
-      for (int j = 1; j < argc; ++j) {
-        if (strcmp(argv[j], "--folder") == 0 && j + 1 < argc) dir = argv[j+1];
-        if (strcmp(argv[j], "tfe") == 0 || strcmp(argv[j], "tse") == 0) explicitGame = argv[j];
+      const char *token = se1_positional_arg(argc, argv, &dir);
+      SE_ConfigLoad();
+      if (token != NULL) {
+        // The token names a game defined in config (case-insensitive).
+        Se1GameProfile g;
+        if (!SE_ConfigResolveGame(token, g)) {
+          fprintf(stderr, "unknown game '%s'\n", token);
+          return 1;
+        }
+        SE_SetGameInfo(g.id.c_str(), g.moduleSuffix.c_str(), g.dataTestFile.c_str());
+        printf("game=%s\nmoduleSuffix=%s\ndataTestFile=%s\n",
+               g.id.c_str(), g.moduleSuffix.c_str(), g.dataTestFile.c_str());
+        return 0;
       }
-      if (explicitGame != NULL) SE_SetGame(strcmp(explicitGame, "tse") == 0 ? Se1Game::TSE : Se1Game::TFE);
-      else SE_SetGame(SE_DetectGame(dir));
+      SE_SetGame(SE_DetectGame(dir));
       const Se1GameInfo &g = SE_GetGameInfo();
       printf("game=%s\nmoduleSuffix=%s\ndataTestFile=%s\n", g.id, g.moduleSuffix, g.dataTestFile);
       return 0;
@@ -1808,6 +1835,20 @@ int main(int argc, char **argv)
       }
       if (SE_VfsCount() == 0) SE_VfsAddDir(".");
       for (int k = 0; k < SE_VfsCount(); ++k) printf("%s\n", SE_VfsEntry(k));
+      return 0;
+    }
+    if (strcmp(argv[i], "--dump-config") == 0) {
+      // Optional positional token selects a config-defined active game.
+      const char *token = se1_positional_arg(argc, argv, NULL);
+      SE_ConfigLoad();
+      if (token != NULL) {
+        Se1GameProfile g;
+        if (SE_ConfigResolveGame(token, g)) {
+          SE_SetGameInfo(g.id.c_str(), g.moduleSuffix.c_str(), g.dataTestFile.c_str());
+          SE_ConfigLoad();  // pick up <game>.toml for the resolved active game
+        }
+      }
+      printf("%s", SE_ConfigDump().c_str());
       return 0;
     }
   }
