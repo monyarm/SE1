@@ -84,13 +84,66 @@ static void merge_user_config(const std::string &path) {
     deep_merge(subtable(_merged, "game"), *game->as_table());
 }
 
-// True for shipped data files under games/ that merge into the config:
-// game.toml (profiles) and fixups.toml (per-level fixup data).
-static bool is_data_toml(const std::string &name) {
-  return name == "game.toml" || name == "fixups.toml";
+// The final path component of `p` (no trailing slash expected).
+static std::string base_name(const std::string &p) {
+  size_t s = p.find_last_of('/');
+  return (s == std::string::npos) ? p : p.substr(s + 1);
+}
+
+// Kind of shipped data toml under games/.
+enum Se1DataKind {
+  SE1_DATA_NONE = 0,
+  SE1_DATA_PROFILE,   // game.toml: global [game.<name>] profiles
+  SE1_DATA_FIXUPS,    // <GAME>/fixups.toml: per-level fixups
+  SE1_DATA_MODEL,     // <GAME>/models[/<category>/...]/<Name>.toml
+};
+
+// Splits a path into its non-empty '/'-separated components.
+static std::vector<std::string> path_components(const std::string &path) {
+  std::vector<std::string> comps;
+  size_t start = 0;
+  while (start <= path.size()) {
+    size_t s = path.find('/', start);
+    std::string c = (s == std::string::npos) ? path.substr(start)
+                                             : path.substr(start, s - start);
+    if (!c.empty()) comps.push_back(c);
+    if (s == std::string::npos) break;
+    start = s + 1;
+  }
+  return comps;
+}
+
+// Classifies a data toml under games/. Per-game files (fixups + models) report
+// the owning game id (lowercased) in `game_out`; profiles are global and leave
+// it empty. This is the single place that knows the games/ layout, so the
+// inheritance chain applies uniformly to every kind of data.
+static Se1DataKind classify_data_path(const std::string &path,
+                                      std::string &game_out) {
+  game_out.clear();
+  std::string name = base_name(path);
+  if (name == "game.toml") return SE1_DATA_PROFILE;
+  if (name == "fixups.toml") {
+    size_t s = path.find_last_of('/');
+    if (s == std::string::npos) return SE1_DATA_NONE;
+    game_out = to_lower(base_name(path.substr(0, s)));
+    return SE1_DATA_FIXUPS;
+  }
+  size_t dot = name.rfind('.');
+  if (dot == std::string::npos || name.substr(dot) != ".toml") return SE1_DATA_NONE;
+  // A model file is <game>/netricsa/models[/<category>/...]/<Name>.toml: the
+  // component before "netricsa" names the game, so subfolders stay transparent.
+  std::vector<std::string> comps = path_components(path);
+  for (size_t i = 2; i < comps.size(); ++i) {
+    if (comps[i] == "models" && comps[i - 1] == "netricsa") {
+      game_out = to_lower(comps[i - 2]);
+      return SE1_DATA_MODEL;
+    }
+  }
+  return SE1_DATA_NONE;
 }
 
 // Collects every data toml under `dir` (bounded depth, sorted, symlink-safe).
+// Which files are actually merged is decided later by the inheritance chain.
 static void collect_data_tomls(const std::string &dir, int depth,
                                std::vector<std::string> &out) {
   if (depth > 8) return;
@@ -106,11 +159,24 @@ static void collect_data_tomls(const std::string &dir, int depth,
     if (lstat(path.c_str(), &st) != 0) continue;
     if (S_ISLNK(st.st_mode)) continue;  // don't follow symlinked dirs/files
     if (S_ISDIR(st.st_mode)) subdirs.push_back(path);
-    else if (is_data_toml(name)) out.push_back(path);
+    else {
+      std::string owner;
+      if (classify_data_path(path, owner) != SE1_DATA_NONE) out.push_back(path);
+    }
   }
   closedir(d);
   std::sort(subdirs.begin(), subdirs.end());
   for (const std::string &s : subdirs) collect_data_tomls(s, depth + 1, out);
+}
+
+// Merges one games/.../models/<Name>.toml as _merged["models"][<Name>].
+static void merge_model_file(const std::string &path) {
+  toml::parse_result r = toml::parse_file(path);
+  if (!r) return;
+  std::string fn = base_name(path);
+  size_t dot = fn.rfind('.');
+  std::string name = (dot == std::string::npos) ? fn : fn.substr(0, dot);
+  subtable(_merged, "models").insert_or_assign(name, r.table());
 }
 
 static int path_depth(const std::string &p) {
@@ -160,27 +226,85 @@ static std::string find_games_dir(void) {
   return "";
 }
 
+// The fallback games named by a profile's `fallbacks` list, lowercased. Purely
+// data-defined: the chain is whatever the shipped `[game.<name>]` tables declare,
+// never a game name in code.
+static std::vector<std::string> game_parents(const std::string &id) {
+  Se1GameProfile g;
+  if (!SE_ConfigResolveGame(id.c_str(), g)) return {};
+  return g.fallbacks;
+}
+
+// Append `id`'s data-layer chain (fallbacks first, `id` last = last-wins) to
+// `out`; cycle-safe via `seen`.
+static void collect_chain(const std::string &id, std::vector<std::string> &out,
+                          std::vector<std::string> &seen) {
+  std::string lc = to_lower(id);
+  for (const std::string &x : seen) if (x == lc) return;
+  seen.push_back(lc);
+  for (const std::string &p : game_parents(lc)) collect_chain(p, out, seen);
+  out.push_back(lc);
+}
+
+// The data-layer chain for `active`, from the root to `active` (root first,
+// active last = last-wins).
+static void build_data_chain(const std::string &active,
+                             std::vector<std::string> &out) {
+  std::vector<std::string> seen;
+  collect_chain(active, out, seen);
+}
+
 void SE_ConfigLoad(void) {
   _merged = toml::table{};
 
-  // 1. All shipped profile defaults, shared base first (shallower paths first).
+  const char *id = SE_GetGameInfo().id;
+  std::string active = (id != NULL) ? to_lower(id) : std::string();
+
   std::string games = find_games_dir();
-  if (!games.empty()) {
-    std::vector<std::string> files;
-    collect_data_tomls(games, 0, files);
-    std::sort(files.begin(), files.end(),
-              [](const std::string &a, const std::string &b) {
-                int da = path_depth(a), db = path_depth(b);
-                return da != db ? da < db : a < b;
-              });
-    for (const std::string &f : files) merge_file(f);
+  std::vector<std::string> files;
+  if (!games.empty()) collect_data_tomls(games, 0, files);
+
+  // 1a. Every shipped profile first, so any `[game.<name>]` resolves (needed to
+  //     read `fallbacks` and to resolve an arbitrary `--game` token).
+  for (const std::string &f : files) {
+    std::string owner;
+    if (classify_data_path(f, owner) == SE1_DATA_PROFILE) merge_file(f);
+  }
+
+  // 1b. Build the active game's data chain from those profiles.
+  std::vector<std::string> chain;
+  build_data_chain(active, chain);
+
+  // 1c. Per-game data (fixups + models) for each game in the chain, root first
+  //     (last-wins). Data outside the chain is ignored.
+  auto layer_rank = [&](const std::string &path) -> int {
+    std::string owner;
+    Se1DataKind k = classify_data_path(path, owner);
+    if (k == SE1_DATA_NONE || k == SE1_DATA_PROFILE) return -1;
+    for (size_t i = 0; i < chain.size(); ++i)
+      if (chain[i] == owner) return (int)i;
+    return -1;
+  };
+  std::vector<std::string> kept;
+  for (const std::string &f : files)
+    if (layer_rank(f) >= 0) kept.push_back(f);
+  std::sort(kept.begin(), kept.end(),
+            [&](const std::string &a, const std::string &b) {
+              int ra = layer_rank(a), rb = layer_rank(b);
+              if (ra != rb) return ra < rb;
+              int da = path_depth(a), db = path_depth(b);
+              return da != db ? da < db : a < b;
+            });
+  for (const std::string &f : kept) {
+    std::string owner;
+    if (classify_data_path(f, owner) == SE1_DATA_MODEL) merge_model_file(f);
+    else merge_file(f);
   }
 
   // 2. + 3. User overrides for the active game.
-  const char *id = SE_GetGameInfo().id;
   std::string dir = config_dir();
   merge_user_config(dir + "/config.toml");
-  merge_file(dir + "/" + id + ".toml");
+  merge_file(dir + "/" + std::string(id ? id : "") + ".toml");
 }
 
 std::string SE_ConfigDump(void) {
@@ -218,6 +342,15 @@ bool SE_ConfigResolveGame(const char *name, Se1GameProfile &out) {
   out.introLevel = t.at_path("intro_level").value_or(std::string());
   out.techTestLevel = t.at_path("tech_test_level").value_or(std::string());
   out.trainingLevel = t.at_path("training_level").value_or(std::string());
+  if (auto *arr = t.at_path("fallbacks").as_array()) {
+    for (auto &e : *arr)
+      if (auto s = e.value<std::string>()) out.fallbacks.push_back(to_lower(*s));
+  }
+  if (out.fallbacks.empty()) {   // compat: single-string `inherits` / `base`
+    std::string one = t.at_path("inherits").value_or(std::string());
+    if (one.empty()) one = t.at_path("base").value_or(std::string());
+    if (!one.empty()) out.fallbacks.push_back(to_lower(one));
+  }
   return true;
 }
 
@@ -295,4 +428,120 @@ bool SE_ConfigGetLevelFixups(const char *level, Se1LevelFixups &out) {
     }
   }
   return !out.lights.empty() || !out.textures.empty();
+}
+
+// --- Computer-console preview models ----------------------------------------
+
+static std::string read_str(const toml::table &t, const char *key) {
+  const toml::node *n = t.get(key);
+  if (n == NULL) return "";
+  return n->value_or(std::string());
+}
+
+static bool read_int(const toml::table &t, const char *key, int &out) {
+  const toml::node *n = t.get(key);
+  if (n == NULL) return false;
+  if (auto v = n->value<int64_t>()) { out = (int)*v; return true; }
+  return false;
+}
+
+static bool read_uint(const toml::table &t, const char *key, unsigned int &out) {
+  const toml::node *n = t.get(key);
+  if (n == NULL) return false;
+  if (auto v = n->value<int64_t>()) { out = (unsigned int)(uint64_t)*v; return true; }
+  return false;
+}
+
+static bool read_vec3(const toml::table &t, const char *key, float out[3]) {
+  const toml::node *n = t.get(key);
+  const toml::array *a = (n != NULL) ? n->as_array() : NULL;
+  if (a == NULL || a->size() != 3) return false;
+  if (!node_to_float(a->get(0), out[0])) return false;
+  if (!node_to_float(a->get(1), out[1])) return false;
+  if (!node_to_float(a->get(2), out[2])) return false;
+  return true;
+}
+
+static void read_attachments(const toml::table &t,
+                             std::vector<Se1CompModelAttachment> &out) {
+  const toml::node *n = t.get("attachments");
+  const toml::array *arr = (n != NULL) ? n->as_array() : NULL;
+  if (arr == NULL) return;
+  for (const toml::node &e : *arr) {
+    const toml::table *at = e.as_table();
+    if (at == NULL) continue;
+    Se1CompModelAttachment a;
+    read_int(*at, "position", a.position);
+    read_int(*at, "anim", a.anim);
+    a.model = read_str(*at, "model");
+    a.texture = read_str(*at, "texture");
+    a.reflection = read_str(*at, "reflection");
+    a.specular = read_str(*at, "specular");
+    a.hasAngle = read_vec3(*at, "angle", a.angle);
+    a.hasStretch = read_vec3(*at, "stretch", a.stretch);
+    read_attachments(*at, a.attachments);
+    out.push_back(a);
+  }
+}
+
+bool SE_ConfigGetCompModel(const char *name, Se1CompModel &out) {
+  if (name == NULL || name[0] == 0) return false;
+  toml::node *m = _merged.get("models");
+  if (m == NULL || !m->is_table()) return false;
+  toml::table *pModels = m->as_table();
+  toml::node *n = pModels->get(name);
+  if (n == NULL) {
+    // These names are authored in retail level data (CMsgModel) with its own
+    // casing - "colt", not "Colt" - and the compiled-in chain this replaced
+    // matched them with CTString's case-insensitive operator==. toml keys are
+    // case sensitive, so keep the old semantics or every such name goes blank.
+    for (auto it = pModels->begin(); it != pModels->end(); ++it) {
+      const std::string strKey(it->first.str());
+      if (stricmp(strKey.c_str(), name) == 0) { n = &it->second; break; }
+    }
+  }
+  if (n == NULL || !n->is_table()) return false;
+  toml::table &t = *n->as_table();
+
+  out = Se1CompModel();
+  out.model      = read_str(t, "model");
+  out.texture    = read_str(t, "texture");
+  out.bump       = read_str(t, "bump");
+  out.reflection = read_str(t, "reflection");
+  out.specular   = read_str(t, "specular");
+  out.hasAnim    = read_int(t, "anim", out.anim);
+  // placement is a nested table: placement = { pos = [...], angle = [...] }
+  if (const toml::node *pl = t.get("placement")) {
+    if (const toml::table *pt = pl->as_table()) {
+      out.hasPlacement  = read_vec3(*pt, "pos", out.pos);
+      out.hasPlacement &= read_vec3(*pt, "angle", out.angle);
+    }
+  }
+  out.hasRotation = read_vec3(t, "rotation", out.rotation);
+  out.hasFov      = node_to_float(t.get("fov"), out.fov);
+  out.hasLightDir = read_vec3(t, "light_dir", out.lightDir);
+  out.hasColLight   = read_uint(t, "col_light", out.colLight);
+  out.hasColAmbient = read_uint(t, "col_ambient", out.colAmbient);
+  out.hasColBlend   = read_uint(t, "col_blend", out.colBlend);
+  out.hasParticleType = read_int(t, "particle_type", out.particleType);
+  out.hasFloor  = t.get("has_floor") ? t.get("has_floor")->value_or(false) : false;
+  out.floor     = out.hasFloor;
+  out.hasFloorY = node_to_float(t.get("floor_y"), out.floorY);
+  out.hasStretch = read_vec3(t, "stretch", out.stretch);
+  out.stretchRelative = t.get("stretch_relative")
+    ? t.get("stretch_relative")->value_or(false) : false;
+  read_attachments(t, out.attachments);
+  return true;
+}
+
+void SE_ConfigGetCompModelFloor(std::string &model, std::string &texture) {
+  model = "Models\\Computer\\Floor.mdl";
+  texture = "Models\\Computer\\Floor.tex";
+  const char *id = SE_GetGameInfo().id;
+  if (id == NULL || id[0] == 0) return;
+  std::string base = std::string("game.") + id + ".";
+  std::string m = _merged.at_path(base + "floor_model").value_or(std::string());
+  if (!m.empty()) model = m;
+  std::string tx = _merged.at_path(base + "floor_texture").value_or(std::string());
+  if (!tx.empty()) texture = tx;
 }

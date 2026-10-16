@@ -1,4 +1,7 @@
 [game.tse]
+# TSE layers its games/ data (models, fixups, ...) on top of TFE: TFE's data is
+# loaded first, TSE's second, so TSE overrides (last-wins). See Se1Config.
+fallbacks = ["tfe"]
 id = "tse"
 name = "Serious Sam: The Second Encounter"
 module_suffix = "TSE"
@@ -8,3 +11,4 @@ first_level = 'Levels\LevelsMP\1_0_InTheLastEpisode.wld'
 intro_level = 'Levels\LevelsMP\Intro.wld'
 tech_test_level = 'Levels\LevelsMP\Technology\TechTest.wld'
 training_level = 'Levels\KarnakDemo.wld'
+floor_model = 'ModelsMP\Computer\Floor.mdl'

@@ -3001,3 +3001,140 @@ void Particles_HitGround(CEntity *penSpray, FLOAT tmStarted, FLOAT fSizeMultipli
   // all done
   Particle_Flush();
 }
+
+// --- Computer-preview particle effects --------------------------------------
+// Superset: these are the TSE computer-console effects, moved here so the single
+// shared Game module compiles for both games. The textures they need ship only
+// with TSE; they are loaded lazily, and a game that lacks them (TFE) simply
+// skips rendering. TFE never selects these particle types anyway.
+static CTextureObject _toCompFire;
+static CTextureObject _toCompTwister;
+static CTextureObject _toCompTwisterGradient;
+static BOOL _bCompParticleTexturesTried = FALSE;
+static BOOL _bCompParticleTexturesOK = FALSE;
+
+static BOOL CompParticleTexturesReady(void)
+{
+  if (_bCompParticleTexturesTried) return _bCompParticleTexturesOK;
+  _bCompParticleTexturesTried = TRUE;
+  try {
+    _toCompFire.SetData_t(CTFILENAME("TexturesMP\\Effects\\Particles\\Fire.tex"));
+    _toCompTwister.SetData_t(CTFILENAME("TexturesMP\\Effects\\Particles\\Twister.tex"));
+    _toCompTwisterGradient.SetData_t(CTFILENAME("TexturesMP\\Effects\\Particles\\TwisterGradient.tex"));
+    ((CTextureData*)_toCompTwisterGradient.GetData())->Force(TEX_STATIC|TEX_CONSTANT);
+    _bCompParticleTexturesOK = TRUE;
+  } catch (const char *) {
+    _bCompParticleTexturesOK = FALSE;
+  }
+  return _bCompParticleTexturesOK;
+}
+
+void Particles_Burning_Comp(CModelObject *mo, FLOAT fPower, CPlacement3D pl)
+{
+  if (!CompParticleTexturesReady()) return;
+
+  INDEX iFramesInRaw=8;
+  INDEX iFramesInColumn=4;
+  INDEX ctFrames=iFramesInRaw*iFramesInColumn;
+
+  FLOAT fNow = _pTimer->GetLerpedCurrentTick();
+
+  CPlacement3D plPlacement = pl;
+
+  // fill array with absolute vertices of entity's model and its attached models
+  FLOATmatrix3D mRotation;
+  MakeRotationMatrixFast(mRotation, plPlacement.pl_OrientationAngle);
+  mo->GetModelVertices( avVertices, mRotation, plPlacement.pl_PositionVector, 0.0f, 0.0f);
+
+  // get entity position and orientation
+  const FLOATmatrix3D &m = mRotation;
+  FLOAT3D vX( m(1,1), m(2,1), m(3,1));
+  FLOAT3D vY( m(1,2), m(2,2), m(3,2));
+  FLOAT3D vZ( m(1,3), m(2,3), m(3,3));
+  FLOAT3D vCenter = plPlacement.pl_PositionVector;
+
+  Particle_PrepareTexture( &_toCompFire, PBT_ADD);
+
+  UBYTE ubColor = UBYTE(CT_OPAQUE);
+  COLOR col = RGBToColor(ubColor,ubColor,ubColor)|CT_OPAQUE;
+
+  INDEX ctVtx = avVertices.Count();
+  FLOAT fDensityFactor=1.0f-(Clamp(ctVtx, INDEX(500), INDEX(1000))-500.0f)/500.0f;
+
+  // get corp size
+  FLOATaabbox3D box;
+  mo->GetAllFramesBBox(box);
+  FLOAT fBoxSize=box.Size().Length();
+  FLOAT fBoxHeight=box.Size()(2);
+  FLOAT fSizeRatio=(Clamp(fBoxSize,2.0f,12.0f)-2.0f)/10.0f;
+  FLOAT fSize = fPower;
+  INDEX iVtxSteep=(INDEX) (2+(2.0f-fSizeRatio-fDensityFactor)*6);
+  for( INDEX iVtx=0; iVtx<ctVtx; iVtx+=iVtxSteep)
+  {
+    FLOAT3D vPos = avVertices[iVtx];
+    FLOAT fHighSizer=0.125f+((vPos(2)-vCenter(2))/fBoxHeight)*0.875f;
+    vPos+=vY*(fSize*fHighSizer*2);
+    INDEX iRnd=iVtx%CT_MAX_PARTICLES_TABLE;
+    INDEX iFrame=INDEX((afStarsPositions[iRnd][0]+0.5f)*ctFrames+fNow*16.0f)%(ctFrames);
+
+    INDEX iFrameX=iFrame%iFramesInRaw;
+    INDEX iFrameY=iFrame/iFramesInRaw;
+    Particle_SetTexturePart( 1024/iFramesInRaw, 1024/iFramesInColumn, iFrameX, iFrameY);
+    Particle_RenderSquare( vPos, fSize*fHighSizer, 0, col, 2.0f);
+  }
+  avVertices.PopAll();
+  Particle_Flush();
+}
+
+void Particles_AirElemental_Comp(CModelObject *mo, FLOAT fStretch, FLOAT fFade, CPlacement3D pl)
+{
+  if (!CompParticleTexturesReady()) return;
+
+  CPlacement3D plPlacement = pl;
+
+  // calculate rotation matrix
+  FLOATmatrix3D mRotation;
+  MakeRotationMatrixFast(mRotation, plPlacement.pl_OrientationAngle);
+
+  mo->GetModelVertices( avVertices, mRotation, plPlacement.pl_PositionVector, 0.0f, 0.0f);
+
+  FLOAT tmNow = _pTimer->GetLerpedCurrentTick();
+  // get entity position and orientation
+  const FLOATmatrix3D &m = mRotation;
+  FLOAT3D vX( m(1,1), m(2,1), m(3,1));
+  FLOAT3D vY( m(1,2), m(2,2), m(3,2));
+  FLOAT3D vZ( m(1,3), m(2,3), m(3,3));
+  FLOAT3D vCenter = plPlacement.pl_PositionVector;
+  FLOAT3D vG=-vY;
+
+  FLOAT fSpeed=1.0f;
+  FLOAT fGValue=0.0f;
+
+  Particle_PrepareTexture( &_toCompTwister, PBT_BLEND);
+  CTextureData *pTD = (CTextureData *) _toCompTwisterGradient.GetData();
+
+  INDEX ctVtx = avVertices.Count();
+  for( INDEX iVtx=0; iVtx<ctVtx; iVtx+=1)
+  {
+    INDEX iRnd =iVtx%CT_MAX_PARTICLES_TABLE;
+    FLOAT fSize=(1+afStarsPositions[iRnd][0]+0.5f)*2*fStretch;
+    INDEX iFrame=1+iRnd%7;
+    Particle_SetTexturePart( 128, 128, iFrame, 0);
+    FLOAT3D vRelPos = (avVertices[iVtx]-vCenter)*fSpeed;
+    FLOAT3D vPos = vCenter+vRelPos+vG*fGValue;
+    COLOR col = pTD->GetTexel(PIX((afStarsPositions[iRnd][2]+0.5f)*1024.0f), 0);
+    COLOR colA = CT_OPAQUE;
+    UBYTE ubA=UBYTE((colA&0xFF)*0.75f);
+    col = col&0xff000000;
+    COLOR colCombined=(col&0xFFFFFF00)|ubA;
+    FLOAT fRndRot=Sgn(afStarsPositions[iRnd][0])*(Abs(afStarsPositions[iRnd][1])+1.0f)*360.0f*2;
+    if( iFrame>3)
+    {
+      fSize/=5.0f;
+    }
+    Particle_RenderSquare( vPos, fSize, tmNow*fRndRot, colCombined);
+  }
+  avVertices.PopAll();
+  Particle_Sort();
+  Particle_Flush();
+}

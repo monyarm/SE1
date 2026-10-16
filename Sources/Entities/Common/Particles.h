@@ -14,6 +14,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 
+// Forward declaration: the computer-preview particle effects below operate on a
+// model object rather than an entity.
+class CModelObject;
+
 // init particle effects
 void DECL_DLL InitParticles(void);
 // close particle effects
@@ -101,3 +105,8 @@ void DECL_DLL Particles_MetalParts( CEntity *pen, FLOAT tmStarted, FLOATaabbox3D
 void DECL_DLL Particles_DamageSmoke( CEntity *pen, FLOAT tmStarted, FLOATaabbox3D boxOwner, FLOAT fDamage);
 void DECL_DLL Particles_RunningDust_Prepare(CEntity *pen);
 void DECL_DLL Particles_RunningDust(CEntity *pen);
+
+// Computer-preview particle effects (superset: compiled by both games; only TSE
+// model data selects these particle types, so TFE never calls them at runtime).
+void DECL_DLL Particles_AirElemental_Comp(CModelObject *mo, FLOAT fStretch, FLOAT fFade, CPlacement3D pl);
+void DECL_DLL Particles_Burning_Comp(CModelObject *mo, FLOAT fPower, CPlacement3D pl);

@@ -890,9 +890,9 @@ endif()
 add_dependencies(${ENTITIESMPLIB} ParseEntities${MP})
 
 set(GAMEMPLIB "Game${MP}${DEBUGSUFFIX}")
-# Base game logic; only CompModels remains a TSE overlay (its particle effect
-# code needs TSE-only Entities symbols); the other formerly-divergent top-level
-# files branch on the resolved game at runtime.
+# Base game logic, shared by both games: formerly-divergent top-level files
+# branch on the resolved game at runtime (or read per-game data), so there is no
+# longer any per-game overlay source here.
 set(GAME_BASE_SOURCES
     Game/Camera.cpp
     Game/CompMessage.cpp
@@ -908,14 +908,6 @@ set(GAME_BASE_SOURCES
     Game/WEDInterface.cpp
 )
 set(GAME_SOURCES ${GAME_BASE_SOURCES})
-if(GAME STREQUAL "tse")
-    list(REMOVE_ITEM GAME_SOURCES
-        Game/CompModels.cpp
-    )
-    list(APPEND GAME_SOURCES
-        Game/Sam1/TSE/CompModels.cpp
-    )
-endif()
 add_library(${GAMEMPLIB} SHARED
     ${GAME_SOURCES}
 )

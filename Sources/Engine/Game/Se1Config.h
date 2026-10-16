@@ -19,6 +19,7 @@ struct Se1GameProfile {
   std::string introLevel;
   std::string techTestLevel;
   std::string trainingLevel;
+  std::vector<std::string> fallbacks; // game ids whose games/ data this one layers on (root-first)
 };
 
 // Loads the merged SE1 configuration:
@@ -68,5 +69,74 @@ struct Se1LevelFixups {
 // Fills `out` with the fixups for `level` (world file name without extension),
 // from the merged `[levels."<level>"]` config table. Returns true if defined.
 ENGINE_API bool SE_ConfigGetLevelFixups(const char *level, Se1LevelFixups &out);
+
+// --- Computer-console preview models ----------------------------------------
+// Per-model data for SetupCompModel_t()'s computer preview, shipped as
+// games/Sam1/<GAME>/models/<Name>.toml and overridable through the user config
+// ([models.<Name>] in $XDG_CONFIG_HOME/SE1/config.toml or <game>.toml). The
+// anim/attachment indices are the numeric model-format enum values (from the
+// per-model headers under Sources/Models*/...).
+
+// One attachment of a preview model. `angle` is an optional relative
+// orientation tweak applied after the attachment is added.
+struct Se1CompModelAttachment {
+  int position;                        // attachment slot index
+  int anim;                            // looping animation index
+  std::string model;                   // .mdl
+  std::string texture;                 // .tex
+  std::string reflection;              // optional .tex
+  std::string specular;                // optional .tex
+  bool hasAngle;                       // apply `angle` when true
+  float angle[3];                      // relative orientation (degrees)
+  bool hasStretch;                     // apply `stretch` when true
+  float stretch[3];                    // stretch (e.g. -1 on a mirrored hand)
+  std::vector<Se1CompModelAttachment> attachments;  // nested attachments
+};
+
+// A computer-preview model definition. Every optional field carries a
+// `has*` presence flag so an absent value keeps the reset-default value.
+struct Se1CompModel {
+  std::string model;                   // base .mdl
+  std::string texture;                 // base .tex
+  std::string bump;                    // optional detail .tex
+  std::string reflection;              // optional base reflection .tex
+  std::string specular;                // optional base specular .tex
+  bool hasAnim;                        // looping animation index set
+  int anim;
+  bool hasPlacement;                   // `placement = { pos, angle }` set
+  float pos[3];                        // _plModel position
+  float angle[3];                      // _plModel orientation (degrees)
+  bool hasRotation;                    // `rotation` set
+  float rotation[3];                   // _aRotation (degrees)
+  bool hasFov;                         // `fov` set
+  float fov;
+  bool hasLightDir;                    // `light_dir` set
+  float lightDir[3];
+  bool hasColLight;                    // `col_light` set
+  unsigned int colLight;               // packed COLOR
+  bool hasColAmbient;                  // `col_ambient` set
+  unsigned int colAmbient;             // packed COLOR
+  bool hasColBlend;                    // `col_blend` set
+  unsigned int colBlend;               // packed COLOR
+  bool hasParticleType;                // `particle_type` set
+  int particleType;                    // 0 = none
+  bool hasFloor;                       // `has_floor` set
+  bool floor;
+  bool hasFloorY;                      // `floor_y` set
+  float floorY;
+  bool hasStretch;                     // `stretch` set
+  bool stretchRelative;                // `stretch` is a multiplier, not absolute
+  float stretch[3];
+  std::vector<Se1CompModelAttachment> attachments;
+};
+
+// Fills `out` with the preview-model definition named `name` for the active
+// game. Returns true if such data exists (an absent model falls back to the
+// compiled-in if/else chain).
+ENGINE_API bool SE_ConfigGetCompModel(const char *name, Se1CompModel &out);
+
+// Fills the computer-preview floor model/texture for the active game (from
+// `game.<id>.floor_model`/`floor_texture`, defaulting to the base paths).
+ENGINE_API void SE_ConfigGetCompModelFloor(std::string &model, std::string &texture);
 
 #endif
