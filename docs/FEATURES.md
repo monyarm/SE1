@@ -28,7 +28,7 @@ startup. Per-game code is a source overlay, not a second tree.
 | Self-checks | `--print-game-info`, `--list-content`, `--dump-config` print state and exit before engine init |
 | Build-id version | In-game version = commit date + short hash + running game build |
 | Player model in single player | The player-profile menu's model picker is available in SP (it was multiplayer-only); the choice is stored in the profile, applied to the running player immediately and persisted in `Players/PlayerN.plr` |
-| Serialized-ID gate | `tools/golden-ids.py` fails the build if any entity classID, property ID or state code changes — these are baked into savegames and levels |
+| Frozen serializer IDs | Entity classIDs, property IDs and state codes are baked into levels and savegames, so they can never change; the build fails if one does (`tools/golden-ids.py` is the enforcement, not the feature) |
 | Symlink-tolerant launch | Resolves the data directory from the *invoked* path, so a symlinked `SE1` finds its game |
 
 ## Inherited from the base fork
@@ -49,8 +49,10 @@ Gameplay and presentation features that came with `tx00100xt/SeriousSamClassic`:
 | Timing and audio | RDTSC-based precise timer (fixes CPU p-state speed errors), 64-bit stereo output |
 | Cyrillic resources | Windows-1251 ↔ UTF-8 conversion for filenames and window title |
 | Community-mod support | Packaged support for Xplus and Alpha Remake |
-| Editor and tools | WorldEditor, Modeler, SkaStudio, ECC, MakeFONT, TexConv, DedicatedServer |
-| Build, CI and packaging | CMake + Ninja, GitHub Actions, Debian/PPA/Gentoo/AUR/Flatpak/Snap/AppImage/BSD packaging, man pages |
+
+Editors, build system, CI and packaging are inherited as-is and are not features:
+see [`AGENTS.md`](../AGENTS.md) for the build path and [`TODO.md`](TODO.md) for the
+tool and packaging work still queued.
 
 ## Removed by this fork
 
