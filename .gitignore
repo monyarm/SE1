@@ -95,3 +95,6 @@ Sources/SeriousSkaStudio/Scanner.cpp
 *.swp
 *.swo
 
+
+# Internal design/plan notes (not part of the repo)
+.superpowers/

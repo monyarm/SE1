@@ -1,80 +1,116 @@
 # Serious Engine 1 — Unified Fork
 
 A community effort to bring **all of Serious Engine 1** under one roof: a single,
-maintained engine tree that unifies the fragmented ecosystem of forks and ports,
-supports every SE1 game and build, and moves the engine forward with features
-from later Serious Sam titles and modern rendering.
+maintained engine tree that supports every SE1 game and build, and moves the engine
+forward with features from later Serious Sam titles and modern rendering.
 
 This fork is based on [**tx00100xt/SeriousSamClassic**](https://github.com/tx00100xt/SeriousSamClassic),
 the actively maintained, SDL2/cross-platform continuation of Croteam's official GPLv2
 release of **Serious Engine 1.10**, and grows outward from there. The base project's
 own readme is kept as [`README.upstream.md`](README.upstream.md).
 
-## Goals
+## What is real today (unified-engine MVP)
 
-### 1. Unify the forks
-SE1 has been forked hundreds of times. Valuable work is scattered across ports,
-patches, renderer rewrites and build fixes, much of it unmerged and half-forgotten.
-We catalogue that work and fold the useful parts back into one tree:
+The two near-duplicate `SamTFE/Sources` + `SamTSE/Sources` trees have been collapsed
+into **one `Sources/` tree** that builds **one `SE1` binary**. Per-game code
+differences are resolved by a *source overlay stack* at configure time; per-game
+behaviour is selected at **runtime** from a `GameInfo` profile.
 
-- Cross-platform base already provided by [**tx00100xt/SeriousSamClassic**](https://github.com/tx00100xt/SeriousSamClassic)
-  (SDL2, CMake, Windows/Linux/BSD/macOS/Raspberry Pi) — the recommended integration base.
-- Renderer work — Vulkan and ray tracing ([sultim-t](https://github.com/sultim-t/Serious-Engine-RT)), shader pipelines (`darkoffalex/brutal-engine`).
-- Platform ports — Nintendo Switch, Android, iOS, PS Vita, ARM/Pandora, Emscripten.
-- Tooling and reversal — SDL/GL fixes, editor improvements, the Classics Patch suite, static-library and symbol analysis.
+- **One binary, both games.** Point `SE1` at a TFE or TSE install (or a mod folder)
+  and it loads the right game, content, code modules and config. TSE is built from the
+  same tree through an overlay (`Sources/Entities/Sam1/TSE/` etc.); the module suffix
+  (`""` for TFE, `"MP"` for TSE) is applied at runtime.
+- **Runtime game selection + detection.** `--game <name>` (or a positional token) names
+  a game **defined in config**: the selection path resolves it through the
+  `[game.<name>]` table and special-cases no game name. With neither, the game is
+  detected from `ModEXT.txt` and the shipped `.gro` names (a built-in TFE/TSE fallback
+  table backs detection).
+- **Ordered content VFS.** `--folder <dir>` (recursive, repeatable) and `--gro <file>`
+  (repeatable) build a last-wins content stack; when no `--folder`/`--gro` is given, the
+  current directory is the content root.
+- **TOML config** under `~/.config/SE1/` (or `$XDG_CONFIG_HOME/SE1/`), layered so user
+  settings override the shipped game profiles.
+- **Self-check flags** that print state and exit, for scripts/CI: `--print-game-info`,
+  `--list-content`, `--dump-config`.
 
-The full survey lives in [`docs/`](docs/) (`CORPUS.md`, `corpus.jsonl`), and every
-project's integration progress is tracked by its `current_commit` field. See
-[`docs/FEATURES.md`](docs/FEATURES.md) for the running list of features and where each one comes from.
+Not yet done (scripts, Revolution, HUD presets, level fixups, Nix/CI, retro toolchains)
+is tracked in [`docs/TODO.md`](docs/TODO.md).
 
-### 2. Implement features from future Sam titles
-Serious Sam 2/3/4, Fusion, the HD remakes and the VR games each added gameplay,
-tooling and file-format features that never existed in SE1. Where it makes sense,
-we backport those ideas — renderer features, entity/gameplay systems, and the file
-and script formats those titles introduced — so the classic games can benefit.
+## Usage
 
-### 3. Improve modding
-Make SE1 a first-class modding platform again:
+```
+SE1 [game] [--game <name>] [--folder <dir>] [--gro <file>] [--print-game-info]
+    [--list-content] [--dump-config]
+```
 
-- A complete, documented mod SDK and entity toolchain.
-- The Entity Class Compiler (ECC) working across engine versions and modern compilers.
-- Runtime patching/injection support (in the spirit of the Classics Patch) so mods
-  can extend the shipped games without replacing them.
-- Format tooling for models, textures, levels and archives.
+| Flag | Meaning |
+| --- | --- |
+| `[game]` / `--game <name>` | Select a game defined in config (`--game` wins over the positional token). |
+| `--folder <dir>` | Add a content root (recursive, includes `*.gro`); repeatable, later wins. |
+| `--gro <file>` | Add a single `.gro` archive; repeatable, later wins. |
+| `--print-game-info` | Print `game=`, `moduleSuffix=`, `dataTestFile=` and exit. |
+| `--list-content` | Print the resolved content stack in order and exit. |
+| `--dump-config` | Print the merged config as TOML and exit. |
 
-### 4. Improve visuals
-Modern, optional rendering on top of the original look:
+Detection order when no game is named: `--game`/config → `ModEXT.txt` (`MP` → TSE;
+empty/absent/other falls through) → `.gro` sniff (`1_00_music.gro` → TFE,
+`SE1_00_Levels.gro` → TSE) → TFE as the final fallback.
 
-- Vulkan and ray-traced renderer options.
-- Shader-based multi-texturing and effects.
-- Correct, scalable handling of resolution, aspect ratios and UI.
+## Layout
 
-### 5. Support all SE1 games and builds
-Compatibility is a first-class target — not just the two Croteam classics:
+```
+/Sources
+  Engine/                     shared engine
+  Game/                       merged game lib (runtime branches)
+  Entities/                   generic base entities
+    Sam1/
+      TSE/                    TSE entity overlay
+  Shaders/
+  Ecc/ WorldEditor/ Modeler/ SeriousSkaStudio/ TEXConv/ …   tools (top level)
+/CMakeLists.txt
+/games/                       data + config + UI (overlay: base -> franchise -> game)
+  base/game.toml              shared engine defaults
+  Sam1/TFE/game.toml          TFE profile ([game.tfe])
+  Sam1/TSE/game.toml          TSE profile ([game.tse])
+/README.md  /docs
+```
 
-- Every engine build and prototype: `TFE 1.00–1.05`, `TSE 1.05/1.07/1.50`, `Revolution`, the Xbox build, and the leaked alphas/betas.
-- Every regional release and localization (English, Russian, Polish, Italian, French, Spanish, Croatian, German, Chinese, Japanese, Portuguese, and the Gold editions).
-- Every licensee game that used Serious Engine 1 (Carnivores: Cityscape, Deer Hunter 2003, Bird Hunter 2003, Alpha Black Zero, Nitro Family, EuroCops, Rakion, Last Chaos).
-- The GPL engine is meant to run **their** content correctly, with the right text, voices and assets.
+## Config
 
-See [`docs/GAMES.md`](docs/GAMES.md) for the full game/build catalogue.
+TOML at `~/.config/SE1/`, merged (later wins):
+
+1. the shipped `games/**/game.toml` profiles (the built-in `[game.tfe]` / `[game.tse]`
+   tables are just default config — the game *selection* path special-cases no game
+   name; detection uses a built-in TFE/TSE fallback table);
+2. `config.toml` — `[general]` then the `[game.<name>]` tables;
+3. `<game>.toml` — runtime-saved settings for the active game.
+
+`autoexec` (console commands/cvars run once after load) is read from the active game's
+table, falling back to `[general]`. Command-line flags override everything.
 
 ## Documentation
 
-Everything above is driven by the catalogues in [`docs/`](docs/):
-
-- `FEATURES.md` — every feature, where it comes from (fork or original), and its status.
-- `CORPUS.md` / `corpus.jsonl` — every applicable code project (forks, ports, patches, tools, static-library data, format specs, decomp/RE) with what it adds, why it matters, and integration status.
-- `GAMES.md` / `games.jsonl` — every SE1 game, build, prototype, regional release and licensee title, with per-build availability and language support.
-- `update_corpus.py` — refreshes project metadata and discovers new forks; `report_corpus.py` reports integration progress.
+- [`docs/FEATURES.md`](docs/FEATURES.md) — every feature, where it comes from, and its status.
+- [`docs/TODO.md`](docs/TODO.md) — the deferred-work roadmap (scripting, Revolution, HUD, fixups, packaging/CI, …).
+- [`docs/SPLITTING.md`](docs/SPLITTING.md) — remaining split / de-hardcoding inventory.
+- [`docs/CORPUS.md`](docs/CORPUS.md) / `corpus.jsonl` — every applicable code project with what it adds and integration status.
+- [`docs/GAMES.md`](docs/GAMES.md) / `games.jsonl` — every SE1 game, build, prototype, regional release and licensee title.
 
 ## Building
 
-Cross-platform CMake builds are the norm (this base already targets
-Windows/Linux/BSD/macOS/Raspberry Pi). See the
-[SeriousSamClassic wiki](https://github.com/tx00100xt/SeriousSamClassic/wiki)
-for detailed build instructions, or the in-tree `CMakeLists.txt` /
-`build-*.sh` scripts.
+Cross-platform CMake builds are the norm (Windows/Linux/BSD/macOS/Raspberry Pi). The
+unified tree requires **C++17**. `SERIOUS_GAME` selects the game module set to build
+(`tfe` or `tse`); the resulting `SE1` binary is the same.
+
+```sh
+cmake -S . -B build -DSERIOUS_GAME=tfe -DCMAKE_BUILD_TYPE=RelWithDebInfo
+cmake --build build -j"$(nproc)"
+tools/check.sh        # build + self-check flags
+```
+
+See the [SeriousSamClassic wiki](https://github.com/tx00100xt/SeriousSamClassic/wiki)
+for base build details; the legacy `Sam*` packaging/CI paths are being reworked (see
+[`docs/TODO.md`](docs/TODO.md)).
 
 ## License
 
