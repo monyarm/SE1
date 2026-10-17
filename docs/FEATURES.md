@@ -27,6 +27,7 @@ startup. Per-game code is a source overlay, not a second tree.
 | Data-driven content | NETRICSA preview models (`games/Sam1/<GAME>/netricsa/models/`) and per-level fixups (`games/Sam1/<GAME>/fixups.toml`) are data, extracted from the old compiled-in tables |
 | Self-checks | `--print-game-info`, `--list-content`, `--dump-config` print state and exit before engine init |
 | Build-id version | In-game version = commit date + short hash + running game build |
+| Player model in single player | The player-profile menu's model picker is available in SP (it was multiplayer-only); the choice is stored in the profile, applied to the running player immediately and persisted in `Players/PlayerN.plr` |
 | Serialized-ID gate | `tools/golden-ids.py` fails the build if any entity classID, property ID or state code changes — these are baked into savegames and levels |
 | Symlink-tolerant launch | Resolves the data directory from the *invoked* path, so a symlinked `SE1` finds its game |
 

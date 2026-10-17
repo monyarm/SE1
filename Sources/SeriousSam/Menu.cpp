@@ -14,6 +14,7 @@
 #include "MainWindow.h"
 #include <Engine/CurrentVersion.h>
 #include <Engine/Templates/Stock_CSoundData.h>
+#include <Engine/Classes/PlayerEntity.h>
 #include <Game/LCDDrawing.h>
 #include "MenuPrinting.h"
 #include "LevelInfo.h"
@@ -1462,6 +1463,19 @@ BOOL LSLoadPlayerModel(const CTFileName &fnm)
   CPlayerSettings *pps = (CPlayerSettings *)pc.pc_aubAppearance;
   memset(pps->ps_achModelFile, 0, sizeof(pps->ps_achModelFile));
   strncpy(pps->ps_achModelFile, strBaseName, sizeof(pps->ps_achModelFile));
+
+  // a single-player game has no server sending MSG_SEQ_CHARACTERCHANGE, so tell
+  // the running local player about the new character ourselves
+  if (_gmRunningGameMode==GM_SINGLE_PLAYER && _pGame->gm_iSinglePlayer==*gmPlayerProfile.gm_piCurrentPlayer) {
+    for (INDEX iLocal=0; iLocal<4; iLocal++) {
+      CPlayerSource *ppls = _pGame->gm_lpLocalPlayers[iLocal].lp_pplsPlayerSource;
+      if (ppls==NULL) continue;
+      CPlayerEntity *penPlayer = (CPlayerEntity *)_pNetwork->GetLocalPlayerEntity(ppls);
+      if (penPlayer!=NULL) {
+        penPlayer->CharacterChanged(pc);
+      }
+    }
+  }
 
   void MenuGoToParent(void);
   MenuGoToParent();
@@ -4206,16 +4220,11 @@ void CPlayerProfileMenu::SelectPlayer(INDEX iPlayer)
       (BOOL (*)(CModelObject *, CPlayerCharacter *, CTString &, BOOL))pss->ss_pvValue;
     CTString strName;
     BOOL bSet;
-    if( _gmRunningGameMode!=GM_SINGLE_PLAYER && !_bPlayerMenuFromSinglePlayer) {
-      bSet = pFunc(&mgPlayerModel.mg_moModel, &pc, strName, TRUE);
-      mgPlayerModel.mg_strTip = TRANS("change model for this player");
-      mgPlayerModel.mg_bEnabled = TRUE;
-    } else {
-      // cannot change player appearance in single player mode
-      bSet = pFunc(&mgPlayerModel.mg_moModel, NULL, strName, TRUE);
-      mgPlayerModel.mg_strTip = TRANS("cannot change model for single-player game");
-      mgPlayerModel.mg_bEnabled = FALSE;
-    }
+    // the appearance lives in the edited profile, so it can be picked from a
+    // single-player game as well - there is no server to change it from there
+    bSet = pFunc(&mgPlayerModel.mg_moModel, &pc, strName, TRUE);
+    mgPlayerModel.mg_strTip = TRANS("change model for this player");
+    mgPlayerModel.mg_bEnabled = TRUE;
     (void)bSet;
     // ignore gender flags, if any
     strName.RemovePrefix("#female#"); 
