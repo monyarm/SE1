@@ -1,90 +1,79 @@
 # Remaining split / de-hardcoding work
 
-The MVP unified the two `Sources` trees into one tree and one `SE1` binary, and made
-**game selection** runtime (config-driven, detection, content VFS, TOML config). But a
-large amount of per-game divergence is still expressed as **compile-time branches**
-(`FIRST_ENCOUNTER`) or **per-game overlay copies**. This is the inventory of what is
-still split or hardcoded, and what "de-hardcoding" each item requires.
+The unified engine collapsed the two `Sources` trees into one tree and one `SE1`
+binary, made game selection runtime (config-driven detection, content VFS, TOML
+config) and removed all compile-time `FIRST_ENCOUNTER` branching. This is the
+inventory of what is *still* split or hardcoded, and what finishing each item needs.
 
-Tracker: `TODO.md` holds the sequenced roadmap; this file is the technical inventory.
+Tracker: [`TODO.md`](TODO.md) holds the sequenced roadmap; this file is the technical
+inventory. Features: [`FEATURES.md`](FEATURES.md).
 
----
+## 1. Per-game code still duplicated as overlays
 
-## 1. Compile-time encounter coupling (`FIRST_ENCOUNTER`)
-
-These still branch at build time instead of reading the runtime `GameInfo`/profile.
-
-| File | What it gates | Should become |
-| --- | --- | --- |
-| `Sources/SeriousSam/SeriousSam.cpp` + `StdH.h` | which `Entities/Global.h` vs `EntitiesMP/Global.h` the **executable** includes | a game-agnostic exe (or per-module global scope) so the single binary doesn't bake the primary game's entity globals |
-| `Sources/SeriousSam/SeriousSam.cpp` (`sam_strGameName`, `sam_strVersion`) | game name/version strings | set from the resolved profile at startup |
-| `Sources/DedicatedServer/DedicatedServer.cpp` + `StdAfx.h` | dedicated-server game name + global include | same as above |
-| `Sources/Engine/Base/Stream.cpp` | compile-time default `_strModExt` (`""`/`MP`) | already overridden at startup by the profile; drop the compile-time default when safe |
-| `Sources/GameGUIMP/GameGUI.cpp` | GUI per-game differences | runtime branch or data |
-| `Sources/Game/{Game,CompModels,Console,LoadingHook}.cpp`, `StdAfx.h` | game-logic differences (base = TFE) | see §2 (superset/overlay) |
-| `Sources/Game/Sam1/TSE/Game/*` | TSE overlay copies of the above | see §2 |
-| `Sources/CMakeLists.txt` | per-target `FIRST_ENCOUNTER` compile definitions (drives both module sets) | keep (build-time module identity is fine); reduce as classes merge |
-| `Sources/**/*.vcxproj`, `.sln`, `Sources/DecodeReport|Depend|...` | Visual Studio project files still encode the old `SamTFE`/`SamTSE` split | regenerate/remove in the build-system rework |
-
-## 2. Per-game code still duplicated as overlays
-
-Not yet a single superset; TSE is a full entity/game set layered over the TFE base.
+TSE is a full entity set layered over the TFE base by file-level shadowing, so a
+divergent file means two copies to maintain.
 
 | Area | Base | Overlay | Notes |
 | --- | --- | --- | --- |
-| Entities | `Sources/Entities/` | `Sources/Entities/Sam1/TSE/` | ~89 divergent `.es` classes, 15 TFE-only, ~39 TSE-only; superset merge pending |
-| Game logic | `Sources/Game/` | `Sources/Game/Sam1/TSE/Game/` | `Game.cpp`, `Map.cpp`, `Computer.cpp`, `Console.cpp`, `Data.h`, `LoadingHook.cpp` |
-| HUD | `Sources/Entities/Common/HUD.cpp` | `Sources/EntitiesMP/Common/HUD.cpp` | still per-game; **not extracted** to a shared HUD subsystem |
-| NETRICSA (palette + map) | `Game/Computer.cpp`, `Map.cpp` | TSE overlay copies | should be selectable skins, not code forks |
-| Shaders | `Shaders` target | `ShadersMP` target | output name shared (`Shaders`); verify any real divergence |
+| Entities | `Sources/Entities/` | `Sources/Entities/Sam1/TSE/` | 143 `.es` classes in the overlay; `tools/classify-entities.py` buckets them as identical / additive / conflict. A superset merge is the remaining big job |
+| HUD | `Entities/Common/HUD.cpp` | `Entities/Sam1/TSE/Common/HUD.cpp` | still a code fork; should become one parameterised subsystem with per-game presets under `games/**/ui/` |
 
-## 3. Runtime identity still hardcoded
+Merged already, previously listed here: the `Game/` overlay copies
+(`Console`/`Game`/`Map`/`LoadingHook`/`Computer` now branch at runtime on
+`Se1GameInfo`), `CompModels`, the legacy `Sources/EntitiesMP/` tree, and the
+`ShadersMP` target (`libShaders` is built once).
 
-- `_se1Games[]` (`Sources/Engine/Game/Se1GameInfo.cpp`) duplicates the shipped game data
-  (`id`, `module_suffix`, `data_test_file`) that also lives in `games/**/game.toml` — a
-  second source of truth (detection/fallback only). Reconcile when convenient.
-- `sam_strGameName` / `sam_strVersion` compile-time (see §1).
-- **Install auto-detect** (Steam `libraryfolders.vdf`, GOG) is not implemented; the
-  default content root is `--folder` else the current directory.
+## 2. Runtime identity still hardcoded
 
-## 4. Tools / editors are not game-aware
+- `_se1Games[]` (`Sources/Engine/Game/Se1GameInfo.cpp`) repeats `id`,
+  `moduleSuffix` and the data-test `.gro` that also live in `games/**/game.toml` —
+  a second source of truth used for detection fallback only.
+- `Sources/Engine/Base/Stream.cpp` falls back to the retail `TSE` module suffix;
+  startup overwrites it from the resolved profile (`SeriousSam.cpp`,
+  `SE_UpdateModExt()`).
+- No Steam/GOG install auto-detect; the content root is `--folder`, else the
+  detected install, else the current directory.
 
-`WorldEditor`, `Modeler`, `SeriousSkaStudio`, `Ecc` still build per game (`${MP}` /
-`FIRST_ENCOUNTER`) rather than selecting the game through the profile at runtime. The MVP
-unified the game + dedicated server; the tools were not made game-selectable.
+## 3. Tools / editors are not game-aware
 
-## 5. Data-driven features that are still code
+`WorldEditor`, `Modeler`, `SeriousSkaStudio` and `Ecc` still build per game instead of
+selecting it through the profile at runtime. The game and dedicated server were
+unified; the tools were not.
 
-The plan is to move these out of C++ into data (and, later, scripts):
+## 4. Data-driven work still in code
 
-- **HUD** — extract from `Entities/Common/HUD.cpp` into a shared parameterised subsystem,
-  with a **texture-set selector** (`Textures/Interface` vs `TexturesMP/Interface`) and
-  per-component presets under `games/**/ui/{hud,netricsa,console}`.
-- **NETRICSA** — palette + map icons/backgrounds as selectable skins.
-- **Console** — palette/background as a skin.
-- **Level fixups** — the hardcoded `_FixTextures*` routines (`Game.cpp`), `MusicHolder.es`
-  fixups, and level-name parsing should become per-level data (TOML sidecars via the VFS).
-- **Version handling** — TFE (1.00–1.05) / TSE (1.05–1.10) build differences are not gated
-  by a version attribute.
-- **Scripting** — no runtime VM yet; all logic is compiled C++. Planned: Squirrel
-  (BromScript-style hooks) so mods/HUD/etc. can be data. (Native mod code is disallowed.)
+- **HUD** — extract to a shared subsystem with a texture-set selector
+  (`Textures/Interface` vs `TexturesMP/Interface`) plus per-component presets.
+- **NETRICSA** — palette, grid and map icons as selectable skins. (Preview *models*
+  are already data: `games/Sam1/<GAME>/netricsa/models/`.)
+- **Console** — palette and background as a skin.
+- **Level fixups** — done: `games/Sam1/<GAME>/fixups.toml`, applied by
+  `SE_ConfigGetLevelFixups()`.
+- **Version handling** — TFE (1.00–1.05) / TSE (1.05–1.10) build differences are not
+  gated by a version attribute.
+- **Scripting** — no runtime VM; all logic is compiled C++. Planned: Squirrel, so
+  mods/HUD/etc. can be data. Native mod code stays disallowed.
 
-## 6. Deferred minors (from task reviews)
+## 5. Deferred minors
 
-- `tools/check.sh` can `SKIP` a missing implemented flag (should hard-FAIL for the required three).
-- `SE_VfsAddDir` should `lstat` and skip symlinked dirs + a depth guard (mirror `Se1Config`).
+- `tools/check.sh` can `SKIP` a missing implemented flag; the required three should
+  hard-fail.
+- `SE_VfsAddDir` should `lstat` and skip symlinked dirs plus a depth guard (mirror
+  `Se1Config`).
 - `Se1GameInfo.h` includes `CTString.h` where `Base.h` suffices.
 - Strict system-install metadata names when `USE_SYSTEM_INSTALL` is used.
-- Legacy packaging/CI (`cibuild.yml`, `build-linux*demo.sh`, `appimage/`, `templates/`,
-  `debian/`, `flatpak/`) still reference the removed `Sam*` trees and DirectX/GameAgent —
-  to be replaced (Nix) rather than repaired.
-
----
+- Legacy packaging/CI (`cibuild.yml`, `build-linux*demo.sh`, `appimage/`,
+  `templates/`, `debian/`, `flatpak/`, `man/`) still reference the removed `Sam*`
+  trees and DirectX/GameAgent — replace with Nix rather than repair.
+- Generators and readers in `Sources/Engine/Game/Se1Config.cpp` share a schema with
+  no round-trip test; see the note in `TODO.md`.
 
 ## Done (out of the split set)
 
-- **GameSpy/GameAgent removed** — multiplayer is direct-IP only.
-- **Direct3D/DirectX removed** — graphics is SDL2 + OpenGL.
+- Compile-time `FIRST_ENCOUNTER` removed everywhere; `GameMP/` renamed to `Game/`.
 - Single `Sources/` tree; single `SE1` binary building **both** module sets.
-- Runtime game selection (config-driven tokens, `--game`, detection).
+- Runtime game selection (config tokens, `--game`, detection).
 - Content VFS (`--folder`/`--gro`), TOML config, `autoexec`.
+- NETRICSA preview models and per-level fixups moved to `games/**` data.
+- GameSpy/GameAgent removed — multiplayer is direct-IP only.
+- Direct3D/DirectX removed — graphics is SDL2 + OpenGL.

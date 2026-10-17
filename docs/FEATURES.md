@@ -1,127 +1,81 @@
 # Features
 
-A running list of every feature in this fork, where it comes from, and its status.
+What this fork adds, what it inherits, and what it removed. Sources for every
+project named here are catalogued in [`CORPUS.md`](CORPUS.md); games and builds in
+[`GAMES.md`](GAMES.md). Deferred work is in [`TODO.md`](TODO.md), defects fixed in
+[`BUGFIX.md`](BUGFIX.md).
 
-Status legend: **base** = already in our tree (inherited); **planned** = to be integrated;
-**in progress**; **done** = integrated by us; **original** = created here.
+Our base is [**tx00100xt/SeriousSamClassic**](https://github.com/tx00100xt/SeriousSamClassic)
+(SDL2, GPLv2 SE 1.10); everything it does we inherit unless listed under
+**Removed**.
 
-Our base is [**tx00100xt/SeriousSamClassic**](https://github.com/tx00100xt/SeriousSamClassic),
-so everything it does is inherited as-is. Features pulled from other forks are listed
-as planned until integrated.
+## Unified engine (original, delivered)
 
-**Status (2026-10-16).** The unified-engine MVP is **delivered**, and the build is
-**de-hardcoded further**: one `Sources/` tree builds a single `SE1` binary; the
-engine/exe/tools/shaders are built **once** (unsuffixed) while only the per-game
-`Entities`/`Game` modules are duplicated (suffixes `TFE`/`TSE`). Entity sources use a single
-`Entities/` include prefix resolved through per-game layers (`Entities/` ← `Entities/Sam1/` ←
-`Entities/Sam1/TSE/`), each `.es` is ECC-compiled once, and content is being split into
-generic vs Sam1. Remaining sections are **planned** in [`TODO.md`](TODO.md).
+One `SE1` binary runs any SE1-family game, selected from a config-defined profile at
+startup. Per-game code is a source overlay, not a second tree.
 
-## In the base (source: `tx00100xt/SeriousSamClassic`)
+| Feature | Details |
+| --- | --- |
+| Single source tree | `SamTFE/Sources` + `SamTSE/Sources` collapsed into one `Sources/`; `SamTFE/`, `SamTSE/` deleted |
+| Single binary | Per-game differences branch at runtime on `Se1GameInfo`; no game name is special-cased in C++ |
+| Source overlay | `Entities/` ← `Entities/Sam1/` ← `Entities/Sam1/TSE/` by file-level shadowing; each `.es` is ECC-compiled once into its owning module |
+| Split modules | `libEngine`, `SE1`, `libShaders`, tools built once; only `libEntities{TFE,TSE}` + `libGame{TFE,TSE}` are per-game. `FIRST_ENCOUNTER` is gone entirely |
+| Runtime game selection | `--game <name>` or a positional token resolves `[game.<name>]`; otherwise detect via `ModEXT.txt` (`MP` → TSE) and a `.gro` sniff |
+| Content VFS | Ordered last-wins stack: `--folder <dir>` (recursive, includes `*.gro`) and `--gro <file>`; `--list-content` |
+| Game profiles as data | `games/base/` + `games/Sam1/{TFE,TSE}/game.toml`, with a `fallbacks` list so TSE layers over TFE's data |
+| TOML config | `~/.config/SE1/config.toml` + `<game>.toml`, layered over the shipped `games/**`; `--dump-config` |
+| Data-driven content | NETRICSA preview models (`games/Sam1/<GAME>/netricsa/models/`) and per-level fixups (`games/Sam1/<GAME>/fixups.toml`) are data, extracted from the old compiled-in tables |
+| Self-checks | `--print-game-info`, `--list-content`, `--dump-config` print state and exit before engine init |
+| Build-id version | In-game version = commit date + short hash + running game build |
+| Serialized-ID gate | `tools/golden-ids.py` fails the build if any entity classID, property ID or state code changes — these are baked into savegames and levels |
+| Symlink-tolerant launch | Resolves the data directory from the *invoked* path, so a symlinked `SE1` finds its game |
 
-| Feature | Details | Status |
-| --- | --- | --- |
-| SDL2 backend | SDL2 for video/input/audio, replacing the Windows-only DirectX8 path | base |
-| Cross-platform support | Linux, FreeBSD, OpenBSD, NetBSD, macOS, Raspberry Pi | base |
-| CMake build system | Replaces MSVC solutions; install rules, `-GNinja`, demo builds | base |
-| Multi-platform CI | GitHub Actions builds Linux/Windows/retro targets | base |
-| Packaging | Debian `.deb`, Ubuntu PPA, Gentoo ebuild, Arch AUR, Flatpak, Snap, AppImage, BSD templates, man pages | base |
-| DirectX 8/9 Windows builds | Separate Win9x (DX8/DX9) and Vista+ (DX9) builds; retro Win95 OSR2 / 98SE support | base |
-| 64-bit support | x64 builds; `USE_ASM` toggle for 32-bit i386 | base |
-| `libEngine.so` split | Engine built as a shared library; small `SeriousSam`/`DedicatedServer`/`MakeFONT` binaries | base |
-| Wide aspect ratios | 16:9 / 16:10 / 21:9 support across menu, NETRICSA, fonts, HUD, weapon position and FOV | base |
-| Borderless windowed mode | Added alongside fullscreen in the video menu | base |
-| Resolution fixes | e.g. 1366×768 correction | base |
-| Large NETRICSA font | High-resolution font (`gam_bBigComputerFont`) | base |
-| Legacy HUD toggle | Switch to classic HUD (`hud_bLegacyHUD`) | base |
-| HUD options | Show kills and ping (`hud_bShowKills`, `hud_bShowPing`) | base |
-| Mod launching | Launch mods from the game menu; active mod reported in server query | base |
-| DedicatedServer + GameAgent | TFE **and** TSE support; full GameSpy query/reporting (`\status\ \info\ \rules\ \basic\`) | base |
-| Precise timer | RDTSC/libcpuid-based timing, fixing CPU p-state speed issues in 32/64-bit | base |
-| Stereo sound fix | 64-bit stereo output (`MixStereo`) | base |
-| Cyrillic filenames | Windows-1251 ↔ UTF-8 conversion for resources and window title | base |
-| MakeFONT via CMake | In-engine font generation | base |
-| GRO cleanup | Dropped broken `SE1_10.gro`; `SE1_10b.gro` for level switching; localization-safe | base |
-| TexConv | `.tex` → `.tga` converter tool | base |
-| Android crashfixes | Entity/EntitiesMP crashfixes merged from the Android port (Skyrimus) | base |
-| Network robustness | Master-server timeouts, non-blocking sockets, prediction/connection fixes | base |
-| Crash fixes | Editor, level loading, lightning entity, world-connect, `chT_iGotoMarker` | base |
-| Xplus / Alpha Remake support | Packaged support for both community mods | base |
+## Inherited from the base fork
 
-## Unified engine (delivered — original)
+Gameplay and presentation features that came with `tx00100xt/SeriousSamClassic`:
 
-The core unification MVP.
+| Feature | Notes |
+| --- | --- |
+| SDL2 backend | Video, input and audio; replaced the Windows-only DirectX path |
+| Cross-platform | Linux, the BSDs, macOS, Raspberry Pi; CMake build, 64-bit with a `USE_ASM` toggle for 32-bit |
+| Wide aspect ratios | 16:9 / 16:10 / 21:9 across menu, NETRICSA, fonts, HUD, weapon position and FOV |
+| Window modes | Borderless alongside fullscreen |
+| NETRICSA large font | `gam_bBigComputerFont` for high resolutions |
+| Legacy HUD | `hud_bLegacyHUD` switches to the classic HUD |
+| HUD options | `hud_bShowKills`, `hud_bShowPing` |
+| Mod launching | Launch mods from the game menu; active mod reported in server query |
+| Direct-IP multiplayer | Host / join by address, with the prediction and connection fixes from the base |
+| Timing and audio | RDTSC-based precise timer (fixes CPU p-state speed errors), 64-bit stereo output |
+| Cyrillic resources | Windows-1251 ↔ UTF-8 conversion for filenames and window title |
+| Community-mod support | Packaged support for Xplus and Alpha Remake |
+| Editor and tools | WorldEditor, Modeler, SkaStudio, ECC, MakeFONT, TexConv, DedicatedServer |
+| Build, CI and packaging | CMake + Ninja, GitHub Actions, Debian/PPA/Gentoo/AUR/Flatpak/Snap/AppImage/BSD packaging, man pages |
 
-| Feature | Details | Status |
-| --- | --- | --- |
-| Unified source tree | `SamTFE/Sources` + `SamTSE/Sources` collapsed into one `Sources/` tree (removed `SamTFE/`, `SamTSE/`) | done |
-| Single `SE1` binary | One executable target serves both TFE and TSE; per-game differences branch at runtime on `Se1GameInfo` | done |
-| TSE via source overlay | `Entities/` ← `Entities/Sam1/` ← `Entities/Sam1/TSE/` (file-level shadowing); the TSE module set is built from one tree | done |
-| One build of the shared parts | `libEngine`, `SE1`, DedicatedServer, tools, `libShaders`, `libamp11lib` built **once** (unsuffixed); the per-target `FIRST_ENCOUNTER` conditional is gone | done |
-| Layered entity tree | Generic `Entities/` (systems, markers, holders, items, player, effects) ← `Entities/Sam1/` (Sam1 content: enemies, vehicles) ← `Entities/Sam1/TSE/` (TSE overlay); one `Entities/` include prefix resolved per game | in progress |
-| Per-game module suffixes | `libEntitiesTFE`/`libEntitiesTSE` + `libGameTFE`/`libGameTSE` (renamed from `""`/`MP`); `ModEXT.txt` detection still keys on the retail `MP` marker | done |
-| Generate-once entity compilation | Every layer's `.es` is ECC-compiled **once** (single owner target); each game's module compiles its layer-resolved set | done |
-| Build-id version display | In-game version = commit date + short hash + running variant (`2026.10.16` / `<hash>` / `TSE (v1.07)`); base/`none` shows date+hash only | done |
-| Serialization-ID gate | `tools/golden-ids.py` snapshots/verifies every classID, property `(classID<<8\|propNum,type)` and state code; `tools/classify-entities.py` buckets base-vs-TSE `.es` files | done |
-| Runtime game selection | `--game <name>` / positional token resolves a game via the `[game.<name>]` config table (case-insensitive); the selection path special-cases no game name | done |
-| Runtime game detection | `ModEXT.txt` (`MP` → TSE) and `.gro` sniff (`1_00_music.gro` / `SE1_00_Levels.gro`); a built-in TFE/TSE fallback table backs detection | done |
-| Content VFS | Ordered, last-wins content stack via `--folder` (recursive, repeatable) and `--gro` (repeatable); `--list-content` | done |
-| TOML config | `~/.config/SE1/config.toml` (`[general]`, `[game.<name>]`) + `<game>.toml`, layered over shipped `games/**/game.toml`; `--dump-config` | done |
-| Self-check CLI | `--print-game-info`, `--list-content`, `--dump-config` print state and exit (before engine init) | done |
-| Game profiles as data | `games/base/game.toml` (`[general]` only) + `games/Sam1/{TFE,TSE}/game.toml` (`[game.tfe]` / `[game.tse]`) | done |
-| Symlink-tolerant launch | Resolves the data directory from the *invoked* path so a symlinked `SE1` finds its data | done |
+## Removed by this fork
 
-## Planned (from other forks)
+| Feature | Notes |
+| --- | --- |
+| GameSpy / GameAgent | Master-server heartbeat and the in-game server browser are gone; the server-enumeration toggle is left in the menu but inert. Multiplayer is direct-IP only — the network engine and session code are untouched |
+| Direct3D backend | The `Gfx_Direct3D*` backends and the Windows DX adapter are gone, along with the DX8/DX9 retro-Windows build paths. Graphics is SDL2 + OpenGL; Vulkan is a separate future backend |
+
+## Planned from other forks
 
 | Feature | Source | Status |
 | --- | --- | --- |
-| Vulkan renderer | `sultim-t/Serious-Engine-Vk` / `tx00100xt/SeriousSamClassic-VK` | planned |
+| Vulkan renderer | `sultim-t/Serious-Engine-Vk`, `tx00100xt/SeriousSamClassic-VK` | planned |
 | Ray-traced renderer | `sultim-t/Serious-Engine-RT` | planned |
 | Shader-based multi-texturing | `darkoffalex/brutal-engine` | planned |
-| Nintendo Switch port | `fgsfdsfgs/Serious-Engine` | planned |
-| Android port (full) | `Skyrimus/Serious-Sam-Android` / `aarcangeli/Serious-Sam-Android` | planned |
-| iOS port | `CodeWriter-Jay/SeriousiOS` / `arjunkl/SeriousiOS` | planned |
-| PS Vita port | `efimandreev0/SeriousSamClassic-vita` | planned |
-| Emscripten / WebAssembly | `ololoken/SeriousSamClassic`, `martinmullins/Serious-Engine` | planned |
+| Console and handheld ports | Switch (`fgsfdsfgs`), Android (`Skyrimus`, `aarcangeli`), iOS (`CodeWriter-Jay`, `arjunkl`), PS Vita (`efimandreev0`), Emscripten (`ololoken`, `martinmullins`) | planned |
 | ARM / OpenPandora tuning | `ptitSeb/Serious-Engine` | planned |
-| Editor enhancements (Serious Editor EX) | `SeriousAlexej/Serious-Engine` | planned |
-| 64-bit extended WorldEditor | `SamClassicPatch/WorldEditor` | planned |
-| Runtime patch/injection plugin system | `SamClassicPatch/SuperProject` (+ `DreamyCecil/SE1-Injector`) | planned |
-| 64-bit x64 build modernization | `plzombie/Serious-Engine-RT-TWE` | planned |
-| Modernized mod SDK | `DreamyCecil/SE1-ModSDK` | planned |
-| Cross-version Entity Class Compiler | `DreamyCecil/SE1-ECC` | planned |
-| C / C++ engine API bindings | `SeriousAlexej/SeriousEngineCAPI`, `SeriousEngineCppAPI` | planned |
-| Format tooling (`.gro`, `.ska`, `.tex`) | `DreamyCecil/DreamyGRO`, `SeriousSkaConverter`, `purifetchi/SS1TexConverter`, `zcaliptium/Serious-Engine-Formats` | planned |
-| Static-library / symbol data | `DreamyCecil/SE1-StaticLibrariesForGames`, `SE1-LibrarySymbolDifferences` | planned (data) |
+| Editor work | Serious Editor EX (`SeriousAlexej`), 64-bit WorldEditor (`SamClassicPatch`) | planned |
+| Patch and mod tooling | Runtime injection plugins (`SamClassicPatch`, `DreamyCecil/SE1-Injector`), mod SDK (`SE1-ModSDK`), cross-version ECC (`SE1-ECC`) | planned |
+| Engine API bindings | C/C++ bindings (`SeriousAlexej/SeriousEngineCAPI`, `SeriousEngineCppAPI`) | planned |
+| Format tooling | `.gro` / `.ska` / `.tex` converters (`DreamyCecil/DreamyGRO`, `SeriousSkaConverter`, `purifetchi/SS1TexConverter`, `zcaliptium/Serious-Engine-Formats`) | planned |
+| Static-library / symbol data | `DreamyCecil/SE1-StaticLibrariesForGames`, `SE1-LibrarySymbolDifferences` | planned (data only) |
 
-## Backports from future Sam titles
+## Planned from later Sam titles
 
-| Feature | Source title / engine | Status |
-| --- | --- | --- |
-| File/script format support (SE2 metadata, SE4 containers, `.tex`) | SE2 / SE3 / SE4 | planned |
-| Entity/gameplay systems | SE2 / SE3 / SE4 | planned |
-| Modern renderer features + aspect/UI handling | HD / Fusion / SE4 | planned |
-| TNE formats and tooling | Serious Sam: The Next Encounter | planned |
-
-## Original features
-
-The **[Unified engine](#unified-engine-delivered--original)** section above lists the
-features created for this fork. Additional original work (scripting, Revolution, HUD
-subsystem, level-fixup data, game-aware tools, Nix packaging) is planned; the sequenced
-roadmap is in [`TODO.md`](TODO.md).
-
-## Deprecated
-
-Features intentionally dropped by this fork.
-
-| Feature | Status | Notes |
-| --- | --- | --- |
-| GameSpy / GameAgent (master-server heartbeat, in-game server browser) | **removed** | Multiplayer is **direct-IP only** (host / join by address). Kept: the network engine + direct-IP session code. |
-| GameSpy server enumeration (`ser_bEnumeration`, "server visible" toggle) | **inert** | Toggle row left in the menu; has no effect without GameAgent. |
-| DirectX / Direct3D renderer backend (`Gfx_Direct3D*`, `Gfx_wrapper_Direct3D`, Windows DX adapter) | **removed** | Graphics is **SDL2 + OpenGL** (Vulkan is a separate future backend). |
-| DirectX-based retro-Windows build paths (Win9x/Vista DX8/9) | **removed** | Dropped together with the Direct3D backend. |
-
----
-
-Sources for every project above are catalogued in [`CORPUS.md`](CORPUS.md); games and
-builds are in [`GAMES.md`](GAMES.md).
+File formats and entity systems from Serious Engine 2/3/4 and The Next Encounter:
+SE2 metadata, SE4 containers and their `.tex` variants, entity and gameplay systems,
+modern renderer and aspect/UI handling, and TNE formats with tooling. All **planned**;
+see [`TODO.md`](TODO.md) for what this fork intends to take and in what order.

@@ -83,6 +83,12 @@ plan. Ordered roughly by the recommended implementation sequence.
 
 - **WorldEditor / Modeler / SkaStudio / ECC should select the game via the profile**
   (runtime `Se1GameInfo`) instead of being bound to one game tree at build time.
+- **Round-trip check for the generated data schemas in `tools/check.sh`.** The
+  generators (`extract-compmodels.py`, …) and their C++ readers in
+  `Sources/Engine/Game/Se1Config.cpp` are two halves of one schema with no test between
+  them, so a key rename silently yields default values instead of an error (this already
+  cost one debugging round on the CompModels `placement` table). Parse the generated
+  TOML and compare against the source data it was extracted from.
 
 ## Packaging / CI
 
