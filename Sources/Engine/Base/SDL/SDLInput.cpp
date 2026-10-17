@@ -321,6 +321,19 @@ static void SetKeyFromEvent(const SDL_Event *event, const BOOL bDown)
 }
 
 
+// SDL button number (1..5) -> engine button id.
+static int sdl_mouse_button_kid(Uint8 button)
+{
+  switch (button) {
+    case SDL_BUTTON_RIGHT:  return KID_MOUSE2;
+    case SDL_BUTTON_MIDDLE: return KID_MOUSE3;
+    case 4:                 return KID_MOUSE4;
+    case 5:                 return KID_MOUSE5;
+    default:                return KID_MOUSE1;   // SDL_BUTTON_LEFT
+  }
+}
+
+
 static void sdl_event_handler(const SDL_Event *event)
 {
     switch (event->type)
@@ -333,19 +346,18 @@ static void sdl_event_handler(const SDL_Event *event)
         case SDL_MOUSEBUTTONDOWN:
         case SDL_MOUSEBUTTONUP:
             if (event->button.button <= 5) {
-              int button = KID_MOUSE1;
-              switch(event->button.button) {
-                case SDL_BUTTON_RIGHT: button = KID_MOUSE2; break;
-                case SDL_BUTTON_MIDDLE: button = KID_MOUSE3; break;
-                case 4: button = KID_MOUSE4; break;
-                case 5: button = KID_MOUSE5; break;
-              }
-              _abKeysPressed[button] = (event->button.state == SDL_PRESSED) ? TRUE : FALSE;
+              _abKeysPressed[sdl_mouse_button_kid(event->button.button)] =
+                (event->button.state == SDL_PRESSED) ? TRUE : FALSE;
             }
             break;
 
         case SDL_MOUSEWHEEL:
             _iMouseZ += event->wheel.y * MOUSE_SCROLL_INTERVAL;
+            // One notch is metered out per frame in GetInput(), so a scroll burst
+            // must not queue a backlog: it would keep firing wheel-button press
+            // edges (and dump the whole backlog into one zoom jump) long after
+            // the wheel stopped.
+            _iMouseZ = Clamp(_iMouseZ, -MOUSE_SCROLL_INTERVAL, MOUSE_SCROLL_INTERVAL);
             break;
 
         case SDL_KEYDOWN:
@@ -666,8 +678,31 @@ void CInput::EnableInput(HWND hwnd)
   Startup2ndMouse(inp_i2ndMousePort);
 #endif
 
-  // clear button's buffer
-  memset( _abKeysPressed, 0, sizeof( _abKeysPressed));
+  // resync the latched key/mouse state with the actual device state. Clearing it
+  // instead made a button that is still held read as released until the next event
+  // arrived (key-repeat is not guaranteed to supply one), which broke the
+  // "wait for the button to come up" guards such as the controls-menu rebinding.
+  memset(_abKeysPressed, 0, sizeof( _abKeysPressed));
+  {
+    const Uint8 *keystate = SDL_GetKeyboardState(NULL);
+    if (keystate != NULL) {
+      for (INDEX iKey=0; iKey<static_cast<INDEX>(ARRAYCOUNT(_akcKeys)); iKey++) {
+        const KeyConversion &kc = _akcKeys[iKey];
+        if (kc.kc_iVirtKey < 0) continue;
+        const INDEX iKID = kc.kc_iKID;
+        if (iKID<0 || iKID>=static_cast<INDEX>(ARRAYCOUNT(_abKeysPressed))) continue;
+        if (keystate[SDL_GetScancodeFromKey(kc.kc_iVirtKey)]) {
+          _abKeysPressed[iKID] = TRUE;
+        }
+      }
+    }
+    const Uint32 mousemask = SDL_GetMouseState(NULL, NULL);
+    for (Uint8 b = 1; b <= 5; b++) {
+      if (mousemask & SDL_BUTTON(b)) {
+        _abKeysPressed[sdl_mouse_button_kid(b)] = TRUE;
+      }
+    }
+  }
 
   // remember current status
   inp_bInputEnabled = TRUE;
@@ -845,8 +880,11 @@ void CInput::GetInput(BOOL bPreScan)
         inp_ubButtonsBuffer[KID_MOUSEWHEELUP] = 0x00;
       } else {
         inp_ubButtonsBuffer[KID_MOUSEWHEELUP] = 0xFF;
-        _iMouseZ = ClampDn(_iMouseZ-MOUSE_SCROLL_INTERVAL, 0);
       }
+      // drain one notch per frame in both cases: not draining in the sticky
+      // branch made the button alternate every other frame until the residue
+      // happened to run out, i.e. a press edge at an arbitrary later moment
+      _iMouseZ = ClampDn(_iMouseZ-MOUSE_SCROLL_INTERVAL, 0);
     }
     _bWheelUp = inp_ubButtonsBuffer[KID_MOUSEWHEELUP];
     if (_iMouseZ<0) {
@@ -854,8 +892,8 @@ void CInput::GetInput(BOOL bPreScan)
         inp_ubButtonsBuffer[KID_MOUSEWHEELDOWN] = 0x00;
       } else {
         inp_ubButtonsBuffer[KID_MOUSEWHEELDOWN] = 0xFF;
-        _iMouseZ = ClampUp(_iMouseZ+MOUSE_SCROLL_INTERVAL, 0);
       }
+      _iMouseZ = ClampUp(_iMouseZ+MOUSE_SCROLL_INTERVAL, 0);
     }
     _bWheelDn = inp_ubButtonsBuffer[KID_MOUSEWHEELDOWN];
   }

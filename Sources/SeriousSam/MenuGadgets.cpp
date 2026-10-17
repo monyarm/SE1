@@ -1458,6 +1458,10 @@ void CMGKeyDefinition::DefineKey(INDEX iDik)
 
 void CMGKeyDefinition::Think( void)
 {
+  // button states from the previous frame while waiting for a new binding
+  static BOOL _abPrevButtonState[ MAX_OVERALL_BUTTONS];
+  static BOOL _bPrevButtonStateValid = FALSE;
+
   if( mg_iState == RELEASE_RETURN_WAITING)
   {
     _bDefiningKey = TRUE;
@@ -1470,6 +1474,7 @@ void CMGKeyDefinition::Think( void)
         !_pInput->GetButtonState( KID_MOUSE1 ) )
     {
       mg_iState = PRESS_KEY_WAITING;
+      _bPrevButtonStateValid = FALSE;
     }
   }  
   else if( mg_iState == PRESS_KEY_WAITING)
@@ -1478,7 +1483,12 @@ void CMGKeyDefinition::Think( void)
     _pInput->GetInput(FALSE);
     for( INDEX iDik = 0; iDik<MAX_OVERALL_BUTTONS; iDik++)
     {
-      if( _pInput->GetButtonState( iDik))
+      const BOOL bPressed = _pInput->GetButtonState( iDik);
+      // only a press that started after we began waiting counts - the press that
+      // activated this gadget may still be held and must not define itself
+      const BOOL bPressedLast = _bPrevButtonStateValid ? _abPrevButtonState[iDik] : bPressed;
+      _abPrevButtonState[iDik] = bPressed;
+      if( bPressed && !bPressedLast)
       {
         // skip keys that cannot be defined
         if (iDik == KID_TILDE) {
@@ -1502,6 +1512,7 @@ void CMGKeyDefinition::Think( void)
         break;
       }
     }
+    _bPrevButtonStateValid = TRUE;
   }
 }
 
