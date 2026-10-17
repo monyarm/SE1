@@ -995,7 +995,6 @@ else()
     #Engine/Base/SDL/SDLSynchronization.cpp
     #Engine/Base/SDL/SDLThreadLocalStorage.cpp  # multithreaded Unix.
  )
-    #Engine/Base/Registry.cpp  # Windows only.
     #Engine/Base/StackDump.cpp  # Windows only.
     #Engine/Base/Win32/Win32Synchronization.cpp # Windows only.
 endif()

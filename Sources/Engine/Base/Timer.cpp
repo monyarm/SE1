@@ -20,7 +20,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Base/Translation.h>
 #include <Engine/Base/ThreadLocalStorage.h>  //rcg10242001
 
-#include <Engine/Base/Registry.h>
 #include <Engine/Base/Profiling.h>
 #include <Engine/Base/ErrorReporting.h>
 #include <Engine/Base/Statistics_Internal.h>

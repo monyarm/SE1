@@ -28,6 +28,7 @@ startup. Per-game code is a source overlay, not a second tree.
 | Self-checks | `--print-game-info`, `--list-content`, `--dump-config` print state and exit before engine init |
 | Build-id version | In-game version = commit date + short hash + running game build |
 | Player model in single player | The player-profile menu's model picker is available in SP (it was multiplayer-only); the choice is stored in the profile, applied to the running player immediately and persisted in `Players/PlayerN.plr` |
+| Settings persistence | Every `persistent` shell symbol - all menu options - is saved to one cross-platform text file, `Scripts/PersistentSymbols.ini`, and reloaded at startup. The dead Win32 registry backend is gone, so there is a single persistence path on every platform |
 | Frozen serializer IDs | Entity classIDs, property IDs and state codes are baked into levels and savegames, so they can never change; the build fails if one does (`tools/golden-ids.py` is the enforcement, not the feature) |
 | Symlink-tolerant launch | Resolves the data directory from the *invoked* path, so a symlinked `SE1` finds its game |
 

@@ -857,6 +857,11 @@ void CShell::ErrorF(const char *strFormat, ...)
 }
 
 // Save shell commands to restore persistent symbols to a script file
+// This is the single persistence path for `persistent` shell symbols on ALL
+// platforms - it writes plain script text (`persistent extern user FLOAT
+// foo=(FLOAT)0.9;`) that `CGame` reloads with an `include` at startup. The old
+// Win32 registry backend (Engine/Base/Registry.cpp) has been removed; do not
+// reintroduce a platform-specific alternative.
 void CShell::StorePersistentSymbols(const CTFileName &fnScript)
 {
   // synchronize access to global shell

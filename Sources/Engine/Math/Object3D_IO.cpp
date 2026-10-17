@@ -20,7 +20,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include <Engine/Math/Object3D.h>
 
-#include <Engine/Base/Registry.h>
 #include <Engine/Base/Stream.h>
 #include <Engine/Base/Memory.h>
 #include <Engine/Base/ErrorReporting.h>

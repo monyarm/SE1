@@ -78,7 +78,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Base/CRC.h>
 #include <Engine/Base/Translation.h>
 #include <Engine/Base/ProgressHook.h>
-#include <Engine/Base/Registry.h>
 #include <Engine/Base/IFeel.h>
 #ifdef PLATFORM_UNIX
 #include <Engine/Base/DynamicLoader.h>  // rcg10082001
