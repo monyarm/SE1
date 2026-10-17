@@ -5,6 +5,7 @@
 #endif
 
 #include <Engine/Base/Base.h>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -138,5 +139,48 @@ ENGINE_API bool SE_ConfigGetCompModel(const char *name, Se1CompModel &out);
 // Fills the computer-preview floor model/texture for the active game (from
 // `game.<id>.floor_model`/`floor_texture`, defaulting to the base paths).
 ENGINE_API void SE_ConfigGetCompModelFloor(std::string &model, std::string &texture);
+
+// One UI appearance preset: the colours and asset paths that a screen (hud,
+// console, netricsa) draws itself with. Screens differ in which keys they read,
+// so both maps are open - a preset only carries what its screen uses.
+//
+// Colours are packed COLOR (0xAARRGGBB), matching the `col_light` convention in
+// the model data.
+struct Se1UiPreset {
+  std::string name;
+  std::string description;
+  std::map<std::string,int> colors;
+  std::map<std::string,std::string> textures;
+  // Background clouds: `type` selects the animation, which is the only thing
+  // that differed between the three hardcoded cloud routines.
+  std::string cloudsType = "single";   // parallax2 | single | light
+  float cloudsScale = 0.5f;
+  float cloudsScroll[2] = {2.0f, 10.0f};
+  int cloudsTint = -1;                 // <0 = unset
+  bool hasColor(const std::string &key) const { return colors.find(key) != colors.end(); }
+  int color(const std::string &key, int fallback) const {
+    std::map<std::string,int>::const_iterator it = colors.find(key);
+    return (it == colors.end()) ? fallback : it->second;
+  }
+  std::string texture(const std::string &key, const std::string &fallback) const {
+    std::map<std::string,std::string>::const_iterator it = textures.find(key);
+    return (it == textures.end()) ? fallback : it->second;
+  }
+};
+
+// Fills `out` with the preset named `name` for `screen` ("hud", "console",
+// "netricsa") for the active game. Names match case-insensitively, as the rest of
+// the engine does. Returns false if no such preset is in scope.
+ENGINE_API bool SE_ConfigGetUiPreset(const char *screen, const char *name,
+                                     Se1UiPreset &out);
+
+// Fills `out` with the preset `game.<id>.<screen>` names as the default for
+// `screen`. Returns false when the profile names none, so callers keep their
+// compiled-in values.
+ENGINE_API bool SE_ConfigGetUiDefault(const char *screen, Se1UiPreset &out);
+
+// Every preset name available for `screen`, for pickers and --dump-config.
+ENGINE_API void SE_ConfigListUiPresets(const char *screen,
+                                       std::vector<std::string> &out);
 
 #endif

@@ -1,0 +1,24 @@
+# Level-loading screen colours: TFE's green.
+#
+# Only shared assets, so this lives under TFE/ and TSE can select it too.
+
+name = "Green"
+description = "Green loading screen"
+
+[colors]
+background = 0x1E4C1EFF   # LerpColor(C_BLACK, SE_COL_GREEN_LIGHT, 0.30)
+bar       = 0x2D722DFF   # LerpColor(C_BLACK, SE_COL_GREEN_LIGHT, 0.45)
+lines     = 0x003F00FF   # C_vdGREEN|255
+text      = 0x60F260FF   # LerpColor(C_BLACK, SE_COL_GREEN_LIGHT, 0.95)
+esc       = 0xFFFFFFFF   # C_WHITE|255
+
+[textures]
+clouds = 'Textures\General\Background6.tex'
+grid   = 'Textures\General\Grid16x16-dot.tex'
+
+[clouds]
+# The loading screen uses the fast, wide cloud variant.
+type   = "light"
+scale  = 1.7
+scroll = [2.0, 10.0]
+tint   = 0x000000

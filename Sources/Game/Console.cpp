@@ -16,6 +16,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "StdAfx.h"
 #include "LCDDrawing.h"
 
+#include <Engine/Game/Se1Config.h>
 #include <Engine/Game/Se1GameInfo.h>
 #include <string.h>
 
@@ -154,12 +155,20 @@ void CGame::ConsoleRender(CDrawPort *pdp)
 
   LCDPrepare(fConsoleFadeValue);
   LCDSetDrawport(&dpConsole);
-  dpConsole.Fill(LCDFadedColor(C_BLACK|225));
+
+  // Colours come from the ui/console preset; the compiled-in values below are
+  // what a game without preset data draws.
+  Se1UiPreset uiPreset;
+  const BOOL bUiPreset = SE_ConfigGetUiDefault("console", uiPreset);
+  const COLOR colBcg  = bUiPreset ? (COLOR)uiPreset.color("background", C_BLACK|225) : (COLOR)(C_BLACK|225);
+  const COLOR colLine = bUiPreset ? (COLOR)uiPreset.color("neutral", C_GREEN|255)  : (COLOR)(C_GREEN|255);
+  dpConsole.Fill(LCDFadedColor(colBcg));
 
   PIX pixSizeI = dpConsole.GetWidth();
   PIX pixSizeJ = dpConsole.GetHeight();
-  COLOR colLight = LCDFadedColor(C_WHITE|255);
-  COLOR colDark  = LCDFadedColor((bTSE ? SE_COL_BLUE_LIGHT : SE_COL_GREEN_LIGHT)|255);  
+  COLOR colLight = LCDFadedColor(bUiPreset ? (COLOR)uiPreset.color("light", C_WHITE|255) : (COLOR)(C_WHITE|255));
+  COLOR colDark  = LCDFadedColor(bUiPreset ? (COLOR)uiPreset.color("dark", SE_COL_GREEN_LIGHT|255)
+                                          : (COLOR)((bTSE ? SE_COL_BLUE_LIGHT : SE_COL_GREEN_LIGHT)|255));  
   INDEX iBackwardLine = con_iFirstLine;
   if( iBackwardLine>1) Swap( colLight, colDark);
   PIX pixLineSpacing = _pfdConsoleFont->fd_pixCharHeight + _pfdConsoleFont->fd_pixLineSpacing;
@@ -171,7 +180,7 @@ void CGame::ConsoleRender(CDrawPort *pdp)
     LCDRenderGrid();
   }
   LCDRenderClouds2();
-  dpConsole.DrawLine( 0, pixSizeJ-1, pixSizeI, pixSizeJ-1, LCDFadedColor((bTSE ? SE_COL_BLUE_NEUTRAL : SE_COL_GREEN_NEUTRAL)|255));   
+  dpConsole.DrawLine( 0, pixSizeJ-1, pixSizeI, pixSizeJ-1, LCDFadedColor(colLine));
   const ULONG colFill = (colDark & ~CT_AMASK) | 0x2F;
   dpConsole.Fill( 0, pixSizeJ-pixLineSpacing*1.6f, pixSizeI, pixLineSpacing*1.6f, colFill);
 
@@ -233,7 +242,10 @@ void CGame::ConsolePrintLastLines(CDrawPort *pdp)
   pdp->SetFont( _pfdConsoleFont);
   PIX pixCharHeight = _pfdConsoleFont->GetHeight() -1;
   // put some filter underneath for easier reading
-  pdp->Fill( 0, 0, pdp->GetWidth(), pixCharHeight*ctLines, C_BLACK|128);
+  Se1UiPreset uiPreset;
+  const BOOL bUiPreset = SE_ConfigGetUiDefault("console", uiPreset);
+  pdp->Fill( 0, 0, pdp->GetWidth(), pixCharHeight*ctLines,
+            bUiPreset ? (COLOR)uiPreset.color("panel", C_BLACK|128) : (COLOR)(C_BLACK|128));
   // for each line
   for( INDEX iLine=0; iLine<ctLines; iLine++) {
     CTString strLine = CON_GetLastLine(iLine+1);

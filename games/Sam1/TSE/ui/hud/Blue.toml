@@ -1,0 +1,8 @@
+# HUD master colour: TSE's blue, with its orange text accent.
+
+name = "Blue"
+description = "TSE HUD: blue with orange text"
+
+[colors]
+master = 0x4C80BB00
+text   = 0xFFD700FF   # SE_COL_ORANGE_LIGHT|255

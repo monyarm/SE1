@@ -1,0 +1,23 @@
+# Developer console colour scheme: TFE's green.
+#
+# Only shared assets, so this lives under TFE/ and TSE can select it as well.
+
+name = "Green"
+description = "Green console text on black"
+
+[colors]
+background = 0xE1000000   # C_BLACK|225
+panel      = 0x80000000   # C_BLACK|128, the message box fill
+light      = 0xFFFFFFFF   # C_WHITE|255
+neutral    = 0x009933FF   # SE_COL_GREEN_NEUTRAL|255
+dark       = 0x66FF66FF   # SE_COL_GREEN_LIGHT|255
+
+[textures]
+clouds = 'Textures\General\Background6.tex'
+grid   = 'Textures\General\Grid16x16-dot.tex'
+
+[clouds]
+type   = "single"
+scale  = 0.5
+scroll = [2.0, 10.0]
+tint   = 0x000000

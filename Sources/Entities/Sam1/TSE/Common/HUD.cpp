@@ -13,6 +13,7 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
+#include <Engine/Game/Se1Config.h>
 #include "Entities/StdH/StdH.h"
 #include "Game/SEColors.h"
 
@@ -807,8 +808,12 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
   _fCustomScalingAdjustment = 1.0f;
   _fResolutionScaling = (FLOAT)_pixDPWidth /640.0f;
   _fResolutionScalingY = (FLOAT)_pixDPHeight /480.0f;
-  _colHUD     = 0x4C80BB00;
-  _colHUDText = SE_COL_ORANGE_LIGHT;
+  { Se1UiPreset uiPreset;
+    const BOOL bUiPreset = SE_ConfigGetUiDefault("hud", uiPreset);
+    _colHUD = bUiPreset ? (COLOR)uiPreset.color("master", 0x4C80BB00) : (COLOR)0x4C80BB00;
+    _colHUDText = bUiPreset ? (COLOR)uiPreset.color("text", SE_COL_ORANGE_LIGHT)
+                            : (COLOR)SE_COL_ORANGE_LIGHT;
+  }
   _ulAlphaHUD = NormFloatToByte(hud_fOpacity);
   _tmNow = _pTimer->CurrentTick();
 

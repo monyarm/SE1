@@ -96,6 +96,7 @@ enum Se1DataKind {
   SE1_DATA_PROFILE,   // game.toml: global [game.<name>] profiles
   SE1_DATA_FIXUPS,    // <GAME>/fixups.toml: per-level fixups
   SE1_DATA_MODEL,     // <GAME>/models[/<category>/...]/<Name>.toml
+  SE1_DATA_UI,        // <GAME>/ui/<screen>/<Name>.toml
 };
 
 // Splits a path into its non-empty '/'-separated components.
@@ -132,11 +133,16 @@ static Se1DataKind classify_data_path(const std::string &path,
   if (dot == std::string::npos || name.substr(dot) != ".toml") return SE1_DATA_NONE;
   // A model file is <game>/netricsa/models[/<category>/...]/<Name>.toml: the
   // component before "netricsa" names the game, so subfolders stay transparent.
+  // A UI preset is <game>/ui/<screen>/<Name>.toml.
   std::vector<std::string> comps = path_components(path);
   for (size_t i = 2; i < comps.size(); ++i) {
     if (comps[i] == "models" && comps[i - 1] == "netricsa") {
       game_out = to_lower(comps[i - 2]);
       return SE1_DATA_MODEL;
+    }
+    if (comps[i] == "ui" && i + 1 < comps.size()) {
+      game_out = to_lower(comps[i - 1]);
+      return SE1_DATA_UI;
     }
   }
   return SE1_DATA_NONE;
@@ -177,6 +183,25 @@ static void merge_model_file(const std::string &path) {
   size_t dot = fn.rfind('.');
   std::string name = (dot == std::string::npos) ? fn : fn.substr(0, dot);
   subtable(_merged, "models").insert_or_assign(name, r.table());
+}
+
+// Merges one games/.../ui/<screen>/<Name>.toml as _merged["ui"][<screen>][<Name>].
+// Presets are read-only bundles; which one is in use (and any colour/property
+// edits) belongs in the settings file, not here.
+static void merge_ui_file(const std::string &path) {
+  toml::parse_result r = toml::parse_file(path);
+  if (!r) return;
+  std::string fn = base_name(path);
+  size_t dot = fn.rfind('.');
+  std::string name = (dot == std::string::npos) ? fn : fn.substr(0, dot);
+
+  std::string screen;
+  std::vector<std::string> comps = path_components(path);
+  for (size_t i = 2; i < comps.size(); ++i) {
+    if (comps[i] == "ui" && i + 1 < comps.size()) { screen = comps[i + 1]; break; }
+  }
+  if (screen.empty()) return;
+  subtable(subtable(_merged, "ui"), screen.c_str()).insert_or_assign(name, r.table());
 }
 
 static int path_depth(const std::string &p) {
@@ -297,7 +322,9 @@ void SE_ConfigLoad(void) {
             });
   for (const std::string &f : kept) {
     std::string owner;
-    if (classify_data_path(f, owner) == SE1_DATA_MODEL) merge_model_file(f);
+    Se1DataKind k = classify_data_path(f, owner);
+    if (k == SE1_DATA_MODEL) merge_model_file(f);
+    else if (k == SE1_DATA_UI) merge_ui_file(f);
     else merge_file(f);
   }
 
@@ -310,6 +337,21 @@ void SE_ConfigLoad(void) {
 std::string SE_ConfigDump(void) {
   std::ostringstream os;
   os << _merged;
+
+  // Resolved UI appearance, so `--dump-config` shows which preset each screen
+  // actually gets - the shipped default unless the settings file overrides it.
+  static const char *screens[] = {"hud", "console", "netricsa", "loading"};
+  os << "\n# --- resolved ui appearance ---\n";
+  for (size_t i = 0; i < ARRAYCOUNT(screens); ++i) {
+    std::vector<std::string> avail;
+    SE_ConfigListUiPresets(screens[i], avail);
+    Se1UiPreset up;
+    const bool ok = SE_ConfigGetUiDefault(screens[i], up);
+    os << "ui." << screens[i] << ": selected=" << (ok ? up.name : std::string("<none>"))
+       << " available=";
+    for (size_t k = 0; k < avail.size(); ++k) os << (k ? "," : "") << avail[k];
+    os << "\n";
+  }
   return os.str();
 }
 
@@ -532,6 +574,95 @@ bool SE_ConfigGetCompModel(const char *name, Se1CompModel &out) {
     ? t.get("stretch_relative")->value_or(false) : false;
   read_attachments(t, out.attachments);
   return true;
+}
+
+// --- UI appearance presets --------------------------------------------------
+
+// Sub-table of `t` under `key`, matched case-insensitively: the engine compares
+// names without regard to case everywhere else (CTString::operator== is stricmp),
+// so preset names coming from a config file must behave the same.
+static toml::table *subtable_ci(toml::table &t, const char *key) {
+  toml::node *n = t.get(key);
+  if (n != NULL && n->is_table()) return n->as_table();
+  std::string want = to_lower(key);
+  for (auto &&[k, v] : t) {
+    if (v.is_table() && to_lower(std::string(k.str())) == want) return v.as_table();
+  }
+  return NULL;
+}
+
+static const toml::table *find_ui_preset(const char *screen, const char *name) {
+  if (screen == NULL || name == NULL || name[0] == 0) return NULL;
+  toml::node *u = _merged.get("ui");
+  if (u == NULL || !u->is_table()) return NULL;
+  toml::table *st = subtable_ci(*u->as_table(), screen);
+  if (st == NULL) return NULL;
+  return subtable_ci(*st, name);
+}
+
+static void read_ui_preset(const toml::table &t, const char *name, Se1UiPreset &out) {
+  out = Se1UiPreset();
+  out.name = (name != NULL && name[0] != 0) ? name : t.at_path("name").value_or(std::string());
+  out.description = t.at_path("description").value_or(std::string());
+
+  if (const toml::node *cn = t.get("colors")) {
+    if (const toml::table *ct = cn->as_table()) {
+      for (auto &&[k, v] : *ct) {
+        if (auto i = v.value<int64_t>()) out.colors[to_lower(std::string(k.str()))] = (int)(uint64_t)*i;
+      }
+    }
+  }
+  if (const toml::node *tn = t.get("textures")) {
+    if (const toml::table *tt = tn->as_table()) {
+      for (auto &&[k, v] : *tt) {
+        if (auto s = v.value<std::string>()) out.textures[to_lower(std::string(k.str()))] = *s;
+      }
+    }
+  }
+
+  const toml::node *cln = t.get("clouds");
+  const toml::table *cl = (cln != NULL) ? cln->as_table() : NULL;
+  if (cl != NULL) {
+    out.cloudsType = cl->at_path("type").value_or(out.cloudsType);
+    if (auto d = cl->at_path("scale").value<double>()) out.cloudsScale = (float)*d;
+    if (auto i = cl->at_path("tint").value<int64_t>()) out.cloudsTint = (int)(uint64_t)*i;
+    if (const toml::array *sc = cl->at_path("scroll").as_array()) {
+      if (sc->size() == 2) {
+        if (auto a = sc->get(0)->value<double>()) out.cloudsScroll[0] = (float)*a;
+        if (auto b = sc->get(1)->value<double>()) out.cloudsScroll[1] = (float)*b;
+      }
+    }
+  }
+}
+
+bool SE_ConfigGetUiPreset(const char *screen, const char *name, Se1UiPreset &out) {
+  const toml::table *t = find_ui_preset(screen, name);
+  if (t == NULL) return false;
+  read_ui_preset(*t, name, out);
+  return true;
+}
+
+bool SE_ConfigGetUiDefault(const char *screen, Se1UiPreset &out) {
+  if (screen == NULL || screen[0] == 0) return false;
+  const char *id = SE_GetGameInfo().id;
+  if (id == NULL || id[0] == 0) return false;
+  std::string want = _merged.at_path(std::string("game.") + id + "." + screen)
+                         .value_or(std::string());
+  if (want.empty()) return false;
+  return SE_ConfigGetUiPreset(screen, want.c_str(), out);
+}
+
+void SE_ConfigListUiPresets(const char *screen, std::vector<std::string> &out) {
+  out.clear();
+  if (screen == NULL || screen[0] == 0) return;
+  toml::node *u = _merged.get("ui");
+  if (u == NULL || !u->is_table()) return;
+  toml::table *st = subtable_ci(*u->as_table(), screen);
+  if (st == NULL) return;
+  for (auto &&[k, v] : *st) {
+    (void)v;
+    out.push_back(std::string(k.str()));
+  }
 }
 
 void SE_ConfigGetCompModelFloor(std::string &model, std::string &texture) {

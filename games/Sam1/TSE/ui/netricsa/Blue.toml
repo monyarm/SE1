@@ -1,0 +1,23 @@
+# NETRICSA colour scheme: TSE's blue computer display.
+#
+# Uses only TSE assets (the blue palette constants), so it lives under TSE/ and
+# is not offered to TFE. TFE's own green scheme stays available there.
+
+name = "Blue"
+description = "Blue computer display"
+
+[colors]
+light  = 0xFFFFFFFF   # C_WHITE|255
+medium = 0x64B4FFFF   # SE_COL_BLUE_LIGHT|255
+dark   = 0x4776A2FF   # LerpColor(SE_COL_BLUE_DARK, SE_COL_BLUE_LIGHT, 0.5)
+boxes  = 0x4776A2FF
+
+[textures]
+clouds = 'Textures\General\Background6.tex'
+grid   = 'Textures\General\Grid16x16-dot.tex'
+
+[clouds]
+type   = "single"
+scale  = 0.5
+scroll = [2.0, 10.0]
+tint   = 0x000000

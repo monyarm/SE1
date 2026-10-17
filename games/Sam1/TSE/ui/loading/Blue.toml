@@ -1,0 +1,21 @@
+# Level-loading screen colours: TSE's blue.
+
+name = "Blue"
+description = "Blue loading screen"
+
+[colors]
+background = 0x1E364CFF   # LerpColor(C_BLACK, SE_COL_BLUE_LIGHT, 0.30)
+bar       = 0x2D5172FF   # LerpColor(C_BLACK, SE_COL_BLUE_LIGHT, 0.45)
+lines     = 0x2D5172FF   # TSE draws the lines in the bar colour
+text      = 0x5FABF2FF   # LerpColor(C_BLACK, SE_COL_BLUE_LIGHT, 0.95)
+esc       = 0xFFFFFFFF
+
+[textures]
+clouds = 'Textures\General\Background6.tex'
+grid   = 'Textures\General\Grid16x16-dot.tex'
+
+[clouds]
+type   = "light"
+scale  = 1.7
+scroll = [2.0, 10.0]
+tint   = 0x000000

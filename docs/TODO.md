@@ -79,6 +79,25 @@ plan. Ordered roughly by the recommended implementation sequence.
 - **Replace the hardcoded hacks:** `_FixTextures*`, `MusicHolder`, and the `Game.cpp`
   level special-cases.
 
+## UI appearance presets
+
+- **Move the HUD's asset paths into `ui/hud/*.toml`.** The colours are data now;
+  the ~30 TFE / 43 TSE `SetData_t` paths in `Entities/Common/HUD.cpp` and its TSE
+  overlay are not, so a preset cannot yet restyle the HUD's widgets. Generate them
+  the way `tools/extract-compmodels.py` does, and delete the literals so the preset
+  is the only copy.
+- **Collapse the TSE cloud/grid implementation** into the preset's `clouds.type`.
+  `CGame::LCDRenderCloudsForComp`/`LCDRenderCompGrid`/`_boxScreen_SE` duplicate the
+  LCDDrawing routines behind `strcmp(id,"tse")` wrappers.
+- **Persist UI settings.** There is no writer: `Se1Config` reads TOML only, and the
+  Win32 registry file that saved `persistent` console vars is commented out of the
+  build, so every `hud_*` var resets each launch. Needs either a TOML writer (the
+  player's choices in `~/.config/SE1/<game>.toml`) or a binary settings file like
+  `Controls0.ctl`.
+- **Options > UI Settings menu**: preset pickers per screen, a live preview
+  (`CMenuGadget::Render` + a sub-`CDrawPort` does 2D previews; the HUD scales from
+  the port size) and a colour picker with both HSV and RGB/hex.
+
 ## Game-aware tools
 
 - **WorldEditor / Modeler / SkaStudio / ECC should select the game via the profile**

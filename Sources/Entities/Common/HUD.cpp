@@ -14,6 +14,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
  
+#include <Engine/Game/Se1Config.h>
 #include "../StdH/StdH.h"
 
 #include <Engine/Graphics/DrawPort.h>
@@ -595,7 +596,10 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
   _fCustomScaling     = hud_fScaling;
   _fResolutionScaling = (FLOAT)_pixDPWidth /640.0f;
   _fResolutionScalingY = (FLOAT)_pixDPHeight /480.0f;
-  _colHUD     = C_GREEN;
+  { Se1UiPreset uiPreset;
+    _colHUD = SE_ConfigGetUiDefault("hud", uiPreset)
+      ? (COLOR)uiPreset.color("master", C_GREEN) : (COLOR)C_GREEN;
+  }
   _ulAlphaHUD = NormFloatToByte(hud_fOpacity);
   _tmNow = _pTimer->CurrentTick();
 

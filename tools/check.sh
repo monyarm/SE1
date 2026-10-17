@@ -73,6 +73,24 @@ else
   echo "PASS dump-config bogus rejected"
 fi
 
+# --- UI appearance presets resolve ------------------------------------------
+# Every screen must resolve to a shipped preset, and TSE must inherit TFE's via
+# the fallbacks list (so it can offer both schemes).
+echo "== ui presets =="
+for game in tfe tse; do
+  timeout "$SELF_TIMEOUT" "$SE1" --game "$game" --dump-config >/tmp/se1_ui.out 2>&1 \
+    || { echo "FAIL dump-config $game"; sed -n '1,40p' /tmp/se1_ui.out; exit 1; }
+  for screen in hud console netricsa loading; do
+    grep -qE "^ui\.$screen: selected=[A-Za-z0-9_-]+ available=" /tmp/se1_ui.out \
+      || { echo "FAIL ui.$screen unresolved for $game"; grep "^ui\." /tmp/se1_ui.out; exit 1; }
+    grep -qE "^ui\.$screen: selected=[^ <]" /tmp/se1_ui.out \
+      || { echo "FAIL ui.$screen has no default preset for $game"; exit 1; }
+  done
+done
+grep -q "^ui.hud: selected=.*available=.*Green" /tmp/se1_ui.out \
+  || { echo "FAIL tse does not inherit the tfe ui presets"; grep "^ui\." /tmp/se1_ui.out; exit 1; }
+echo "PASS ui presets resolve (tfe + tse, tse inherits tfe)"
+
 # --- Smoke-run both games against the same binary -------------------------
 if [ "$RUN_SMOKE" = 1 ]; then
   if [ -d "${SE1_TFE_DATA:-}" ] && [ -d "${SE1_TSE_DATA:-}" ]; then

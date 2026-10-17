@@ -9,3 +9,9 @@ intro_level = 'Levels\Intro.wld'
 tech_test_level = 'Levels\TechTest.wld'
 training_level = 'Levels\KarnakDemo.wld'
 floor_model = 'Models\Computer\Floor.mdl'
+# UI appearance: which preset under games/Sam1/<GAME>/ui/<screen>/ each screen uses.
+# Overridable per game in ~/.config/SE1/<game>.toml.
+hud = "Green"
+console = "Green"
+netricsa = "Green"
+loading = "Green"

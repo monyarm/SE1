@@ -1,0 +1,28 @@
+# NETRICSA colour scheme: TFE's green-on-black computer display.
+#
+# Presets are read-only bundles; which one is in use lives in the settings file
+# (~/.config/SE1/<game>.toml). This one only uses assets both games ship, so it
+# lives under TFE/ and TSE can select it too.
+#
+# Colors are packed COLOR = 0xRRGGBBAA (alpha in the low byte, see Color.h).
+
+name = "Green"
+description = "Green computer display"
+
+[colors]
+light  = 0xFFFFFFFF   # C_WHITE|255
+medium = 0x00FF00FF   # C_GREEN|255
+dark   = 0x00BF00FF   # LerpColor(C_dGREEN, C_GREEN, 0.5)
+boxes  = 0x00BF00FF
+
+[textures]
+clouds = 'Textures\General\Background6.tex'
+grid   = 'Textures\General\Grid16x16-dot.tex'
+
+[clouds]
+# "single" is one flat tiled layer; "parallax2" is the two-layer drifting one
+# the main menu uses; "light" is the fast wide variant the loading screen uses.
+type   = "single"
+scale  = 0.5
+scroll = [2.0, 10.0]
+tint   = 0x000000

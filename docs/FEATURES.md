@@ -24,7 +24,7 @@ startup. Per-game code is a source overlay, not a second tree.
 | Content VFS | Ordered last-wins stack: `--folder <dir>` (recursive, includes `*.gro`) and `--gro <file>`; `--list-content` |
 | Game profiles as data | `games/base/` + `games/Sam1/{TFE,TSE}/game.toml`, with a `fallbacks` list so TSE layers over TFE's data |
 | TOML config | `~/.config/SE1/config.toml` + `<game>.toml`, layered over the shipped `games/**`; `--dump-config` |
-| Data-driven content | NETRICSA preview models (`games/Sam1/<GAME>/netricsa/models/`) and per-level fixups (`games/Sam1/<GAME>/fixups.toml`) are data, extracted from the old compiled-in tables |
+| Data-driven content | NETRICSA preview models (`games/Sam1/<GAME>/netricsa/models/`), per-level fixups (`fixups.toml`) and UI appearance presets (`games/Sam1/<GAME>/ui/<screen>/`) are data, extracted from the old compiled-in tables. Presets inherit through the same `fallbacks` list, so TSE sees TFE's too |
 | Self-checks | `--print-game-info`, `--list-content`, `--dump-config` print state and exit before engine init |
 | Build-id version | In-game version = commit date + short hash + running game build |
 | Player model in single player | The player-profile menu's model picker is available in SP (it was multiplayer-only); the choice is stored in the profile, applied to the running player immediately and persisted in `Players/PlayerN.plr` |

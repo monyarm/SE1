@@ -18,6 +18,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "CompMessage.h"
 #include "Render.h"
 
+#include <Engine/Game/Se1Config.h>
 #include <Engine/Game/Se1GameInfo.h>
 #include <string.h>
 
@@ -1321,10 +1322,24 @@ void CGame::ComputerRender(CDrawPort *pdp)
   FLOAT tmNow = (FLOAT)tvNow.GetSeconds();
   ULONG ulA   = NormFloatToByte(fComputerFadeValue);
 
-  _colLight  = LCDFadedColor(C_WHITE|255);
-  _colMedium = LCDFadedColor((bTSE ? SE_COL_BLUE_LIGHT : C_GREEN)|255);
-  _colDark   = LCDFadedColor(LerpColor((bTSE ? SE_COL_BLUE_DARK : C_dGREEN), (bTSE ? SE_COL_BLUE_LIGHT : C_GREEN), 0.5f)|255);
-  _colBoxes  = LCDFadedColor(LerpColor((bTSE ? SE_COL_BLUE_DARK : C_dGREEN), (bTSE ? SE_COL_BLUE_LIGHT : C_GREEN), 0.5f)|255);
+  // Colours come from the ui/netricsa preset; the compiled-in values below are
+  // what a game without preset data draws.
+  Se1UiPreset uiPreset;
+  const BOOL bUiPreset = SE_ConfigGetUiDefault("netricsa", uiPreset);
+  const COLOR colMediumSrc = bUiPreset ? (COLOR)uiPreset.color("medium", C_GREEN)
+                                       : (COLOR)(bTSE ? SE_COL_BLUE_LIGHT : C_GREEN);
+  const COLOR colDarkSrc   = bUiPreset ? (COLOR)uiPreset.color("dark", LerpColor(
+                                          (bTSE ? SE_COL_BLUE_DARK : C_dGREEN),
+                                          (bTSE ? SE_COL_BLUE_LIGHT : C_GREEN), 0.5f))
+                                       : (COLOR)LerpColor(
+                                          (bTSE ? SE_COL_BLUE_DARK : C_dGREEN),
+                                          (bTSE ? SE_COL_BLUE_LIGHT : C_GREEN), 0.5f);
+
+  _colLight  = LCDFadedColor(bUiPreset ? (COLOR)uiPreset.color("light", C_WHITE|255) : (COLOR)(C_WHITE|255));
+  _colMedium = LCDFadedColor(colMediumSrc|255);
+  _colDark   = LCDFadedColor(colDarkSrc|255);
+  _colBoxes  = LCDFadedColor(bUiPreset ? (COLOR)uiPreset.color("boxes", colDarkSrc)
+                                       : colDarkSrc|255);
 
   // background
   if (bTSE) LCDRenderCloudsForComp(); else LCDRenderClouds1();

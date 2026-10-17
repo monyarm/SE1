@@ -18,6 +18,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "LCDDrawing.h"
 #include <locale.h>
 
+#include <Engine/Game/Se1Config.h>
 #include <Engine/Game/Se1GameInfo.h>
 #include <string.h>
 
@@ -162,11 +163,20 @@ static void LoadingHook_t(CProgressHookInfo *pphi)
 
   PIX pixBarSizeJ = 17;//*pixSizeJ/480;
 
-  COLOR colBcg = LerpColor(C_BLACK, (bTSE ? SE_COL_BLUE_LIGHT : SE_COL_GREEN_LIGHT), 0.30f)|0xff;
-  COLOR colBar = LerpColor(C_BLACK, (bTSE ? SE_COL_BLUE_LIGHT : SE_COL_GREEN_LIGHT), 0.45f)|0xff;
-  COLOR colLines = bTSE ? colBar : (C_vdGREEN|0xff);
-  COLOR colText = LerpColor(C_BLACK, (bTSE ? SE_COL_BLUE_LIGHT : SE_COL_GREEN_LIGHT), 0.95f)|0xff;
-  COLOR colEsc = C_WHITE|0xFF;
+  // Colours come from the ui/loading preset; the compiled-in values below are
+  // what a game without preset data draws.
+  Se1UiPreset uiPreset;
+  const BOOL bUiPreset = SE_ConfigGetUiDefault("loading", uiPreset);
+  const COLOR colAccent = (bTSE ? SE_COL_BLUE_LIGHT : SE_COL_GREEN_LIGHT);
+  COLOR colBcg = bUiPreset ? (COLOR)uiPreset.color("background", LerpColor(C_BLACK, colAccent, 0.30f))
+                          : (COLOR)LerpColor(C_BLACK, colAccent, 0.30f);
+  COLOR colBar = bUiPreset ? (COLOR)uiPreset.color("bar", LerpColor(C_BLACK, colAccent, 0.45f))
+                          : (COLOR)LerpColor(C_BLACK, colAccent, 0.45f);
+  COLOR colLines = bUiPreset ? (COLOR)uiPreset.color("lines", bTSE ? colBar : (C_vdGREEN|0xff))
+                             : (COLOR)(bTSE ? colBar : (C_vdGREEN|0xff));
+  COLOR colText = bUiPreset ? (COLOR)uiPreset.color("text", LerpColor(C_BLACK, colAccent, 0.95f))
+                           : (COLOR)LerpColor(C_BLACK, colAccent, 0.95f);
+  COLOR colEsc = bUiPreset ? (COLOR)uiPreset.color("esc", C_WHITE|0xFF) : (COLOR)(C_WHITE|0xFF);
 
   dpHook.Fill(0, pixSizeJ-pixBarSizeJ, pixSizeI, pixBarSizeJ, colBcg);
   dpHook.Fill(0, pixSizeJ-pixBarSizeJ, pixSizeI*pphi->phi_fCompleted, pixBarSizeJ, colBar);

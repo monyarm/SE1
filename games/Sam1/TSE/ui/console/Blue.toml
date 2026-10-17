@@ -1,0 +1,21 @@
+# Developer console colour scheme: TSE's blue.
+
+name = "Blue"
+description = "Blue console text on black"
+
+[colors]
+background = 0xE1000000
+panel      = 0x80000000
+light      = 0xFFFFFFFF
+neutral    = 0x5C7A99FF
+dark       = 0x64B4FFFF   # SE_COL_BLUE_LIGHT|255
+
+[textures]
+clouds = 'Textures\General\Background6.tex'
+grid   = 'Textures\General\Grid16x16-dot.tex'
+
+[clouds]
+type   = "single"
+scale  = 0.5
+scroll = [2.0, 10.0]
+tint   = 0x000000

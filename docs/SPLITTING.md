@@ -16,7 +16,7 @@ divergent file means two copies to maintain.
 | Area | Base | Overlay | Notes |
 | --- | --- | --- | --- |
 | Entities | `Sources/Entities/` | `Sources/Entities/Sam1/TSE/` | 143 `.es` classes in the overlay; `tools/classify-entities.py` buckets them as identical / additive / conflict. A superset merge is the remaining big job |
-| HUD | `Entities/Common/HUD.cpp` | `Entities/Sam1/TSE/Common/HUD.cpp` | still a code fork; should become one parameterised subsystem with per-game presets under `games/**/ui/` |
+| HUD | `Entities/Common/HUD.cpp` | `Entities/Sam1/TSE/Common/HUD.cpp` | master colour is data now (`games/Sam1/<GAME>/ui/hud/*.toml`); the ~30/43 texture paths and 354 extra TSE lines are still a code fork |
 
 Merged already, previously listed here: the `Game/` overlay copies
 (`Console`/`Game`/`Map`/`LoadingHook`/`Computer` now branch at runtime on
@@ -42,11 +42,16 @@ unified; the tools were not.
 
 ## 4. Data-driven work still in code
 
-- **HUD** — extract to a shared subsystem with a texture-set selector
-  (`Textures/Interface` vs `TexturesMP/Interface`) plus per-component presets.
-- **NETRICSA** — palette, grid and map icons as selectable skins. (Preview *models*
-  are already data: `games/Sam1/<GAME>/netricsa/models/`.)
-- **Console** — palette and background as a skin.
+- **HUD** — the master colour is data (`ui/hud/*.toml`); the per-widget texture
+  paths and the extra TSE HUD code still need the superset merge.
+- **NETRICSA / console / loading** — colours are data
+  (`games/Sam1/<GAME>/ui/<screen>/*.toml`, inherited through the `fallbacks` list so
+  TSE offers both schemes). Left as code: the grid/map icons and backgrounds.
+- **Clouds and grid** — TSE carries a parallel implementation
+  (`CGame::LCDRenderCloudsForComp`, `LCDRenderCompGrid`, `_boxScreen_SE`) selected by
+  `strcmp(SE_GetGameInfo().id, "tse")` in ~10 wrappers, four of which also override
+  box colours with `SE_COL_BLUE_NEUTRAL`. The preset's `clouds.type` is the seam for
+  collapsing this to one function; the duplicated implementation is still there.
 - **Level fixups** — done: `games/Sam1/<GAME>/fixups.toml`, applied by
   `SE_ConfigGetLevelFixups()`.
 - **Version handling** — TFE (1.00–1.05) / TSE (1.05–1.10) build differences are not
@@ -75,5 +80,6 @@ unified; the tools were not.
 - Runtime game selection (config tokens, `--game`, detection).
 - Content VFS (`--folder`/`--gro`), TOML config, `autoexec`.
 - NETRICSA preview models and per-level fixups moved to `games/**` data.
+- UI colours (HUD master, console, NETRICSA, loading) moved to `games/**` presets.
 - GameSpy/GameAgent removed — multiplayer is direct-IP only.
 - Direct3D/DirectX removed — graphics is SDL2 + OpenGL.
