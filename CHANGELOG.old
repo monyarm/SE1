@@ -598,7 +598,7 @@ commit 7e7ab3e70e1d29105308e9b8ec3e00bf54a08bd0
 Author: Daniel Gibson <metalcaedes@gmail.com>
 Date:   Tue Apr 26 17:54:57 2016 +0200
 
-    remove FIXMEs in GameMP/Computer.cpp
+    remove FIXMEs in Game/Computer.cpp
     
     and replace the corresponding conditions with more readable (but
     equivalent) ones.

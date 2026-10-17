@@ -84,8 +84,14 @@ static void merge_user_config(const std::string &path) {
     deep_merge(subtable(_merged, "game"), *game->as_table());
 }
 
-// Collects every game.toml under `dir` (bounded depth, sorted, symlink-safe).
-static void collect_game_tomls(const std::string &dir, int depth,
+// True for shipped data files under games/ that merge into the config:
+// game.toml (profiles) and fixups.toml (per-level fixup data).
+static bool is_data_toml(const std::string &name) {
+  return name == "game.toml" || name == "fixups.toml";
+}
+
+// Collects every data toml under `dir` (bounded depth, sorted, symlink-safe).
+static void collect_data_tomls(const std::string &dir, int depth,
                                std::vector<std::string> &out) {
   if (depth > 8) return;
   DIR *d = opendir(dir.c_str());
@@ -100,11 +106,11 @@ static void collect_game_tomls(const std::string &dir, int depth,
     if (lstat(path.c_str(), &st) != 0) continue;
     if (S_ISLNK(st.st_mode)) continue;  // don't follow symlinked dirs/files
     if (S_ISDIR(st.st_mode)) subdirs.push_back(path);
-    else if (name == "game.toml") out.push_back(path);
+    else if (is_data_toml(name)) out.push_back(path);
   }
   closedir(d);
   std::sort(subdirs.begin(), subdirs.end());
-  for (const std::string &s : subdirs) collect_game_tomls(s, depth + 1, out);
+  for (const std::string &s : subdirs) collect_data_tomls(s, depth + 1, out);
 }
 
 static int path_depth(const std::string &p) {
@@ -161,7 +167,7 @@ void SE_ConfigLoad(void) {
   std::string games = find_games_dir();
   if (!games.empty()) {
     std::vector<std::string> files;
-    collect_game_tomls(games, 0, files);
+    collect_data_tomls(games, 0, files);
     std::sort(files.begin(), files.end(),
               [](const std::string &a, const std::string &b) {
                 int da = path_depth(a), db = path_depth(b);
@@ -213,4 +219,80 @@ bool SE_ConfigResolveGame(const char *name, Se1GameProfile &out) {
   out.techTestLevel = t.at_path("tech_test_level").value_or(std::string());
   out.trainingLevel = t.at_path("training_level").value_or(std::string());
   return true;
+}
+
+// --- Per-level fixups -------------------------------------------------------
+
+static bool node_to_float(const toml::node *n, float &out) {
+  if (n == NULL) return false;
+  if (auto d = n->value<double>()) { out = (float)*d; return true; }
+  if (auto i = n->value<int64_t>()) { out = (float)*i; return true; }
+  return false;
+}
+
+static bool read_light(const toml::table &t, Se1FixLevelLight &out) {
+  const toml::array *pos = NULL;
+  if (const toml::node *n = t.get("pos")) pos = n->as_array();
+  if (pos == NULL || pos->size() != 3) return false;
+  if (!node_to_float(pos->get(0), out.x)) return false;
+  if (!node_to_float(pos->get(1), out.y)) return false;
+  if (!node_to_float(pos->get(2), out.z)) return false;
+  if (!node_to_float(t.get("falloff"), out.falloff)) out.falloff = 8.0f;
+  return true;
+}
+
+static bool read_texture(const toml::table &t, Se1FixTextureRule &out) {
+  const toml::array *match = NULL;
+  if (const toml::node *n = t.get("match")) match = n->as_array();
+  if (match == NULL) return false;
+  for (const toml::node &e : *match) {
+    if (auto s = e.value<std::string>()) out.match.push_back(*s);
+  }
+  if (out.match.empty()) return false;
+
+  const toml::node *cn = t.get("color");
+  if (cn == NULL) return false;
+  auto color = cn->value<int64_t>();
+  if (!color) return false;
+  out.color = (unsigned int)(uint64_t)*color;
+
+  out.setBlend = false;
+  out.blend = 0;
+  if (const toml::node *b = t.get("blend")) {
+    if (auto v = b->value<int64_t>()) { out.blend = (unsigned int)*v; out.setBlend = true; }
+  }
+  out.baseGameOnly = t.get("base_game_only") ? t.get("base_game_only")->value_or(false) : false;
+  return true;
+}
+
+bool SE_ConfigGetLevelFixups(const char *level, Se1LevelFixups &out) {
+  out.lights.clear();
+  out.textures.clear();
+  if (level == NULL || level[0] == 0) return false;
+
+  toml::node *levels = _merged.get("levels");
+  if (levels == NULL || !levels->is_table()) return false;
+  toml::node *n = levels->as_table()->get(level);
+  if (n == NULL || !n->is_table()) return false;
+  toml::table &t = *n->as_table();
+
+  if (const toml::node *ln = t.get("lights")) {
+    if (const toml::array *lights = ln->as_array()) {
+      for (const toml::node &e : *lights) {
+        const toml::table *lt = e.as_table();
+        Se1FixLevelLight l;
+        if (lt != NULL && read_light(*lt, l)) out.lights.push_back(l);
+      }
+    }
+  }
+  if (const toml::node *tn = t.get("textures")) {
+    if (const toml::array *textures = tn->as_array()) {
+      for (const toml::node &e : *textures) {
+        const toml::table *tt = e.as_table();
+        Se1FixTextureRule r;
+        if (tt != NULL && read_texture(*tt, r)) out.textures.push_back(r);
+      }
+    }
+  }
+  return !out.lights.empty() || !out.textures.empty();
 }

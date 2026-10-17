@@ -3,7 +3,7 @@
 #include "SeriousSam/StdH.h"
 #include <Engine/Base/KeyNames.h>
 #include "MenuPrinting.h"
-#include <GameMP/LCDDrawing.h>
+#include <Game/LCDDrawing.h>
 #include <Engine/CurrentVersion.h>
 #include "LevelInfo.h"
 #include "VarList.h"

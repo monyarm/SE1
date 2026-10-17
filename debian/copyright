@@ -62,9 +62,9 @@ Files-Excluded: .github
       SamTFE/Sources/DecodeReport/DecodeReport.vcxproj.user
       SamTFE/Sources/DecodeReport/DecodeReport.vcxproj.filters
       SamTFE/Sources/DecodeReport/DecodeReport.vcxproj
-      SamTFE/Sources/GameMP/Game.vcxproj.user
-      SamTFE/Sources/GameMP/Game.vcxproj
-      SamTFE/Sources/GameMP/Game.user
+      SamTFE/Sources/Game/Game.vcxproj.user
+      SamTFE/Sources/Game/Game.vcxproj
+      SamTFE/Sources/Game/Game.user
       SamTFE/Sources/TEXConv/TEXConv.vcxproj.filters
       SamTFE/Sources/TEXConv/TEXConv.vcxproj
       SamTFE/Sources/TEXConv/TEXConv.vcxproj.user
@@ -147,12 +147,12 @@ Files-Excluded: .github
       SamTSE/Sources/DecodeReport/DecodeReport.vcxproj.user
       SamTSE/Sources/DecodeReport/DecodeReport.vcxproj.filters
       SamTSE/Sources/DecodeReport/DecodeReport.vcxproj
-      SamTSE/Sources/GameMP/GameMP.vcxproj.filters
-      SamTSE/Sources/GameMP/GameMP.vcxproj
-      SamTSE/Sources/GameMP/Game.vcxproj.user
-      SamTSE/Sources/GameMP/Game.vcxproj
-      SamTSE/Sources/GameMP/Game.user
-      SamTSE/Sources/GameMP/GameMP.vcxproj.user
+      SamTSE/Sources/Game/GameMP.vcxproj.filters
+      SamTSE/Sources/Game/GameMP.vcxproj
+      SamTSE/Sources/Game/Game.vcxproj.user
+      SamTSE/Sources/Game/Game.vcxproj
+      SamTSE/Sources/Game/Game.user
+      SamTSE/Sources/Game/GameMP.vcxproj.user
       SamTSE/Sources/TEXConv/TEXConv.vcxproj.filters
       SamTSE/Sources/TEXConv/TEXConv.vcxproj
       SamTSE/Sources/TEXConv/TEXConv.vcxproj.user

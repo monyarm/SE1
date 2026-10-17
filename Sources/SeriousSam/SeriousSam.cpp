@@ -32,13 +32,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <Engine/CurrentVersion.h>
-#include <GameMP/Game.h>
+#include <Game/Game.h>
 #define DECL_DLL
-#ifdef FIRST_ENCOUNTER
 #include <Entities/Global.h>
-#else
-#include <Entities/Global.h>
-#endif
 #include "resource.h"
 #include "SplashScreen.h"
 #include "MainWindow.h"
@@ -169,7 +165,8 @@ __extern CTextureObject *_ptoLogoCT  = NULL;
 __extern CTextureObject *_ptoLogoODI = NULL;
 __extern CTextureObject *_ptoLogoEAX = NULL;
 
-#ifdef FIRST_ENCOUNTER  // First Encounter
+// Game-neutral defaults; the resolved profile overrides these at startup
+// (se1_apply_game_strings). Kept as the classic TFE values.
 CTString sam_strVersion = "1.10";
 CTString sam_strModName = TRANS("-   T H E  F I R S T  E N C O U N T E R   -");
 #if _SE_DEMO
@@ -179,20 +176,8 @@ CTString sam_strModName = TRANS("-   T H E  F I R S T  E N C O U N T E R   -");
 #endif
 CTString sam_strIntroLevel = "Levels\\Intro.wld";
 CTString sam_strGameName = "serioussam";
-
 CTString sam_strTechTestLevel = "Levels\\TechTest.wld";
 CTString sam_strTrainingLevel = "Levels\\KarnakDemo.wld";
-#else    // Second Encounter
-CTString sam_strVersion = "1.10";
-CTString sam_strModName = TRANS("-   T H E  S E C O N D  E N C O U N T E R   -");
-
-CTString sam_strFirstLevel = "Levels\\LevelsMP\\1_0_InTheLastEpisode.wld";
-CTString sam_strIntroLevel = "Levels\\LevelsMP\\Intro.wld";
-CTString sam_strGameName = "serioussamse";
-
-CTString sam_strTechTestLevel = "Levels\\LevelsMP\\Technology\\TechTest.wld";
-CTString sam_strTrainingLevel = "Levels\\KarnakDemo.wld";
-#endif
 
 ENGINE_API extern INDEX snd_iFormat;
 

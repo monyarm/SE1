@@ -1,0 +1,14 @@
+# Per-level illumination/texture fixups for The Second Encounter.
+# Applied at world load by the generic pass in Sources/Game/Game.cpp
+# (see games/Sam1/TFE/fixups.toml for the schema and method gate).
+# User overrides merge from $XDG_CONFIG_HOME/SE1/config.toml.
+
+# The Land Of Damned light fix: four overlapping dark `fix_texture` point
+# lights at one spot (the former hardcoded MusicHolder/game-code fixup).
+[levels."3_2_LandOfDamned"]
+lights = [
+  { pos = [7.0, 63.0, -268.0], falloff = 8.0 },
+  { pos = [7.0, 63.0, -268.0], falloff = 8.0 },
+  { pos = [7.0, 63.0, -268.0], falloff = 8.0 },
+  { pos = [7.0, 63.0, -268.0], falloff = 8.0 },
+]

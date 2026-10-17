@@ -194,14 +194,10 @@ void InitStreams(void)
       _strModName = CTFileName(_strModName).FileName();
     }
   }
-  // find eventual extension for the mod's dlls
-#ifdef FIRST_ENCOUNTER
-  _strModExt = "TFE";
-#else
-  // Unified tree: the TSE build's module suffix defaults to "TSE"; a ModEXT.txt
-  // in the data dir (as shipped with TSE) still overrides it below.
+  // find eventual extension for the mod's dlls. The engine is game-neutral: the
+  // suffix is set from the resolved game profile (SE_GetGameInfo().moduleSuffix) at
+  // startup; default to the retail TSE suffix, and let a ModEXT.txt override it below.
   _strModExt = "TSE";
-#endif
   // DG: apparently both ModEXT.txt and ModExt.txt exist in the wild.
   CTFileName tmp;
   if(ExpandFilePath(EFP_READ, CTString("ModEXT.txt"), tmp) != EFP_NONE) {

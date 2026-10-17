@@ -178,11 +178,10 @@ endfunction()
 
 option(TFE "Compile a The First Encounter version" FALSE)
 
-# The primary game (SERIOUS_GAME) still selects the executable's default profile
-# and which engine/tool targets are built, but both games' module sets are built
-# in one configure (see se1_build_game_modules below). FIRST_ENCOUNTER is applied
-# per-target, never directory-wide, so the TSE modules built alongside a TFE
-# primary are not contaminated by the TFE define.
+# Both games' module sets are built in one configure (see se1_build_game_modules
+# below). There is no compile-time game define: the shared parts (engine/exe/
+# tools/shaders) build once, and per-game game/entity code lives in layer files
+# (base vs the TSE overlay) rather than behind FIRST_ENCOUNTER.
 if(INTERNAL_NAME STREQUAL "serioussam")
  set(MP "TFE")
  message(STATUS "Building Serious Sam Classic The First Encounter (primary)")
@@ -717,7 +716,7 @@ function(se1_entity_include_layers GAME OUT_VAR)
   set(${OUT_VAR} "${_dirs}" PARENT_SCOPE)
 endfunction()
 
-include_directories(${SERIOUS_TREE_ROOT}/Sources/GameMP)
+include_directories(${SERIOUS_TREE_ROOT}/Sources/Game)
 # The engine, executable, GameGUI and DedicatedServer are built once for the primary
 # game, so they get that game's layers.
 se1_entity_include_layers("${SERIOUS_GAME}" _se1_primary_ent_inc)
@@ -832,12 +831,10 @@ function(se1_build_game_modules GAME)
     set(INTERNAL_NAME "serioussamse")
     set(MP "TSE")
     set(ENT_DIR "Entities/Sam1/TSE")
-    set(_fe_defs "")
   else()
     set(INTERNAL_NAME "serioussam")
     set(MP "TFE")
     set(ENT_DIR "Entities")
-    set(_fe_defs "FIRST_ENCOUNTER=1")
   endif()
 
   # PlayerWeapons.es is the canonical (classic) file. The XPLUS HD alternate is
@@ -890,43 +887,33 @@ endif()
 if(MACOSX)
     target_link_libraries(${ENTITIESMPLIB} "-undefined dynamic_lookup")
 endif()
-if(_fe_defs)
-    target_compile_definitions(${ENTITIESMPLIB} PRIVATE ${_fe_defs})
-endif()
 add_dependencies(${ENTITIESMPLIB} ParseEntities${MP})
 
 set(GAMEMPLIB "Game${MP}${DEBUGSUFFIX}")
-# Base game logic; the TSE overlay shadows the divergent top-level files
-# (Game/Map/Computer/Console/LoadingHook) with its own versions.
+# Base game logic; only CompModels remains a TSE overlay (its particle effect
+# code needs TSE-only Entities symbols); the other formerly-divergent top-level
+# files branch on the resolved game at runtime.
 set(GAME_BASE_SOURCES
-    GameMP/Camera.cpp
-    GameMP/CompMessage.cpp
-    GameMP/CompModels.cpp
-    GameMP/Computer.cpp
-    GameMP/Console.cpp
-    GameMP/Controls.cpp
-    GameMP/Game.cpp
-    GameMP/LCDDrawing.cpp
-    GameMP/LoadingHook.cpp
-    GameMP/Map.cpp
-    GameMP/SessionProperties.cpp
-    GameMP/WEDInterface.cpp
+    Game/Camera.cpp
+    Game/CompMessage.cpp
+    Game/CompModels.cpp
+    Game/Computer.cpp
+    Game/Console.cpp
+    Game/Controls.cpp
+    Game/Game.cpp
+    Game/LCDDrawing.cpp
+    Game/LoadingHook.cpp
+    Game/Map.cpp
+    Game/SessionProperties.cpp
+    Game/WEDInterface.cpp
 )
 set(GAME_SOURCES ${GAME_BASE_SOURCES})
 if(GAME STREQUAL "tse")
     list(REMOVE_ITEM GAME_SOURCES
-        GameMP/Computer.cpp
-        GameMP/Console.cpp
-        GameMP/Game.cpp
-        GameMP/LoadingHook.cpp
-        GameMP/Map.cpp
+        Game/CompModels.cpp
     )
     list(APPEND GAME_SOURCES
-        Game/Sam1/TSE/GameMP/Computer.cpp
-        Game/Sam1/TSE/GameMP/Console.cpp
-        Game/Sam1/TSE/GameMP/Game.cpp
-        Game/Sam1/TSE/GameMP/LoadingHook.cpp
-        Game/Sam1/TSE/GameMP/Map.cpp
+        Game/Sam1/TSE/CompModels.cpp
     )
 endif()
 add_library(${GAMEMPLIB} SHARED
@@ -934,9 +921,6 @@ add_library(${GAMEMPLIB} SHARED
 )
 if(MACOSX)
     target_link_libraries(${GAMEMPLIB} "-undefined dynamic_lookup")
-endif()
-if(_fe_defs)
-    target_compile_definitions(${GAMEMPLIB} PRIVATE ${_fe_defs})
 endif()
 add_dependencies(${GAMEMPLIB} ParseEntities${MP})
 

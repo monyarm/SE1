@@ -21,8 +21,8 @@ These still branch at build time instead of reading the runtime `GameInfo`/profi
 | `Sources/DedicatedServer/DedicatedServer.cpp` + `StdAfx.h` | dedicated-server game name + global include | same as above |
 | `Sources/Engine/Base/Stream.cpp` | compile-time default `_strModExt` (`""`/`MP`) | already overridden at startup by the profile; drop the compile-time default when safe |
 | `Sources/GameGUIMP/GameGUI.cpp` | GUI per-game differences | runtime branch or data |
-| `Sources/GameMP/{Game,CompModels,Console,LoadingHook}.cpp`, `StdAfx.h` | game-logic differences (base = TFE) | see §2 (superset/overlay) |
-| `Sources/Game/Sam1/TSE/GameMP/*` | TSE overlay copies of the above | see §2 |
+| `Sources/Game/{Game,CompModels,Console,LoadingHook}.cpp`, `StdAfx.h` | game-logic differences (base = TFE) | see §2 (superset/overlay) |
+| `Sources/Game/Sam1/TSE/Game/*` | TSE overlay copies of the above | see §2 |
 | `Sources/CMakeLists.txt` | per-target `FIRST_ENCOUNTER` compile definitions (drives both module sets) | keep (build-time module identity is fine); reduce as classes merge |
 | `Sources/**/*.vcxproj`, `.sln`, `Sources/DecodeReport|Depend|...` | Visual Studio project files still encode the old `SamTFE`/`SamTSE` split | regenerate/remove in the build-system rework |
 
@@ -33,9 +33,9 @@ Not yet a single superset; TSE is a full entity/game set layered over the TFE ba
 | Area | Base | Overlay | Notes |
 | --- | --- | --- | --- |
 | Entities | `Sources/Entities/` | `Sources/Entities/Sam1/TSE/` | ~89 divergent `.es` classes, 15 TFE-only, ~39 TSE-only; superset merge pending |
-| Game logic | `Sources/GameMP/` | `Sources/Game/Sam1/TSE/GameMP/` | `Game.cpp`, `Map.cpp`, `Computer.cpp`, `Console.cpp`, `Data.h`, `LoadingHook.cpp` |
+| Game logic | `Sources/Game/` | `Sources/Game/Sam1/TSE/Game/` | `Game.cpp`, `Map.cpp`, `Computer.cpp`, `Console.cpp`, `Data.h`, `LoadingHook.cpp` |
 | HUD | `Sources/Entities/Common/HUD.cpp` | `Sources/EntitiesMP/Common/HUD.cpp` | still per-game; **not extracted** to a shared HUD subsystem |
-| NETRICSA (palette + map) | `GameMP/Computer.cpp`, `Map.cpp` | TSE overlay copies | should be selectable skins, not code forks |
+| NETRICSA (palette + map) | `Game/Computer.cpp`, `Map.cpp` | TSE overlay copies | should be selectable skins, not code forks |
 | Shaders | `Shaders` target | `ShadersMP` target | output name shared (`Shaders`); verify any real divergence |
 
 ## 3. Runtime identity still hardcoded

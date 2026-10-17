@@ -44,7 +44,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 
 #include <EngineGUI/EngineGUI.h>
-#include <GameMP/Game.h>
+#include <Game/Game.h>
 #include <GameGUIMP/GameGUI.h>
 #include <Engine/GameShell.h>
 
