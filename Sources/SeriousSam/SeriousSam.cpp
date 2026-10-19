@@ -1917,8 +1917,8 @@ int main(int argc, char **argv)
   // Self-check: print the active game profile and exit.
   for (int i = 1; i < argc; ++i) {
     if (strcmp(argv[i], "--print-game-info") == 0) {
-      const char *dir = ".";
-      const char *token = se1_positional_arg(argc, argv, &dir);
+      // As at startup: the install identifies the game, not a --folder overlay.
+      const char *token = se1_positional_arg(argc, argv, NULL);
       SE_ConfigLoad();
       if (token != NULL) {
         // The token names a game defined in config (case-insensitive).
@@ -1932,7 +1932,7 @@ int main(int argc, char **argv)
                g.id.c_str(), g.moduleSuffix.c_str(), g.dataTestFile.c_str());
         return 0;
       }
-      SE_SetGame(SE_DetectGame(dir));
+      SE_SetGame(SE_DetectGame("."));
       const Se1GameInfo &g = SE_GetGameInfo();
       printf("game=%s\nmoduleSuffix=%s\ndataTestFile=%s\n", g.id, g.moduleSuffix, g.dataTestFile);
       return 0;
@@ -1982,7 +1982,12 @@ int main(int argc, char **argv)
     if (token == NULL) {
       // No (or unresolvable) token: detect the installed game, then apply the
       // detected game's config overrides so config stays authoritative.
-      SE_SetGame(SE_DetectGame(folder));
+      //
+      // Detection reads the install (the working directory), never the --folder
+      // overlay: that folder contributes content, and a mod folder carries neither
+      // ModEXT.txt nor a data .gro to identify a game with, so asking it made a TSE
+      // install resolve as TFE.
+      SE_SetGame(SE_DetectGame("."));
       const char *id = SE_GetGameInfo().id;
       Se1GameProfile g;
       if (id != NULL && SE_ConfigResolveGame(id, g)) {
