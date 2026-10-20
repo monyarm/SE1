@@ -276,6 +276,7 @@ public:
 // which the preview reflects as they change.
 class CUIOptionsMenu : public CGameMenu {
 public:
+  BOOL OnKeyDown(int iVKey);
   void StartMenu(void);
   void EndMenu(void);
   void Initialize_t(void);

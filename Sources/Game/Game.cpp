@@ -1083,6 +1083,8 @@ void CGame::InitInternal( void)
   // Big Font
   extern INDEX cmp_bBigFont;
   _pShell->DeclareSymbol("persistent user INDEX gam_bBigComputerFont;", &cmp_bBigFont);
+  extern INDEX cmp_bSmoothModels;
+  _pShell->DeclareSymbol("persistent user INDEX gam_bSmoothComputerModels;", &cmp_bSmoothModels);
   // add game timer handler
   _pTimer->AddHandler(&m_gthGameTimerHandler);
   // add shell variables
@@ -3297,6 +3299,10 @@ void CGame::LCDRenderGrid(void)
   if (strcmp(SE_GetGameInfo().id, "tse") != 0) {
     ::_LCDRenderGrid();
   }
+}
+void CGame::LCDRenderCompGrid(void)
+{
+  ::_LCDRenderGrid();
 }
 void CGame::LCDDrawPointer(PIX pixI, PIX pixJ)
 {

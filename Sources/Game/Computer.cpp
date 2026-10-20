@@ -105,8 +105,16 @@ static COLOR _colDark;
 static COLOR _colBoxes;
 
 // [Cecil] Use bigger font in computer
-INDEX cmp_bBigFont = TRUE;
+// Off by default: the original NETRICSA used the small console font at every size.
+INDEX cmp_bBigFont = FALSE;
 FLOAT cmp_fBigFontScale = 1.0f;
+// The model's clock. Off, it runs on seconds since the machine booted, as the
+// original did; TIME is a float, so after a long uptime it only moves every
+// couple of frames. On, it counts from the first NETRICSA frame and turns smoothly.
+INDEX cmp_bSmoothModels = FALSE;
+
+// TRUE while the settings preview draws: there is no player, no session, no input.
+static BOOL _bPreview = FALSE;
 
 static void SetFont1(CDrawPort *pdp)
 {
@@ -383,7 +391,7 @@ void MarkCurrentRead(void)
     return;
   }
   // if running in background
-  if (_pGame->gm_csComputerState == CS_ONINBACKGROUND) {
+  if (_pGame->gm_csComputerState == CS_ONINBACKGROUND || _bPreview) {
     // do nothing
     return;
   }
@@ -432,7 +440,7 @@ static void UpdateFirstOnScreen(void)
 // update current active message category
 static void UpdateType(BOOL bForce=FALSE)
 {
-  if (_cmtCurrentType==_cmtWantedType && !bForce) {
+  if ((_cmtCurrentType==_cmtWantedType && !bForce) || _bPreview) {
     return;
   }
 
@@ -557,7 +565,7 @@ static void UpdateSize(CDrawPort *pdp)
   }
   _boxMsgList = PIXaabbox2D( PIX2D(pixI1Rt, pixJ1Dn), PIX2D(pixI4Lt, pixJ2Up));
 
-  if (GetSP()->sp_bCooperative) {
+  if (_bPreview || GetSP()->sp_bCooperative) {
     _boxMsgText = PIXaabbox2D( PIX2D(pixI2Rt, pixJ2Dn), PIX2D(pixI4Lt, pixJ3Up));
     _boxMsgImage= PIXaabbox2D( PIX2D(pixI0Rt, pixJ2Dn), PIX2D(pixI2Lt, pixJ3Up));
   } else {
@@ -598,7 +606,7 @@ void PrintButton(CDrawPort *pdp, INDEX iButton)
     return;
   } 
   _pGame->LCDSetDrawport(&dpButton);
-  _pGame->LCDRenderGrid();
+  _pGame->LCDRenderCompGrid();
   _pGame->LCDRenderClouds();
   _pGame->LCDScreenBoxOpenLeft(_colBoxes);
 
@@ -607,6 +615,7 @@ void PrintButton(CDrawPort *pdp, INDEX iButton)
   // count messages
   INDEX ctTotal=0;
   INDEX ctRead=0;
+  if (_ppenPlayer!=NULL) {
   CDynamicStackArray<CCompMessageID> &acmiMsgs = _ppenPlayer->m_acmiMessages;
   {for(INDEX i=0; i<acmiMsgs.Count(); i++) {
     CCompMessageID &cmi = acmiMsgs[i];
@@ -617,6 +626,7 @@ void PrintButton(CDrawPort *pdp, INDEX iButton)
       }
     }
   }}
+  }
 
   INDEX ctUnread = ctTotal-ctRead;
 
@@ -647,7 +657,7 @@ void PrintTitle(CDrawPort *pdp)
   SetFont2(pdp);
   CTString strTitle;
   strTitle.PrintF(TRANSV("NETRICSA v2.01 - personal version for: %s"), 
-    (const char *) _ppenPlayer->GetPlayerName());
+    _ppenPlayer!=NULL ? (const char *) _ppenPlayer->GetPlayerName() : "Player");
   pdp->PutText( strTitle, _pixMarginI*3, _pixMarginJ-2*_fScaling2+1, _colMedium);
 }
 
@@ -744,7 +754,7 @@ void PrintMessageText(CDrawPort *pdp)
   pdp->DrawLine(0, PIX(_pixMarginJ*4), _boxMsgText.Size()(1), PIX(_pixMarginJ*4), _colBoxes);
 
   // fill in fresh player statistics
-  if (strncmp(_acmMessages[_iActiveMessage].cm_strText, "$STAT", 5)==0) {
+  if (_ppenPlayer!=NULL && strncmp(_acmMessages[_iActiveMessage].cm_strText, "$STAT", 5)==0) {
     _ppenPlayer->GetStats(_strStatsDetails, CST_DETAIL, _ctTextCharsPerRow);
   }
 
@@ -851,7 +861,7 @@ extern void RenderMessageModel(CDrawPort *pdp, const CTString &strModel);
 // draw image of current message
 void RenderMessageImage(CDrawPort *pdp)
 {
-  if (!GetSP()->sp_bCooperative) {
+  if (!_bPreview && !GetSP()->sp_bCooperative) {
     return;
   }
   // if no message
@@ -864,7 +874,7 @@ void RenderMessageImage(CDrawPort *pdp)
   CCompMessage &cm = _acmMessages[_iActiveMessage];
 
   if (cm.cm_itImage == CCompMessage::IT_STATISTICS) {
-    _pGame->LCDRenderGrid();
+    _pGame->LCDRenderCompGrid();
   }
   _pGame->LCDRenderClouds();
   _pGame->LCDScreenBox(_colBoxes);
@@ -901,14 +911,18 @@ static BOOL FindGroupWithUnread(void)
   return FALSE;
 }
 
-static void ComputerOn(void)
+static void InitButtonTexts(void)
 {
-  // init button names
   _astrButtonTexts[CMT_INFORMATION ] = TRANS("tactical data");
   _astrButtonTexts[CMT_BACKGROUND  ] = TRANS("strategic data");
   _astrButtonTexts[CMT_WEAPONS     ] = TRANS("weapons");
   _astrButtonTexts[CMT_ENEMIES     ] = TRANS("enemies");
   _astrButtonTexts[CMT_STATISTICS  ] = TRANS("statistics");
+}
+
+static void ComputerOn(void)
+{
+  InitButtonTexts();
 
   _iFirstMessageOnScreen = -1;
   _iWantedFirstMessageOnScreen = 0;
@@ -1119,6 +1133,133 @@ void CGame::ComputerKeyDown(MSG msg)
   }
 }
 
+// Everything NETRICSA draws, into a locked port: the game passes its own pick
+// (szPreset NULL), the settings preview the preset it is showing.
+static void DrawComputerScreen(CDrawPort &dpComp, CTimerValue tvNow, const char *szPreset)
+{
+  TIME tmOld     = _pTimer->CurrentTick();
+  FLOAT fLerpOld = _pTimer->GetLerpFactor();
+
+  static CTimerValue tvSmoothBase = tvNow;
+  FLOAT fSec = cmp_bSmoothModels ? (tvNow-tvSmoothBase).GetSeconds() : tvNow.GetSeconds();
+  TIME tmTick = floor(fSec/_pTimer->TickQuantum)*_pTimer->TickQuantum;
+  FLOAT fLerp = (fSec-tmTick)/_pTimer->TickQuantum;
+  _pTimer->SetCurrentTick(tmTick);
+  _pTimer->SetLerp(fLerp);
+
+  _pGame->LCDPrepare(1.0f);//ClampUp(fComputerFadeValue*10,1.0f));
+  _pGame->LCDUsePreset("netricsa", szPreset);
+  _pGame->LCDSetDrawport(&dpComp);
+  // if initial start
+  if (cmp_bInitialStart) {
+    // do not allow game to show through
+    dpComp.Fill(C_BLACK|255);
+  // if normal start
+  } else {
+    // fade over game view
+    dpComp.Fill(_pGame->LCDFadedColor(C_BLACK|255));
+  }
+  dpComp.FillZBuffer(1.0f);
+
+  // update screen geometry
+  UpdateSize(&dpComp);
+  // update scroll positions
+  UpdateType();
+  UpdateFirstOnScreen();
+  // check for message change
+  UpdateMessageAppearing();
+  // mark current message as read
+  MarkCurrentRead();
+
+  // get current time and alpha value
+  FLOAT tmNow = (FLOAT)tvNow.GetSeconds();
+  ULONG ulA   = NormFloatToByte(fComputerFadeValue);
+
+  // Colours come from the ui/netricsa preset; the compiled-in values below are
+  // what a game without preset data draws.
+  Se1UiPreset uiPreset;
+  if (szPreset==NULL || !SE_ConfigGetUiPreset("netricsa", szPreset, uiPreset)) {
+    SE_ConfigGetUiSelected("netricsa", ui_strPresetNetricsa, uiPreset);   // unresolved: defaults
+  }
+  const COLOR colMediumSrc = (COLOR)uiPreset.color("medium", C_GREEN);
+  const COLOR colDarkSrc   = (COLOR)uiPreset.color("dark", LerpColor(C_dGREEN, C_GREEN, 0.5f));
+
+  _colLight  = _pGame->LCDFadedColor((COLOR)uiPreset.color("light", C_WHITE|255));
+  _colMedium = _pGame->LCDFadedColor(colMediumSrc|255);
+  if (ui_colNetricsa != 0) _colMedium = _pGame->LCDFadedColor((COLOR)ui_colNetricsa);
+  _colDark   = _pGame->LCDFadedColor(colDarkSrc|255);
+  _colBoxes  = _pGame->LCDFadedColor((COLOR)uiPreset.color("boxes", colDarkSrc|255));
+
+  // background
+  _pGame->LCDRenderClouds();
+//  dpComp.DrawLine( 0, pixSizeJ-1, pixSizeI, pixSizeJ-1, C_GREEN|ulA);
+
+  // all done
+  dpComp.Unlock();
+
+  // print title
+  CDrawPort dpTitle(&dpComp, _boxTitle);
+  if (dpTitle.Lock()) {
+    _pGame->LCDSetDrawport(&dpTitle);
+    _pGame->LCDRenderCompGrid();
+    _pGame->LCDRenderClouds();
+    _pGame->LCDScreenBoxOpenLeft(_colBoxes);
+    PrintTitle(&dpTitle);
+    dpTitle.Unlock();
+  }
+
+  // print exit button
+  CDrawPort dpExit(&dpComp, _boxExit);
+  if (dpExit.Lock()) {
+    _pGame->LCDSetDrawport(&dpExit);
+    _pGame->LCDRenderCompGrid();
+    _pGame->LCDRenderClouds();
+    _pGame->LCDScreenBoxOpenRight(_colBoxes);
+    PrintExit(&dpExit);
+    dpExit.Unlock();
+  }
+
+  // print buttons
+  for (INDEX i=0; i<CMT_COUNT; i++) {
+    PrintButton(&dpComp, i);
+  }
+  // print list of messages
+  CDrawPort dpMsgList(&dpComp, _boxMsgList);
+  if (dpMsgList.Lock()) {
+    _pGame->LCDSetDrawport(&dpMsgList);
+    _pGame->LCDRenderCompGrid();
+    _pGame->LCDRenderClouds();
+    _pGame->LCDScreenBox(_colBoxes);
+    PrintMessageList(&dpMsgList);
+    dpMsgList.Unlock();
+  }
+  // print text of current message
+  CDrawPort dpMsgText(&dpComp, _boxMsgText);
+  if (dpMsgText.Lock()) {
+    _pGame->LCDSetDrawport(&dpMsgText);
+    _pGame->LCDRenderCompGrid();
+    _pGame->LCDRenderClouds();
+    _pGame->LCDScreenBox(_colBoxes);
+    PrintMessageText(&dpMsgText);
+    dpMsgText.Unlock();
+  }
+
+  // [Cecil] Skip if invalid box size
+  if (!_boxMsgImage.IsEmpty()) {
+    // draw image of current message
+    CDrawPort dpMsgImage(&dpComp, _boxMsgImage);
+
+    if (dpMsgImage.Lock()) {
+      _pGame->LCDSetDrawport(&dpMsgImage);
+      RenderMessageImage(&dpMsgImage);
+      dpMsgImage.Unlock();
+    }
+  }
+
+  _pTimer->SetCurrentTick(tmOld);
+  _pTimer->SetLerp(fLerpOld);
+}
+
 void CGame::ComputerRender(CDrawPort *pdp)
 {
   // if playing a demo
@@ -1282,121 +1423,7 @@ void CGame::ComputerRender(CDrawPort *pdp)
     }
   }
 
-  TIME tmOld     = _pTimer->CurrentTick();
-  FLOAT fLerpOld = _pTimer->GetLerpFactor();
-
-  FLOAT fSec = tvNow.GetSeconds();
-  TIME tmTick = floor(fSec/_pTimer->TickQuantum)*_pTimer->TickQuantum;
-  FLOAT fLerp = (fSec-tmTick)/_pTimer->TickQuantum;
-  _pTimer->SetCurrentTick(tmTick);
-  _pTimer->SetLerp(fLerp);
-
-  LCDPrepare(1.0f);//ClampUp(fComputerFadeValue*10,1.0f));
-  LCDUsePreset("netricsa");
-  LCDSetDrawport(&dpComp);
-  // if initial start
-  if (cmp_bInitialStart) {
-    // do not allow game to show through
-    dpComp.Fill(C_BLACK|255);
-  // if normal start
-  } else {
-    // fade over game view
-    dpComp.Fill(LCDFadedColor(C_BLACK|255));
-  }
-  dpComp.FillZBuffer(1.0f);
-
-  // update screen geometry
-  UpdateSize(&dpComp);
-  // update scroll positions
-  UpdateType();
-  UpdateFirstOnScreen();
-  // check for message change
-  UpdateMessageAppearing();
-  // mark current message as read
-  MarkCurrentRead();
-
-  // get current time and alpha value
-  FLOAT tmNow = (FLOAT)tvNow.GetSeconds();
-  ULONG ulA   = NormFloatToByte(fComputerFadeValue);
-
-  // Colours come from the ui/netricsa preset; the compiled-in values below are
-  // what a game without preset data draws.
-  Se1UiPreset uiPreset;
-  SE_ConfigGetUiSelected("netricsa", ui_strPresetNetricsa, uiPreset);   // unresolved: defaults
-  const COLOR colMediumSrc = (COLOR)uiPreset.color("medium", C_GREEN);
-  const COLOR colDarkSrc   = (COLOR)uiPreset.color("dark", LerpColor(C_dGREEN, C_GREEN, 0.5f));
-
-  _colLight  = LCDFadedColor((COLOR)uiPreset.color("light", C_WHITE|255));
-  _colMedium = LCDFadedColor(colMediumSrc|255);
-  if (ui_colNetricsa != 0) _colMedium = LCDFadedColor((COLOR)ui_colNetricsa);
-  _colDark   = LCDFadedColor(colDarkSrc|255);
-  _colBoxes  = LCDFadedColor((COLOR)uiPreset.color("boxes", colDarkSrc|255));
-
-  // background
-  LCDRenderClouds();
-//  dpComp.DrawLine( 0, pixSizeJ-1, pixSizeI, pixSizeJ-1, C_GREEN|ulA);
-
-  // all done
-  dpComp.Unlock();
-
-  // print title
-  CDrawPort dpTitle(&dpComp, _boxTitle);
-  if (dpTitle.Lock()) {
-    LCDSetDrawport(&dpTitle);
-    LCDRenderGrid();
-    LCDRenderClouds();
-    LCDScreenBoxOpenLeft(_colBoxes);
-    PrintTitle(&dpTitle);
-    dpTitle.Unlock();
-  }
-
-  // print exit button
-  CDrawPort dpExit(&dpComp, _boxExit);
-  if (dpExit.Lock()) {
-    LCDSetDrawport(&dpExit);
-    LCDRenderGrid();
-    LCDRenderClouds();
-    LCDScreenBoxOpenRight(_colBoxes);
-    PrintExit(&dpExit);
-    dpExit.Unlock();
-  }
-
-  // print buttons
-  for (INDEX i=0; i<CMT_COUNT; i++) {
-    PrintButton(&dpComp, i);
-  }
-  // print list of messages
-  CDrawPort dpMsgList(&dpComp, _boxMsgList);
-  if (dpMsgList.Lock()) {
-    LCDSetDrawport(&dpMsgList);
-    LCDRenderGrid();
-    LCDRenderClouds();
-    LCDScreenBox(_colBoxes);
-    PrintMessageList(&dpMsgList);
-    dpMsgList.Unlock();
-  }
-  // print text of current message
-  CDrawPort dpMsgText(&dpComp, _boxMsgText);
-  if (dpMsgText.Lock()) {
-    LCDSetDrawport(&dpMsgText);
-    LCDRenderGrid();
-    LCDRenderClouds();
-    LCDScreenBox(_colBoxes);
-    PrintMessageText(&dpMsgText);
-    dpMsgText.Unlock();
-  }
-
-  // [Cecil] Skip if invalid box size
-  if (!_boxMsgImage.IsEmpty()) {
-    // draw image of current message
-    CDrawPort dpMsgImage(&dpComp, _boxMsgImage);
-
-    if (dpMsgImage.Lock()) {
-      LCDSetDrawport(&dpMsgImage);
-      RenderMessageImage(&dpMsgImage);
-      dpMsgImage.Unlock();
-    }
-  }
+  DrawComputerScreen(dpComp, tvNow, NULL);
 
   // render mouse pointer on top of everything else
   if (_pGame->gm_csComputerState != CS_ONINBACKGROUND) {
@@ -1406,115 +1433,48 @@ void CGame::ComputerRender(CDrawPort *pdp)
       dpComp.Unlock();
     }
   }
-
-  _pTimer->SetCurrentTick(tmOld);
-  _pTimer->SetLerp(fLerpOld);
 }
 
-// NETRICSA for the settings preview: the title and exit bars, the button column,
-// the message list, and the preset's `preview` entry opened as the real screen
-// shows it - text on the right, its model on the left. The real ComputerRender
-// needs an open computer and a player's message store; this needs neither.
+// NETRICSA in the settings preview: the same drawing as the game, with the
+// preset's `preview` entry as the only message and no player behind it.
 void ComputerRenderPreview(CDrawPort *pdp, const Se1UiPreset &uiPreset)
 {
-  const COLOR colLight  = (COLOR)uiPreset.color("light",  C_WHITE|255);
-  const COLOR colMedium = (COLOR)uiPreset.color("medium", C_GREEN|255);
-  const COLOR colBoxes  = (COLOR)uiPreset.color("boxes",  uiPreset.color("dark", C_dGREEN|255));
-
-  // the entry; a preset without one, or a game without the file, shows only chrome
-  static CCompMessage cm;
-  static CTString strLoaded;
-  if (strLoaded != uiPreset.preview.c_str()) {
+  // the entry; reloaded only when the preset points at another one
+  static CTString strLoaded = "?";
+  static CCompMessageID cmiPreview;
+  if (strLoaded != uiPreset.preview.c_str() || _acmMessages.Count() != (strLoaded != "" ? 1 : 0)
+   || (_acmMessages.Count() == 1 && _acmMessages[0].cm_fnmFileName != cmiPreview.cmi_fnmFileName)) {
     strLoaded = uiPreset.preview.c_str();
-    cm.Clear();
-    cm.cm_fnmFileName = CTFileName(strLoaded, 0);
+    cmiPreview.cmi_fnmFileName = CTFileName(strLoaded, 0);
+    cmiPreview.cmi_cmtType = CMT_ENEMIES;
+    cmiPreview.cmi_bRead = TRUE;
+    _acmMessages.Clear();
     if (strLoaded != "") {
-      try { cm.Load_t(); } catch (const char *strError) {
-        CPrintF("[netricsa] preview '%s': %s\n", (const char *)strLoaded, strError);
-      }
+      _acmMessages.Push().SetMessage(&cmiPreview);
     }
+    _iLastActiveMessage = -2;   // replay the text appearing
   }
+  // the game rebuilds its list from the player when it opens next
+  _cmtCurrentType = CMT_ENEMIES;
+  _cmtWantedType = CMT_ENEMIES;
+  _iActiveMessage = 0;
+  _iFirstMessageOnScreen = 0;
+  _iWantedFirstMessageOnScreen = 0;
+  _vpixMouse = PIX2D(-1, -1);
 
-  const PIX pixW = pdp->GetWidth();
-  const PIX pixH = pdp->GetHeight();
-  // UpdateSize()'s proportions for 640x480: button column ~22% wide, title bars
-  // on the first ~7% of height, message list to ~35%, then image | text halves.
-  const PIX pixMargin = Max(PIX(3), Min(pixW, pixH)/48);
-  const PIX pixRowH   = pixH*7/100;
-  const PIX pixColW   = pixW*22/100;
-  const PIX pixListB  = pixH*35/100;
-  const PIX pixLineH  = _pfdConsoleFont->fd_pixCharHeight + _pfdConsoleFont->fd_pixLineSpacing;
-
-  pdp->Fill(C_BLACK|255);
-  _pGame->LCDRenderClouds();
-  _pGame->LCDRenderGrid();
-  pdp->SetFont(_pfdConsoleFont);
-  pdp->SetTextScaling(1.0f);
-  pdp->SetTextAspect(1.0f);
-
-  // title and exit bars
-  const PIXaabbox2D boxTitle(PIX2D(0, pixMargin), PIX2D(pixW-pixColW-pixMargin, pixMargin+pixRowH));
-  const PIXaabbox2D boxExit(PIX2D(pixW-pixColW, pixMargin), PIX2D(pixW, pixMargin+pixRowH));
-  _pGame->LCDDrawBox(0, 0, boxTitle, colBoxes);
-  _pGame->LCDDrawBox(0, 0, boxExit, colBoxes);
-  pdp->PutText("NETRICSA v2.01 - enemies", pixMargin, pixMargin+pixRowH/4, colMedium);
-  pdp->PutTextR("Exit", pixW-pixMargin, pixMargin+pixRowH/4, colMedium);
-
-  // button column, enemies picked
-  static const char *astrButtons[] = {
-    "tactical data", "strategic data", "weapons", "enemies", "statistics",
-  };
-  const INDEX ctButtons = ARRAYCOUNT(astrButtons);
-  const PIX pixButtonTop = pixMargin+pixRowH+pixMargin;
-  const PIX pixButtonH   = (pixListB-pixButtonTop-pixMargin*(ctButtons-1)) / ctButtons;
-  for (INDEX i = 0; i < ctButtons; i++) {
-    const PIX pixY = pixButtonTop + (pixButtonH+pixMargin)*i;
-    const PIXaabbox2D box(PIX2D(0, pixY), PIX2D(pixColW, pixY+pixButtonH));
-    _pGame->LCDDrawBox(0, 0, box, colBoxes);
-    pdp->PutTextR(astrButtons[i], pixColW-pixMargin, pixY+(pixButtonH-pixLineH)/2,
-                  i == 3 ? colLight : colMedium);
-  }
-
-  // message list: the entry, selected
-  const PIXaabbox2D boxList(PIX2D(pixColW+pixMargin, pixButtonTop), PIX2D(pixW-pixMargin, pixListB));
-  _pGame->LCDDrawBox(0, 0, boxList, colBoxes);
-  if (cm.cm_bLoaded) {
-    pdp->PutText(cm.cm_strSubject, boxList.Min()(1)+pixMargin, boxList.Min()(2)+pixMargin, colLight);
-  }
-
-  // image and text halves
-  const PIX pixTop = pixListB+pixMargin;
-  const PIXaabbox2D boxImage(PIX2D(pixMargin, pixTop), PIX2D(pixW/2-pixMargin/2, pixH-pixMargin));
-  const PIXaabbox2D boxText(PIX2D(pixW/2+pixMargin/2, pixTop), PIX2D(pixW-pixMargin, pixH-pixMargin));
-  _pGame->LCDDrawBox(0, 0, boxImage, colBoxes);
-  _pGame->LCDDrawBox(0, 0, boxText, colBoxes);
-  if (!cm.cm_bLoaded) return;
-
-  if (cm.cm_itImage == CCompMessage::IT_MODEL) {
-    CDrawPort dpImage(pdp, boxImage);
-    if (dpImage.Lock()) {
-      // the real screen fades the model in; the preview shows it settled
-      const FLOAT fFadeOld = _fMsgAppearFade;
-      _fMsgAppearFade = 1.0f;
-      RenderMessageModel(&dpImage, cm.cm_strModel);
-      _fMsgAppearFade = fFadeOld;
-      dpImage.Unlock();
-    }
-  }
-
-  CDrawPort dpText(pdp, boxText);
-  if (!dpText.Lock()) return;
-  dpText.SetFont(_pfdConsoleFont);
-  dpText.SetTextScaling(1.0f);
-  dpText.PutText(cm.cm_strSubject, pixMargin, pixMargin, colLight);
-  dpText.DrawLine(0, pixMargin*4, dpText.GetWidth(), pixMargin*4, colBoxes);
-  cm.Format(&dpText, dpText.GetWidth()-pixMargin*2);
-  PIX pixJ = pixMargin*5;
-  for (INDEX iLine = 0; iLine < cm.cm_ctFormattedLines && pixJ+pixLineH < dpText.GetHeight(); iLine++) {
-    dpText.PutText(cm.GetLine(iLine), pixMargin, pixJ, colMedium);
-    pixJ += pixLineH;
-  }
-  dpText.Unlock();
+  CDrawPort dpComp(pdp, FALSE);
+  if (!dpComp.Lock()) return;
+  const FLOAT fFadeOld = fComputerFadeValue;
+  CPlayer *penOld = _ppenPlayer;
+  fComputerFadeValue = 1.0f;
+  _ppenPlayer = NULL;
+  _bPreview = TRUE;
+  InitButtonTexts();
+  DrawComputerScreen(dpComp, _pTimer->GetHighPrecisionTimer(), uiPreset.name.c_str());
+  _bPreview = FALSE;
+  _ppenPlayer = penOld;
+  fComputerFadeValue = fFadeOld;
+  _cmtCurrentType = (enum CompMsgType)-1;   // the game rebuilds its list when it opens
 }
 
 void CGame::ComputerForceOff()

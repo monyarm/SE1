@@ -192,9 +192,15 @@ extern void _LCDRenderClouds(const char *szTypeOverride)
 extern void _LCDRenderGrid(void)
 {
   MEXaabbox2D boxBcgGrid;
-  TiledTexture(_boxScreen, 1.0f, MEX2D(0,0), boxBcgGrid);
-  _pdp->PutTexture(&_toBcgGrid, _boxScreen, boxBcgGrid, C_dGREEN|_ulA);
+  const FLOAT fStretch = _uiPreset.gridScale > 0
+    ? _uiPreset.gridScale*_pdp->GetWidth()/(_pdp->dp_SizeIOverRasterSizeI*640.0f) : 1.0f;
+  TiledTexture(_boxScreen, fStretch, MEX2D(0,0), boxBcgGrid);
+  const COLOR colGrid = _uiPreset.gridTint >= 0 ? (COLOR)_uiPreset.gridTint : (COLOR)C_dGREEN;
+  _pdp->PutTexture(&_toBcgGrid, _boxScreen, boxBcgGrid,
+                   colGrid|NormFloatToByte(Clamp(_uiPreset.gridAlpha, 0.0f, 1.0f)*_ulA/255.0f));
 }
+
+extern const Se1UiPreset &_LCDGetPreset(void) { return _uiPreset; }
 
 // Loads the background assets a preset names, keeping whatever is already loaded
 // for the keys it does not carry (so a minimal preset still draws).

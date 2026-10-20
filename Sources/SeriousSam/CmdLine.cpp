@@ -27,6 +27,7 @@ CTString cmd_strPassword = ""; // network password
 CTString cmd_strOutput = ""; // output from parsing command line
 BOOL cmd_bServer = FALSE;  // set to run as server
 BOOL cmd_bQuickJoin = FALSE; // do not ask for players and network settings
+CTString cmd_strUIPreview = ""; // UI Settings preview to open full-screen
 
 static CTString _strCmd;
 
@@ -134,6 +135,8 @@ void ParseCommandLine(CTString strCmd)
         cmd_strServer = strServer;
         strPort.ScanF(":%d", &cmd_iPort);
       }
+    } else if (strWord=="+ui_preview") {
+      cmd_strUIPreview = GetNextParam();
     } else if (strWord=="+script") {
       cmd_strScript = GetNextParam();
     } else if (strWord=="+goto") {

@@ -315,7 +315,7 @@ public:
   virtual void LCDRenderClouds(void);
   virtual void LCDRenderClouds1(void);
   virtual void LCDRenderClouds2(void);
-          void LCDRenderCloudsForComp(void);
+          // NETRICSA's panel grid, as its preset draws it (the menus keep LCDRenderGrid)
           void LCDRenderCompGrid(void);
   virtual void LCDRenderGrid(void);
   virtual void LCDDrawPointer(PIX pixI, PIX pixJ);

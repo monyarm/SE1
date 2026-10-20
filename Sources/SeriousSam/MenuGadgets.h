@@ -196,6 +196,8 @@ public:
   // The `persistent` symbol that holds the player's pick for this screen, so the
   // preview shows what was chosen rather than the shipped default.
   CTString mg_strSymbol;
+  BOOL mg_bFill;           // use the whole port instead of a 4:3 letterbox
+  CMGUIPreview(void) : mg_bFill(FALSE) {}
   void SetScreen(const CTString &str) { mg_strScreen = str; }
   void Render(CDrawPort *pdp);
 };

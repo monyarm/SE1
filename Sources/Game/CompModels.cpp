@@ -210,13 +210,18 @@ void RenderMessageModel(CDrawPort *pdp, const CTString &strModel)
       pl.pl_PositionVector   = _plModel.pl_PositionVector;
       pl.pl_PositionVector(2) += _fFloorY;
       pl.pl_PositionVector(3) *= fDistance;
-      rm.SetObjectPlacement(pl);
-      // render the floor
-      rm.rm_colLight   = C_WHITE;
-      rm.rm_colAmbient = C_WHITE;
-      rm.rm_fDistanceFactor = -999;
-      _moFloor.SetupModelRendering(rm);
-      _moFloor.RenderModel(rm);
+      // render the floor, tinted in the NETRICSA preset's floor colour; its own
+      // render model, since SetupModelRendering multiplies the blend into it
+      CRenderModel rmFloor;
+      rmFloor.rm_vLightDirection = _vLightDir;
+      rmFloor.SetObjectPlacement(pl);
+      rmFloor.rm_colLight   = C_WHITE;
+      rmFloor.rm_colAmbient = C_WHITE;
+      _moFloor.mo_colBlendColor = (_LCDGetPreset().floorTint >= 0
+        ? (COLOR)_LCDGetPreset().floorTint : C_WHITE) | CT_OPAQUE;
+      rmFloor.rm_fDistanceFactor = -999;
+      _moFloor.SetupModelRendering(rmFloor);
+      _moFloor.RenderModel(rmFloor);
     }
 
     // set model's position

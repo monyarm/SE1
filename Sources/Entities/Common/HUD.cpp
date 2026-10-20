@@ -53,12 +53,15 @@ static struct HudLayout {
   FLOAT fBorder;                    // border scale, shared by every widget
   FLOAT fHealth, fArmor, fAmmo, fAmmoList;  // per-widget icon/text scale
   FLOAT fWeaponRow;                 // weapon-change row icons; <0 = by hud_bWeaponsIconScale
+  FLOAT fWeaponEmptyBorder;         // border scale of a weapon with no ammo in that row
+  FLOAT fAmmoMedium, fAmmoLow;      // current-ammo value colour thresholds
   FLOAT fAmmoX, fWeaponOnlyX;       // current weapon box, with and without ammo
   FLOAT fColAdjust;                 // ammo value column shift at hud_fScaling 0.5
   FLOAT fArmorRowOffset;            // added to the armor row's height factor
   BOOL  bKills;                     // single-player enemies counter
   BOOL  bPlayersRow;                // player list starts one row lower
   BOOL  bMessagesAtTop;             // unread-messages box at the top, sliding down
+  BOOL  bMessagesAbovePowerups;     // bottom box sits over the powerup row, not on it
   BOOL  bTintIcons;                 // icons take the HUD colour (TFE) instead of white
   BOOL  bTintValues;                // value colours are the HUD colour, not a gradient
   BOOL  bManaIcon;                  // deathmatch mana row shows its icon
@@ -100,6 +103,9 @@ CTString ui_strPreviewHud;
 // stale pick from the other game must not silently override this game's default.
 CTString ui_strPresetGame;
 INDEX ui_colHud = 0;   // 0 = use the preset's colour
+// The bottom unread-messages box lands on the powerup row. Upstream (tx00100xt)
+// draws it that way too, so it stays the default; this moves it above the row.
+INDEX hud_bMessagesAbovePowerups = FALSE;
 extern FLOAT hud_fScaling;
 extern FLOAT hud_tmWeaponsOnScreen;
 extern INDEX hud_bWeaponsIconScale; // HUD weapons icons scale: 0 - small, 1 - big
@@ -488,11 +494,15 @@ static void HUD_ReadLayout(const Se1UiLayout &l)
   _hl.fAmmo      = HUD_ElementScale(l, "ammo", 0.5f);
   _hl.fAmmoList  = HUD_ElementScale(l, "ammo_list", 0.5f);
   _hl.fWeaponRow = HUD_ElementScale(l, "weapon_row", -1.0f);
+  _hl.fWeaponEmptyBorder = (FLOAT)l.value("weapon_empty_border", 0.9);
+  _hl.fAmmoMedium = (FLOAT)l.value("ammo_medium", 0.30);
+  _hl.fAmmoLow    = (FLOAT)l.value("ammo_low", 0.15);
   _hl.fAmmoX       = (FLOAT)l.value("ammo_x", 175);
   _hl.fWeaponOnlyX = (FLOAT)l.value("weapon_only_x", 205);
   _hl.fArmorRowOffset = (FLOAT)l.value("armor_row_offset", 0);
   _hl.bPlayersRow    = l.value("players_row", 0) != 0;
   _hl.bMessagesAtTop = l.value("messages_at_top", 0) != 0;
+  _hl.bMessagesAbovePowerups = hud_bMessagesAbovePowerups || l.value("messages_above_powerups", 0) != 0;
   const Se1UiElement *peAmmo = l.element("ammo");
   _hl.fColAdjust = (peAmmo != NULL && peAmmo->hasColAdjust) ? peAmmo->colAdjust : 0.0f;
   const Se1UiElement *peKills = l.element("kills");
@@ -1100,7 +1110,7 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
     fValue = _penWeapons->GetAmmo();
     fNormValue = fValue / fMaxValue;
     strValue.PrintF( "%d", (SLONG)ceil(fValue));
-    PrepareColorTransitions( colMax, colTop, colMid, C_RED, 0.30f, 0.15f, FALSE);
+    PrepareColorTransitions( colMax, colTop, colMid, C_RED, _hl.fAmmoMedium, _hl.fAmmoLow, FALSE);
     BOOL bDrawAmmoIcon = _fCustomScaling<=1.0f;
     // draw ammo, value and weapon
     fRow = pixBottomBound-fHalfUnit;
@@ -1215,6 +1225,7 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
   const TIME *ptmPowerups = HUD_GamePlayerPowerupTimes(_penPlayer);
   const TIME *ptmPowerupsMax = HUD_GamePlayerPowerupMaxTimes(_penPlayer);
   fRow = pixBottomBound-fOneUnitS-fAdvUnitS;
+  const FLOAT fRowPowerupsTop = fRow-fHalfUnitS;   // top edge of the powerup row
   fCol = pixRightBound -fHalfUnitS;
   if (ptmPowerups!=NULL && ptmPowerupsMax!=NULL)
   for( i=0; i<MAX_POWERUPS; i++)
@@ -1311,7 +1322,7 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
       }
       // no ammo
       if( _awiWeapons[i].wi_paiAmmo!=NULL && _awiWeapons[i].wi_paiAmmo->ai_iAmmoAmmount==0) {
-        _fCustomScalingAdjustment = 0.9f; //#### 0.7f - 1.0f
+        _fCustomScalingAdjustment = _hl.fWeaponEmptyBorder;
         HUD_DrawBorder( fCol, fRow, fOneUnit, fOneUnit, _hl.colWeaponEmpty);
         _fCustomScalingAdjustment = fRowIconScale;
 
@@ -1605,6 +1616,8 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
       //fRow = pixTopBound+fHalfUnit;
       if (_hl.bMessagesAtTop) {
         fRow = pixTopBound+fHalfUnit;
+      } else if (_hl.bMessagesAbovePowerups) {
+        fRow = fRowPowerupsTop-fHalfUnit-2;
       } else {
         fRow = pixBottomBound- (fNextUnit+fHalfUnit) * _fArmorHeightAdjuster - 21.0f; 
       }
@@ -1748,6 +1761,7 @@ extern void InitHUD(void)
     _pShell->DeclareSymbol("persistent user CTString ui_strPresetHud;", (void *)&ui_strPresetHud);
     _pShell->DeclareSymbol("persistent user CTString ui_strPresetGame;", (void *)&ui_strPresetGame);
     _pShell->DeclareSymbol("persistent user INDEX ui_colHud;",   (void *)&ui_colHud);
+    _pShell->DeclareSymbol("persistent user INDEX hud_bMessagesAbovePowerups;", (void *)&hud_bMessagesAbovePowerups);
     _pShell->DeclareSymbol("user CTString ui_strPreviewHud;", (void *)&ui_strPreviewHud);
     // The menu draws the HUD appearance through this; the exe cannot link the
     // entity module, so it comes in as a shell symbol (see CMGUIPreview::Render).
@@ -1927,7 +1941,21 @@ DECL_DLL void HUD_RenderPreview( INDEX iDrawportLo, INDEX iDrawportHi )
   if (sppenPreview == NULL) {
     sppenPreviewWeapons = new CPlayerWeapons();
     sppenPreview = new CPlayer();
+    // the property defaults the .es declares; a bare constructor leaves counters
+    // like the unread messages and serious bombs as garbage
+    sppenPreviewWeapons->SetDefaultProperties();
+    sppenPreview->SetDefaultProperties();
     sppenPreview->m_penWeapons = sppenPreviewWeapons;
+
+    // a level's enemy counter, so the boss/counter bar is in the picture
+    CMusicHolder *penMusic = new CMusicHolder();
+    CEnemyCounter *penCounter = new CEnemyCounter();
+    penMusic->SetDefaultProperties();
+    penCounter->SetDefaultProperties();
+    penCounter->m_iCountFrom = 20;
+    penCounter->m_iCount = 13;
+    penMusic->m_penCounter = penCounter;
+    sppenPreview->m_penMainMusicHolder = penMusic;
 
     sppenPreview->SetHealth(62.0f);
     sppenPreview->m_fArmor = 45.0f;
@@ -1955,9 +1983,30 @@ DECL_DLL void HUD_RenderPreview( INDEX iDrawportLo, INDEX iDrawportHi )
     sppenPreviewWeapons->m_iMaxBullets = 250;
     sppenPreviewWeapons->m_iRockets = 7;
     sppenPreviewWeapons->m_iMaxRockets = 15;
+    sppenPreviewWeapons->m_iGrenades = 0;
+    sppenPreviewWeapons->m_iMaxGrenades = 30;
+    sppenPreview->m_ctUnreadMessages = 3;
   }
+
+  // Everything that only shows for a moment in play is on all the time here: the
+  // weapon-change row, and the new-message box sliding in every few seconds.
+  const TIME tmNow = _pTimer->CurrentTick();
+  sppenPreviewWeapons->m_tmWeaponChangeRequired = tmNow;
+  sppenPreview->m_tmAnimateInbox = tmNow - fmod(tmNow, 8.0f);   // 3s slide, 5s at rest
+  HUD_GamePreviewSample(sppenPreview, tmNow);
+
+  // DrawHUD reads the session (single player? infinite ammo?) through GetSP(),
+  // which in the menu is whatever ran last. Draw a plain single-player game and
+  // put the session back.
+  CSessionProperties *psp = (CSessionProperties *)_pNetwork->GetSessionProperties();
+  const CSessionProperties spSaved = *psp;
+  psp->sp_bSinglePlayer = TRUE;
+  psp->sp_bCooperative = TRUE;
+  psp->sp_bInfiniteAmmo = FALSE;
+  psp->sp_ctMaxPlayers = 1;
 
   // The fourth argument is the owning player for the spy's view; a preview has
   // none, and the real call site passes the same player in single player.
   DrawHUD( sppenPreview, pdp, /*bSnooping=*/FALSE, sppenPreview);
+  *psp = spSaved;
 }

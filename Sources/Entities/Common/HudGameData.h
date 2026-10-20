@@ -32,6 +32,8 @@ static inline TIME HUD_GamePlayerBombFired(const CPlayer *p) { return -10.0f; }
 static inline const TIME *HUD_GamePlayerPowerupTimes(const CPlayer *p) { return NULL; }
 static inline const TIME *HUD_GamePlayerPowerupMaxTimes(const CPlayer *p) { return NULL; }
 
+static inline void HUD_GamePreviewSample(CPlayer *p, TIME tmNow) {}
+
 // Weapons TFE never had: nothing to add to the shared table.
 #define HUD_GAME_EXTRA_WEAPONS
 #define HUD_GAME_EXTRA_AMMO

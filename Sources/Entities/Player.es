@@ -60,7 +60,7 @@ extern __declspec(dllimport) FLOAT _fPlayerFOVAdjuster;
 INDEX hud_bShowPing = FALSE;
 INDEX hud_bShowKills = FALSE;
 INDEX hud_bShowScore = TRUE;
-INDEX hud_bLegacyHUD = FALSE;
+INDEX hud_bLegacyHUD = FALSE;   // unused: the HUD layout comes from the ui/hud preset (see docs/TODO.md)
 
 extern void JumpFromBouncer(CEntity *penToBounce, CEntity *penBouncer);
 // from game

@@ -24,3 +24,9 @@ type   = "comp"
 scale  = 0.5
 scroll = [2.0, 10.0]
 tint   = 0x5C7A9900   # SE_COL_BLUE_NEUTRAL, the tint TSE computer clouds used
+
+[grid]
+# TSE stretched the panel grid with the resolution and drew it at half strength.
+scale = 0.5
+tint  = 0x5C7A9900   # SE_COL_BLUE_NEUTRAL
+alpha = 0.5

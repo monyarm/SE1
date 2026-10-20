@@ -46,6 +46,9 @@ next = 40
 left = 6
 top = 6
 ammo_x = 175
+ammo_medium = 0.5          # TFE warned on the current ammo at the same levels as the rest
+ammo_low = 0.25
+weapon_empty_border = 1.0  # weapons out of ammo keep a full-size border in the weapon row
 armor_row_offset = 0.0
 
 [layout.health]

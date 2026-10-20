@@ -546,10 +546,17 @@ CMGUIPreset mgUIPreset[UI_SCREEN_COUNT][UI_MAX_PRESETS_PER_SCREEN];
 // `persistent` shell symbols in the entity module, like the preset picks.
 CMGTrigger mgUIOptShowScore;
 CMGTrigger mgUIOptShowWeapon;
+CMGTrigger mgUIOptMessagesUp;
+CMGTrigger mgUIOptBigFont;
+CMGTrigger mgUIOptSmoothModels;
 CMGSlider mgUIOptScaling;
 CMGSlider mgUIOptOpacity;
 static CTString _astrUIOnOff[2];
 static CTString *_astrUIOnOffTexts[2] = { &_astrUIOnOff[0], &_astrUIOnOff[1] };
+
+// The preview drawn over the whole window, for looking at a screen without the
+// menu around it. The list keeps the keyboard: up/down still walks the presets.
+INDEX ui_bPreviewFullscreen = FALSE;
 
 static const CTString _astrUIScreens[UI_SCREEN_COUNT] = { CTString("hud"), CTString("netricsa") };
 static const CTString _astrUIScreenNames[UI_SCREEN_COUNT] = { CTString("HUD"), CTString("NETRICSA") };
@@ -2238,6 +2245,9 @@ static void UISetShellInt(const char *szSymbol, INDEX iValue)
 
 static void UIOnShowScoreChanged(INDEX iSelected)  { UISetShellInt("hud_bShowScore", iSelected); }
 static void UIOnShowWeaponChanged(INDEX iSelected) { UISetShellInt("hud_bShowWeapon", iSelected); }
+static void UIOnMessagesUpChanged(INDEX iSelected) { UISetShellInt("hud_bMessagesAbovePowerups", iSelected); }
+static void UIOnBigFontChanged(INDEX iSelected)    { UISetShellInt("gam_bBigComputerFont", iSelected); }
+static void UIOnSmoothModelsChanged(INDEX iSelected) { UISetShellInt("gam_bSmoothComputerModels", iSelected); }
 static void UIOnScalingChanged(INDEX iValue)
 {
   // hud_fScaling is 0.5..1.2; the row is in percent.
@@ -2925,6 +2935,19 @@ BOOL DoMenu( CDrawPort *pdp)
 
     // assure we can listen to non-3d sounds
     _pSound->UpdateSounds();
+  }
+
+  // full-screen UI preview: only the preview, no list, tip or pointer
+  if (pgmCurrentMenu==&gmUIOptionsMenu && ui_bPreviewFullscreen) {
+    const FLOATaabbox2D boxOld = mgUIPreview.mg_boxOnScreen;
+    mgUIPreview.mg_boxOnScreen = FLOATaabbox2D(FLOAT2D(0, 0), FLOAT2D(1, 1));
+    mgUIPreview.mg_bFill = TRUE;
+    mgUIPreview.Render(&dpMenu);
+    mgUIPreview.mg_boxOnScreen = boxOld;
+    mgUIPreview.mg_bFill = FALSE;
+    dpMenu.Unlock();
+    pdp->Lock();
+    return TRUE;
   }
 
   // if this is popup menu
@@ -5139,6 +5162,40 @@ void StartUIOptionsMenu(void)
   ChangeToMenu( &gmUIOptionsMenu);
 }
 
+// `+ui_preview screen[:preset]`: open UI Settings on that preset (the applied one
+// when none is named), full-screen. Escape or Tab gives the list back.
+void StartUIPreview(const CTString &strSpec)
+{
+  const std::string strFull = (const char *)strSpec;
+  const size_t iColon = strFull.find(':');
+  const CTString strScreen = strFull.substr(0, iColon).c_str();
+  const CTString strPreset = iColon == std::string::npos ? "" : strFull.substr(iColon+1).c_str();
+
+  StartMenus();
+  ChangeToMenu(&gmUIOptionsMenu);
+  for (INDEX i = 0; i < UI_SCREEN_COUNT; i++) {
+    for (INDEX k = 0; k < UI_MAX_PRESETS_PER_SCREEN; k++) {
+      CMGUIPreset &mgRow = mgUIPreset[i][k];
+      if (!mgRow.mg_bVisible || mgRow.mg_strScreen != strScreen) continue;
+      if (strPreset != "" ? mgRow.mg_strPreset != strPreset : !mgRow.mg_bApplied) continue;
+      FOREACHINLIST( CMenuGadget, mg_lnNode, gmUIOptionsMenu.gm_lhGadgets, itmg) {
+        itmg->OnKillFocus();
+      }
+      mgRow.OnSetFocus();
+    }
+  }
+  ui_bPreviewFullscreen = TRUE;
+}
+
+BOOL CUIOptionsMenu::OnKeyDown(int iVKey)
+{
+  if (iVKey == VK_TAB || (iVKey == VK_ESCAPE && ui_bPreviewFullscreen)) {
+    ui_bPreviewFullscreen = !ui_bPreviewFullscreen;
+    return TRUE;
+  }
+  return CGameMenu::OnKeyDown(iVKey);
+}
+
 // The layout is a heading per screen with that screen's presets listed under it,
 // then the HUD's own options. Rows are handed out in order, so the count of presets
 // a game ships can change without anything needing to be moved by hand.
@@ -5202,17 +5259,28 @@ void CUIOptionsMenu::Initialize_t(void)
       apmgChain.push_back(&mgRow);
     }
 
-    // The HUD's own options belong under its heading: they change the HUD and
-    // nothing else, so they are part of choosing how the HUD looks.
-    if (i != 0) continue;
+    // A screen's own options belong under its heading: they change that screen
+    // and nothing else, so they are part of choosing how it looks.
     struct { CMGTrigger *pmg; const char *szLabel; const char *szSymbol;
-             const char *szTip; void (*pfn)(INDEX); } togs[2] = {
+             const char *szTip; void (*pfn)(INDEX); } togs[3] = {
       { &mgUIOptShowScore,  "SHOW SCORE",  "hud_bShowScore",
         "show the score and high score in the corner", &UIOnShowScoreChanged },
       { &mgUIOptShowWeapon, "SHOW WEAPON", "hud_bShowWeapon",
-        "show the current weapon, its ammo and the weapons you have", &UIOnShowWeaponChanged },
+        "show the weapon in your hands", &UIOnShowWeaponChanged },
+      { &mgUIOptMessagesUp, "MESSAGES ABOVE POWERUPS", "hud_bMessagesAbovePowerups",
+        "move the unread-messages box off the powerup icons it covers", &UIOnMessagesUpChanged },
     };
-    for (INDEX t = 0; t < 2; t++) {
+    INDEX ctTogs = 3;
+    if (i == 1) {
+      togs[0] = { &mgUIOptBigFont, "BIG FONT", "gam_bBigComputerFont",
+        "at 720 lines and up, write messages in the large font instead of the original small one",
+        &UIOnBigFontChanged };
+      togs[1] = { &mgUIOptSmoothModels, "SMOOTH ROTATION", "gam_bSmoothComputerModels",
+        "turn the model every frame; the original steps it after the machine has been on a while",
+        &UIOnSmoothModelsChanged };
+      ctTogs = 2;
+    }
+    for (INDEX t = 0; t < ctTogs; t++) {
       CMGTrigger *pmg = togs[t].pmg;
       pmg->mg_astrTexts = _astrUIOnOffTexts[0];
       pmg->mg_ctTexts = 2;
@@ -5228,6 +5296,7 @@ void CUIOptionsMenu::Initialize_t(void)
       gm_lhGadgets.AddTail(pmg->mg_lnNode);
       apmgChain.push_back(pmg);
     }
+    if (i != 0) continue;
 
     struct { CMGSlider *pms; const char *szLabel; const char *szSymbol;
              const char *szTip; INDEX iMin, iMax; void (*pfn)(INDEX); } sliders[2] = {
@@ -5349,13 +5418,16 @@ void CUIOptionsMenu::Think(void)
   }
   if (pmgFocused == NULL) return;
 
-  CMenuGadget *apmgHudOptions[4] = { &mgUIOptShowScore, &mgUIOptShowWeapon,
+  CMenuGadget *apmgHudOptions[5] = { &mgUIOptShowScore, &mgUIOptShowWeapon, &mgUIOptMessagesUp,
                                      &mgUIOptScaling, &mgUIOptOpacity };
-  for (INDEX i = 0; i < 4; i++) {
+  for (INDEX i = 0; i < 5; i++) {
     if (pmgFocused == apmgHudOptions[i]) {
       CMGUIPreset::PointAt("hud", UISymbolName("hud"), "");
       return;
     }
+  }
+  if (pmgFocused == &mgUIOptBigFont || pmgFocused == &mgUIOptSmoothModels) {
+    CMGUIPreset::PointAt("netricsa", UISymbolName("netricsa"), "");
   }
 }
 

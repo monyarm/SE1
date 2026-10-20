@@ -171,3 +171,7 @@ relevant follow-up work (not blockers):
 - Cleanup: dead `Sources/EntitiesMP/` left in place; `XPLUS` configure-time `.es` copy
   can dirty frozen overlay `.es`; `check.sh` should hard-FAIL a missing self-check flag
   rather than SKIP; `Se1GameInfo.h` should include `Engine/Base/Base.h` not `CTString.h`.
+
+- **UI Settings "Show Weapon" preview.** `hud_bShowWeapon` hides the first-person
+  weapon, which only exists in a running level; the HUD preview has no world to draw
+  it in, so the toggle changes nothing there.

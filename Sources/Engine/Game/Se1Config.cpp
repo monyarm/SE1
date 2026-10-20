@@ -692,6 +692,15 @@ static void read_ui_preset(const toml::table &t, const char *name, Se1UiPreset &
     }
   }
 
+  if (const toml::table *gr = t.get("grid") ? t.get("grid")->as_table() : NULL) {
+    if (auto d = gr->at_path("scale").value<double>()) out.gridScale = (float)*d;
+    if (auto i = gr->at_path("tint").value<int64_t>()) out.gridTint = (int)(uint64_t)*i;
+    if (auto d = gr->at_path("alpha").value<double>()) out.gridAlpha = (float)*d;
+  }
+  if (const toml::table *fl = t.get("floor") ? t.get("floor")->as_table() : NULL) {
+    if (auto i = fl->at_path("tint").value<int64_t>()) out.floorTint = (int)(uint64_t)*i;
+  }
+
   if (const toml::node *ln = t.get("layout")) {
     if (const toml::table *lt = ln->as_table()) read_ui_layout(*lt, out.layout);
   }

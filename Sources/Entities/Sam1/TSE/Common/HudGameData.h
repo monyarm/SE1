@@ -37,6 +37,15 @@ static inline const TIME *HUD_GamePlayerPowerupMaxTimes(const CPlayer *p) {
   return (const TIME *)&p->m_tmInvisibilityMax;
 }
 
+// The settings preview's sample: two serious bombs and two powerups running.
+static inline void HUD_GamePreviewSample(CPlayer *p, TIME tmNow) {
+  p->m_iSeriousBombCount = 2;
+  TIME *ptm = (TIME *)&p->m_tmInvisibility;
+  TIME *ptmMax = (TIME *)&p->m_tmInvisibilityMax;
+  ptm[0] = tmNow+20.0f;  ptmMax[0] = 30.0f;
+  ptm[2] = tmNow+12.0f;  ptmMax[2] = 30.0f;
+}
+
 // TSE-only weapon table entries. Expanded inside HUD_InitWeaponTable(), after
 // the common entries, so both games share the rest.
 #define HUD_GAME_EXTRA_WEAPONS \

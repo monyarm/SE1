@@ -206,6 +206,12 @@ struct Se1UiPreset {
   float cloudsScale = 0.5f;
   float cloudsScroll[2] = {2.0f, 10.0f};
   int cloudsTint = -1;                 // <0 = unset
+  // Grid over each panel. `scale` 0 tiles it one texel per pixel (TFE); above 0
+  // it is stretched with the resolution, `scale` tiles per 640 pixels (TSE: 0.5).
+  float gridScale = 0.0f;
+  int gridTint = -1;                   // <0 = C_dGREEN
+  float gridAlpha = 1.0f;              // of the screen's fade
+  int floorTint = -1;                  // NETRICSA model floor light; <0 = white
   bool hasColor(const std::string &key) const { return colors.find(key) != colors.end(); }
   int color(const std::string &key, int fallback) const {
     std::map<std::string,int>::const_iterator it = colors.find(key);

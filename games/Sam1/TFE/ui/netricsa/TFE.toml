@@ -29,3 +29,12 @@ type   = "computer"
 scale  = 0.5
 scroll = [2.0, 10.0]
 tint   = 0x000000
+
+[grid]
+scale = 0.0          # one texel per pixel, as TFE drew it
+tint  = 0x007F0000   # C_dGREEN
+
+[floor]
+# The model floor is lit by this. Green keeps TFE's floor green, and turns the
+# other game's blue floor green when this preset is drawn there.
+tint = 0x00FF0000

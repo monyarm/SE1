@@ -27,7 +27,8 @@ extern INDEX cmd_iPort;             // port to connect to
 extern CTString cmd_strPassword;    // network password
 extern CTString cmd_strOutput;      // output from parsing command line
 extern BOOL cmd_bServer;            // set to run as server
-extern BOOL cmd_bQuickJoin;         // do not ask for players and network settings
+extern BOOL cmd_bQuickJoin;
+extern CTString cmd_strUIPreview;   // `screen[:preset]` to open in the full-screen UI preview         // do not ask for players and network settings
 
 void ParseCommandLine(CTString strCmd);
 

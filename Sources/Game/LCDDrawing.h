@@ -25,6 +25,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // The caller resolves the preset (it owns the player's `persistent` pick), so the
 // plain menu background is just the default-constructed one.
 extern void _LCDSetPreset(const struct Se1UiPreset &preset);
+extern const struct Se1UiPreset &_LCDGetPreset(void);   // what the last LCDUsePreset selected
 
 // One cloud implementation for every screen and both games: the preset's
 // [clouds] table carries type (none|parallax2|single|light|comp), tile scale,

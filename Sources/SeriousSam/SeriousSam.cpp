@@ -736,6 +736,8 @@ BOOL Init( HINSTANCE hInstance, int nCmdShow, CTString strCmdLine)
 
   // declare shell symbols
   _pShell->DeclareSymbol("user void PlayDemo(CTString);", (void *) &PlayDemo);
+  extern INDEX ui_bPreviewFullscreen;
+  _pShell->DeclareSymbol("user INDEX ui_bPreviewFullscreen;", (void *) &ui_bPreviewFullscreen);
   _pShell->DeclareSymbol("persistent INDEX sam_bFullScreen;",   (void *) &sam_bFullScreenActive);
   _pShell->DeclareSymbol("persistent INDEX sam_bBorderLess;",   (void *) &sam_bBorderLessActive);
   _pShell->DeclareSymbol("persistent INDEX sam_iScreenSizeI;",  (void *) &sam_iScreenSizeI);
@@ -934,6 +936,10 @@ BOOL Init( HINSTANCE hInstance, int nCmdShow, CTString strCmdLine)
     } catch (const char *strError) {
       CPrintF(TRANSV("Cannot start '%s': '%s'\n"), (const char *) cmd_strWorld, (const char *) strError);
     }
+  // a UI preview to look at, with no game behind it
+  } else if (cmd_strUIPreview!="") {
+    extern void StartUIPreview(const CTString &strSpec);
+    StartUIPreview(cmd_strUIPreview);
   // if no relevant starting at command line
   } else {
     StartNextDemo();
@@ -1804,7 +1810,7 @@ static inline void warn_profiling(void)
 static bool se1_plus_takes_arg(const char *a) {
   static const char *withArg[] = {
     "+level", "+game", "+cdpath", "+port", "+password",
-    "+connect", "+script", "+goto", "+logfile"
+    "+connect", "+script", "+goto", "+logfile", "+ui_preview"
   };
   for (size_t k = 0; k < sizeof(withArg) / sizeof(withArg[0]); ++k) {
     if (strcmp(a, withArg[k]) == 0) return true;

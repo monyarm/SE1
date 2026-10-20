@@ -364,8 +364,8 @@ void CMGUIPreview::Render( CDrawPort *pdp)
   // a 4:3 display and lays itself out in pixels of the port it is given. The preview
   // box is square, so draw into a 4:3 letterbox inside it; otherwise the vertical
   // metrics are stretched and the HUD's right-hand column lands in the wrong place.
-  const PIX pixScrW = (pixH*4/3 < pixW) ? PIX(pixH*4/3) : pixW;
-  const PIX pixScrH = PIX(pixScrW*3/4);
+  const PIX pixScrW = mg_bFill ? pixW : (pixH*4/3 < pixW) ? PIX(pixH*4/3) : pixW;
+  const PIX pixScrH = mg_bFill ? pixH : PIX(pixScrW*3/4);
   const PIXaabbox2D boxScr(PIX2D((pixW-pixScrW)/2, (pixH-pixScrH)/2),
                            PIX2D((pixW-pixScrW)/2+pixScrW, (pixH-pixScrH)/2+pixScrH));
   CDrawPort dpScreen(&dpPreview, boxScr);
