@@ -46,6 +46,7 @@ Gameplay and presentation features that came with `tx00100xt/SeriousSamClassic`:
 | NETRICSA large font | `gam_bBigComputerFont` for high resolutions; now off by default (the original small font) and a UI Settings row |
 | NETRICSA smooth animation | `gam_bSmoothComputerModels`: the model clock counts from the first NETRICSA frame, so it no longer steps once float precision runs out after a long uptime |
 | HUD messages above powerups | `hud_bMessagesAbovePowerups`: upstream's bottom unread-messages box covers the powerup row; off by default (upstream behaviour) |
+| Centred HUD bars and message slide | The oxygen and boss bars are centred (upstream left them 6-7 units left of the middle; `hud_bOldBarPositions` restores that), and the new-message box slides to the middle at any HUD size instead of a fixed distance |
 | Legacy HUD | The classic sizing and spacing is a HUD preset (`TFE Legacy`, `TSE Legacy`) |
 | HUD options | `hud_bShowKills`, `hud_bShowPing` |
 | Mod launching | Launch mods from the game menu; active mod reported in server query |

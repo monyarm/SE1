@@ -106,6 +106,16 @@ INDEX ui_colHud = 0;   // 0 = use the preset's colour
 // The bottom unread-messages box lands on the powerup row. Upstream (tx00100xt)
 // draws it that way too, so it stays the default; this moves it above the row.
 INDEX hud_bMessagesAbovePowerups = FALSE;
+// Upstream put the oxygen and boss bars at fixed x positions that leave them
+// 6-7 units left of the middle; they are centred now, and this puts them back.
+INDEX hud_bOldBarPositions = FALSE;
+
+// x of an icon at fCol whose box (width fBoxW) is centred at fCol+fAdv, chosen so
+// the icon and box together sit in the middle of the screen
+static inline FLOAT HUD_CenteredPairCol(FLOAT fAdv, FLOAT fBoxW, FLOAT fHalfUnit)
+{
+  return 320.0f - (fAdv + fBoxW/2 - fHalfUnit)/2;
+}
 extern FLOAT hud_fScaling;
 extern FLOAT hud_tmWeaponsOnScreen;
 extern INDEX hud_bWeaponsIconScale; // HUD weapons icons scale: 0 - small, 1 - big
@@ -1357,8 +1367,8 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
   if( _penPlayer->IsConnected() && (_penPlayer->GetFlags()&ENF_ALIVE) && fValue<30.0f) { 
     // prepare and draw oxygen info
     fRow = pixTopBound + fOneUnit + fNextUnit;
-    fCol = 280.0f;
     fAdv = fAdvUnit + fOneUnit*4/2 - fHalfUnit;
+    fCol = hud_bOldBarPositions ? 280.0f : HUD_CenteredPairCol(fAdv, fOneUnit*4, fHalfUnit);
     PrepareColorTransitions( colMax, colTop, colMid, C_RED, 0.5f, 0.25f, FALSE);
     fNormValue = fValue/30.0f;
     fNormValue = ClampDn(fNormValue, 0.0f);
@@ -1393,8 +1403,8 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
       PrepareColorTransitions( colMax, colMax, colTop, C_RED, 0.5f, 0.25f, FALSE);
       
       fRow = pixTopBound + fOneUnit + fNextUnit;
-      fCol = 184.0f;
       fAdv = fAdvUnit+ fOneUnit*16/2 -fHalfUnit;
+      fCol = hud_bOldBarPositions ? 184.0f : HUD_CenteredPairCol(fAdv, fOneUnit*16, fHalfUnit);
       if( bOxygenOnScreen) fRow += fNextUnit;
       HUD_DrawBorder( fCol,      fRow, fOneUnit,          fOneUnit, colBorder);
       HUD_DrawBorder( fCol+fAdv, fRow, fOneUnit*16,       fOneUnit, colBorder);
@@ -1641,7 +1651,9 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
         } else {
           fRow-=fAdvUnit*5*fRatio;
         }
-        fCol-=fAdvUnit*15*fRatio;
+        // slide into the middle of the screen; upstream moved a fixed 15 steps,
+        // which only reached the middle at 100% HUD size
+        fCol = Lerp(fCol, HUD_CenteredPairCol(fAdvUnit+fChrUnit*4/2-fHalfUnit, fChrUnit*4, fHalfUnit), fRatio);
         col = LerpColor(_colHUD, C_WHITE|0xFF, fRatio);
       }
       fAdv = fAdvUnit+ fChrUnit*4/2 -fHalfUnit;
@@ -1762,6 +1774,7 @@ extern void InitHUD(void)
     _pShell->DeclareSymbol("persistent user CTString ui_strPresetGame;", (void *)&ui_strPresetGame);
     _pShell->DeclareSymbol("persistent user INDEX ui_colHud;",   (void *)&ui_colHud);
     _pShell->DeclareSymbol("persistent user INDEX hud_bMessagesAbovePowerups;", (void *)&hud_bMessagesAbovePowerups);
+    _pShell->DeclareSymbol("persistent user INDEX hud_bOldBarPositions;", (void *)&hud_bOldBarPositions);
     _pShell->DeclareSymbol("user CTString ui_strPreviewHud;", (void *)&ui_strPreviewHud);
     // The menu draws the HUD appearance through this; the exe cannot link the
     // entity module, so it comes in as a shell symbol (see CMGUIPreview::Render).

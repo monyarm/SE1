@@ -547,6 +547,7 @@ CMGUIPreset mgUIPreset[UI_SCREEN_COUNT][UI_MAX_PRESETS_PER_SCREEN];
 CMGTrigger mgUIOptShowScore;
 CMGTrigger mgUIOptShowWeapon;
 CMGTrigger mgUIOptMessagesUp;
+CMGTrigger mgUIOptOldBars;
 CMGTrigger mgUIOptBigFont;
 CMGTrigger mgUIOptSmoothModels;
 CMGSlider mgUIOptScaling;
@@ -2245,6 +2246,7 @@ static void UISetShellInt(const char *szSymbol, INDEX iValue)
 
 static void UIOnShowScoreChanged(INDEX iSelected)  { UISetShellInt("hud_bShowScore", iSelected); }
 static void UIOnShowWeaponChanged(INDEX iSelected) { UISetShellInt("hud_bShowWeapon", iSelected); }
+static void UIOnOldBarsChanged(INDEX iSelected) { UISetShellInt("hud_bOldBarPositions", iSelected); }
 static void UIOnMessagesUpChanged(INDEX iSelected) { UISetShellInt("hud_bMessagesAbovePowerups", iSelected); }
 static void UIOnBigFontChanged(INDEX iSelected)    { UISetShellInt("gam_bBigComputerFont", iSelected); }
 static void UIOnSmoothModelsChanged(INDEX iSelected) { UISetShellInt("gam_bSmoothComputerModels", iSelected); }
@@ -5262,15 +5264,18 @@ void CUIOptionsMenu::Initialize_t(void)
     // A screen's own options belong under its heading: they change that screen
     // and nothing else, so they are part of choosing how it looks.
     struct { CMGTrigger *pmg; const char *szLabel; const char *szSymbol;
-             const char *szTip; void (*pfn)(INDEX); } togs[3] = {
+             const char *szTip; void (*pfn)(INDEX); } togs[4] = {
       { &mgUIOptShowScore,  "SHOW SCORE",  "hud_bShowScore",
         "show the score and high score in the corner", &UIOnShowScoreChanged },
       { &mgUIOptShowWeapon, "SHOW WEAPON", "hud_bShowWeapon",
         "show the weapon in your hands", &UIOnShowWeaponChanged },
       { &mgUIOptMessagesUp, "MESSAGES ABOVE POWERUPS", "hud_bMessagesAbovePowerups",
         "move the unread-messages box off the powerup icons it covers", &UIOnMessagesUpChanged },
+      { &mgUIOptOldBars, "OLD BAR POSITIONS", "hud_bOldBarPositions",
+        "put the oxygen and boss bars back where the original drew them, a little left of centre",
+        &UIOnOldBarsChanged },
     };
-    INDEX ctTogs = 3;
+    INDEX ctTogs = 4;
     if (i == 1) {
       togs[0] = { &mgUIOptBigFont, "BIG FONT", "gam_bBigComputerFont",
         "at 720 lines and up, write messages in the large font instead of the original small one",
@@ -5434,9 +5439,9 @@ void CUIOptionsMenu::Think(void)
   }
   if (pmgFocused == NULL) return;
 
-  CMenuGadget *apmgHudOptions[5] = { &mgUIOptShowScore, &mgUIOptShowWeapon, &mgUIOptMessagesUp,
-                                     &mgUIOptScaling, &mgUIOptOpacity };
-  for (INDEX i = 0; i < 5; i++) {
+  CMenuGadget *apmgHudOptions[6] = { &mgUIOptShowScore, &mgUIOptShowWeapon, &mgUIOptMessagesUp,
+                                     &mgUIOptOldBars, &mgUIOptScaling, &mgUIOptOpacity };
+  for (INDEX i = 0; i < 6; i++) {
     if (pmgFocused == apmgHudOptions[i]) {
       CMGUIPreset::PointAt("hud", UISymbolName("hud"), "");
       return;
