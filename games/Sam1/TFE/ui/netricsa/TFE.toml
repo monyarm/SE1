@@ -9,6 +9,9 @@
 name = "TFE"
 description = "TFE computer display: green"
 
+# What the settings preview opens: a real entry, drawn as NETRICSA draws it.
+preview = 'Data\Messages\Enemies\Kamikaze.txt'
+
 [colors]
 light  = 0xFFFFFFFF   # C_WHITE|255
 medium = 0x00FF00FF   # C_GREEN|255

@@ -16,6 +16,7 @@
 #include <Engine/Templates/Stock_CSoundData.h>
 #include <Engine/Classes/PlayerEntity.h>
 #include <Engine/Game/Se1Config.h>
+#include <Engine/Game/Se1GameInfo.h>
 #include <Game/LCDDrawing.h>
 #include "MenuPrinting.h"
 #include "LevelInfo.h"
@@ -535,23 +536,23 @@ CMGUIPreview mgUIPreview;
 
 // One heading per screen, with that screen's presets listed under it. Presets come
 // from the game's own data, so how many rows there are per screen is not fixed.
-CMGHeading mgUIScreenHeading[4];
-CMGUIPreset mgUIPreset[4][UI_MAX_PRESETS_PER_SCREEN];
+// Only the screens whose look is a player choice: the console and loading screen
+// still take their preset from `game.<id>.console|loading`, but are not listed.
+#define UI_SCREEN_COUNT 2
+CMGHeading mgUIScreenHeading[UI_SCREEN_COUNT];
+CMGUIPreset mgUIPreset[UI_SCREEN_COUNT][UI_MAX_PRESETS_PER_SCREEN];
 
 // HUD option rows: the toggles and sliders the preview reflects. All are
 // `persistent` shell symbols in the entity module, like the preset picks.
 CMGTrigger mgUIOptShowScore;
 CMGTrigger mgUIOptShowWeapon;
-CMGTrigger mgUIOptLegacyHUD;
 CMGSlider mgUIOptScaling;
 CMGSlider mgUIOptOpacity;
 static CTString _astrUIOnOff[2];
 static CTString *_astrUIOnOffTexts[2] = { &_astrUIOnOff[0], &_astrUIOnOff[1] };
 
-static const CTString _astrUIScreens[4] = { CTString("hud"), CTString("console"),
-                                           CTString("netricsa"), CTString("loading") };
-static const CTString _astrUIScreenNames[4] = { CTString("HUD"), CTString("CONSOLE"),
-                                                CTString("NETRICSA"), CTString("LOADING") };
+static const CTString _astrUIScreens[UI_SCREEN_COUNT] = { CTString("hud"), CTString("netricsa") };
+static const CTString _astrUIScreenNames[UI_SCREEN_COUNT] = { CTString("HUD"), CTString("NETRICSA") };
 extern void StartUIOptionsMenu(void);
 
 // -------- Audio options menu
@@ -2213,10 +2214,12 @@ void StartVideoOptionsMenu(void)
 // link-time dependency on either (all its CGame calls go through the vtable).
 static const CTString &UISymbolName(const char *szScreen)
 {
+  static const CTString strScreens[4] = { CTString("hud"), CTString("console"),
+                                          CTString("netricsa"), CTString("loading") };
   static const CTString strNames[4] = { CTString("ui_strPresetHud"), CTString("ui_strPresetConsole"),
                                         CTString("ui_strPresetNetricsa"), CTString("ui_strPresetLoading") };
   for (INDEX i = 0; i < 4; i++)
-    if (strNames[i] == szScreen) return strNames[i];
+    if (strScreens[i] == szScreen) return strNames[i];
   return strNames[0];
 }
 
@@ -2235,7 +2238,6 @@ static void UISetShellInt(const char *szSymbol, INDEX iValue)
 
 static void UIOnShowScoreChanged(INDEX iSelected)  { UISetShellInt("hud_bShowScore", iSelected); }
 static void UIOnShowWeaponChanged(INDEX iSelected) { UISetShellInt("hud_bShowWeapon", iSelected); }
-static void UIOnLegacyHUDChanged(INDEX iSelected)  { UISetShellInt("hud_bLegacyHUD", iSelected); }
 static void UIOnScalingChanged(INDEX iValue)
 {
   // hud_fScaling is 0.5..1.2; the row is in percent.
@@ -5113,6 +5115,9 @@ static void UIReportOverlaps( CGameMenu *pmenu, const CTString &strMenu )
   FOREACHINLIST( CMenuGadget, mg_lnNode, pmenu->gm_lhGadgets, itmg) {
     if (ct >= 64) break;
     if (!itmg->mg_bVisible) continue;
+    // Some menus park unused gadgets at a zero-size box; they cannot overlap.
+    if (itmg->mg_boxOnScreen.Size()(1) <= 0
+     || itmg->mg_boxOnScreen.Size()(2) <= 0) continue;
     boxes[ct] = itmg->mg_boxOnScreen;
     apmg[ct] = &itmg.Current();
     ct++;
@@ -5137,6 +5142,14 @@ void StartUIOptionsMenu(void)
 // The layout is a heading per screen with that screen's presets listed under it,
 // then the HUD's own options. Rows are handed out in order, so the count of presets
 // a game ships can change without anything needing to be moved by hand.
+void CUIOptionsMenu::EndMenu(void)
+{
+  // The preview may have loaded the other game's HUD textures. Put the applied
+  // preset back before gameplay resumes, while no drawport is held.
+  CMGUIPreset::ClearPreview();
+  CGameMenu::EndMenu();
+}
+
 void CUIOptionsMenu::Initialize_t(void)
 {
   // Preview on the left. It is not navigable, so it is not in the up/down chain.
@@ -5156,7 +5169,7 @@ void CUIOptionsMenu::Initialize_t(void)
   std::vector<CMenuGadget *> apmgChain;
   INDEX iRow = 0;
 
-  for (INDEX i = 0; i < 4; i++) {
+  for (INDEX i = 0; i < UI_SCREEN_COUNT; i++) {
     const CTString strScreen = _astrUIScreens[i];
 
     CMGHeading &mgHead = mgUIScreenHeading[i];
@@ -5193,15 +5206,13 @@ void CUIOptionsMenu::Initialize_t(void)
     // nothing else, so they are part of choosing how the HUD looks.
     if (i != 0) continue;
     struct { CMGTrigger *pmg; const char *szLabel; const char *szSymbol;
-             const char *szTip; void (*pfn)(INDEX); } togs[3] = {
+             const char *szTip; void (*pfn)(INDEX); } togs[2] = {
       { &mgUIOptShowScore,  "SHOW SCORE",  "hud_bShowScore",
         "show the score and high score in the corner", &UIOnShowScoreChanged },
       { &mgUIOptShowWeapon, "SHOW WEAPON", "hud_bShowWeapon",
         "show the current weapon, its ammo and the weapons you have", &UIOnShowWeaponChanged },
-      { &mgUIOptLegacyHUD,  "LEGACY HUD",  "hud_bLegacyHUD",
-        "use the older HUD layout instead of the current one", &UIOnLegacyHUDChanged },
     };
-    for (INDEX t = 0; t < 3; t++) {
+    for (INDEX t = 0; t < 2; t++) {
       CMGTrigger *pmg = togs[t].pmg;
       pmg->mg_astrTexts = _astrUIOnOffTexts[0];
       pmg->mg_ctTexts = 2;
@@ -5256,6 +5267,25 @@ void CUIOptionsMenu::Initialize_t(void)
 
 void CUIOptionsMenu::StartMenu(void)
 {
+  // EndMenu() hides every gadget, and this menu builds its rows once; without the
+  // base call the second visit to the page showed an empty screen.
+  CGameMenu::StartMenu();
+
+  // The picks are per game: TFE's HUD is not a sensible default for TSE. Saved picks
+  // are kept from the last session of the same game, but switching games drops them
+  // so the new game's own `game.<id>.<screen>` default applies.
+  const char *szGameId = SE_GetGameInfo().id;
+  CTString strOwner = _pShell->GetString("ui_strPresetGame");
+  if (szGameId != NULL && szGameId[0] != 0 && strcmp((const char *)strOwner, szGameId) != 0) {
+    static const char *const aszAll[] = { "hud", "console", "netricsa", "loading" };
+    for (INDEX i = 0; i < 4; i++) {
+      UISetPick(aszAll[i], "");
+    }
+    CTString strCmd;
+    strCmd.PrintF("ui_strPresetGame=\"%s\";", szGameId);
+    _pShell->Execute(strCmd);
+  }
+
   mgUIOptScaling.mg_iCurPos = Clamp((INDEX)(_pShell->GetFLOAT("hud_fScaling")*100.0f), 50, 200);
   mgUIOptOpacity.mg_iCurPos = Clamp((INDEX)(_pShell->GetFLOAT("hud_fOpacity")*100.0f), 10, 100);
 
@@ -5263,7 +5293,7 @@ void CUIOptionsMenu::StartMenu(void)
   // not only what the pointer is on. The pick is the player's own if they have made
   // one, otherwise the game's default.
   CMenuGadget *pmgApplied = NULL;
-  for (INDEX i = 0; i < 4; i++) {
+  for (INDEX i = 0; i < UI_SCREEN_COUNT; i++) {
     CTString strChosen = UIGetPick(_astrUIScreens[i]);
     if (strChosen == "") {
       Se1UiPreset preset;
@@ -5283,6 +5313,10 @@ void CUIOptionsMenu::StartMenu(void)
     FOREACHINLIST( CMenuGadget, mg_lnNode, gm_lhGadgets, itmg) {
       itmg->OnKillFocus();
     }
+    // ChangeToMenu focuses gm_pmgSelectedByDefault after StartMenu; leave it on the
+    // first row and two rows end up focused, so the tip and preview pointed at one
+    // (the first in the list) while another drew the focus marker.
+    gm_pmgSelectedByDefault = pmgApplied;
     pmgApplied->OnSetFocus();
   } else {
     CMGUIPreset::ClearPreview();
@@ -5293,15 +5327,31 @@ void CUIOptionsMenu::StartMenu(void)
 // option rows change the HUD and cannot, so point it there from here instead.
 void CUIOptionsMenu::Think(void)
 {
+  // A click applies the pick immediately, but "(current)" is drawn from mg_bApplied,
+  // which StartMenu computed on entry. Refresh it every frame so choosing a preset
+  // visibly takes effect instead of looking like the click did nothing.
+  for (INDEX i = 0; i < UI_SCREEN_COUNT; i++) {
+    CTString strChosen = UIGetPick(_astrUIScreens[i]);
+    if (strChosen == "") {
+      Se1UiPreset preset;
+      if (SE_ConfigGetUiDefault(_astrUIScreens[i], preset)) strChosen = preset.name.c_str();
+    }
+    for (INDEX k = 0; k < UI_MAX_PRESETS_PER_SCREEN; k++) {
+      CMGUIPreset &mgRow = mgUIPreset[i][k];
+      if (!mgRow.mg_bVisible) continue;
+      mgRow.mg_bApplied = (mgRow.mg_strPreset == strChosen);
+    }
+  }
+
   CMenuGadget *pmgFocused = NULL;
   FOREACHINLIST( CMenuGadget, mg_lnNode, gm_lhGadgets, itmg) {
     if (itmg->mg_bFocused) pmgFocused = &itmg.Current();
   }
   if (pmgFocused == NULL) return;
 
-  CMenuGadget *apmgHudOptions[5] = { &mgUIOptShowScore, &mgUIOptShowWeapon,
-                                     &mgUIOptLegacyHUD, &mgUIOptScaling, &mgUIOptOpacity };
-  for (INDEX i = 0; i < 5; i++) {
+  CMenuGadget *apmgHudOptions[4] = { &mgUIOptShowScore, &mgUIOptShowWeapon,
+                                     &mgUIOptScaling, &mgUIOptOpacity };
+  for (INDEX i = 0; i < 4; i++) {
     if (pmgFocused == apmgHudOptions[i]) {
       CMGUIPreset::PointAt("hud", UISymbolName("hud"), "");
       return;

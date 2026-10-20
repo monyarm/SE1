@@ -360,23 +360,34 @@ void CMGUIPreview::Render( CDrawPort *pdp)
   PIX pixW = dpPreview.GetWidth();
   PIX pixH = dpPreview.GetHeight();
 
+  // Every screen in this preview (HUD, console, NETRICSA, loading) is designed for
+  // a 4:3 display and lays itself out in pixels of the port it is given. The preview
+  // box is square, so draw into a 4:3 letterbox inside it; otherwise the vertical
+  // metrics are stretched and the HUD's right-hand column lands in the wrong place.
+  const PIX pixScrW = (pixH*4/3 < pixW) ? PIX(pixH*4/3) : pixW;
+  const PIX pixScrH = PIX(pixScrW*3/4);
+  const PIXaabbox2D boxScr(PIX2D((pixW-pixScrW)/2, (pixH-pixScrH)/2),
+                           PIX2D((pixW-pixScrW)/2+pixScrW, (pixH-pixScrH)/2+pixScrH));
+  CDrawPort dpScreen(&dpPreview, boxScr);
+  const BOOL bScreen = dpScreen.Lock();
+
   const BOOL bHud = (strScreen == "hud");
   dpPreview.SetFont(_pfdDisplayFont);
 
-  const COLOR colText = (COLOR)preset.color("light", C_WHITE|255);
-  COLOR colMain = (COLOR)preset.color(bHud ? "master" : "medium", C_GREEN|255);
-
-  if (!bUsable) {
+  if (!bScreen) {
+    // no port, nothing to draw into
+  } else if (!bUsable) {
+    dpScreen.SetFont(_pfdDisplayFont);
     const CTString strWhy = bOk ? CTString(TRANS("unavailable, missing: ")) + strMissing.c_str()
                                 : CTString(TRANS("no preset for this game"));
-    dpPreview.PutTextC(strWhy, PIX(pixW/2), PIX(pixH/2), C_WHITE|255);
+    dpScreen.PutTextC(strWhy, PIX(pixScrW/2), PIX(pixScrH/2), C_WHITE|255);
   } else if (bHud) {
     // The HUD is drawn by the entity module, which the exe cannot link; the module
     // exposes it as a shell symbol.
     // Tell the module which preset to draw: the one pointed at, or nothing when the
     // pointer is on a HUD option instead of a preset row. Without this the preview
     // would always draw the applied preset's icons, so hovering the other game's
-    // preset would show only a colour change.
+    // preset would show no icon change at all.
     {
       CTString strCmd;
       strCmd.PrintF("ui_strPreviewHud=\"%s\";", (const char *)strHover);
@@ -387,54 +398,21 @@ void CMGUIPreview::Render( CDrawPort *pdp)
       // Two 32-bit halves: the shell's argument type is INDEX, so a pointer cannot
       // be passed as one value without being truncated.
       void (*pfnRender)(INDEX, INDEX) = (void (*)(INDEX, INDEX))pss->ss_pvValue;
-      const uintptr_t uiDrawport = (uintptr_t)&dpPreview;
+      const uintptr_t uiDrawport = (uintptr_t)&dpScreen;
       pfnRender((INDEX)(uint32_t)(uiDrawport & 0xFFFFFFFFu),
                 (INDEX)(uint32_t)(uiDrawport >> 32));
     } else {
-      dpPreview.PutTextC(TRANS("HUD preview unavailable"), PIX(pixW/2), PIX(pixH/2), C_WHITE|255);
+      dpScreen.PutTextC(TRANS("HUD preview unavailable"), PIX(pixScrW/2), PIX(pixScrH/2), C_WHITE|255);
     }
     // Leave the module on its applied preset; nothing else should draw through this.
     _pShell->Execute("ui_strPreviewHud=\"\";");
   } else {
-    // The screen's own background, drawn by the same LCD code the game uses - which
-    // means loading the preset first: the clouds and grid are its textures, and
-    // without them there is nothing to draw but black.
-    const BOOL bGridScreen = (strScreen == "netricsa") || (strScreen == "console");
-    _pGame->LCDSetDrawport(&dpPreview);
-    _pGame->LCDUsePreset(strScreen, preset.name.c_str());
-    _pGame->LCDPrepare(1.0f);
-    _pGame->LCDRenderClouds();
-    if (bGridScreen) {
-      _pGame->LCDRenderGrid();
-    }
-    // ... and what the screen puts on top of it.
-    if (strScreen == "console") {
-      // Lines of text on black, like the console has.
-      static const CTString strSample[4] = {
-        CTString("> loadlevel doric"),
-        CTString("> god mode on"),
-        CTString("> give shotgun"),
-        CTString("> quit")
-      };
-      PIX pixJ = pixH/4;
-      for (INDEX i = 0; i < 4; i++) {
-        dpPreview.PutText(strSample[i], PIX(pixW/8), pixJ, colText|255);
-        pixJ += pixH/12;
-      }
-    } else if (strScreen == "netricsa") {
-      // A window with a title bar and a line in it.
-      const PIXaabbox2D win(PIX2D(pixW/6, pixH/4), PIX2D(pixW*5/6, pixH*3/4));
-      _pGame->LCDDrawBox(win.Min()(1), win.Min()(2), win, (COLOR)preset.color("boxes", colText));
-      dpPreview.PutTextC(CTString("NETRICSA"), win.Center()(1), win.Min()(2)+pixH/32, colText|255);
-      dpPreview.PutTextC(CTString("SERVERS"), win.Center()(1), win.Min()(2)+pixH/4, colMain|255);
-    } else {
-      // The loading screen is a bar filling up over the background.
-      dpPreview.Fill(pixW/6, pixH*3/5, pixW*5/6, pixH*3/5+pixH/24, colMain|0x80);
-      dpPreview.Fill(pixW/6, pixH*3/5+2, pixW/6+pixW/3, pixH*3/5+pixH/24-2, colMain|0xFF);
-      dpPreview.PutTextC(CTString("LOADING"), PIX(pixW/2), PIX(pixH*3/5-pixH/12), colText|255);
-    }
-    dpPreview.PutTextC(strScreen + ": " + preset.name.c_str(), PIX(pixW/2), PIX(pixH/16), colText|255);
+    // The screen itself, drawn by the game module that owns it: the same console
+    // frame, NETRICSA chrome or loading bar the game shows, with sample content.
+    // The exe cannot link those renderers, so this goes through CGame.
+    _pGame->LCDRenderScreenPreview(strScreen, &dpScreen, preset.name.c_str());
   }
+  if (bScreen) dpScreen.Unlock();
 
   // Give the drawport back exactly as CMGModel::Render does: the raster lock is a
   // count, and leaving ours held both skips the driver lock for the gadgets that
@@ -459,12 +437,26 @@ static CTString _strUIPreviewScreen;
 static CTString _strUIPreviewSymbol;
 static CTString _strUIPreviewPreset;
 
+// The HUD's textures belong to the entity module. Ask it to load the preset the
+// preview is about to show, here in menu logic rather than during a draw: reloading
+// them from inside DrawHUD left the preview drawing text over an empty panel.
+static void UIPrepareHudPreset(const CTString &strPreset)
+{
+  if (_pShell->GetSymbol("plr_PrepareHudPreset", /*bDeclaredOnly=*/TRUE) == NULL) return;
+  CTString strCmd;
+  // Set the same symbol Render uses, then reload; an argument would have to survive
+  // the shell's type marshalling, and this path already has the symbol.
+  strCmd.PrintF("ui_strPreviewHud=\"%s\"; plr_PrepareHudPreset();", (const char *)strPreset);
+  _pShell->Execute(strCmd);
+}
+
 void CMGUIPreset::PointAt(const CTString &strScreen, const CTString &strSymbol,
                           const CTString &strPreset)
 {
   _strUIPreviewScreen = strScreen;
   _strUIPreviewSymbol = strSymbol;
   _strUIPreviewPreset = strPreset;
+  if (strScreen == "hud") UIPrepareHudPreset(strPreset);
 }
 
 const CTString &CMGUIPreset::GetPreviewSymbol(const CTString &strDefault)
@@ -486,9 +478,13 @@ const CTString &CMGUIPreset::GetPreviewed(const CTString &strScreen)
 
 void CMGUIPreset::ClearPreview(void)
 {
+  const BOOL bWasHud = (_strUIPreviewScreen == "hud");
   _strUIPreviewScreen = "";
   _strUIPreviewSymbol = "";
   _strUIPreviewPreset = "";
+  // Back to the applied HUD; otherwise the game would keep drawing with whichever
+  // preset the preview loaded last.
+  if (bWasHud) UIPrepareHudPreset("");
 }
 
 void CMGUIPreset::OnSetFocus(void)

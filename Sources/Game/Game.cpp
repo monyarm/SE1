@@ -2014,6 +2014,15 @@ static  CTimerValue _tvDelta[FRAMES_AVERAGING_MAX];
 static  INDEX _iCheckNow  = 0;
 static  INDEX _iCheckMax  = 0;
 
+// The legacy HUD layouts put the frame rate at the top centre; the HUD preset's
+// `fps_at_top` says which. The pick is the entity module's shell symbol.
+static BOOL HudFpsAtTop(void)
+{
+  Se1UiPreset preset;
+  return SE_ConfigGetUiSelected("hud", _pShell->GetString("ui_strPresetHud"), preset)
+      && preset.layout.value("fps_at_top", 0) != 0;
+}
+
 // print resolution, frame rate or extensive profiling, and elapsed time
 static void PrintStats( CDrawPort *pdpDrawPort)
 {
@@ -2146,13 +2155,14 @@ static void PrintStats( CDrawPort *pdpDrawPort)
 		else if( fFPS >= 0.1f) strFPS.PrintF( "%4.1f", fFPS);
 
 		// printout FPS number
-        if(!_pShell->GetINDEX("hud_bLegacyHUD")) {
+        const BOOL bFpsAtTop = HudFpsAtTop();
+        if(!bFpsAtTop) {
 		  pdpDrawPort->PutTextR( strFPS, slDPWidth*0.643f, slDPHeight*0.97f, colFPS|245);
         } else {
           if( hud_fEnableFPS) pdpDrawPort->PutTextC( strFPS, slDPWidth*0.75f, slDPHeight*0.005f, colFPS|192);
         }
 		// set display interface (proportional) font
-        if(!_pShell->GetINDEX("hud_bLegacyHUD")) {
+        if(!bFpsAtTop) {
 		  pdpDrawPort->SetFont( _pfdDisplayFont);
 		  pdpDrawPort->SetTextAspect( 1.0f);
 		  pdpDrawPort->SetTextScaling( 0.6f*fTextScale);
@@ -3128,6 +3138,30 @@ void CGame::LCDUsePreset(const char *szScreen, const char *szPresetName)
     }
   }
   ::_LCDSetPreset(preset);
+}
+
+// The preview is drawn by the file that owns the real screen, so it can reuse its
+// layout and globals; see Computer.cpp.
+extern void ComputerRenderPreview(CDrawPort *pdp, const Se1UiPreset &preset);
+
+void CGame::LCDRenderScreenPreview(const char *szScreen, CDrawPort *pdp,
+                                   const char *szPresetName)
+{
+  Se1UiPreset preset;
+  if (szScreen == NULL || pdp == NULL || szPresetName == NULL
+    || !SE_ConfigGetUiPreset(szScreen, szPresetName, preset)) {
+    return;
+  }
+
+  // Same setup order the screens themselves use: the preset names the textures,
+  // then the drawport is switched, then the background is drawn.
+  LCDPrepare(1.0f);
+  LCDUsePreset(szScreen, szPresetName);
+  LCDSetDrawport(pdp);
+
+  if (strcmp(szScreen, "netricsa") == 0) {
+    ComputerRenderPreview(pdp, preset);
+  }
 }
 
 void CGame::LCDSetDrawport(CDrawPort *pdp)

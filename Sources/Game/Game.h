@@ -306,6 +306,11 @@ public:
   // what the settings preview needs: it shows the row the player is pointing at,
   // not what is applied.
   virtual void LCDUsePreset(const char *szScreen, const char *szPresetName = NULL);
+  // Draws one of the game's own screens (NETRICSA) with sample content, for the
+  // settings menu's preview. The renderers live in this module,
+  // not in the exe, so the preview asks for them through here.
+  virtual void LCDRenderScreenPreview(const char *szScreen, CDrawPort *pdp,
+                                      const char *szPresetName);
           void LCDRenderMenuArt(void);
   virtual void LCDRenderClouds(void);
   virtual void LCDRenderClouds1(void);

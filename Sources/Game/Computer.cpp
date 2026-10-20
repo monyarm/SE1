@@ -593,8 +593,6 @@ static char *_astrButtonTexts[CMT_COUNT];
 // print message type buttons
 void PrintButton(CDrawPort *pdp, INDEX iButton)
 {
-  const bool bTSE = (strcmp(SE_GetGameInfo().id, "tse") == 0);
-
   CDrawPort dpButton(pdp, _boxButton[iButton]);
   if (!dpButton.Lock()) {
     return;
@@ -853,8 +851,6 @@ extern void RenderMessageModel(CDrawPort *pdp, const CTString &strModel);
 // draw image of current message
 void RenderMessageImage(CDrawPort *pdp)
 {
-  const bool bTSE = (strcmp(SE_GetGameInfo().id, "tse") == 0);
-
   if (!GetSP()->sp_bCooperative) {
     return;
   }
@@ -1125,8 +1121,6 @@ void CGame::ComputerKeyDown(MSG msg)
 
 void CGame::ComputerRender(CDrawPort *pdp)
 {
-  const bool bTSE = (strcmp(SE_GetGameInfo().id, "tse") == 0);
-
   // if playing a demo
   if (_pNetwork->IsPlayingDemo()) {
     // never call computer
@@ -1328,22 +1322,15 @@ void CGame::ComputerRender(CDrawPort *pdp)
   // Colours come from the ui/netricsa preset; the compiled-in values below are
   // what a game without preset data draws.
   Se1UiPreset uiPreset;
-  const BOOL bUiPreset = SE_ConfigGetUiSelected("netricsa", ui_strPresetNetricsa, uiPreset);
-  const COLOR colMediumSrc = bUiPreset ? (COLOR)uiPreset.color("medium", C_GREEN)
-                                       : (COLOR)(bTSE ? SE_COL_BLUE_LIGHT : C_GREEN);
-  const COLOR colDarkSrc   = bUiPreset ? (COLOR)uiPreset.color("dark", LerpColor(
-                                          (bTSE ? SE_COL_BLUE_DARK : C_dGREEN),
-                                          (bTSE ? SE_COL_BLUE_LIGHT : C_GREEN), 0.5f))
-                                       : (COLOR)LerpColor(
-                                          (bTSE ? SE_COL_BLUE_DARK : C_dGREEN),
-                                          (bTSE ? SE_COL_BLUE_LIGHT : C_GREEN), 0.5f);
+  SE_ConfigGetUiSelected("netricsa", ui_strPresetNetricsa, uiPreset);   // unresolved: defaults
+  const COLOR colMediumSrc = (COLOR)uiPreset.color("medium", C_GREEN);
+  const COLOR colDarkSrc   = (COLOR)uiPreset.color("dark", LerpColor(C_dGREEN, C_GREEN, 0.5f));
 
-  _colLight  = LCDFadedColor(bUiPreset ? (COLOR)uiPreset.color("light", C_WHITE|255) : (COLOR)(C_WHITE|255));
+  _colLight  = LCDFadedColor((COLOR)uiPreset.color("light", C_WHITE|255));
   _colMedium = LCDFadedColor(colMediumSrc|255);
   if (ui_colNetricsa != 0) _colMedium = LCDFadedColor((COLOR)ui_colNetricsa);
   _colDark   = LCDFadedColor(colDarkSrc|255);
-  _colBoxes  = LCDFadedColor(bUiPreset ? (COLOR)uiPreset.color("boxes", colDarkSrc)
-                                       : colDarkSrc|255);
+  _colBoxes  = LCDFadedColor((COLOR)uiPreset.color("boxes", colDarkSrc|255));
 
   // background
   LCDRenderClouds();
@@ -1422,6 +1409,112 @@ void CGame::ComputerRender(CDrawPort *pdp)
 
   _pTimer->SetCurrentTick(tmOld);
   _pTimer->SetLerp(fLerpOld);
+}
+
+// NETRICSA for the settings preview: the title and exit bars, the button column,
+// the message list, and the preset's `preview` entry opened as the real screen
+// shows it - text on the right, its model on the left. The real ComputerRender
+// needs an open computer and a player's message store; this needs neither.
+void ComputerRenderPreview(CDrawPort *pdp, const Se1UiPreset &uiPreset)
+{
+  const COLOR colLight  = (COLOR)uiPreset.color("light",  C_WHITE|255);
+  const COLOR colMedium = (COLOR)uiPreset.color("medium", C_GREEN|255);
+  const COLOR colBoxes  = (COLOR)uiPreset.color("boxes",  uiPreset.color("dark", C_dGREEN|255));
+
+  // the entry; a preset without one, or a game without the file, shows only chrome
+  static CCompMessage cm;
+  static CTString strLoaded;
+  if (strLoaded != uiPreset.preview.c_str()) {
+    strLoaded = uiPreset.preview.c_str();
+    cm.Clear();
+    cm.cm_fnmFileName = CTFileName(strLoaded, 0);
+    if (strLoaded != "") {
+      try { cm.Load_t(); } catch (const char *strError) {
+        CPrintF("[netricsa] preview '%s': %s\n", (const char *)strLoaded, strError);
+      }
+    }
+  }
+
+  const PIX pixW = pdp->GetWidth();
+  const PIX pixH = pdp->GetHeight();
+  // UpdateSize()'s proportions for 640x480: button column ~22% wide, title bars
+  // on the first ~7% of height, message list to ~35%, then image | text halves.
+  const PIX pixMargin = Max(PIX(3), Min(pixW, pixH)/48);
+  const PIX pixRowH   = pixH*7/100;
+  const PIX pixColW   = pixW*22/100;
+  const PIX pixListB  = pixH*35/100;
+  const PIX pixLineH  = _pfdConsoleFont->fd_pixCharHeight + _pfdConsoleFont->fd_pixLineSpacing;
+
+  pdp->Fill(C_BLACK|255);
+  _pGame->LCDRenderClouds();
+  _pGame->LCDRenderGrid();
+  pdp->SetFont(_pfdConsoleFont);
+  pdp->SetTextScaling(1.0f);
+  pdp->SetTextAspect(1.0f);
+
+  // title and exit bars
+  const PIXaabbox2D boxTitle(PIX2D(0, pixMargin), PIX2D(pixW-pixColW-pixMargin, pixMargin+pixRowH));
+  const PIXaabbox2D boxExit(PIX2D(pixW-pixColW, pixMargin), PIX2D(pixW, pixMargin+pixRowH));
+  _pGame->LCDDrawBox(0, 0, boxTitle, colBoxes);
+  _pGame->LCDDrawBox(0, 0, boxExit, colBoxes);
+  pdp->PutText("NETRICSA v2.01 - enemies", pixMargin, pixMargin+pixRowH/4, colMedium);
+  pdp->PutTextR("Exit", pixW-pixMargin, pixMargin+pixRowH/4, colMedium);
+
+  // button column, enemies picked
+  static const char *astrButtons[] = {
+    "tactical data", "strategic data", "weapons", "enemies", "statistics",
+  };
+  const INDEX ctButtons = ARRAYCOUNT(astrButtons);
+  const PIX pixButtonTop = pixMargin+pixRowH+pixMargin;
+  const PIX pixButtonH   = (pixListB-pixButtonTop-pixMargin*(ctButtons-1)) / ctButtons;
+  for (INDEX i = 0; i < ctButtons; i++) {
+    const PIX pixY = pixButtonTop + (pixButtonH+pixMargin)*i;
+    const PIXaabbox2D box(PIX2D(0, pixY), PIX2D(pixColW, pixY+pixButtonH));
+    _pGame->LCDDrawBox(0, 0, box, colBoxes);
+    pdp->PutTextR(astrButtons[i], pixColW-pixMargin, pixY+(pixButtonH-pixLineH)/2,
+                  i == 3 ? colLight : colMedium);
+  }
+
+  // message list: the entry, selected
+  const PIXaabbox2D boxList(PIX2D(pixColW+pixMargin, pixButtonTop), PIX2D(pixW-pixMargin, pixListB));
+  _pGame->LCDDrawBox(0, 0, boxList, colBoxes);
+  if (cm.cm_bLoaded) {
+    pdp->PutText(cm.cm_strSubject, boxList.Min()(1)+pixMargin, boxList.Min()(2)+pixMargin, colLight);
+  }
+
+  // image and text halves
+  const PIX pixTop = pixListB+pixMargin;
+  const PIXaabbox2D boxImage(PIX2D(pixMargin, pixTop), PIX2D(pixW/2-pixMargin/2, pixH-pixMargin));
+  const PIXaabbox2D boxText(PIX2D(pixW/2+pixMargin/2, pixTop), PIX2D(pixW-pixMargin, pixH-pixMargin));
+  _pGame->LCDDrawBox(0, 0, boxImage, colBoxes);
+  _pGame->LCDDrawBox(0, 0, boxText, colBoxes);
+  if (!cm.cm_bLoaded) return;
+
+  if (cm.cm_itImage == CCompMessage::IT_MODEL) {
+    CDrawPort dpImage(pdp, boxImage);
+    if (dpImage.Lock()) {
+      // the real screen fades the model in; the preview shows it settled
+      const FLOAT fFadeOld = _fMsgAppearFade;
+      _fMsgAppearFade = 1.0f;
+      RenderMessageModel(&dpImage, cm.cm_strModel);
+      _fMsgAppearFade = fFadeOld;
+      dpImage.Unlock();
+    }
+  }
+
+  CDrawPort dpText(pdp, boxText);
+  if (!dpText.Lock()) return;
+  dpText.SetFont(_pfdConsoleFont);
+  dpText.SetTextScaling(1.0f);
+  dpText.PutText(cm.cm_strSubject, pixMargin, pixMargin, colLight);
+  dpText.DrawLine(0, pixMargin*4, dpText.GetWidth(), pixMargin*4, colBoxes);
+  cm.Format(&dpText, dpText.GetWidth()-pixMargin*2);
+  PIX pixJ = pixMargin*5;
+  for (INDEX iLine = 0; iLine < cm.cm_ctFormattedLines && pixJ+pixLineH < dpText.GetHeight(); iLine++) {
+    dpText.PutText(cm.GetLine(iLine), pixMargin, pixJ, colMedium);
+    pixJ += pixLineH;
+  }
+  dpText.Unlock();
 }
 
 void CGame::ComputerForceOff()
