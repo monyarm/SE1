@@ -19,7 +19,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Game/Se1Config.h>
 
 // The loading-screen map, drawn from the game's `ui/map` preset: the four
-// background quarters, one icon per level and the dotted paths between them.
+// background quarters, one picture per location (a location's index is its level
+// bit) and the dotted paths that leave each one.
 // TFE and TSE differ only in that data (TSE also opens on a book cover).
 static Se1UiPreset _upMap;
 #define MAP_MAX_ICONS 32   // level bits in sp_ulLevelsMask
@@ -40,9 +41,9 @@ BOOL ObtainMapData(void)
   _upMap = Se1UiPreset();
   if (!SE_ConfigGetUiDefault("map", _upMap)) return FALSE;
   try {
-    _ctIcons = Min((INDEX)_upMap.icons.size(), (INDEX)MAP_MAX_ICONS);
+    _ctIcons = Min((INDEX)_upMap.locations.size(), (INDEX)MAP_MAX_ICONS);
     for (INDEX i = 0; i < _ctIcons; i++) {
-      LoadMapTexture_t(_atoIcons[i], _upMap.texturePath(_upMap.icons[i].texture));
+      LoadMapTexture_t(_atoIcons[i], _upMap.texturePath(_upMap.locations[i].texture));
     }
     LoadMapTexture_t(_toPathDot, _upMap.texture("pathdot", ""));
     for (INDEX i = 0; i < 4; i++) LoadMapTexture_t(_toMapBcg[i], _upMap.texture(_astrMapBcg[i], ""));
@@ -99,7 +100,8 @@ void RenderMap( CDrawPort *pdp, ULONG ulLevelMask, CProgressHookInfo *pphi)
   PIX pixR2E = (PIX) (pixR2S+256*fStretch);    // raw 2 end pixel
 
   // a cover icon (TSE's book) stands alone, full-size, while it is the only level
-  const INDEX iCover = (INDEX)l.value("cover_icon", -1);
+  INDEX iCover = -1;
+  for (INDEX i = 0; i < _ctIcons; i++) if (_upMap.locations[i].cover) iCover = i;
   const BOOL bCover = iCover >= 0 && iCover < _ctIcons && ulLevelMask == (1UL<<iCover);
 
   if (bCover) {
@@ -117,8 +119,8 @@ void RenderMap( CDrawPort *pdp, ULONG ulLevelMask, CProgressHookInfo *pphi)
       // if level's icon should be rendered
       if( iIcon!=iCover && (ulLevelMask & (1UL<<iIcon)))
       {
-        PIX pixX = (PIX) (_upMap.icons[iIcon].x*fStretch+pixC1S);
-        PIX pixY = (PIX) (_upMap.icons[iIcon].y*fStretch+pixR1S);
+        PIX pixX = (PIX) (_upMap.locations[iIcon].x*fStretch+pixC1S);
+        PIX pixY = (PIX) (_upMap.locations[iIcon].y*fStretch+pixR1S);
         CTextureObject *pto = &_atoIcons[iIcon];
         PIX pixImgW = (PIX) (((CTextureData *)pto->GetData())->GetPixWidth()*fStretch);
         PIX pixImgH = (PIX) (((CTextureData *)pto->GetData())->GetPixHeight()*fStretch);
@@ -129,11 +131,12 @@ void RenderMap( CDrawPort *pdp, ULONG ulLevelMask, CProgressHookInfo *pphi)
 
   // render paths
   const COLOR colPath = (COLOR)_upMap.color("path", C_WHITE|255);
-  for( size_t iPath=0; iPath<_upMap.paths.size(); iPath++)
+  for( INDEX iPrevLevelBit=0; iPrevLevelBit<_ctIcons; iPrevLevelBit++)
+  for( size_t iPath=0; iPath<_upMap.locations[iPrevLevelBit].paths.size(); iPath++)
   {
-    const Se1UiPath &path = _upMap.paths[iPath];
-    INDEX iPrevLevelBit = path.from;
-    INDEX iNextLevelBit = path.to;
+    const Se1UiMapPath &path = _upMap.locations[iPrevLevelBit].paths[iPath];
+    const INDEX iNextLevelBit = path.to;
+    if (iNextLevelBit < 0 || iNextLevelBit >= _ctIcons) continue;
 
     // if path dots should be rendered:
     // if path src and dst levels were discovered and secret level isn't inbetween or hasn't been discovered

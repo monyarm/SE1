@@ -91,6 +91,23 @@ grep -q "^ui.hud: selected=.*available=.*TFE" /tmp/se1_ui.out \
   || { echo "FAIL tse does not inherit the tfe ui presets"; grep "^ui\." /tmp/se1_ui.out; exit 1; }
 echo "PASS ui presets resolve (tfe + tse, tse inherits tfe)"
 
+# Map paths lead to locations by name; a misspelt name would just drop the path.
+python3 - "$ROOT" <<'PYEOF' || exit 1
+import sys, glob, tomllib
+bad = []
+for f in sorted(glob.glob(sys.argv[1] + "/games/Sam1/*/ui/map/*.toml")):
+    locs = tomllib.load(open(f, "rb")).get("locations", [])
+    names = [l.get("name") for l in locs]
+    if len(set(names)) != len(names): bad.append(f"{f}: duplicate location names")
+    for l in locs:
+        for p in l.get("paths", []):
+            if p.get("to") not in names: bad.append(f"{f}: {l.get('name')} -> unknown '{p.get('to')}'")
+    print(f"PASS {f.split('/games/')[1]}: {len(locs)} locations, paths resolve" if not bad else "", end="")
+    print()
+if bad:
+    print("FAIL map paths:\n  " + "\n  ".join(bad)); sys.exit(1)
+PYEOF
+
 # The HUD asks its preset for textures by key. A key the preset lacks, or a path
 # with a doubled backslash (TOML literal strings do not unescape), silently leaves
 # HUD widgets unloaded - so assert the key sets match instead of finding out in

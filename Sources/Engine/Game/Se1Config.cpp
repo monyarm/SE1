@@ -716,38 +716,51 @@ static void read_ui_preset(const toml::table &t, const char *name, Se1UiPreset &
     if (const toml::table *lt = ln->as_table()) read_ui_layout(*lt, out.layout);
   }
 
-  // Arrays replace the parent's wholesale: a child that names them owns the list.
-  if (const toml::array *ia = t.get("icons") ? t.get("icons")->as_array() : NULL) {
-    out.icons.clear();
-    for (const toml::node &n : *ia) {
-      const toml::table *it = n.as_table();
-      if (it == NULL) continue;
-      Se1UiIcon ic;
-      ic.texture = it->at_path("texture").value_or(std::string());
-      if (const toml::array *pos = it->get("pos") ? it->get("pos")->as_array() : NULL) {
-        if (pos->size() >= 2) { node_to_float(pos->get(0), ic.x); node_to_float(pos->get(1), ic.y); }
+  // The list replaces the parent's wholesale: a child that names it owns the map.
+  if (const toml::array *la = t.get("locations") ? t.get("locations")->as_array() : NULL) {
+    out.locations.clear();
+    for (const toml::node &n : *la) {
+      const toml::table *lt = n.as_table();
+      if (lt == NULL) continue;
+      Se1UiLocation loc;
+      loc.name = lt->at_path("name").value_or(std::string());
+      loc.texture = lt->at_path("texture").value_or(std::string());
+      loc.cover = lt->at_path("cover").value_or(false);
+      if (const toml::array *pos = lt->get_as<toml::array>("pos")) {
+        if (pos->size() >= 2) { node_to_float(pos->get(0), loc.x); node_to_float(pos->get(1), loc.y); }
       }
-      out.icons.push_back(ic);
-    }
-  }
-  if (const toml::array *pa = t.get("paths") ? t.get("paths")->as_array() : NULL) {
-    out.paths.clear();
-    for (const toml::node &n : *pa) {
-      const toml::table *pt = n.as_table();
-      if (pt == NULL) continue;
-      Se1UiPath path;
-      path.from = (int)pt->at_path("from").value_or(int64_t(0));
-      path.to   = (int)pt->at_path("to").value_or(int64_t(0));
-      if (const toml::array *da = pt->get("dots") ? pt->get("dots")->as_array() : NULL) {
-        for (const toml::node &d : *da) {
-          const toml::array *xy = d.as_array();
-          float x = 0, y = 0;
-          if (xy != NULL && xy->size() >= 2 && node_to_float(xy->get(0), x) && node_to_float(xy->get(1), y)) {
-            path.dots.push_back(std::make_pair(x, y));
+      if (const toml::array *pa = lt->get_as<toml::array>("paths")) {
+        for (const toml::node &pn : *pa) {
+          const toml::table *pt = pn.as_table();
+          if (pt == NULL) continue;
+          Se1UiMapPath path;
+          path.toName = pt->at_path("to").value_or(std::string());
+          if (const toml::array *da = pt->get_as<toml::array>("dots")) {
+            for (const toml::node &d : *da) {
+              const toml::array *xy = d.as_array();
+              float x = 0, y = 0;
+              if (xy != NULL && xy->size() >= 2 && node_to_float(xy->get(0), x) && node_to_float(xy->get(1), y)) {
+                path.dots.push_back(std::make_pair(x, y));
+              }
+            }
           }
+          loc.paths.push_back(path);
         }
       }
-      out.paths.push_back(path);
+      out.locations.push_back(loc);
+    }
+    // paths name where they go; the renderer wants the index
+    for (size_t a = 0; a < out.locations.size(); a++) {
+      for (size_t p = 0; p < out.locations[a].paths.size(); p++) {
+        Se1UiMapPath &path = out.locations[a].paths[p];
+        for (size_t b = 0; b < out.locations.size(); b++) {
+          if (out.locations[b].name == path.toName) path.to = (int)b;
+        }
+        if (path.to < 0) {
+          fprintf(stderr, "SE1: ui preset '%s': path from '%s' to unknown location '%s'\n",
+                  name, out.locations[a].name.c_str(), path.toName.c_str());
+        }
+      }
     }
   }
 }

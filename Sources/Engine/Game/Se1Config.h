@@ -171,12 +171,20 @@ struct Se1UiLayout {
   }
 };
 
-// A placed picture (map level icon) and a dotted line between two of them, for
-// screens that draw a fixed layout of art. Positions are in the screen's own
-// image pixels; `texture` resolves like a [textures] value.
-struct Se1UiIcon {
+// A place on a map screen: its picture at `x`,`y` (in the map image's pixels;
+// `texture` resolves like a [textures] value) and the dotted paths leaving it.
+// A location's index in the list is its level bit.
+struct Se1UiMapPath {
+  std::string toName;                           // the location it leads to
+  int to = -1;                                  // its index, resolved on load
+  std::vector<std::pair<float,float> > dots;
+};
+struct Se1UiLocation {
+  std::string name;
   std::string texture;
   float x = 0.0f, y = 0.0f;
+  bool cover = false;   // a full-size cover shown alone while it is the only level
+  std::vector<Se1UiMapPath> paths;
 };
 // One background layer. `texture` is a [textures] key (clouds, grid), or
 // "menu_art" for the menu artwork. It tiles `stretch` screen pixels per texel -
@@ -194,10 +202,6 @@ struct Se1UiCloudLayer {
   int tint = 0x000000;                 // RGB; the alpha comes from `alpha`
   float alpha = 0.5f;                  // of the screen's fade
 };
-struct Se1UiPath {
-  int from = 0, to = 0;                         // indices into `icons`
-  std::vector<std::pair<float,float> > dots;
-};
 
 // One UI appearance preset: the colours and asset paths that a screen (hud,
 // console, netricsa) draws itself with. Screens differ in which keys they read,
@@ -214,8 +218,7 @@ struct Se1UiPreset {
   std::map<std::string,int> colors;
   std::map<std::string,std::string> textures;
   Se1UiLayout layout;
-  std::vector<Se1UiIcon> icons;   // [[icons]]
-  std::vector<Se1UiPath> paths;   // [[paths]]
+  std::vector<Se1UiLocation> locations;   // [[locations]] (map screens)
   // Backgrounds by name, each a list of layers drawn bottom-up
   // (`[[background.screen]]`, `[[background.panel]]`, ...). A list a preset names
   // replaces its parent's; a name it lacks falls back to "screen".
