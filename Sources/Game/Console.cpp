@@ -16,6 +16,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "StdAfx.h"
 #include "LCDDrawing.h"
 
+extern CTString ui_strPresetConsole;
 #include <Engine/Game/Se1Config.h>
 #include <Engine/Game/Se1GameInfo.h>
 #include <string.h>
@@ -154,12 +155,13 @@ void CGame::ConsoleRender(CDrawPort *pdp)
   if( !dpConsole.Lock()) return;
 
   LCDPrepare(fConsoleFadeValue);
+  LCDUsePreset("console");
   LCDSetDrawport(&dpConsole);
 
   // Colours come from the ui/console preset; the compiled-in values below are
   // what a game without preset data draws.
   Se1UiPreset uiPreset;
-  const BOOL bUiPreset = SE_ConfigGetUiDefault("console", uiPreset);
+  const BOOL bUiPreset = SE_ConfigGetUiSelected("console", ui_strPresetConsole, uiPreset);
   const COLOR colBcg  = bUiPreset ? (COLOR)uiPreset.color("background", C_BLACK|225) : (COLOR)(C_BLACK|225);
   const COLOR colLine = bUiPreset ? (COLOR)uiPreset.color("neutral", C_GREEN|255)  : (COLOR)(C_GREEN|255);
   dpConsole.Fill(LCDFadedColor(colBcg));
@@ -173,13 +175,8 @@ void CGame::ConsoleRender(CDrawPort *pdp)
   if( iBackwardLine>1) Swap( colLight, colDark);
   PIX pixLineSpacing = _pfdConsoleFont->fd_pixCharHeight + _pfdConsoleFont->fd_pixLineSpacing;
 
-  if (bTSE) {
-    LCDRenderCloudsForComp();
-  } else {
-    LCDRenderClouds1();
-    LCDRenderGrid();
-  }
-  LCDRenderClouds2();
+  LCDRenderClouds();
+  LCDRenderGrid();
   dpConsole.DrawLine( 0, pixSizeJ-1, pixSizeI, pixSizeJ-1, LCDFadedColor(colLine));
   const ULONG colFill = (colDark & ~CT_AMASK) | 0x2F;
   dpConsole.Fill( 0, pixSizeJ-pixLineSpacing*1.6f, pixSizeI, pixLineSpacing*1.6f, colFill);

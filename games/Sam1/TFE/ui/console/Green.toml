@@ -17,7 +17,7 @@ clouds = 'Textures\General\Background6.tex'
 grid   = 'Textures\General\Grid16x16-dot.tex'
 
 [clouds]
-type   = "single"
+type   = "computer"
 scale  = 0.5
 scroll = [2.0, 10.0]
 tint   = 0x000000

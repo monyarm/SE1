@@ -59,6 +59,8 @@ extern INDEX hud_bShowMessages;
 extern INDEX hud_iShowPlayers;
 extern INDEX hud_iSortPlayers;
 extern FLOAT hud_fOpacity;
+extern CTString ui_strPresetHud;
+extern INDEX ui_colHudMaster;
 extern FLOAT hud_fScaling;
 extern FLOAT hud_tmWeaponsOnScreen;
 extern INDEX hud_bWeaponsIconScale; // HUD weapons icons scale: 0 - small, 1 - big
@@ -597,8 +599,10 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
   _fResolutionScaling = (FLOAT)_pixDPWidth /640.0f;
   _fResolutionScalingY = (FLOAT)_pixDPHeight /480.0f;
   { Se1UiPreset uiPreset;
-    _colHUD = SE_ConfigGetUiDefault("hud", uiPreset)
+    _colHUD = SE_ConfigGetUiSelected("hud", ui_strPresetHud, uiPreset)
       ? (COLOR)uiPreset.color("master", C_GREEN) : (COLOR)C_GREEN;
+    // 0 = no override; the preset's own colour stands.
+    if (ui_colHudMaster != 0) _colHUD = (COLOR)ui_colHudMaster;
   }
   _ulAlphaHUD = NormFloatToByte(hud_fOpacity);
   _tmNow = _pTimer->CurrentTick();
@@ -1200,9 +1204,30 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
 
 
 // initialized all whats need for drawing HUD
+// Loads one HUD texture named by the ui/hud preset. A key the preset does not
+// carry, or an asset that fails to load, warns and leaves the texture unset
+// rather than killing the game the way the old blanket catch did - check.sh
+// asserts every shipped preset carries the keys.
+static void HUD_LoadPresetTexture(CTextureObject &to, const Se1UiPreset &preset, const char *strKey)
+{
+  const std::string strPath = preset.texture(strKey, "");
+  if (strPath.empty()) {
+    CPrintF("[hud] preset '%s' has no texture for '%s'\n", preset.name.c_str(), strKey);
+    return;
+  }
+  try {
+    to.SetData_t(CTFileName(strPath.c_str(), 0));   // same as CTFILENAME, from a runtime string
+  } catch (const char *strError) {
+    CPrintF("[hud] cannot load '%s' for '%s': %s\n", strPath.c_str(), strKey, strError);
+  }
+}
+
 extern void InitHUD(void)
 {
   // try to
+  Se1UiPreset up;
+  const BOOL bUiPreset = SE_ConfigGetUiSelected("hud", ui_strPresetHud, up);
+  if (!bUiPreset) CPrintF("[hud] no ui/hud preset resolved; HUD textures stay unloaded\n");
   try {
     // initialize and load HUD numbers font
     DECLARE_CTFILENAME( fnFont, "Fonts\\Numbers3.fnt");
@@ -1210,40 +1235,39 @@ extern void InitHUD(void)
     //_fdNumbersFont.SetCharSpacing(0);
 
     // initialize status bar textures
-    _toHealth.SetData_t(  CTFILENAME("Textures\\Interface\\HSuper.tex"));
-    _toArmor.SetData_t(   CTFILENAME("Textures\\Interface\\ArStrong.tex"));
-    _toOxygen.SetData_t(  CTFILENAME("Textures\\Interface\\Oxygen-2.tex"));
-    _toFrags.SetData_t(   CTFILENAME("Textures\\Interface\\IBead.tex"));
-    _toDeaths.SetData_t(  CTFILENAME("Textures\\Interface\\ISkull.tex"));
-    _toScore.SetData_t(   CTFILENAME("Textures\\Interface\\IScore.tex"));
-    _toHiScore.SetData_t( CTFILENAME("Textures\\Interface\\IHiScore.tex"));
-    _toMessage.SetData_t( CTFILENAME("Textures\\Interface\\IMessage.tex"));
-    _toMana.SetData_t(    CTFILENAME("Textures\\Interface\\IValue.tex"));
+    HUD_LoadPresetTexture(_toHealth, up, "health");
+    HUD_LoadPresetTexture(_toArmor, up, "armor");
+    HUD_LoadPresetTexture(_toOxygen, up, "oxygen");
+    HUD_LoadPresetTexture(_toFrags, up, "frags");
+    HUD_LoadPresetTexture(_toDeaths, up, "deaths");
+    HUD_LoadPresetTexture(_toScore, up, "score");
+    HUD_LoadPresetTexture(_toHiScore, up, "hiscore");
+    HUD_LoadPresetTexture(_toMessage, up, "message");
+    HUD_LoadPresetTexture(_toMana, up, "mana");
     // initialize ammo textures                    
-    _toAShells.SetData_t(      CTFILENAME("Textures\\Interface\\AmShells.tex"));
-    _toABullets.SetData_t(     CTFILENAME("Textures\\Interface\\AmBullets.tex"));
-    _toARockets.SetData_t(     CTFILENAME("Textures\\Interface\\AmRockets.tex"));
-    _toAGrenades.SetData_t(    CTFILENAME("Textures\\Interface\\AmGrenades.tex"));
-    _toANapalm.SetData_t(      CTFILENAME("Textures\\Interface\\AmFuelReservoir.tex"));
-    _toAElectricity.SetData_t( CTFILENAME("Textures\\Interface\\AmElectricity.tex"));
-    _toAIronBall.SetData_t(    CTFILENAME("Textures\\Interface\\AmCannon.tex"));
+    HUD_LoadPresetTexture(_toAShells, up, "ashells");
+    HUD_LoadPresetTexture(_toABullets, up, "abullets");
+    HUD_LoadPresetTexture(_toARockets, up, "arockets");
+    HUD_LoadPresetTexture(_toAGrenades, up, "agrenades");
+    HUD_LoadPresetTexture(_toANapalm, up, "anapalm");
+    HUD_LoadPresetTexture(_toAElectricity, up, "aelectricity");
+    HUD_LoadPresetTexture(_toAIronBall, up, "aironball");
     // initialize weapon textures
-    _toWKnife.SetData_t(           CTFILENAME("Textures\\Interface\\WKnife.tex"));
-    _toWColt.SetData_t(            CTFILENAME("Textures\\Interface\\WColt.tex"));
-    _toWSingleShotgun.SetData_t(   CTFILENAME("Textures\\Interface\\WSingleShotgun.tex"));
-    _toWDoubleShotgun.SetData_t(   CTFILENAME("Textures\\Interface\\WDoubleShotgun.tex"));
-    _toWTommygun.SetData_t(        CTFILENAME("Textures\\Interface\\WTommygun.tex"));
-    _toWMinigun.SetData_t(         CTFILENAME("Textures\\Interface\\WMinigun.tex"));
-    _toWRocketLauncher.SetData_t(  CTFILENAME("Textures\\Interface\\WRocketLauncher.tex"));
-    _toWGrenadeLauncher.SetData_t( CTFILENAME("Textures\\Interface\\WGrenadeLauncher.tex"));
-    _toWPipeBomb.SetData_t(        CTFILENAME("Textures\\Interface\\WPipeBomb.tex"));
-    _toWFlamer.SetData_t(          CTFILENAME("Textures\\Interface\\WFlamer.tex"));
-    _toWGhostBuster.SetData_t(     CTFILENAME("Textures\\Interface\\WGhostBuster.tex"));
-    _toWLaser.SetData_t(           CTFILENAME("Textures\\Interface\\WLaser.tex"));
-    _toWIronCannon.SetData_t(      CTFILENAME("Textures\\Interface\\WCannon.tex"));
+    HUD_LoadPresetTexture(_toWKnife, up, "wknife");
+    HUD_LoadPresetTexture(_toWColt, up, "wcolt");
+    HUD_LoadPresetTexture(_toWSingleShotgun, up, "wsingleshotgun");
+    HUD_LoadPresetTexture(_toWDoubleShotgun, up, "wdoubleshotgun");
+    HUD_LoadPresetTexture(_toWTommygun, up, "wtommygun");
+    HUD_LoadPresetTexture(_toWMinigun, up, "wminigun");
+    HUD_LoadPresetTexture(_toWRocketLauncher, up, "wrocketlauncher");
+    HUD_LoadPresetTexture(_toWGrenadeLauncher, up, "wgrenadelauncher");
+    HUD_LoadPresetTexture(_toWPipeBomb, up, "wpipebomb");
+    HUD_LoadPresetTexture(_toWFlamer, up, "wflamer");
+    HUD_LoadPresetTexture(_toWGhostBuster, up, "wghostbuster");
+    HUD_LoadPresetTexture(_toWLaser, up, "wlaser");
+    HUD_LoadPresetTexture(_toWIronCannon, up, "wironcannon");
     // initialize tile texture
-    _toTile.SetData_t( CTFILENAME("Textures\\Interface\\Tile.tex"));
-
+    HUD_LoadPresetTexture(_toTile, up, "tile");
     // set all textures as constant
     ((CTextureData*)_toHealth .GetData())->Force(TEX_CONSTANT);
     ((CTextureData*)_toArmor  .GetData())->Force(TEX_CONSTANT);

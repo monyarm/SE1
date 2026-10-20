@@ -22,7 +22,7 @@ grid   = 'Textures\General\Grid16x16-dot.tex'
 [clouds]
 # "single" is one flat tiled layer; "parallax2" is the two-layer drifting one
 # the main menu uses; "light" is the fast wide variant the loading screen uses.
-type   = "single"
+type   = "computer"
 scale  = 0.5
 scroll = [2.0, 10.0]
 tint   = 0x000000

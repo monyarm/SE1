@@ -18,6 +18,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "LCDDrawing.h"
 #include <locale.h>
 
+extern CTString ui_strPresetLoading;
 #include <Engine/Game/Se1Config.h>
 #include <Engine/Game/Se1GameInfo.h>
 #include <string.h>
@@ -166,7 +167,7 @@ static void LoadingHook_t(CProgressHookInfo *pphi)
   // Colours come from the ui/loading preset; the compiled-in values below are
   // what a game without preset data draws.
   Se1UiPreset uiPreset;
-  const BOOL bUiPreset = SE_ConfigGetUiDefault("loading", uiPreset);
+  const BOOL bUiPreset = SE_ConfigGetUiSelected("loading", ui_strPresetLoading, uiPreset);
   const COLOR colAccent = (bTSE ? SE_COL_BLUE_LIGHT : SE_COL_GREEN_LIGHT);
   COLOR colBcg = bUiPreset ? (COLOR)uiPreset.color("background", LerpColor(C_BLACK, colAccent, 0.30f))
                           : (COLOR)LerpColor(C_BLACK, colAccent, 0.30f);
@@ -204,7 +205,7 @@ static void LoadingHook_t(CProgressHookInfo *pphi)
   //_pGame->LCDSetDrawport(&dpHook);
   
   // fill the box with background dirt and grid
-  //_pGame->LCDRenderClouds1();
+  //_pGame->LCDRenderClouds();
   //_pGame->LCDRenderGrid();
 
   // draw progress bar
@@ -223,7 +224,8 @@ static void LoadingHook_t(CProgressHookInfo *pphi)
     (pixBarMaxI-pixBarMinI)*pphi->phi_fCompleted, pixBarMaxJ-pixBarMinJ, C_GREEN|255);
 
   // put more dirt
-  _pGame->LCDRenderClouds2Light();
+  _pGame->LCDUsePreset("loading");
+  _pGame->LCDRenderClouds();
 
   // draw borders
   COLOR colBorders = LerpColor(C_GREEN, C_BLACK, 200);

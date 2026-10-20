@@ -18,6 +18,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "CompMessage.h"
 #include "Render.h"
 
+extern CTString ui_strPresetNetricsa;
 #include <Engine/Game/Se1Config.h>
 #include <Engine/Game/Se1GameInfo.h>
 #include <string.h>
@@ -598,8 +599,8 @@ void PrintButton(CDrawPort *pdp, INDEX iButton)
     return;
   } 
   _pGame->LCDSetDrawport(&dpButton);
-  if (bTSE) _pGame->LCDRenderCompGrid(); else _pGame->LCDRenderGrid();
-  _pGame->LCDRenderClouds2();
+  _pGame->LCDRenderGrid();
+  _pGame->LCDRenderClouds();
   _pGame->LCDScreenBoxOpenLeft(_colBoxes);
 
   SetFont2(&dpButton);
@@ -859,16 +860,16 @@ void RenderMessageImage(CDrawPort *pdp)
   // if no message
   if (_acmMessages.Count()==0 || fComputerFadeValue<0.99f) {
     // render empty
-    _pGame->LCDRenderClouds2();
+    _pGame->LCDRenderClouds();
     _pGame->LCDScreenBox(_colBoxes);
     return;
   }
   CCompMessage &cm = _acmMessages[_iActiveMessage];
 
   if (cm.cm_itImage == CCompMessage::IT_STATISTICS) {
-    if (bTSE) _pGame->LCDRenderCompGrid(); else _pGame->LCDRenderGrid();
+    _pGame->LCDRenderGrid();
   }
-  _pGame->LCDRenderClouds2();
+  _pGame->LCDRenderClouds();
   _pGame->LCDScreenBox(_colBoxes);
 
   // if no image 
@@ -1296,6 +1297,7 @@ void CGame::ComputerRender(CDrawPort *pdp)
   _pTimer->SetLerp(fLerp);
 
   LCDPrepare(1.0f);//ClampUp(fComputerFadeValue*10,1.0f));
+  LCDUsePreset("netricsa");
   LCDSetDrawport(&dpComp);
   // if initial start
   if (cmp_bInitialStart) {
@@ -1325,7 +1327,7 @@ void CGame::ComputerRender(CDrawPort *pdp)
   // Colours come from the ui/netricsa preset; the compiled-in values below are
   // what a game without preset data draws.
   Se1UiPreset uiPreset;
-  const BOOL bUiPreset = SE_ConfigGetUiDefault("netricsa", uiPreset);
+  const BOOL bUiPreset = SE_ConfigGetUiSelected("netricsa", ui_strPresetNetricsa, uiPreset);
   const COLOR colMediumSrc = bUiPreset ? (COLOR)uiPreset.color("medium", C_GREEN)
                                        : (COLOR)(bTSE ? SE_COL_BLUE_LIGHT : C_GREEN);
   const COLOR colDarkSrc   = bUiPreset ? (COLOR)uiPreset.color("dark", LerpColor(
@@ -1342,7 +1344,7 @@ void CGame::ComputerRender(CDrawPort *pdp)
                                        : colDarkSrc|255);
 
   // background
-  if (bTSE) LCDRenderCloudsForComp(); else LCDRenderClouds1();
+  LCDRenderClouds();
 //  dpComp.DrawLine( 0, pixSizeJ-1, pixSizeI, pixSizeJ-1, C_GREEN|ulA);
 
   // all done
@@ -1352,8 +1354,8 @@ void CGame::ComputerRender(CDrawPort *pdp)
   CDrawPort dpTitle(&dpComp, _boxTitle);
   if (dpTitle.Lock()) {
     LCDSetDrawport(&dpTitle);
-    if (bTSE) LCDRenderCompGrid(); else LCDRenderGrid();
-    LCDRenderClouds2();
+    LCDRenderGrid();
+    LCDRenderClouds();
     LCDScreenBoxOpenLeft(_colBoxes);
     PrintTitle(&dpTitle);
     dpTitle.Unlock();
@@ -1363,8 +1365,8 @@ void CGame::ComputerRender(CDrawPort *pdp)
   CDrawPort dpExit(&dpComp, _boxExit);
   if (dpExit.Lock()) {
     LCDSetDrawport(&dpExit);
-    if (bTSE) LCDRenderCompGrid(); else LCDRenderGrid();
-    LCDRenderClouds2();
+    LCDRenderGrid();
+    LCDRenderClouds();
     LCDScreenBoxOpenRight(_colBoxes);
     PrintExit(&dpExit);
     dpExit.Unlock();
@@ -1378,8 +1380,8 @@ void CGame::ComputerRender(CDrawPort *pdp)
   CDrawPort dpMsgList(&dpComp, _boxMsgList);
   if (dpMsgList.Lock()) {
     LCDSetDrawport(&dpMsgList);
-    if (bTSE) LCDRenderCompGrid(); else LCDRenderGrid();
-    LCDRenderClouds2();
+    LCDRenderGrid();
+    LCDRenderClouds();
     LCDScreenBox(_colBoxes);
     PrintMessageList(&dpMsgList);
     dpMsgList.Unlock();
@@ -1388,8 +1390,8 @@ void CGame::ComputerRender(CDrawPort *pdp)
   CDrawPort dpMsgText(&dpComp, _boxMsgText);
   if (dpMsgText.Lock()) {
     LCDSetDrawport(&dpMsgText);
-    if (bTSE) LCDRenderCompGrid(); else LCDRenderGrid();
-    LCDRenderClouds2();
+    LCDRenderGrid();
+    LCDRenderClouds();
     LCDScreenBox(_colBoxes);
     PrintMessageText(&dpMsgText);
     dpMsgText.Unlock();

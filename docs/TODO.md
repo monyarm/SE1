@@ -81,19 +81,23 @@ plan. Ordered roughly by the recommended implementation sequence.
 
 ## UI appearance presets
 
-- **Move the HUD's asset paths into `ui/hud/*.toml`.** The colours are data now;
-  the ~30 TFE / 43 TSE `SetData_t` paths in `Entities/Common/HUD.cpp` and its TSE
-  overlay are not, so a preset cannot yet restyle the HUD's widgets. Generate them
-  the way `tools/extract-compmodels.py` does, and delete the literals so the preset
-  is the only copy.
-- **Collapse the TSE cloud/grid implementation** into the preset's `clouds.type`.
-  `CGame::LCDRenderCloudsForComp`/`LCDRenderCompGrid`/`_boxScreen_SE` duplicate the
-  LCDDrawing routines behind `strcmp(id,"tse")` wrappers.
-- **Persist UI settings.** There is no writer: `Se1Config` reads TOML only, and the
-  Win32 registry file that saved `persistent` console vars is commented out of the
-  build, so every `hud_*` var resets each launch. Needs either a TOML writer (the
-  player's choices in `~/.config/SE1/<game>.toml`) or a binary settings file like
-  `Controls0.ctl`.
+- **Merge the TSE HUD code into the base.** The colours *and* the asset paths are
+  data now (30 keys in `ui/hud/Green.toml`, 39 in `Blue.toml`), so the remaining
+  fork is 354 lines of TSE HUD *code*: the 12 extra widgets (three-bar armour, the
+  sniper, chainsaw, serious bomb) and the shared `hud_*` knobs. A superset merge
+  with feature flags would let the base draw both, and then the overlay goes away.
+- **A `ui/menu` preset.** The cloud/grid collapse left the main menu as the last
+  screen reading the game id: `CGame::LCDRenderMenuArt()` draws TSE's MenuBack plus
+  four character portraits at hardcoded pixel offsets, and `LCDDrawPointer` uses the
+  Win32 cursor in fullscreen. The menu's background composition (TFE parallax + grid +
+  flat; TSE artwork only) is currently two thin wrappers that should become data.
+- **Menu actions to write the UI picks.** The picks are already declared as
+  `persistent` shell symbols next to the other options (`ui_strPresetHud`,
+  `ui_strPresetConsole`, `ui_strPresetNetricsa`, `ui_strPresetLoading`,
+  `ui_colHudMaster`), so `CGame::StorePersistentSymbols` saves them to
+  `Scripts/PersistentSymbols.ini` and startup includes them back - no writer needed.
+  What is missing is the menu side: setting them (via the shell, since the exe has no
+  link-time link to the game module) and the colour picker that sets `ui_colHudMaster`.
 - **Options > UI Settings menu**: preset pickers per screen, a live preview
   (`CMenuGadget::Render` + a sub-`CDrawPort` does 2D previews; the HUD scales from
   the port size) and a colour picker with both HSV and RGB/hex.

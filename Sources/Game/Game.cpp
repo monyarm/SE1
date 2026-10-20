@@ -50,6 +50,12 @@ CTFileName fnmStartupScript     = CTString("Scripts\\Game_startup.ini");
 CTFileName fnmConsoleHistory    = CTString("Temp\\ConsoleHistory.txt");
 CTFileName fnmCommonControls    = CTString("Controls\\System\\Common.ctl");
 
+// UI appearance picks (see the DeclareSymbol calls in InitInternal). The HUD's
+// own pair lives in the entity module, next to the other hud_* options.
+CTString ui_strPresetConsole;
+CTString ui_strPresetNetricsa;
+CTString ui_strPresetLoading;
+
 // force dependency for player class
 DECLARE_CTFILENAME( fnmPlayerClass, "Classes\\Player.ecl");
 
@@ -1179,6 +1185,14 @@ void CGame::InitInternal( void)
   // 2 - create additional lighting (better) 
   _pShell->DeclareSymbol("persistent user INDEX gam_bFixIlluminationsMetod;", (void *)&gam_bFixIlluminationsMetod);
 
+  // UI appearance: which preset each screen uses. Empty = use the shipped
+  // `game.<id>.<screen>` default, so a change to the default still reaches
+  // players who never picked one. Being `persistent` symbols, they are saved to
+  // and reloaded from Scripts/PersistentSymbols.ini like every other option.
+  _pShell->DeclareSymbol("persistent user CTString ui_strPresetConsole;",  (void *)&ui_strPresetConsole);
+  _pShell->DeclareSymbol("persistent user CTString ui_strPresetNetricsa;", (void *)&ui_strPresetNetricsa);
+  _pShell->DeclareSymbol("persistent user CTString ui_strPresetLoading;",  (void *)&ui_strPresetLoading);
+
   CAM_Init();
 
   // load persistent symbols
@@ -1204,6 +1218,27 @@ void CGame::InitInternal( void)
 
   // init LCD textures/fonts
   LCDInit();
+
+  // Which UI presets this game can actually draw. Presets stay listed even when
+  // they are not, so a picker can show the choice disabled rather than applying it
+  // and drawing nothing. This is the first point where the archives are mounted,
+  // so it is the first point the answer is meaningful.
+  {
+    static const char *screensUi[] = {"hud", "console", "netricsa", "loading"};
+    for (INDEX s = 0; s < (INDEX)ARRAYCOUNT(screensUi); s++) {
+      std::vector<std::string> names;
+      SE_ConfigListUiPresets(screensUi[s], names);
+      for (size_t k = 0; k < names.size(); k++) {
+        Se1UiPreset p;
+        std::string missing;
+        if (!SE_ConfigGetUiPreset(screensUi[s], names[k].c_str(), p)) continue;
+        if (!SE_ConfigVerifyUiPreset(p, missing)) {
+          CPrintF("[ui] preset ui/%s/%s cannot be used by this game: %s\n",
+                  screensUi[s], names[k].c_str(), missing.c_str());
+        }
+      }
+    }
+  }
 
   // load console history
   CTString strConsole;
@@ -2995,7 +3030,6 @@ void CGame::GameMainLoop(void)
 
 static CTextureObject _toPointer;
 static CTextureObject _toBcgClouds;
-static CTextureObject _toBcgGrid;
 static CTextureObject _toBackdrop;
 static CTextureObject _toSamU;
 static CTextureObject _toSamD;
@@ -3009,6 +3043,10 @@ CDrawPort *_pdp_SE = NULL;
 static FLOAT _tmNow_SE;
 static ULONG _ulA_SE;
 static BOOL  _bPopup;
+
+// Outline colour for the LCD boxes; 0 = whatever the caller passes. A screen
+// that has a `boxes` colour in its preset overrides it (see LCDUsePreset).
+static COLOR _colLCDBoxes = 0;
 
 void TiledTextureSE( PIXaabbox2D &_boxScreen, FLOAT fStretch, const MEX2D &vScreen, MEXaabbox2D &boxTexture)
 {
@@ -3026,7 +3064,6 @@ void CGame::LCDInit(void)
     try {
       _toBcgClouds.SetData_t(CTFILENAME("Textures\\General\\Background6.tex"));
       _toPointer.SetData_t(CTFILENAME("TexturesMP\\General\\Pointer.tex"));
-      _toBcgGrid.SetData_t(CTFILENAME("TexturesMP\\General\\grid.tex"));
       _toBackdrop.SetData_t(CTFILENAME("TexturesMP\\General\\MenuBack.tex"));
       // thoses are not in original TFE datas and must be added externaly (with SE1_10.gro or a minimal versio of it)
       _toSamU.SetData_t(CTFILENAME("TexturesMP\\General\\SamU.tex"));
@@ -3041,7 +3078,6 @@ void CGame::LCDInit(void)
       ((CTextureData*)_toLeftD    .GetData())->Force(TEX_CONSTANT);
       ((CTextureData*)_toBcgClouds.GetData())->Force(TEX_CONSTANT);
       ((CTextureData*)_toPointer  .GetData())->Force(TEX_CONSTANT);
-      ((CTextureData*)_toBcgGrid  .GetData())->Force(TEX_CONSTANT);
 
 
     } catch (const char *strError) {
@@ -3064,6 +3100,27 @@ void CGame::LCDPrepare(FLOAT fFade)
 
   ::_LCDPrepare(fFade);
 }
+// Selects the appearance the next LCD draws use. The player's pick lives in a
+// `persistent` shell symbol per screen (see the DeclareSymbol calls in
+// InitInternal); NULL gives the plain menu background.
+void CGame::LCDUsePreset(const char *szScreen)
+{
+  Se1UiPreset preset;
+  _colLCDBoxes = 0;   // per-screen, so it must not leak from the previous screen
+  if (szScreen != NULL) {
+    const CTString *pChosen = NULL;
+    if (strcmp(szScreen, "console") == 0)       pChosen = &ui_strPresetConsole;
+    else if (strcmp(szScreen, "netricsa") == 0) pChosen = &ui_strPresetNetricsa;
+    else if (strcmp(szScreen, "loading") == 0)  pChosen = &ui_strPresetLoading;
+    SE_ConfigGetUiSelected(szScreen, pChosen != NULL ? (const char *)*pChosen : NULL, preset);
+    // Box outlines take the screen's own colour rather than a hardcoded per-game one.
+    if (preset.hasColor("boxes")) {
+      _colLCDBoxes = (COLOR)preset.color("boxes", _colLCDBoxes);
+    }
+  }
+  ::_LCDSetPreset(preset);
+}
+
 void CGame::LCDSetDrawport(CDrawPort *pdp)
 {
   if (strcmp(SE_GetGameInfo().id, "tse") == 0) {
@@ -3083,30 +3140,30 @@ void CGame::LCDSetDrawport(CDrawPort *pdp)
 }
 void CGame::LCDDrawBox(PIX pixUL, PIX pixDR, const PIXaabbox2D &box, COLOR col)
 {
-  if (strcmp(SE_GetGameInfo().id, "tse") == 0) col = SE_COL_BLUE_NEUTRAL|255;
+  if (_colLCDBoxes != 0) col = _colLCDBoxes;
   ::_LCDDrawBox(pixUL, pixDR, box, col);
 }
 void CGame::LCDScreenBox(COLOR col)
 {
-  if (strcmp(SE_GetGameInfo().id, "tse") == 0) col = SE_COL_BLUE_NEUTRAL|255;
+  if (_colLCDBoxes != 0) col = _colLCDBoxes;
   ::_LCDScreenBox(col);
 }
 void CGame::LCDScreenBoxOpenLeft(COLOR col)
 {
-  if (strcmp(SE_GetGameInfo().id, "tse") == 0) col = SE_COL_BLUE_NEUTRAL|255;
+  if (_colLCDBoxes != 0) col = _colLCDBoxes;
   ::_LCDScreenBoxOpenLeft(col);
 }
 void CGame::LCDScreenBoxOpenRight(COLOR col)
 {
-  if (strcmp(SE_GetGameInfo().id, "tse") == 0) col = SE_COL_BLUE_NEUTRAL|255;
+  if (_colLCDBoxes != 0) col = _colLCDBoxes;
   ::_LCDScreenBoxOpenRight(col);
 }
-void CGame::LCDRenderClouds1(void)
+// TSE's main menu draws artwork (MenuBack plus four character portraits) placed at
+// hardcoded pixel offsets instead of a tiled background. Not a cloud variant, so it
+// keeps its own method; the unified _LCDRenderClouds() draws on top for both games.
+void CGame::LCDRenderMenuArt(void)
 {
   if (strcmp(SE_GetGameInfo().id, "tse") != 0) {
-    //LCDRenderCloudsForComp();
-    //LCDRenderCompGrid();
-    ::_LCDRenderClouds1();
     return;
   }
 
@@ -3167,38 +3224,36 @@ void CGame::LCDRenderClouds1(void)
     MEX2D(sin(_tmNow_SE*0.6f+1)*32,sin(_tmNow_SE*0.8f)*25),   boxBcgClouds1);
   _pdp_SE->PutTexture(&_toBcgClouds, _boxScreen_SE, boxBcgClouds1, C_BLACK|_ulA_SE>>2);
 }
-void CGame::LCDRenderCloudsForComp(void)
+
+// The main menu's background composition, unchanged: TFE draws drifting clouds, the
+// grid and a flat cloud pass; TSE draws its artwork only. Kept as explicit wrappers
+// so the menu looks the same as it always has - a ui/menu preset can replace this
+// composition later.
+// The unified background for a screen: whatever the preset it last selected
+// says, with no per-game behaviour.
+void CGame::LCDRenderClouds(void)
 {
-  const COLOR colClouds = (strcmp(SE_GetGameInfo().id, "tse") == 0) ? SE_COL_BLUE_NEUTRAL : SE_COL_GREEN_NEUTRAL;
-  MEXaabbox2D boxBcgClouds1;
-  TiledTextureSE(_boxScreen_SE, 1.856f*_pdp_SE->GetWidth()/640.0f, 
-    MEX2D(sin(_tmNow_SE*0.5f)*35,sin(_tmNow_SE*0.7f)*21),   boxBcgClouds1);
-  _pdp_SE->PutTexture(&_toBcgClouds, _boxScreen_SE, boxBcgClouds1, colClouds|_ulA_SE>>2);
-  TiledTextureSE(_boxScreen_SE, 1.323f*_pdp_SE->GetWidth()/640.0f, 
-    MEX2D(sin(_tmNow_SE*0.6f)*31,sin(_tmNow_SE*0.8f)*25),   boxBcgClouds1);
-  _pdp_SE->PutTexture(&_toBcgClouds, _boxScreen_SE, boxBcgClouds1, colClouds|_ulA_SE>>2);
+  ::_LCDRenderClouds();
+}
+
+void CGame::LCDRenderClouds1(void)
+{
+  LCDRenderMenuArt();
+  if (strcmp(SE_GetGameInfo().id, "tse") != 0) {
+    ::_LCDRenderClouds("parallax2");
+  }
 }
 void CGame::LCDRenderClouds2(void)
 {
-  if (strcmp(SE_GetGameInfo().id, "tse") == 0) {
-    NOTHING;
-  } else {
-    ::_LCDRenderClouds2();
+  if (strcmp(SE_GetGameInfo().id, "tse") != 0) {
+    ::_LCDRenderClouds("single");
   }
 }
 void CGame::LCDRenderGrid(void)
 {
-  if (strcmp(SE_GetGameInfo().id, "tse") == 0) {
-    NOTHING;
-  } else {
+  if (strcmp(SE_GetGameInfo().id, "tse") != 0) {
     ::_LCDRenderGrid();
   }
-}
-void CGame::LCDRenderCompGrid(void)
-{
-   MEXaabbox2D boxBcgGrid;
-   TiledTextureSE(_boxScreen_SE, 0.5f*_pdp_SE->GetWidth()/(_pdp_SE->dp_SizeIOverRasterSizeI*640.0f), MEX2D(0,0), boxBcgGrid);
-   _pdp_SE->PutTexture(&_toBcgGrid, _boxScreen_SE, boxBcgGrid, SE_COL_BLUE_NEUTRAL|_ulA_SE>>1); 
 }
 void CGame::LCDDrawPointer(PIX pixI, PIX pixJ)
 {

@@ -179,8 +179,22 @@ ENGINE_API bool SE_ConfigGetUiPreset(const char *screen, const char *name,
 // compiled-in values.
 ENGINE_API bool SE_ConfigGetUiDefault(const char *screen, Se1UiPreset &out);
 
+// Resolves the preset a screen should actually draw with: `chosen` if non-empty
+// (the player's own pick, held in a `persistent` shell symbol like every other
+// option) and in scope, otherwise the shipped game default.
+ENGINE_API bool SE_ConfigGetUiSelected(const char *screen, const char *chosen,
+                                       Se1UiPreset &out);
+
 // Every preset name available for `screen`, for pickers and --dump-config.
 ENGINE_API void SE_ConfigListUiPresets(const char *screen,
                                        std::vector<std::string> &out);
+
+// True when every asset the preset names is actually present in the game's
+// content. Presets whose files are missing (the wrong game, a removed asset)
+// stay in the list so the player can see the choice, but must not be selected,
+// so a picker can show them disabled instead of applying them and drawing
+// nothing. `missing` names the first asset that is not there.
+ENGINE_API bool SE_ConfigVerifyUiPreset(const Se1UiPreset &preset,
+                                        std::string &missing);
 
 #endif

@@ -12,6 +12,7 @@
 #include <cctype>
 #include <sys/stat.h>
 #include <dirent.h>
+#include <Engine/Base/Stream.h>
 #ifdef PLATFORM_UNIX
   #include <unistd.h>
 #endif
@@ -349,6 +350,9 @@ std::string SE_ConfigDump(void) {
     const bool ok = SE_ConfigGetUiDefault(screens[i], up);
     os << "ui." << screens[i] << ": selected=" << (ok ? up.name : std::string("<none>"))
        << " available=";
+    // Names only: this runs before the game's archives are mounted, so whether a
+    // preset's assets exist cannot be answered here. Usability is checked after
+    // mount (SE_ConfigVerifyUiPreset) and is what lets a picker disable an entry.
     for (size_t k = 0; k < avail.size(); ++k) os << (k ? "," : "") << avail[k];
     os << "\n";
   }
@@ -650,6 +654,29 @@ bool SE_ConfigGetUiDefault(const char *screen, Se1UiPreset &out) {
                          .value_or(std::string());
   if (want.empty()) return false;
   return SE_ConfigGetUiPreset(screen, want.c_str(), out);
+}
+
+bool SE_ConfigGetUiSelected(const char *screen, const char *chosen, Se1UiPreset &out) {
+  if (chosen != NULL && chosen[0] != 0) {
+    if (SE_ConfigGetUiPreset(screen, chosen, out)) return true;
+    // A stale pick (preset removed, or one this game does not ship) falls through
+    // to the shipped default rather than leaving the screen without a preset.
+  }
+  return SE_ConfigGetUiDefault(screen, out);
+}
+
+bool SE_ConfigVerifyUiPreset(const Se1UiPreset &preset, std::string &missing) {
+  missing.clear();
+  // Resolved through the VFS, so assets inside .gro archives count as present.
+  for (std::map<std::string,std::string>::const_iterator it = preset.textures.begin();
+       it != preset.textures.end(); ++it) {
+    if (it->second.empty()) continue;
+    if (!FileExists(CTFileName(it->second.c_str(), 0))) {
+      missing = it->first + " -> " + it->second;
+      return false;
+    }
+  }
+  return true;
 }
 
 void SE_ConfigListUiPresets(const char *screen, std::vector<std::string> &out) {

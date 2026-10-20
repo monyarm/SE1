@@ -302,6 +302,9 @@ public:
   virtual void LCDScreenBox(COLOR col);
   virtual void LCDScreenBoxOpenLeft(COLOR col);
   virtual void LCDScreenBoxOpenRight(COLOR col);
+  virtual void LCDUsePreset(const char *szScreen);
+          void LCDRenderMenuArt(void);
+  virtual void LCDRenderClouds(void);
   virtual void LCDRenderClouds1(void);
   virtual void LCDRenderClouds2(void);
           void LCDRenderCloudsForComp(void);

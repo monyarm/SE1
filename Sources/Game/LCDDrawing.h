@@ -19,6 +19,21 @@ with this program; if not, write to the Free Software Foundation, Inc.,
   #pragma once
 #endif
 
+#include <Engine/Base/Base.h>
+
+// Selects the appearance the next draws use, and loads its background assets.
+// The caller resolves the preset (it owns the player's `persistent` pick), so the
+// plain menu background is just the default-constructed one.
+extern void _LCDSetPreset(const struct Se1UiPreset &preset);
+
+// One cloud implementation for every screen and both games: the preset's
+// [clouds] table carries type (none|parallax2|single|light|comp), tile scale,
+// scroll offset and tint.
+// `szTypeOverride` draws that shape instead of the current preset's, which the
+// main menu needs: it composes two passes (parallax then flat) and, in TSE, none.
+extern void _LCDRenderClouds(const char *szTypeOverride = NULL);
+extern void _LCDRenderGrid(void);
+
 extern void _LCDInit(void);
 extern void _LCDEnd(void);
 extern void _LCDPrepare(FLOAT fFade);
@@ -27,10 +42,6 @@ extern void _LCDDrawBox(PIX pixUL, PIX pixDR, const PIXaabbox2D &box, COLOR col)
 extern void _LCDScreenBox(COLOR col);
 extern void _LCDScreenBoxOpenLeft(COLOR col);
 extern void _LCDScreenBoxOpenRight(COLOR col);
-extern void _LCDRenderClouds1(void);
-extern void _LCDRenderClouds2(void);
-extern void _LCDRenderClouds2Light(void);
-extern void _LCDRenderGrid(void);
 extern void _LCDDrawPointer(PIX pixI, PIX pixJ);
 extern COLOR _LCDGetColor(COLOR colDefault, const char *strName);
 extern COLOR _LCDFadedColor(COLOR col);

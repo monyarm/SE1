@@ -14,11 +14,15 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #include "StdAfx.h"
+#include <Engine/Game/Se1Config.h>
 #include "LCDDrawing.h"
 
 static CTextureObject _toPointer;
 static CTextureObject _toBcgClouds;
 static CTextureObject _toBcgGrid;
+// Background appearance for the draws that follow. Default-constructed until a
+// screen selects one; the menus keep the plain parallax background.
+static Se1UiPreset _uiPreset;
 static PIX _pixSizeI;
 static PIX _pixSizeJ;
 static PIXaabbox2D _boxScreen;
@@ -126,72 +130,94 @@ extern void _LCDScreenBox(COLOR col)
   _LCDDrawBox(0,-1, _boxScreen, col);
 }
 
-extern void _LCDRenderClouds1(void)
+// The four hardcoded cloud routines (parallax, flat, wide, and TSE's
+// computer/computer-comp) differed only in layer count, tile scale, drift, tint and
+// alpha shift. The preset's [clouds] table now says which shape to draw.
+// Three cloud shapes, which between them are what the four hardcoded routines did.
+static void _LCDCloudsParallax2(void)
 {
-  MEXaabbox2D boxBcgClouds1;
-  TiledTexture(_boxScreen, 1.3f*_pdp->GetWidth()/640.0f, 
-    MEX2D(sin(_tmNow*0.75f)*50,sin(_tmNow*0.9f)*40),   boxBcgClouds1);
-  _pdp->PutTexture(&_toBcgClouds, _boxScreen, boxBcgClouds1, C_dGREEN|_ulA>>1);
-  TiledTexture(_boxScreen, 0.8f*_pdp->GetWidth()/640.0f, 
-    MEX2D(sin(_tmNow*0.95f)*50,sin(_tmNow*0.8f)*40),   boxBcgClouds1);
-  _pdp->PutTexture(&_toBcgClouds, _boxScreen, boxBcgClouds1, C_dGREEN|_ulA>>1);
+  MEXaabbox2D box;
+  TiledTexture(_boxScreen, 1.3f*_pixSizeI/640.0f,
+    MEX2D(sin(_tmNow*0.75f)*50, sin(_tmNow*0.9f)*40), box);
+  _pdp->PutTexture(&_toBcgClouds, _boxScreen, box, C_dGREEN|_ulA>>1);
+  TiledTexture(_boxScreen, 0.8f*_pixSizeI/640.0f,
+    MEX2D(sin(_tmNow*0.95f)*50, sin(_tmNow*0.8f)*40), box);
+  _pdp->PutTexture(&_toBcgClouds, _boxScreen, box, C_dGREEN|_ulA>>1);
 }
 
-extern void _LCDRenderClouds2(void)
+// TSE's computer/console background: two layers, neutral tint, quarter alpha.
+static void _LCDCloudsComp(void)
 {
-  MEXaabbox2D boxBcgClouds2;
-  TiledTexture(_boxScreen, 0.5f*_pdp->GetWidth()/640.0f,
-    MEX2D(2,10), boxBcgClouds2);
-  _pdp->PutTexture(&_toBcgClouds, _boxScreen, boxBcgClouds2, C_BLACK|(_ulA>>1));
+  MEXaabbox2D box;
+  const COLOR colClouds = _uiPreset.cloudsTint >= 0 ? (COLOR)_uiPreset.cloudsTint
+                                                    : (COLOR)SE_COL_BLUE_NEUTRAL;
+  TiledTexture(_boxScreen, 1.856f*_pixSizeI/640.0f,
+    MEX2D(sin(_tmNow*0.5f)*35, sin(_tmNow*0.7f)*21), box);
+  _pdp->PutTexture(&_toBcgClouds, _boxScreen, box, colClouds|_ulA>>2);
+  TiledTexture(_boxScreen, 1.323f*_pixSizeI/640.0f,
+    MEX2D(sin(_tmNow*0.6f)*31, sin(_tmNow*0.8f)*25), box);
+  _pdp->PutTexture(&_toBcgClouds, _boxScreen, box, colClouds|_ulA>>2);
 }
 
-extern void _LCDRenderClouds2Light(void)
+// One flat tiled layer; scale and offset come from the preset (0.5 normally, 1.7 on
+// the loading screen).
+static void _LCDCloudsFlat(void)
 {
-  MEXaabbox2D boxBcgClouds2;
-  TiledTexture(_boxScreen, 1.7f*_pdp->GetWidth()/640.0f,
-    MEX2D(2,10), boxBcgClouds2);
-  _pdp->PutTexture(&_toBcgClouds, _boxScreen, boxBcgClouds2, C_BLACK|(_ulA>>1));
+  MEXaabbox2D box;
+  TiledTexture(_boxScreen, _uiPreset.cloudsScale*_pixSizeI/640.0f,
+    MEX2D(_uiPreset.cloudsScroll[0], _uiPreset.cloudsScroll[1]), box);
+  const COLOR col = _uiPreset.cloudsTint >= 0 ? (COLOR)_uiPreset.cloudsTint : (COLOR)C_BLACK;
+  _pdp->PutTexture(&_toBcgClouds, _boxScreen, box, col|_ulA>>1);
+}
+
+extern void _LCDRenderClouds(const char *szTypeOverride)
+{
+  const CTString strType = szTypeOverride != NULL ? CTString(szTypeOverride)
+                                               : CTString(_uiPreset.cloudsType.c_str());
+  if (strType == "none") return;
+  if (strType == "parallax2") {
+    _LCDCloudsParallax2();
+  } else if (strType == "computer") {
+    // TFE's computer and console always drew both passes; keeping them as one
+    // shape means a preset can reproduce that without calling the renderer twice.
+    _LCDCloudsParallax2();
+    _LCDCloudsFlat();
+  } else if (strType == "comp") {
+    _LCDCloudsComp();
+  } else {
+    _LCDCloudsFlat();   // "single" and "light"
+  }
 }
 
 extern void _LCDRenderGrid(void)
 {
   MEXaabbox2D boxBcgGrid;
-  TiledTexture(_boxScreen, 1.0f, MEX2D(0,0),   boxBcgGrid);
-  _pdp->PutTexture(&_toBcgGrid,   _boxScreen, boxBcgGrid, C_dGREEN|_ulA);
+  TiledTexture(_boxScreen, 1.0f, MEX2D(0,0), boxBcgGrid);
+  _pdp->PutTexture(&_toBcgGrid, _boxScreen, boxBcgGrid, C_dGREEN|_ulA);
 }
 
-/*
-extern void _LCDRenderClouds1(void)
+// Loads the background assets a preset names, keeping whatever is already loaded
+// for the keys it does not carry (so a minimal preset still draws).
+extern void _LCDSetPreset(const Se1UiPreset &preset)
 {
-  MEXaabbox2D boxBcgClouds1 = MEXaabbox2D(MEX2D(0,0), MEX2D(256,512));
-  MEXaabbox2D boxBcgClouds2 = MEXaabbox2D(MEX2D(0,0), MEX2D(512,256));
-  boxBcgClouds1 += MEX2D( sin(_tmNow*0.45f)*50, sin(_tmNow*0.65f)*40);
-  boxBcgClouds2 += MEX2D( sin(_tmNow*0.55f)*50, sin(_tmNow*0.35f)*40);
-  _pdp->PutTexture( &_toBcgClouds, _boxScreen, boxBcgClouds1, C_dGREEN|(_ulA>>1));
-  _pdp->PutTexture( &_toBcgClouds, _boxScreen, boxBcgClouds2, C_dGREEN|(_ulA>>1));
+  _uiPreset = preset;
+  struct { const char *key; CTextureObject *to; } tex[] = {
+    { "clouds",  &_toBcgClouds },
+    { "grid",    &_toBcgGrid  },
+    { "pointer", &_toPointer  },
+  };
+  for (INDEX i = 0; i < (INDEX)ARRAYCOUNT(tex); i++) {
+    const std::string strPath = preset.texture(tex[i].key, "");
+    if (strPath.empty()) continue;
+    try {
+      tex[i].to->SetData_t(CTFileName(strPath.c_str(), 0));
+    } catch (const char *strError) {
+      CPrintF("[lcd] cannot load '%s' for '%s': %s\n", strPath.c_str(), tex[i].key, strError);
+    }
+  }
 }
 
-extern void _LCDRenderClouds2(void)
-{
-  MEXaabbox2D boxBcgClouds = MEXaabbox2D(MEX2D(0,0), MEX2D(512,512));
-  boxBcgClouds += MEX2D(2,10);
-  _pdp->PutTexture( &_toBcgClouds, _boxScreen, boxBcgClouds, C_BLACK|(_ulA>>1));
-}
 
-extern void _LCDRenderClouds2Light(void)
-{
-  MEXaabbox2D boxBcgClouds2;
-  TiledTexture( _boxScreen, 1.3f, MEX2D(2,10), boxBcgClouds2);
-  _pdp->PutTexture( &_toBcgClouds, _boxScreen, boxBcgClouds2, C_BLACK|(_ulA>>1));
-}
-
-extern void _LCDRenderGrid(void)
-{
-  MEXaabbox2D boxBcgGrid;
-  TiledTexture( _boxScreen, 1.0f, MEX2D(8,8), boxBcgGrid);
-  _pdp->PutTexture( &_toBcgGrid,   _boxScreen, boxBcgGrid, C_dGREEN|_ulA);
-}
-*/
 
 extern COLOR _LCDGetColor(COLOR colDefault, const char *strName)
 {
