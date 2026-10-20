@@ -1022,12 +1022,15 @@ CMGSlider::CMGSlider()
   mg_iCurPos = 8;
   mg_pOnSliderChange = NULL;
   mg_fFactor = 1.0f;
+  mg_bLabelLeft = FALSE;
+  mg_bShowValue = FALSE;
 }
 
 void CMGSlider::ApplyCurrentPosition( void)
 {
   mg_iCurPos = Clamp(mg_iCurPos, mg_iMinPos, mg_iMaxPos);
-  FLOAT fStretch = FLOAT(mg_iCurPos)/(mg_iMaxPos-mg_iMinPos);
+  // how full the bar is; from the minimum, or a range not starting at 0 never empties
+  FLOAT fStretch = FLOAT(mg_iCurPos-mg_iMinPos)/(mg_iMaxPos-mg_iMinPos);
   mg_fFactor = fStretch;
 
   if (mg_pOnSliderChange!=NULL) {
@@ -1116,7 +1119,11 @@ void CMGSlider::Render( CDrawPort *pdp)
   if( sam_bWideScreen) pixJSize++;
 
   // print text left of slider
-  pdp->PutTextR( mg_strText, pixIL, pixJ, col);
+  if (mg_bLabelLeft) {
+    pdp->PutText( mg_strText, box.Min()(1), pixJ, col);
+  } else {
+    pdp->PutTextR( mg_strText, pixIL, pixJ, col);
+  }
 
   // draw box around slider
   PIXaabbox2D aabbox( PIX2D(pixIR+1, pixJ), PIX2D(pixIR+pixISizeR-2, pixJ+pixJSize-2));
@@ -1127,7 +1134,7 @@ void CMGSlider::Render( CDrawPort *pdp)
 
   // print percentage text
   CTString strPercentage;
-  strPercentage.PrintF("%d%%", (int)floor(mg_fFactor*100+0.5f) );
+  strPercentage.PrintF("%d%%", mg_bShowValue ? (int)mg_iCurPos : (int)floor(mg_fFactor*100+0.5f) );
   pdp->PutTextC( strPercentage, pixIR+pixISizeR/2, pixJ+1, col);
 }
 

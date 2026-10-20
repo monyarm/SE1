@@ -5309,6 +5309,8 @@ void CUIOptionsMenu::Initialize_t(void)
     };
     for (INDEX t = 0; t < 2; t++) {
       CMGSlider *pms = sliders[t].pms;
+      pms->mg_bLabelLeft = TRUE;
+      pms->mg_bShowValue = TRUE;   // the rows are in percent of the setting itself
       pms->mg_iMinPos = sliders[t].iMin;
       pms->mg_iMaxPos = sliders[t].iMax;
       pms->mg_pOnSliderChange = sliders[t].pfn;
@@ -5355,8 +5357,9 @@ void CUIOptionsMenu::StartMenu(void)
     _pShell->Execute(strCmd);
   }
 
-  mgUIOptScaling.mg_iCurPos = Clamp((INDEX)(_pShell->GetFLOAT("hud_fScaling")*100.0f), 50, 200);
-  mgUIOptOpacity.mg_iCurPos = Clamp((INDEX)(_pShell->GetFLOAT("hud_fOpacity")*100.0f), 10, 100);
+  // set the bar fill too (it is computed when the position is applied)
+  mgUIOptScaling.ApplyGivenPosition(50, 200, Clamp((INDEX)(_pShell->GetFLOAT("hud_fScaling")*100.0f+0.5f), 50, 200));
+  mgUIOptOpacity.ApplyGivenPosition(10, 100, Clamp((INDEX)(_pShell->GetFLOAT("hud_fOpacity")*100.0f+0.5f), 10, 100));
 
   // Mark the preset in force for each screen, so the list says what is applied and
   // not only what the pointer is on. The pick is the player's own if they have made
@@ -5415,6 +5418,19 @@ void CUIOptionsMenu::Think(void)
   CMenuGadget *pmgFocused = NULL;
   FOREACHINLIST( CMenuGadget, mg_lnNode, gm_lhGadgets, itmg) {
     if (itmg->mg_bFocused) pmgFocused = &itmg.Current();
+  }
+  // Off every preset row: show what is applied, not the last row the pointer crossed.
+  BOOL bOnPreset = FALSE;
+  for (INDEX i = 0; i < UI_SCREEN_COUNT; i++) {
+    for (INDEX k = 0; k < UI_MAX_PRESETS_PER_SCREEN; k++) {
+      if (pmgFocused == &mgUIPreset[i][k]) bOnPreset = TRUE;
+    }
+  }
+  if (!bOnPreset) {
+    const CTString strScreen = CMGUIPreset::GetPreviewScreen("hud");
+    if (CMGUIPreset::GetPreviewed(strScreen) != "") {
+      CMGUIPreset::PointAt(strScreen, UISymbolName(strScreen), "");
+    }
   }
   if (pmgFocused == NULL) return;
 

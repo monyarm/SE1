@@ -151,9 +151,12 @@ extern void SetupCompModel_t(const CTString &strName)
 
 void RenderMessageModel(CDrawPort *pdp, const CTString &strModel)
 {
-  // if new model
-  if (_strLastModel!=strModel) {
+  // if new model, or the model clock switched (its animations started on the other one)
+  extern INDEX cmp_bSmoothModels;
+  static INDEX iSetupClock = -1;
+  if (_strLastModel!=strModel || iSetupClock!=cmp_bSmoothModels) {
     _strLastModel=strModel;
+    iSetupClock=cmp_bSmoothModels;
     _bModelOK = FALSE;
     // try to
     try {

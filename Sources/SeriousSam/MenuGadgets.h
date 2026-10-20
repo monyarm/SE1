@@ -169,6 +169,8 @@ public:
   INDEX mg_iMinPos;
   INDEX mg_iMaxPos;
   INDEX mg_iCurPos;
+  BOOL mg_bLabelLeft;   // label at the row's left edge, as the trigger rows draw it
+  BOOL mg_bShowValue;   // print the value itself, not how full the bar is
 
   CMGSlider();
   void ApplyCurrentPosition(void);

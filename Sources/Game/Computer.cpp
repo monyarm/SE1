@@ -130,9 +130,13 @@ static void SetFont2(CDrawPort *pdp)
   pdp->SetTextAspect(1.0f);
 }
 
+// The screen the font choice is made for: the settings preview is a miniature of
+// the whole window, so it decides by the window, not by its own small port.
+static PIX _pixFontScreenJ = 0;
+
 // [Cecil] Check if should use big message font
 static inline BOOL UseBigFont(void) {
-  return (cmp_bBigFont && _pixSizeJ >= 720);
+  return (cmp_bBigFont && _pixFontScreenJ >= 720);
 };
 
 // [Cecil] Set message font
@@ -497,6 +501,7 @@ static void UpdateSize(CDrawPort *pdp)
   // remember new size
   _pixSizeI = pixSizeI;
   _pixSizeJ = pixSizeJ;
+  _pixFontScreenJ = _bPreview && pdp->dp_Raster!=NULL ? pdp->dp_Raster->ra_Height : pixSizeJ;
 
   // determine scaling
   _fScaling = 1.0f;
@@ -506,21 +511,27 @@ static void UpdateSize(CDrawPort *pdp)
   CFontData *pfd = _pfdConsoleFont;
   INDEX iSubHeight = 0;
 
+  // Fonts are picked for the screen; the preview then shrinks the lot to its port.
+  const PIX pixScreenJ = Max(_pixFontScreenJ, (PIX)1);
+  const FLOAT fMiniature = (FLOAT)pixSizeJ/pixScreenJ;
+
   // Too small
-  if (pixSizeJ<384) {
+  if (pixScreenJ<384) {
     _fScaling = 1.0f;
-    _fScaling2 = pixSizeJ/480.0f;
+    _fScaling2 = pixScreenJ/480.0f;
 
   // [Cecil] Too big
   } else if (UseBigFont()) {
     pfd = _pfdDisplayFont;
     iSubHeight = 3;
 
-    FLOAT fMul = (pixSizeJ / 720.0f) * Clamp(cmp_fBigFontScale, 0.1f, 3.0f);
+    FLOAT fMul = (pixScreenJ / 720.0f) * Clamp(cmp_fBigFontScale, 0.1f, 3.0f);
     _fScaling *= fMul;
     _fScaling2 *= fMul;
     _fSliderWidthMul = 1.5f;
   }
+  _fScaling *= fMiniature;
+  _fScaling2 *= fMiniature;
 
   // [Cecil] Message font sizes
   _pixCharSizeI = (pfd->fd_pixCharWidth  + pfd->fd_pixCharSpacing) * _fScaling;
@@ -761,7 +772,15 @@ void PrintMessageText(CDrawPort *pdp)
   // [Cecil] Set font before formatting
   SetMessageFont(pdp);
 
-  // [Cecil] Load and format text based on the box width
+  // [Cecil] Load and format text based on the box width; again when the width
+  // changes (window resize, font toggle, the preview going full-window)
+  static PIX pixFormattedWidth = -1;
+  static BOOL bFormattedBig = -1;
+  if (pixFormattedWidth != _pixMessageTextWidth || bFormattedBig != UseBigFont()) {
+    pixFormattedWidth = _pixMessageTextWidth;
+    bFormattedBig = UseBigFont();
+    for (INDEX i = 0; i < _acmMessages.Count(); i++) _acmMessages[i].cm_ctFormattedLines = 0;
+  }
   _acmMessages[_iActiveMessage].PrepareMessage();
   _acmMessages[_iActiveMessage].Format(pdp, _pixMessageTextWidth);
 
