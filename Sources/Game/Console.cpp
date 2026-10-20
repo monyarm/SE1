@@ -92,8 +92,6 @@ BOOL GetLineCountBackward(const char *pchrStringStart, const char *pchrStringEnd
 
 void CGame::ConsoleRender(CDrawPort *pdp)
 {
-  const bool bTSE = (strcmp(SE_GetGameInfo().id, "tse") == 0);
-
   if( _pGame->gm_csConsoleState==CS_OFF) {
     con_iFirstLine = 1;
     tvConsoleLast  = _pTimer->GetHighPrecisionTimer();
@@ -162,16 +160,15 @@ void CGame::ConsoleRender(CDrawPort *pdp)
   // Colours come from the ui/console preset; the compiled-in values below are
   // what a game without preset data draws.
   Se1UiPreset uiPreset;
-  const BOOL bUiPreset = SE_ConfigGetUiSelected("console", ui_strPresetConsole, uiPreset);
-  const COLOR colBcg  = bUiPreset ? (COLOR)uiPreset.color("background", C_BLACK|225) : (COLOR)(C_BLACK|225);
-  const COLOR colLine = bUiPreset ? (COLOR)uiPreset.color("neutral", C_GREEN|255)  : (COLOR)(C_GREEN|255);
+  SE_ConfigGetUiSelected("console", ui_strPresetConsole, uiPreset);   // unresolved: defaults
+  const COLOR colBcg  = (COLOR)uiPreset.color("background", C_BLACK|225);
+  const COLOR colLine = (COLOR)uiPreset.color("neutral", C_GREEN|255);
   dpConsole.Fill(LCDFadedColor(colBcg));
 
   PIX pixSizeI = dpConsole.GetWidth();
   PIX pixSizeJ = dpConsole.GetHeight();
-  COLOR colLight = LCDFadedColor(bUiPreset ? (COLOR)uiPreset.color("light", C_WHITE|255) : (COLOR)(C_WHITE|255));
-  COLOR colDark  = LCDFadedColor(bUiPreset ? (COLOR)uiPreset.color("dark", SE_COL_GREEN_LIGHT|255)
-                                          : (COLOR)((bTSE ? SE_COL_BLUE_LIGHT : SE_COL_GREEN_LIGHT)|255));
+  COLOR colLight = LCDFadedColor((COLOR)uiPreset.color("light", C_WHITE|255));
+  COLOR colDark  = LCDFadedColor((COLOR)uiPreset.color("dark", SE_COL_GREEN_LIGHT|255));
   // 0 = no override; the preset's accent stands.
   if (ui_colConsole != 0) colDark = LCDFadedColor((COLOR)ui_colConsole);  
   INDEX iBackwardLine = con_iFirstLine;
@@ -229,8 +226,6 @@ void CGame::ConsoleRender(CDrawPort *pdp)
 // print last few lines from console to top of screen
 void CGame::ConsolePrintLastLines(CDrawPort *pdp)
 {
-  const bool bTSE = (strcmp(SE_GetGameInfo().id, "tse") == 0);
-
   // get number of lines to print
   con_tmLastLines = Clamp( con_tmLastLines, 1.0f, 10.0f);
   INDEX ctLines   = CON_NumberOfLinesAfter( _pTimer->GetRealTimeTick() - con_tmLastLines);
@@ -243,13 +238,13 @@ void CGame::ConsolePrintLastLines(CDrawPort *pdp)
   PIX pixCharHeight = _pfdConsoleFont->GetHeight() -1;
   // put some filter underneath for easier reading
   Se1UiPreset uiPreset;
-  const BOOL bUiPreset = SE_ConfigGetUiDefault("console", uiPreset);
-  pdp->Fill( 0, 0, pdp->GetWidth(), pixCharHeight*ctLines,
-            bUiPreset ? (COLOR)uiPreset.color("panel", C_BLACK|128) : (COLOR)(C_BLACK|128));
+  SE_ConfigGetUiDefault("console", uiPreset);   // unresolved: the defaults below
+  pdp->Fill( 0, 0, pdp->GetWidth(), pixCharHeight*ctLines, (COLOR)uiPreset.color("panel", C_BLACK|128));
+  const COLOR colText = (COLOR)uiPreset.color("dark", SE_COL_GREEN_LIGHT|255);
   // for each line
   for( INDEX iLine=0; iLine<ctLines; iLine++) {
     CTString strLine = CON_GetLastLine(iLine+1);
-    pdp->PutText( strLine, 0, pixCharHeight*(ctLines-iLine-1), (bTSE ? SE_COL_BLUE_LIGHT : SE_COL_GREEN_LIGHT)|255);
+    pdp->PutText( strLine, 0, pixCharHeight*(ctLines-iLine-1), colText);
   }
 }
 

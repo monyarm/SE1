@@ -1,0 +1,162 @@
+# Loading-screen map: TFE's Egypt.
+#
+# Positions are in the 512x480 map image's pixels. `icons` are drawn in order, one
+# per level bit of the session's level mask; a `path` is drawn when both of its
+# levels are known and no secret level between them is.
+
+name = "TFE"
+description = "First Encounter map"
+
+[colors]
+text         = 0xC88038FF   # level name
+path         = 0xFFFFFFFF   # path dots
+progress_on  = 0xFFFFFFFF
+progress_off = 0xFFFFFF40
+
+[textures]
+pattern = 'Textures\Computer\Map\{key}.tex'
+
+[layout.values]
+text_x = 116
+text_y = 220
+progress_dy = 29
+
+[[icons]]   # Hatshepsut
+texture = 'Level00'
+pos = [175, 404]
+
+[[icons]]   # Sand Canyon
+texture = 'Level01'
+pos = [60, 381]
+
+[[icons]]   # Ramses
+texture = 'Level02'
+pos = [50, 300]
+
+[[icons]]   # Canyon
+texture = 'Level03'
+pos = [171, 304]
+
+[[icons]]   # Waterfall
+texture = 'Level04'
+pos = [190, 225]
+
+[[icons]]   # Oasis
+texture = 'Level05'
+pos = [303, 305]
+
+[[icons]]   # Dunes
+texture = 'Level06'
+pos = [361, 296]
+
+[[icons]]   # Suburbs
+texture = 'Level07'
+pos = [362, 222]
+
+[[icons]]   # Sewers
+texture = 'Level08'
+pos = [321, 211]
+
+[[icons]]   # Metropolis
+texture = 'Level09'
+pos = [316, 156]
+
+[[icons]]   # Sphynx
+texture = 'Level10'
+pos = [194, 157]
+
+[[icons]]   # Karnak
+texture = 'Level11'
+pos = [160, 111]
+
+[[icons]]   # Luxor
+texture = 'Level12'
+pos = [167, 61]
+
+[[icons]]   # Sacred
+texture = 'Level13'
+pos = [50, 53]
+
+[[icons]]   # Pyramid
+texture = 'Level14'
+pos = [185, 0]
+
+[[paths]]
+from = 0
+to = 1
+dots = [[207, 435], [196, 440], [184, 444], [172, 443], [162, 439], [156, 432]]
+
+[[paths]]
+from = 1
+to = 2
+dots = [[115, 388], [121, 382], [128, 377], [136, 371]]
+
+[[paths]]
+from = 2
+to = 3
+dots = [[148, 368], [159, 370], [169, 374], [177, 379], [187, 381], [200, 380], [211, 376]]
+
+[[paths]]
+from = 3
+to = 4
+dots = [[273, 339], [276, 331], [278, 322], [280, 313], [279, 305], [273, 298], [266, 293], [260, 288]]
+
+[[paths]]
+from = 3
+to = 5
+dots = [[288, 360], [295, 355], [302, 360], [310, 364], [319, 367], [328, 368]]
+
+[[paths]]
+from = 4
+to = 5
+dots = [[294, 279], [302, 282], [310, 287], [316, 294], [320, 302], [323, 310], [327, 318], [332, 326], [337, 333]]
+
+[[paths]]
+from = 5
+to = 6
+dots = [[384, 360], [394, 358], [405, 353], [414, 347], [421, 339], [426, 329]]
+
+[[paths]]
+from = 6
+to = 7
+dots = [[439, 305], [434, 300], [429, 293]]
+
+[[paths]]
+from = 7
+to = 8
+dots = [[403, 250], [402, 244], [401, 238], [398, 232]]
+
+[[paths]]
+from = 8
+to = 9
+dots = [[372, 266], [371, 221], [370, 216]]
+
+[[paths]]
+from = 9
+to = 10
+dots = [[317, 211], [310, 215], [302, 219], [293, 222], [283, 222], [273, 221], [265, 218]]
+
+[[paths]]
+from = 10
+to = 11
+dots = [[260, 189], [259, 181], [255, 174], [249, 168], [241, 165], [233, 164]]
+
+[[paths]]
+from = 11
+to = 12
+dots = [[228, 143], [228, 136], [226, 129], [221, 123]]
+
+[[paths]]
+from = 12
+to = 13
+dots = [[175, 101], [169, 106], [162, 111], [154, 113], [145, 113], [136, 112]]
+
+[[paths]]
+from = 13
+to = 14
+dots = [[126, 59], [134, 55], [142, 52], [151, 49], [160, 47], [170, 47], [179, 48], [188, 51]]
+
+[[paths]]
+from = 12
+to = 14
+dots = [[212, 71], [217, 66], [225, 63], [234, 63], [244, 63], [253, 62], [261, 59]]

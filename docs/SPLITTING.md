@@ -16,11 +16,12 @@ divergent file means two copies to maintain.
 | Area | Base | Overlay | Notes |
 | --- | --- | --- | --- |
 | Entities | `Sources/Entities/` | `Sources/Entities/Sam1/TSE/` | 143 `.es` classes in the overlay; `tools/classify-entities.py` buckets them as identical / additive / conflict. A superset merge is the remaining big job |
-| HUD | `Entities/Common/HUD.cpp` | `Entities/Sam1/TSE/Common/HUD.cpp` | colours and asset paths are data (`games/Sam1/<GAME>/ui/hud/*.toml`, 30/39 keys); the 354 extra lines of TSE HUD *code* are still a fork |
+| HUD state | `Entities/Common/HudGameData.h` | `Entities/Sam1/TSE/Common/HudGameData.h` | the one HUD renderer reads TSE-only player fields (sniper, serious bomb, powerups, match info) through this adapter; TFE's answers are inert |
 
 Merged already, previously listed here: the `Game/` overlay copies
 (`Console`/`Game`/`Map`/`LoadingHook`/`Computer` now branch at runtime on
-`Se1GameInfo`), `CompModels`, the legacy `Sources/EntitiesMP/` tree, and the
+`Se1GameInfo`), `CompModels`, the HUD renderer (one `Entities/Common/HUD.cpp`
+for both games), the legacy `Sources/EntitiesMP/` tree, and the
 `ShadersMP` target (`libShaders` is built once).
 
 ## 2. Runtime identity still hardcoded
@@ -42,11 +43,20 @@ unified; the tools were not.
 
 ## 4. Data-driven work still in code
 
-- **HUD** — colours and per-widget texture paths are data (`ui/hud/*.toml`); the
-  extra TSE HUD code still needs the superset merge.
+- **HUD** — done as data: colours, art (a `pattern` plus the names that do not fit
+  it), layout (`[layout]` per-widget scales, positions, legacy toggles) and preset
+  inheritance (`base =`). TFE, TFE Legacy, TSE and TSE Legacy are four presets of
+  one renderer. Still code: the widget set itself and the weapon/ammo tables.
 - **NETRICSA / console / loading** — colours are data
   (`games/Sam1/<GAME>/ui/<screen>/*.toml`, inherited through the `fallbacks` list so
-  TSE offers both schemes). Left as code: the grid/map icons and backgrounds.
+  TSE offers both schemes); no game-name branches are left in those renderers.
+- **Loading map** — done: `ui/map/<GAME>.toml` holds the art, icon positions, paths
+  and text/progress placement; one `RenderMap` draws both games. The level-name to
+  map-bit rule stays in code (`LevelIndexFromName`, one parser for both filename
+  schemes) until scripting lands.
+- **`Game.cpp` id checks** — the menu/LCD (`LCDInit`, `LCDPrepare`,
+  `LCDSetDrawport`, `LCDRenderMenuArt`, `LCDDrawPointer`, `LCDGetColor`) and
+  `PrintStats`/`GameRedrawView` still branch on the game id.
 - **Clouds and grid** — done: one `_LCDRenderClouds()` driven by the preset's
   `[clouds]` type (`none|parallax2|computer|comp|single|light`), with box outlines
   taking the screen's own colour. What is left is TSE's *menu artwork* —
@@ -82,5 +92,7 @@ unified; the tools were not.
 - Content VFS (`--folder`/`--gro`), TOML config, `autoexec`.
 - NETRICSA preview models and per-level fixups moved to `games/**` data.
 - UI colours, HUD asset paths, and the LCD cloud/grid moved to `games/**` presets.
+- One HUD renderer for both games; the TSE `HUD.cpp` overlay is gone.
+- The loading-screen map is drawn from `ui/map` data.
 - GameSpy/GameAgent removed — multiplayer is direct-IP only.
 - Direct3D/DirectX removed — graphics is SDL2 + OpenGL.

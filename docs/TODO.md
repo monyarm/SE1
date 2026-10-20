@@ -64,13 +64,17 @@ plan. Ordered roughly by the recommended implementation sequence.
 
 ## HUD subsystem
 
-- **Extract HUD from `Entities` into a shared, parameterised subsystem.** The two
-  existing logic variants (TFE "new"; TSE "new + legacy") are hardcoded today.
-- **Texture-set selector.** `Textures/Interface` (TFE) vs `TexturesMP/Interface` (TSE);
-  TSE ships both, so "TFE HUD in TSE" should work from existing assets.
-- **Per-component UI presets** under `games/**/ui/{hud,netricsa,console}`, layered
-  base → franchise → game. Presets ship **configuration only — never art** (no Croteam
-  asset redistribution).
+- **Generalize the player → HUD connection, then move the HUD out of `Entities`.**
+  Today `Player.es` calls `extern DrawHUD` (3 arguments in TFE, 4 in TSE) and the HUD
+  reads `CPlayer`/`CPlayerWeapons` fields directly, with TSE-only ones behind
+  `HudGameData.h`. Eventually the HUD renderer and a de-hardcoded player model
+  (health, armour, ammo, weapons and powerups as data rather than per-game ES
+  fields) should live in Engine/Game, with the entity module only feeding it state.
+- **Weapon, ammo and powerup art belongs to their definitions.** When weapons, ammo
+  and powerups are de-hardcoded into Lua + TOML, each definition should name its own
+  HUD icon (and the weapon-row order), replacing the HUD preset's `w*`/`a*`/`powerup*`
+  keys and the `HUD_InitWeaponTable` / `aiWeaponsRemap` tables.
+- Presets ship **configuration only — never art** (no Croteam asset redistribution).
 
 ## Level fixups as data
 
@@ -81,11 +85,6 @@ plan. Ordered roughly by the recommended implementation sequence.
 
 ## UI appearance presets
 
-- **Merge the TSE HUD code into the base.** The colours *and* the asset paths are
-  data now (30 keys in `ui/hud/Green.toml`, 39 in `Blue.toml`), so the remaining
-  fork is 354 lines of TSE HUD *code*: the 12 extra widgets (three-bar armour, the
-  sniper, chainsaw, serious bomb) and the shared `hud_*` knobs. A superset merge
-  with feature flags would let the base draw both, and then the overlay goes away.
 - **A `ui/menu` preset.** The cloud/grid collapse left the main menu as the last
   screen reading the game id: `CGame::LCDRenderMenuArt()` draws TSE's MenuBack plus
   four character portraits at hardcoded pixel offsets, and `LCDDrawPointer` uses the
@@ -101,13 +100,12 @@ plan. Ordered roughly by the recommended implementation sequence.
 - **Edit a preset's properties in place.** The menu can pick a preset and override one
   colour; overriding individual asset paths or cloud parameters needs a sub-screen
   that edits the preset's keys.
-- **HUD superset merge.** `Sources/Entities/Sam1/TSE/Common/HUD.cpp` (1640 lines)
-  still shadows the base one (1320). A superset merge would need the same
-  parameterisation DrawHUD already has in practice: the UI Settings preview shows
-  that handing `DrawHUD` a throwaway `CPlayer` works, because a bare `CEntity`
-  constructor touches neither the world nor the entity array and `CEntityPointer` is
-  a raw pointer. The HUD's remaining difference is 12 extra widgets and the toggles
-  that reach them, not a different draw model.
+- **Retire `hud_bLegacyHUD`.** The legacy layout is now a preset (`TFE Legacy`,
+  `TSE Legacy`); the shell symbol is still declared by both `Player.es` but nothing
+  reads it.
+- **Map level index as data.** `LevelIndexFromName` (LoadingHook.cpp) maps a level's
+  file name to its map bit for both filename schemes; other SE1 games use other
+  structures, so this waits for scripting rather than a TOML schema.
 
 ## Game-aware tools
 

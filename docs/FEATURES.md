@@ -27,7 +27,7 @@ startup. Per-game code is a source overlay, not a second tree.
 | Data-driven content | NETRICSA preview models (`games/Sam1/<GAME>/netricsa/models/`), per-level fixups (`fixups.toml`) and UI appearance presets (`games/Sam1/<GAME>/ui/<screen>/`) are data, extracted from the old compiled-in tables. Presets inherit through the same `fallbacks` list, so TSE sees TFE's too |
 | Self-checks | `--print-game-info`, `--list-content`, `--dump-config` print state and exit before engine init |
 | Build-id version | In-game version = commit date + short hash + running game build |
-| UI appearance presets | Per-screen presets (`games/Sam1/<GAME>/ui/<screen>/`) carry the HUD master colour and asset paths, and the console/NETRICSA/loading colours, LCD textures and cloud shape. Options > UI Settings previews the screen live - the HUD through the real `DrawHUD` itself, given a throwaway player carrying sample values, and the others through the game's LCD code - and drives the HUD options it shows, so the preview is what those settings produce. Every screen's accent is separately overridable | Per-screen presets (`games/Sam1/<GAME>/ui/<screen>/`) carry the HUD master colour and asset paths, and the console/NETRICSA/loading colours, LCD textures and cloud shape. Options > UI Settings lists them, previews the screen live, and shows but refuses presets whose assets this game lacks |
+| UI appearance presets | Per-screen presets (`games/Sam1/<GAME>/ui/<screen>/`) carry colours, art and layout; a preset can inherit another (`base =`) and name its art by a `pattern` plus the exceptions. One HUD renderer draws every HUD preset (TFE, TFE Legacy, TSE, TSE Legacy) in either game, and the loading map is a `ui/map` preset. Options > UI Settings lists the HUD and NETRICSA presets and previews them live - the HUD through the real `DrawHUD` with a throwaway player, NETRICSA opening a real entry (the Kamikaze) with its model - and shows but refuses presets whose assets this game lacks |
 | Player model in single player | The player-profile menu's model picker is available in SP (it was multiplayer-only); the choice is stored in the profile, applied to the running player immediately and persisted in `Players/PlayerN.plr` |
 | Settings persistence | Every `persistent` shell symbol - all menu options - is saved to one cross-platform text file, `Scripts/PersistentSymbols.ini`, and reloaded at startup. The dead Win32 registry backend is gone, so there is a single persistence path on every platform |
 | Frozen serializer IDs | Entity classIDs, property IDs and state codes are baked into levels and savegames, so they can never change; the build fails if one does (`tools/golden-ids.py` is the enforcement, not the feature) |
@@ -44,7 +44,7 @@ Gameplay and presentation features that came with `tx00100xt/SeriousSamClassic`:
 | Wide aspect ratios | 16:9 / 16:10 / 21:9 across menu, NETRICSA, fonts, HUD, weapon position and FOV |
 | Window modes | Borderless alongside fullscreen |
 | NETRICSA large font | `gam_bBigComputerFont` for high resolutions |
-| Legacy HUD | `hud_bLegacyHUD` switches to the classic HUD |
+| Legacy HUD | The classic sizing and spacing is a HUD preset (`TFE Legacy`, `TSE Legacy`) |
 | HUD options | `hud_bShowKills`, `hud_bShowPing` |
 | Mod launching | Launch mods from the game menu; active mod reported in server query |
 | Direct-IP multiplayer | Host / join by address, with the prediction and connection fixes from the base |

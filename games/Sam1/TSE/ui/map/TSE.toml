@@ -1,0 +1,138 @@
+# Loading-screen map: TSE's journey, with the book shown before the first level.
+#
+# Positions are in the 512x480 map image's pixels. `icons` are drawn in order, one
+# per level bit of the session's level mask; a `path` is drawn when both of its
+# levels are known and no secret level between them is.
+
+name = "TSE"
+description = "Second Encounter map"
+
+[colors]
+text         = 0xC87832FF   # level name
+cover_text   = 0x5C6A9AFF   # level name over the book
+path         = 0x000000FF   # path dots
+progress_off = 0x00000040   # unfilled progress dots; filled ones use the text colour
+
+[textures]
+pattern = 'TexturesMP\Computer\Map\{key}.tex'
+
+[layout.values]
+cover_icon = 0      # icon 0 is the book: drawn full-size alone when it is the only level
+text_x = 395
+text_y = 403
+cover_text_x = 200
+cover_text_y = 330
+progress_dy = 19
+progress_shadow = 1
+
+[[icons]]   # Last Episode
+texture = 'Book'
+pos = [0, 0]
+
+[[icons]]   # Palenque 01
+texture = 'Level00'
+pos = [168, 351]
+
+[[icons]]   # Palenque 02
+texture = 'Level01'
+pos = [42, 345]
+
+[[icons]]   # Teotihuacan 01
+texture = 'Level02'
+pos = [41, 263]
+
+[[icons]]   # Teotihuacan 02
+texture = 'Level03'
+pos = [113, 300]
+
+[[icons]]   # Teotihuacan 03
+texture = 'Level04'
+pos = [334, 328]
+
+[[icons]]   # Ziggurat
+texture = 'Level05'
+pos = [371, 187]
+
+[[icons]]   # Atrium
+texture = 'Level06'
+pos = [265, 111]
+
+[[icons]]   # Gilgamesh
+texture = 'Level07'
+pos = [119, 172]
+
+[[icons]]   # Babel
+texture = 'Level08'
+pos = [0, 145]
+
+[[icons]]   # Citadel
+texture = 'Level09'
+pos = [90, 30]
+
+[[icons]]   # Land of Damned
+texture = 'Level10'
+pos = [171, 11]
+
+[[icons]]   # Cathedral
+texture = 'Level11'
+pos = [376, 0]
+
+[[paths]]
+from = 0
+to = 1
+dots = []
+
+[[paths]]
+from = 1
+to = 2
+dots = [[211, 440], [193, 447], [175, 444], [163, 434], [152, 423], [139, 418]]
+
+[[paths]]
+from = 2
+to = 3
+dots = [[100, 372], [102, 363], [108, 354], [113, 345], [106, 338]]
+
+[[paths]]
+from = 3
+to = 4
+dots = [[153, 337], [166, 341], [180, 346], [194, 342], [207, 337]]
+
+[[paths]]
+from = 4
+to = 5
+dots = [[279, 339], [287, 347], [296, 352], [307, 365], [321, 367], [335, 362]]
+
+[[paths]]
+from = 5
+to = 6
+dots = []
+
+[[paths]]
+from = 6
+to = 7
+dots = [[412, 285], [396, 282], [383, 273], [368, 266], [354, 264]]
+
+[[paths]]
+from = 7
+to = 8
+dots = [[276, 255], [262, 258], [248, 253], [235, 245], [222, 240]]
+
+[[paths]]
+from = 8
+to = 9
+dots = [[152, 245], [136, 248], [118, 253], [100, 251], [85, 246], [69, 243]]
+
+[[paths]]
+from = 9
+to = 10
+dots = []
+
+[[paths]]
+from = 10
+to = 11
+dots = [[190, 130], [204, 126], [215, 119], [232, 116], [241, 107]]
+
+[[paths]]
+from = 11
+to = 12
+dots = [[330, 108], [341, 117], [353, 126], [364, 136], [377, 146], [395, 147]]

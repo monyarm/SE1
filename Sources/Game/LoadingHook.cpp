@@ -60,10 +60,23 @@ static void RemapLevelNames(INDEX &iLevel)
 }
 
 
+// Map index of a level from its file name. Two filename schemes ship: `NN_Name`
+// (TFE: the number is the index) and `E_L_Name` (TSE: episode and level, remapped
+// to the map's order). Telling them apart by shape keeps one parser for both.
+static INDEX LevelIndexFromName(const CTString &strName)
+{
+  int u = -1, v = -1;
+  const int ct = sscanf((const char *)strName, "%d_%d_", &u, &v);
+  if (ct == 2) {
+    INDEX iLevel = u*10+v;
+    RemapLevelNames(iLevel);
+    return iLevel;
+  }
+  return (ct == 1) ? u : -1;
+}
+
 static void LoadingHook_t(CProgressHookInfo *pphi)
 {
-  const bool bTSE = (strcmp(SE_GetGameInfo().id, "tse") == 0);
-
   // if user presses escape
   ULONG ulCheckFlags = 0x8000;
   if (pphi->phi_fCompleted>0) {
@@ -119,21 +132,8 @@ static void LoadingHook_t(CProgressHookInfo *pphi)
     INDEX iLevelNext = -1;
     CTString strLevelName = _pNetwork->ga_fnmWorld.FileName();
     CTString strNextLevelName = _pNetwork->ga_fnmNextLevel.FileName();
-    if (bTSE) {
-      // Second Encounter: filenames are N_M_..., map them through RemapLevelNames
-      INDEX u, v;
-      u = v = -1;
-      strLevelName.ScanF("%01d_%01d_", &u, &v);
-      iLevel = u*10+v;
-      RemapLevelNames(iLevel);
-      u = v = -1;
-      strNextLevelName.ScanF("%01d_%01d_", &u, &v);
-      iLevelNext = u*10+v;
-      RemapLevelNames(iLevelNext);
-    } else {
-      strLevelName.ScanF("%02d_", &iLevel);
-      strNextLevelName.ScanF("%02d_", &iLevelNext);
-    }
+    iLevel = LevelIndexFromName(strLevelName);
+    iLevelNext = LevelIndexFromName(strNextLevelName);
     if (iLevel>0) {
       ulLevelMask|=1<<(iLevel-1);
     }
@@ -168,19 +168,15 @@ static void LoadingHook_t(CProgressHookInfo *pphi)
   // Colours come from the ui/loading preset; the compiled-in values below are
   // what a game without preset data draws.
   Se1UiPreset uiPreset;
-  const BOOL bUiPreset = SE_ConfigGetUiSelected("loading", ui_strPresetLoading, uiPreset);
-  const COLOR colAccent = (bTSE ? SE_COL_BLUE_LIGHT : SE_COL_GREEN_LIGHT);
-  COLOR colBcg = bUiPreset ? (COLOR)uiPreset.color("background", LerpColor(C_BLACK, colAccent, 0.30f))
-                          : (COLOR)LerpColor(C_BLACK, colAccent, 0.30f);
-  COLOR colBar = bUiPreset ? (COLOR)uiPreset.color("bar", LerpColor(C_BLACK, colAccent, 0.45f))
-                          : (COLOR)LerpColor(C_BLACK, colAccent, 0.45f);
-  COLOR colLines = bUiPreset ? (COLOR)uiPreset.color("lines", bTSE ? colBar : (C_vdGREEN|0xff))
-                             : (COLOR)(bTSE ? colBar : (C_vdGREEN|0xff));
-  COLOR colText = bUiPreset ? (COLOR)uiPreset.color("text", LerpColor(C_BLACK, colAccent, 0.95f))
-                           : (COLOR)LerpColor(C_BLACK, colAccent, 0.95f);
+  SE_ConfigGetUiSelected("loading", ui_strPresetLoading, uiPreset);   // unresolved: defaults
+  const COLOR colAccent = SE_COL_GREEN_LIGHT;
+  COLOR colBcg   = (COLOR)uiPreset.color("background", LerpColor(C_BLACK, colAccent, 0.30f));
+  COLOR colBar   = (COLOR)uiPreset.color("bar", LerpColor(C_BLACK, colAccent, 0.45f));
+  COLOR colLines = (COLOR)uiPreset.color("lines", C_vdGREEN|0xff);
+  COLOR colText  = (COLOR)uiPreset.color("text", LerpColor(C_BLACK, colAccent, 0.95f));
   // 0 = no override; the preset's accent stands.
   if (ui_colLoading != 0) colText = (COLOR)ui_colLoading;
-  COLOR colEsc = bUiPreset ? (COLOR)uiPreset.color("esc", C_WHITE|0xFF) : (COLOR)(C_WHITE|0xFF);
+  COLOR colEsc = (COLOR)uiPreset.color("esc", C_WHITE|0xFF);
 
   dpHook.Fill(0, pixSizeJ-pixBarSizeJ, pixSizeI, pixBarSizeJ, colBcg);
   dpHook.Fill(0, pixSizeJ-pixBarSizeJ, pixSizeI*pphi->phi_fCompleted, pixBarSizeJ, colBar);

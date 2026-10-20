@@ -80,7 +80,7 @@ echo "== ui presets =="
 for game in tfe tse; do
   timeout "$SELF_TIMEOUT" "$SE1" --game "$game" --dump-config >/tmp/se1_ui.out 2>&1 \
     || { echo "FAIL dump-config $game"; sed -n '1,40p' /tmp/se1_ui.out; exit 1; }
-  for screen in hud console netricsa loading; do
+  for screen in hud console netricsa loading map; do
     grep -qE "^ui\.$screen: selected=[A-Za-z0-9_-]+ available=" /tmp/se1_ui.out \
       || { echo "FAIL ui.$screen unresolved for $game"; grep "^ui\." /tmp/se1_ui.out; exit 1; }
     grep -qE "^ui\.$screen: selected=[^ <]" /tmp/se1_ui.out \

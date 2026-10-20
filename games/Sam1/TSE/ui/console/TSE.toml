@@ -18,4 +18,4 @@ grid   = 'Textures\General\Grid16x16-dot.tex'
 type   = "comp"
 scale  = 0.5
 scroll = [2.0, 10.0]
-tint   = 0x000000
+tint   = 0x5C7A9900   # SE_COL_BLUE_NEUTRAL, the tint TSE computer clouds used
