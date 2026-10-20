@@ -360,12 +360,13 @@ void CMGUIPreview::Render( CDrawPort *pdp)
   PIX pixW = dpPreview.GetWidth();
   PIX pixH = dpPreview.GetHeight();
 
-  // Every screen in this preview (HUD, console, NETRICSA, loading) is designed for
-  // a 4:3 display and lays itself out in pixels of the port it is given. The preview
-  // box is square, so draw into a 4:3 letterbox inside it; otherwise the vertical
-  // metrics are stretched and the HUD's right-hand column lands in the wrong place.
-  const PIX pixScrW = mg_bFill ? pixW : (pixH*4/3 < pixW) ? PIX(pixH*4/3) : pixW;
-  const PIX pixScrH = mg_bFill ? pixH : PIX(pixScrW*3/4);
+  // Every screen in this preview lays itself out in pixels of the port it is given,
+  // so draw into a box the shape of the window: a square box would stretch the
+  // vertical metrics and put the HUD's right-hand column in the wrong place.
+  // A miniature of the window: its shape, so a widescreen HUD previews as it plays.
+  const FLOAT fAspect = (FLOAT)pdp->dp_Raster->ra_Width/Max(pdp->dp_Raster->ra_Height, (PIX)1);
+  const PIX pixScrW = mg_bFill ? pixW : (pixH*fAspect < pixW) ? PIX(pixH*fAspect) : pixW;
+  const PIX pixScrH = mg_bFill ? pixH : PIX(pixScrW/fAspect);
   const PIXaabbox2D boxScr(PIX2D((pixW-pixScrW)/2, (pixH-pixScrH)/2),
                            PIX2D((pixW-pixScrW)/2+pixScrW, (pixH-pixScrH)/2+pixScrH));
   CDrawPort dpScreen(&dpPreview, boxScr);

@@ -5275,8 +5275,8 @@ void CUIOptionsMenu::Initialize_t(void)
       togs[0] = { &mgUIOptBigFont, "BIG FONT", "gam_bBigComputerFont",
         "at 720 lines and up, write messages in the large font instead of the original small one",
         &UIOnBigFontChanged };
-      togs[1] = { &mgUIOptSmoothModels, "SMOOTH ROTATION", "gam_bSmoothComputerModels",
-        "turn the model every frame; the original steps it after the machine has been on a while",
+      togs[1] = { &mgUIOptSmoothModels, "SMOOTH ANIMATION", "gam_bSmoothComputerModels",
+        "animate the model every frame; the original steps it after the machine has been on a while",
         &UIOnSmoothModelsChanged };
       ctTogs = 2;
     }

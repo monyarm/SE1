@@ -44,7 +44,7 @@ Gameplay and presentation features that came with `tx00100xt/SeriousSamClassic`:
 | Wide aspect ratios | 16:9 / 16:10 / 21:9 across menu, NETRICSA, fonts, HUD, weapon position and FOV |
 | Window modes | Borderless alongside fullscreen |
 | NETRICSA large font | `gam_bBigComputerFont` for high resolutions; now off by default (the original small font) and a UI Settings row |
-| NETRICSA smooth rotation | `gam_bSmoothComputerModels`: the model clock counts from the first NETRICSA frame, so it no longer steps once float precision runs out after a long uptime |
+| NETRICSA smooth animation | `gam_bSmoothComputerModels`: the model clock counts from the first NETRICSA frame, so it no longer steps once float precision runs out after a long uptime |
 | HUD messages above powerups | `hud_bMessagesAbovePowerups`: upstream's bottom unread-messages box covers the powerup row; off by default (upstream behaviour) |
 | Legacy HUD | The classic sizing and spacing is a HUD preset (`TFE Legacy`, `TSE Legacy`) |
 | HUD options | `hud_bShowKills`, `hud_bShowPing` |
