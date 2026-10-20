@@ -140,17 +140,66 @@ ENGINE_API bool SE_ConfigGetCompModel(const char *name, Se1CompModel &out);
 // `game.<id>.floor_model`/`floor_texture`, defaulting to the base paths).
 ENGINE_API void SE_ConfigGetCompModelFloor(std::string &model, std::string &texture);
 
+// One drawable element of a screen's layout. Every field is optional; a preset
+// that does not name it inherits the value from `base` or the screen's own
+// defaults. Values are in the screen's 640x480 design space.
+struct Se1UiElement {
+  bool enabled = true;
+  bool hasEnabled = false;
+  bool hasScale = false;
+  bool hasColAdjust = false;
+  float scale = 1.0f;
+  float colAdjust = 0.0f;
+  std::vector<std::string> icons;    // alternative icons (e.g. armor sizes)
+  std::vector<float> cuts;           // value thresholds selecting one of `icons`
+};
+
+// Layout of a screen, parsed from `[layout]` (scalars -> `values`) and
+// `[layout.<element>]` tables. Keeping it open means one parser serves the HUD
+// today and console/loading/map later, and a preset can add a key without
+// changing the config struct.
+struct Se1UiLayout {
+  std::map<std::string,double> values;
+  std::map<std::string,Se1UiElement> elements;
+  double value(const std::string &key, double fallback) const {
+    std::map<std::string,double>::const_iterator it = values.find(key);
+    return (it == values.end()) ? fallback : it->second;
+  }
+  const Se1UiElement *element(const std::string &key) const {
+    std::map<std::string,Se1UiElement>::const_iterator it = elements.find(key);
+    return (it == elements.end()) ? NULL : &it->second;
+  }
+};
+
+// A placed picture (map level icon) and a dotted line between two of them, for
+// screens that draw a fixed layout of art. Positions are in the screen's own
+// image pixels; `texture` resolves like a [textures] value.
+struct Se1UiIcon {
+  std::string texture;
+  float x = 0.0f, y = 0.0f;
+};
+struct Se1UiPath {
+  int from = 0, to = 0;                         // indices into `icons`
+  std::vector<std::pair<float,float> > dots;
+};
+
 // One UI appearance preset: the colours and asset paths that a screen (hud,
 // console, netricsa) draws itself with. Screens differ in which keys they read,
 // so both maps are open - a preset only carries what its screen uses.
 //
 // Colours are packed COLOR (0xAARRGGBB), matching the `col_light` convention in
-// the model data.
+// the model data. `base` names another preset of the same screen whose values
+// this one inherits; the child's own keys win.
 struct Se1UiPreset {
   std::string name;
   std::string description;
+  std::string base;
+  std::string preview;   // sample content a settings preview shows (a NETRICSA message)
   std::map<std::string,int> colors;
   std::map<std::string,std::string> textures;
+  Se1UiLayout layout;
+  std::vector<Se1UiIcon> icons;   // [[icons]]
+  std::vector<Se1UiPath> paths;   // [[paths]]
   // Background clouds: `type` selects the animation, which is the only thing
   // that differed between the three hardcoded cloud routines.
   std::string cloudsType = "single";   // parallax2 | single | light
@@ -162,10 +211,27 @@ struct Se1UiPreset {
     std::map<std::string,int>::const_iterator it = colors.find(key);
     return (it == colors.end()) ? fallback : it->second;
   }
+  // `[textures] pattern` (e.g. 'TexturesMP\Interface\{key}.tex') names the art a
+  // preset does not list: {key} becomes the key. A listed bare name ('HSuper')
+  // goes through the pattern too; a listed path with a folder is used as given.
+  // Retail art is looked up in .gro archives, which match names case-insensitively.
+  std::string texturePattern;
   std::string texture(const std::string &key, const std::string &fallback) const {
     std::map<std::string,std::string>::const_iterator it = textures.find(key);
-    return (it == textures.end()) ? fallback : it->second;
+    if (it != textures.end()) return texturePath(it->second);
+    return texturePattern.empty() ? fallback : texturePath(key);
   }
+  // A [textures]-style value: a path with a folder as given, a bare name through
+  // the pattern.
+  std::string texturePath(const std::string &value) const {
+    if (value.empty() || value.find_first_of("\\/") != std::string::npos) return value;
+    std::string path = texturePattern.empty() ? std::string("{key}.tex") : texturePattern;
+    const size_t at = path.find("{key}");
+    if (at != std::string::npos) path.replace(at, 5, value);
+    return path;
+  }
+  // Whether the preset itself names `key`, rather than only deriving it.
+  bool listsTexture(const std::string &key) const { return textures.find(key) != textures.end(); }
 };
 
 // Fills `out` with the preset named `name` for `screen` ("hud", "console",

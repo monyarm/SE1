@@ -98,24 +98,35 @@ echo "PASS ui presets resolve (tfe + tse, tse inherits tfe)"
 python3 - "$ROOT" <<'PYEOF' || exit 1
 import re, sys, os
 root = sys.argv[1]
-pairs = (("Sources/Entities/Common/HUD.cpp",           "games/Sam1/TFE/ui/hud/TFE.toml"),
-         ("Sources/Entities/Sam1/TSE/Common/HUD.cpp", "games/Sam1/TSE/ui/hud/TSE.toml"))
-want = re.compile(r'HUD_LoadPresetTexture\(_to[A-Za-z0-9_]+,\s*up,\s*"([^"]+)"\)')
+# One renderer serves every game. Keys it loads with HUD_LoadPresetTexture are
+# required in every preset; HUD_LoadOptionalTexture ones (sniper, powerups, ...) are
+# art only some games ship, and `[layout.armor] icons` names the armor keys.
+hud = open(os.path.join(root, "Sources/Entities/Common/HUD.cpp")).read()
+required = set(re.findall(r'HUD_LoadPresetTexture\(_a?to[A-Za-z0-9_\[\]]+,\s*up,\s*"([^"]+)"\)', hud))
+optional = set(re.findall(r'HUD_LoadOptionalTexture\(_a?to[A-Za-z0-9_\[\]]+,\s*up,\s*"([^"]+)"\)', hud))
+required.discard("armor")   # only the fallback when a preset has no icons list
+presets = ("games/Sam1/TFE/ui/hud/TFE.toml", "games/Sam1/TSE/ui/hud/TSE.toml")
 fail = False
-for cpp, preset in pairs:
-    asked = set(want.findall(open(os.path.join(root, cpp)).read()))
+for preset in presets:
     toml = open(os.path.join(root, preset)).read()
     have = dict(re.findall(r"^(\w+)\s*=\s*'([^']*)'", toml, re.M))
-    missing = sorted(asked - set(have))
+    # `pattern` derives every key the preset does not list, so only a preset
+    # without one can be missing a key; the derived files are checked in game.
+    derived = have.pop("pattern", None) is not None
+    m = re.search(r"^\[layout\.armor\][^\[]*?^icons\s*=\s*\[([^\]]*)\]", toml, re.M | re.S)
+    icons = set(re.findall(r'"([^"]+)"', m.group(1))) if m else {"armor"}
+    asked = required | icons
+    missing = [] if derived else sorted(asked - set(have))
     if missing:
         print("FAIL %s: preset lacks keys %s" % (preset, missing)); fail = True
     for k, v in sorted(have.items()):
         if '\\\\' in v:
             print("FAIL %s: key '%s' has a doubled backslash: %s" % (preset, k, v)); fail = True
-    extra = sorted(set(have) - asked)
+    extra = sorted(set(have) - asked - optional)
     if extra:
         print("note %s: %d unused texture keys %s" % (preset, len(extra), extra))
-    print("PASS %s: %d/%d texture keys" % (preset, len(asked & set(have)), len(asked)))
+    print("PASS %s: %d listed, %s" % (preset, len(have),
+          "the rest from its pattern" if derived else "all %d keys" % len(asked)))
 sys.exit(1 if fail else 0)
 PYEOF
 

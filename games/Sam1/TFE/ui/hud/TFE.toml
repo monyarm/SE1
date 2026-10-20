@@ -1,43 +1,63 @@
 # HUD master colour: TFE's green.
 #
-# Only shared values, so this lives under TFE/ and TSE can select it too. Asset
-# paths are not listed yet: the HUD still resolves them from its own per-game
-# lists, which the superset merge will replace.
+# Only shared values, so this lives under TFE/ and TSE can select it too. The
+# layout below is what the shared renderer reads; TFE Legacy inherits this file
+# through `base` and overrides only what the old HUD did differently.
 
 name = "TFE"
 description = "First Encounter HUD: green, with the TFE icons"
 
 [colors]
-master = 0x00FF0000   # C_GREEN
+master          = 0x00FF0000   # C_GREEN
+text            = 0x00FF0000   # cheat banner in the HUD colour
+ammo_empty      = 0x7F7F7F00   # C_GRAY
+snoop           = 0xFF000000   # TFE swapped the HUD colour's channels: green -> red
+snoop_flash     = 0x7F000000   # ...and halved it on the flash
+weapon_selected = 0xFFFFFF00   # C_WHITE
+weapon_empty    = 0x3F3F3F00   # C_dGRAY
 
 [textures]
-abullets           = 'Textures\Interface\AmBullets.tex'
-aelectricity       = 'Textures\Interface\AmElectricity.tex'
-agrenades          = 'Textures\Interface\AmGrenades.tex'
-aironball          = 'Textures\Interface\AmCannon.tex'
-anapalm            = 'Textures\Interface\AmFuelReservoir.tex'
-armor              = 'Textures\Interface\ArStrong.tex'
-arockets           = 'Textures\Interface\AmRockets.tex'
-ashells            = 'Textures\Interface\AmShells.tex'
-deaths             = 'Textures\Interface\ISkull.tex'
-frags              = 'Textures\Interface\IBead.tex'
-health             = 'Textures\Interface\HSuper.tex'
-hiscore            = 'Textures\Interface\IHiScore.tex'
-mana               = 'Textures\Interface\IValue.tex'
-message            = 'Textures\Interface\IMessage.tex'
-oxygen             = 'Textures\Interface\Oxygen-2.tex'
-score              = 'Textures\Interface\IScore.tex'
-tile               = 'Textures\Interface\Tile.tex'
-wcolt              = 'Textures\Interface\WColt.tex'
-wdoubleshotgun     = 'Textures\Interface\WDoubleShotgun.tex'
-wflamer            = 'Textures\Interface\WFlamer.tex'
-wghostbuster       = 'Textures\Interface\WGhostBuster.tex'
-wgrenadelauncher   = 'Textures\Interface\WGrenadeLauncher.tex'
-wironcannon        = 'Textures\Interface\WCannon.tex'
-wknife             = 'Textures\Interface\WKnife.tex'
-wlaser             = 'Textures\Interface\WLaser.tex'
-wminigun           = 'Textures\Interface\WMinigun.tex'
-wpipebomb          = 'Textures\Interface\WPipeBomb.tex'
-wrocketlauncher    = 'Textures\Interface\WRocketLauncher.tex'
-wsingleshotgun     = 'Textures\Interface\WSingleShotgun.tex'
-wtommygun          = 'Textures\Interface\WTommygun.tex'
+pattern            = 'Textures\Interface\{key}.tex'
+abullets           = 'AmBullets'
+aelectricity       = 'AmElectricity'
+agrenades          = 'AmGrenades'
+aironball          = 'AmCannon'
+anapalm            = 'AmFuelReservoir'
+armor              = 'ArStrong'
+arockets           = 'AmRockets'
+ashells            = 'AmShells'
+deaths             = 'ISkull'
+frags              = 'IBead'
+health             = 'HSuper'
+hiscore            = 'IHiScore'
+mana               = 'IValue'
+message            = 'IMessage'
+oxygen             = 'Oxygen-2'
+score              = 'IScore'
+wironcannon        = 'WCannon'
+
+[layout.values]
+tint_icons = 1     # icons and values in the HUD colour, as TFE drew them
+tint_values = 1
+mana_icon = 1
+unit = 32
+advance = 36
+next = 40
+left = 6
+top = 6
+ammo_x = 175
+armor_row_offset = 0.0
+
+[layout.health]
+scale = 0.5
+
+[layout.armor]
+scale = 0.5
+icons = ["armor"]
+
+[layout.ammo]
+scale = 0.5
+col_adjust = 0.0
+
+[layout.ammo_list]
+scale = 0.5

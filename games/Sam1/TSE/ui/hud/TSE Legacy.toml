@@ -1,0 +1,34 @@
+# The classic TSE HUD: same art, old sizing and spacing.
+#
+# Layout-only child of TSE, so the texture and colour lists live in one place.
+
+name = "TSE Legacy"
+description = "Second Encounter HUD with the older sizing and spacing"
+base = "TSE"
+
+[layout.values]
+ammo_x = 205
+border_scale = 0.9
+players_row = 1
+messages_at_top = 1
+fps_at_top = 1
+armor_row_offset = 0.3
+
+[layout.health]
+scale = 0.9
+
+[layout.armor]
+scale = 0.9
+
+[layout.ammo]
+scale = 0.9
+col_adjust = 2.0
+
+[layout.ammo_list]
+scale = 0.9
+
+[layout.weapon_row]
+scale = 1.0
+
+[layout.kills]
+enabled = false

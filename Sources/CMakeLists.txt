@@ -886,7 +886,7 @@ else()
   	 ${ENT_DIR}/Common/Particles.cpp
   	 ${ENT_DIR}/Common/EmanatingParticles.cpp
   	 ${ENT_DIR}/Common/PathFinding.cpp
-  	 ${ENT_DIR}/Common/HUD.cpp
+  	 Entities/Common/HUD.cpp
  )
 endif()
 

@@ -13,18 +13,20 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
- 
 #include <Engine/Game/Se1Config.h>
 #include <stdint.h>
-#include "../StdH/StdH.h"
+#include "Entities/StdH/StdH.h"
+#include "Game/SEColors.h"
 
 #include <Engine/Graphics/DrawPort.h>
+
 #include <Entities/Player.h>
 #include <Entities/PlayerWeapons.h>
 #include <Entities/MusicHolder.h>
 #include <Entities/EnemyBase.h>
 #include <Entities/EnemyCounter.h>
 
+#define ENTITY_DEBUG
 
 // armor & health constants 
 // NOTE: these _do not_ reflect easy/tourist maxvalue adjustments. that is by design!
@@ -43,7 +45,34 @@ extern __declspec(dllimport) FLOAT _fFragScorerHeightAdjuster;
 extern INDEX hud_bShowPing;
 extern INDEX hud_bShowKills;
 extern INDEX hud_bShowScore;
-extern INDEX hud_bLegacyHUD;
+// The drawn preset's [layout], read once per DrawHUD. Defaults are the current
+// (non-legacy) HUD, so a preset only names what it changes.
+static struct HudLayout {
+  FLOAT fUnit, fAdvance, fNext;     // icon box size and the steps between boxes
+  PIX   pixLeft, pixTop;            // screen margins
+  FLOAT fBorder;                    // border scale, shared by every widget
+  FLOAT fHealth, fArmor, fAmmo, fAmmoList;  // per-widget icon/text scale
+  FLOAT fWeaponRow;                 // weapon-change row icons; <0 = by hud_bWeaponsIconScale
+  FLOAT fAmmoX, fWeaponOnlyX;       // current weapon box, with and without ammo
+  FLOAT fColAdjust;                 // ammo value column shift at hud_fScaling 0.5
+  FLOAT fArmorRowOffset;            // added to the armor row's height factor
+  BOOL  bKills;                     // single-player enemies counter
+  BOOL  bPlayersRow;                // player list starts one row lower
+  BOOL  bMessagesAtTop;             // unread-messages box at the top, sliding down
+  BOOL  bTintIcons;                 // icons take the HUD colour (TFE) instead of white
+  BOOL  bTintValues;                // value colours are the HUD colour, not a gradient
+  BOOL  bManaIcon;                  // deathmatch mana row shows its icon
+  COLOR colAmmoEmpty;               // ammo list icon with no ammo left
+  COLOR colSnoop, colSnoopFlash;    // borders while watching another player
+  COLOR colWeaponIcon, colWeaponSelected, colWeaponEmpty;   // weapon-change row
+} _hl;
+
+// White unless the preset tints icons, in which case the colour the old TFE HUD
+// passed (`colContext`) is used.
+static inline COLOR HUD_IconColor(COLOR colContext)
+{
+  return _hl.bTintIcons ? colContext : C_WHITE;
+}
 
 // cheats
 extern INDEX cht_bEnable;
@@ -62,12 +91,18 @@ extern INDEX hud_iSortPlayers;
 extern FLOAT hud_fOpacity;
 extern INDEX hud_bShowWeapon;
 extern INDEX hud_bShowScore;
-extern CTString ui_strPresetHud;
-extern INDEX ui_colHud;
+// UI appearance: which HUD preset is in force, an optional colour override, and
+// the preset the settings preview is pointing at. These live here, not in the ECC
+// output, so a rebuild cannot drop the symbols the menu and the shell rely on.
+CTString ui_strPresetHud;
+CTString ui_strPreviewHud;
+// Which game the saved preset picks belong to. A pick is a per-game choice, so a
+// stale pick from the other game must not silently override this game's default.
+CTString ui_strPresetGame;
+INDEX ui_colHud = 0;   // 0 = use the preset's colour
 extern FLOAT hud_fScaling;
 extern FLOAT hud_tmWeaponsOnScreen;
 extern INDEX hud_bWeaponsIconScale; // HUD weapons icons scale: 0 - small, 1 - big
-
 
 // player statistics sorting keys
 enum SortKeys {
@@ -101,7 +136,9 @@ static FLOAT _fResolutionScaling;
 static FLOAT _fCustomScaling;
 static ULONG _ulAlphaHUD;
 static COLOR _colHUD;
+static COLOR _colHUDText;
 static TIME  _tmNow = -1.0f;
+static TIME  _tmLast = -1.0f;
 static CFontData _fdNumbersFont;
 
 static FLOAT _fResolutionScalingY;
@@ -111,7 +148,6 @@ CPlayer *_apenPlayers[NET_MAXGAMEPLAYERS] = {0};
 
 // status bar textures
 static CTextureObject _toHealth;
-static CTextureObject _toArmor;
 static CTextureObject _toOxygen;
 static CTextureObject _toScore;
 static CTextureObject _toHiScore;
@@ -119,6 +155,14 @@ static CTextureObject _toMessage;
 static CTextureObject _toMana;
 static CTextureObject _toFrags;
 static CTextureObject _toDeaths;
+// Armor art is preset-driven: TFE names one texture, TSE three (split by
+// value). The layout's `[layout.armor] icons` list decides how many load.
+#define HUD_MAX_ARMOR_ICONS 3
+static CTextureObject _atoArmor[HUD_MAX_ARMOR_ICONS];
+static INDEX _iArmorIconCount = 0;
+// `[layout.armor] cuts`: armor above cut i uses icon i+1
+static std::vector<FLOAT> _afArmorCuts;
+
 // ammo textures                    
 static CTextureObject _toAShells;
 static CTextureObject _toABullets;
@@ -127,23 +171,34 @@ static CTextureObject _toAGrenades;
 static CTextureObject _toANapalm;
 static CTextureObject _toAElectricity;
 static CTextureObject _toAIronBall;
+static CTextureObject _toASniperBullets;
+static CTextureObject _toASeriousBomb;
 // weapon textures
 static CTextureObject _toWKnife;
 static CTextureObject _toWColt;
 static CTextureObject _toWSingleShotgun;
 static CTextureObject _toWDoubleShotgun;
 static CTextureObject _toWTommygun;
+static CTextureObject _toWSniper;
+static CTextureObject _toWChainsaw;
 static CTextureObject _toWMinigun;
 static CTextureObject _toWRocketLauncher;
 static CTextureObject _toWGrenadeLauncher;
-static CTextureObject _toWPipeBomb;
 static CTextureObject _toWFlamer;
-static CTextureObject _toWGhostBuster;
 static CTextureObject _toWLaser;
 static CTextureObject _toWIronCannon;
+
+// powerup textures (ORDER IS THE SAME AS IN PLAYER.ES!)
+#define MAX_POWERUPS 4
+static CTextureObject _atoPowerups[MAX_POWERUPS];
 // tile texture (one has corners, edges and center)
 static CTextureObject _toTile;
-
+// sniper mask texture
+static CTextureObject _toSniperMask;
+static CTextureObject _toSniperWheel;
+static CTextureObject _toSniperArrow;
+static CTextureObject _toSniperEye;
+static CTextureObject _toSniperLed;
 
 // all info about color transitions
 struct ColorTransitionTable {
@@ -180,36 +235,80 @@ struct WeaponInfo {
 
 extern struct WeaponInfo _awiWeapons[18];
 static struct AmmoInfo _aaiAmmo[8] = {
-  { &_toAShells,      &_awiWeapons[4],  &_awiWeapons[5],  0, 0, 0, -9, FALSE },
-  { &_toABullets,     &_awiWeapons[6],  &_awiWeapons[7],  0, 0, 0, -9, FALSE },
-  { &_toARockets,     &_awiWeapons[8],  NULL,             0, 0, 0, -9, FALSE },
-  { &_toAGrenades,    &_awiWeapons[9],  &_awiWeapons[10], 0, 0, 0, -9, FALSE },
-  { &_toANapalm,      &_awiWeapons[12], NULL,             0, 0, 0, -9, FALSE },
-  { &_toAElectricity, &_awiWeapons[14], &_awiWeapons[15], 0, 0, 0, -9, FALSE },
-  { &_toAIronBall,    &_awiWeapons[16], NULL,             0, 0, 0, -9, FALSE },
-  { &_toAIronBall,    &_awiWeapons[17], NULL,             0, 0, 0, -9, FALSE },
+  { &_toAShells,        NULL, NULL, 0, 0, 0, -9, FALSE }, //  0
+  { &_toABullets,       NULL, NULL, 0, 0, 0, -9, FALSE }, //  1
+  { &_toARockets,       NULL, NULL, 0, 0, 0, -9, FALSE }, //  2
+  { &_toAGrenades,      NULL, NULL, 0, 0, 0, -9, FALSE }, //  3
+  { &_toANapalm,        NULL, NULL, 0, 0, 0, -9, FALSE }, //  4
+  { &_toAElectricity,   NULL, NULL, 0, 0, 0, -9, FALSE }, //  5
+  { &_toAIronBall,      NULL, NULL, 0, 0, 0, -9, FALSE }, //  6
+  { &_toASniperBullets, NULL, NULL, 0, 0, 0, -9, FALSE }, //  7
 };
+static const INDEX aiAmmoRemap[8] = { 0, 1, 2, 3, 4, 7, 5, 6 };
 
-struct WeaponInfo _awiWeapons[18] = {
-  { WEAPON_NONE,            NULL,                 NULL,         FALSE },   //  0
-  { WEAPON_KNIFE,           &_toWKnife,           NULL,         FALSE },   //  1
-  { WEAPON_COLT,            &_toWColt,            NULL,         FALSE },   //  2
-  { WEAPON_DOUBLECOLT,      &_toWColt,            NULL,         FALSE },   //  3
-  { WEAPON_SINGLESHOTGUN,   &_toWSingleShotgun,   &_aaiAmmo[0], FALSE },   //  4
-  { WEAPON_DOUBLESHOTGUN,   &_toWDoubleShotgun,   &_aaiAmmo[0], FALSE },   //  5
-  { WEAPON_TOMMYGUN,        &_toWTommygun,        &_aaiAmmo[1], FALSE },   //  6
-  { WEAPON_MINIGUN,         &_toWMinigun,         &_aaiAmmo[1], FALSE },   //  7
-  { WEAPON_ROCKETLAUNCHER,  &_toWRocketLauncher,  &_aaiAmmo[2], FALSE },   //  8
-  { WEAPON_GRENADELAUNCHER, &_toWGrenadeLauncher, &_aaiAmmo[3], FALSE },   //  9
-  { WEAPON_NONE,            NULL,                 NULL,         FALSE }, //{ WEAPON_PIPEBOMB,        &_toWPipeBomb,        &_aaiAmmo[3], FALSE },   // 10
-  { WEAPON_NONE,            NULL,                 NULL,         FALSE },   // 11
-  { WEAPON_NONE,            NULL,                 NULL,         FALSE }, //{ WEAPON_FLAMER,          &_toWFlamer,          &_aaiAmmo[4], FALSE },   // 12
-  { WEAPON_NONE,            NULL,                 NULL,         FALSE },   // 13
-  { WEAPON_LASER,           &_toWLaser,           &_aaiAmmo[5], FALSE },   // 14
-  { WEAPON_NONE,            NULL,                 NULL,         FALSE }, //{ WEAPON_GHOSTBUSTER,     &_toWGhostBuster,     &_aaiAmmo[5], FALSE },   // 15
-  { WEAPON_IRONCANNON,      &_toWIronCannon,      &_aaiAmmo[6], FALSE },   // 16
-  { WEAPON_NONE,            NULL,                 NULL,         FALSE }, //{ WEAPON_NUKECANNON,      &_toWNukeCannon,      &_aaiAmmo[7], FALSE },   // 17
-};
+struct WeaponInfo _awiWeapons[18];
+
+#include "Entities/Common/HudGameData.h"
+
+// Build the weapon/ammo map from this game's enum. The shared entries use enum
+// names both games have; the chainsaw/flamer/sniper slots come from the game
+// data header (empty for TFE), so no per-game table is compiled here.
+static BOOL _bWeaponTableReady = FALSE;
+static void HUD_InitWeaponTable(void)
+{
+  if (_bWeaponTableReady) return;
+  for (INDEX i = 0; i < 18; i++) {
+    _awiWeapons[i].wi_wtWeapon = WEAPON_NONE;
+    _awiWeapons[i].wi_ptoWeapon = NULL;
+    _awiWeapons[i].wi_paiAmmo = NULL;
+    _awiWeapons[i].wi_bHasWeapon = FALSE;
+  }
+  _awiWeapons[WEAPON_KNIFE].wi_wtWeapon = WEAPON_KNIFE;
+  _awiWeapons[WEAPON_KNIFE].wi_ptoWeapon = &_toWKnife;
+  _awiWeapons[WEAPON_COLT].wi_wtWeapon = WEAPON_COLT;
+  _awiWeapons[WEAPON_COLT].wi_ptoWeapon = &_toWColt;
+  _awiWeapons[WEAPON_DOUBLECOLT].wi_wtWeapon = WEAPON_DOUBLECOLT;
+  _awiWeapons[WEAPON_DOUBLECOLT].wi_ptoWeapon = &_toWColt;
+  _awiWeapons[WEAPON_SINGLESHOTGUN].wi_wtWeapon = WEAPON_SINGLESHOTGUN;
+  _awiWeapons[WEAPON_SINGLESHOTGUN].wi_ptoWeapon = &_toWSingleShotgun;
+  _awiWeapons[WEAPON_SINGLESHOTGUN].wi_paiAmmo = &_aaiAmmo[0];
+  _awiWeapons[WEAPON_DOUBLESHOTGUN].wi_wtWeapon = WEAPON_DOUBLESHOTGUN;
+  _awiWeapons[WEAPON_DOUBLESHOTGUN].wi_ptoWeapon = &_toWDoubleShotgun;
+  _awiWeapons[WEAPON_DOUBLESHOTGUN].wi_paiAmmo = &_aaiAmmo[0];
+  _awiWeapons[WEAPON_TOMMYGUN].wi_wtWeapon = WEAPON_TOMMYGUN;
+  _awiWeapons[WEAPON_TOMMYGUN].wi_ptoWeapon = &_toWTommygun;
+  _awiWeapons[WEAPON_TOMMYGUN].wi_paiAmmo = &_aaiAmmo[1];
+  _awiWeapons[WEAPON_MINIGUN].wi_wtWeapon = WEAPON_MINIGUN;
+  _awiWeapons[WEAPON_MINIGUN].wi_ptoWeapon = &_toWMinigun;
+  _awiWeapons[WEAPON_MINIGUN].wi_paiAmmo = &_aaiAmmo[1];
+  _awiWeapons[WEAPON_ROCKETLAUNCHER].wi_wtWeapon = WEAPON_ROCKETLAUNCHER;
+  _awiWeapons[WEAPON_ROCKETLAUNCHER].wi_ptoWeapon = &_toWRocketLauncher;
+  _awiWeapons[WEAPON_ROCKETLAUNCHER].wi_paiAmmo = &_aaiAmmo[2];
+  _awiWeapons[WEAPON_GRENADELAUNCHER].wi_wtWeapon = WEAPON_GRENADELAUNCHER;
+  _awiWeapons[WEAPON_GRENADELAUNCHER].wi_ptoWeapon = &_toWGrenadeLauncher;
+  _awiWeapons[WEAPON_GRENADELAUNCHER].wi_paiAmmo = &_aaiAmmo[3];
+  _awiWeapons[WEAPON_LASER].wi_wtWeapon = WEAPON_LASER;
+  _awiWeapons[WEAPON_LASER].wi_ptoWeapon = &_toWLaser;
+  _awiWeapons[WEAPON_LASER].wi_paiAmmo = &_aaiAmmo[5];
+  _awiWeapons[WEAPON_IRONCANNON].wi_wtWeapon = WEAPON_IRONCANNON;
+  _awiWeapons[WEAPON_IRONCANNON].wi_ptoWeapon = &_toWIronCannon;
+  _awiWeapons[WEAPON_IRONCANNON].wi_paiAmmo = &_aaiAmmo[6];
+
+  HUD_GAME_EXTRA_WEAPONS
+
+  _aaiAmmo[0].ai_pwiWeapon1 = &_awiWeapons[WEAPON_SINGLESHOTGUN];
+  _aaiAmmo[0].ai_pwiWeapon2 = &_awiWeapons[WEAPON_DOUBLESHOTGUN];
+  _aaiAmmo[1].ai_pwiWeapon1 = &_awiWeapons[WEAPON_TOMMYGUN];
+  _aaiAmmo[1].ai_pwiWeapon2 = &_awiWeapons[WEAPON_MINIGUN];
+  _aaiAmmo[2].ai_pwiWeapon1 = &_awiWeapons[WEAPON_ROCKETLAUNCHER];
+  _aaiAmmo[3].ai_pwiWeapon1 = &_awiWeapons[WEAPON_GRENADELAUNCHER];
+  _aaiAmmo[5].ai_pwiWeapon1 = &_awiWeapons[WEAPON_LASER];
+  _aaiAmmo[6].ai_pwiWeapon1 = &_awiWeapons[WEAPON_IRONCANNON];
+
+  HUD_GAME_EXTRA_AMMO
+
+  _bWeaponTableReady = TRUE;
+}
 
 
 // compare functions for qsort()
@@ -251,16 +350,6 @@ static int qsort_CompareManas( const void *ppPEN0, const void *ppPEN1) {
   else              return  0;
 }
 
-static int qsort_CompareFrags( const void *ppPEN0, const void *ppPEN1) {
-  CPlayer &en0 = **(CPlayer**)ppPEN0;
-  CPlayer &en1 = **(CPlayer**)ppPEN1;
-  SLONG sl0 = en0.m_psGameStats.ps_iKills;
-  SLONG sl1 = en1.m_psGameStats.ps_iKills;
-  if(      sl0<sl1) return +1;
-  else if( sl0>sl1) return -1;
-  else              return  0;
-}
-
 static int qsort_CompareDeaths( const void *ppPEN0, const void *ppPEN1) {
   CPlayer &en0 = **(CPlayer**)ppPEN0;
   CPlayer &en1 = **(CPlayer**)ppPEN1;
@@ -269,6 +358,16 @@ static int qsort_CompareDeaths( const void *ppPEN0, const void *ppPEN1) {
   if(      sl0<sl1) return +1;
   else if( sl0>sl1) return -1;
   else              return  0;
+}
+
+static int qsort_CompareFrags( const void *ppPEN0, const void *ppPEN1) {
+  CPlayer &en0 = **(CPlayer**)ppPEN0;
+  CPlayer &en1 = **(CPlayer**)ppPEN1;
+  SLONG sl0 = en0.m_psGameStats.ps_iKills;
+  SLONG sl1 = en1.m_psGameStats.ps_iKills;
+  if(      sl0<sl1) return +1;
+  else if( sl0>sl1) return -1;
+  else              return -qsort_CompareDeaths(ppPEN0, ppPEN1);
 }
 
 #ifndef NDEBUG
@@ -300,7 +399,8 @@ static void PrepareColorTransitions( COLOR colFine, COLOR colHigh, COLOR colMedi
 
 // calculates shake ammount and color value depanding on value change
 #define SHAKE_TIME (2.0f)
-static COLOR AddShaker( PIX const pixAmmount, INDEX const iCurrentValue, INDEX &iLastValue,TIME &tmChanged, FLOAT &fMoverX, FLOAT &fMoverY)
+static COLOR AddShaker( PIX const pixAmmount, INDEX const iCurrentValue, INDEX &iLastValue,
+                        TIME &tmChanged, FLOAT &fMoverX, FLOAT &fMoverY)
 {
   // update shaking if needed
   fMoverX = fMoverY = 0.0f;
@@ -321,7 +421,7 @@ static COLOR AddShaker( PIX const pixAmmount, INDEX const iCurrentValue, INDEX &
   //const FLOAT fAmmount    = _fResolutionScaling * _fCustomScaling * pixAmmount;
   const FLOAT fAmmount    = _fResolutionScaling * _fCustomScalingAdjustment * _fCustomScaling * pixAmmount;
   const FLOAT fMultiplier = (SHAKE_TIME-tmDelta)/SHAKE_TIME *fAmmount;
-  const INDEX iRandomizer = (INDEX)(tmNow*511.0f)*fAmmount*iCurrentValue;
+  const INDEX iRandomizer = (INDEX)((tmNow*511.0f)*fAmmount*iCurrentValue);
   const FLOAT fNormRnd1   = (FLOAT)((iRandomizer ^ (iRandomizer>>9)) & 1023) * 0.0009775f;  // 1/1023 - normalized
   const FLOAT fNormRnd2   = (FLOAT)((iRandomizer ^ (iRandomizer>>7)) & 1023) * 0.0009775f;  // 1/1023 - normalized
   fMoverX = (fNormRnd1 -0.5f) * fMultiplier;
@@ -339,23 +439,77 @@ static COLOR AddShaker( PIX const pixAmmount, INDEX const iCurrentValue, INDEX &
 // Everything a HUD draw needs: which port, its size, the scaling factors, the
 // accent colour (preset, then the player's override) and the fade alpha. Shared by
 // the live HUD and the menu's appearance preview so the two cannot disagree.
-static void HUDBeginDraw( CDrawPort *pdp )
+extern void InitHUD(void);
+
+// The HUD's icons and numbers come from the preset's texture list, and the preset can
+// change while the game runs (UI Settings). InitHUD loads them once, at startup, so a
+// change used to move the colour and nothing else - reload when the preset does, or
+// the preview of another game's HUD is a lie.
+static std::string _strHudLoadedPreset;
+
+// Which preset this draw should use: the one the settings preview is pointing at,
+// otherwise the one in force.
+static BOOL HUD_ResolvePresetForDraw(Se1UiPreset &up)
 {
-  hud_fOpacity = Clamp( hud_fOpacity, 0.1f, 1.0f);
-  hud_fScaling = Clamp( hud_fScaling, 0.5f, 2.0f);
-  _pDP        = pdp;
-  _pixDPWidth   = _pDP->GetWidth();
-  _pixDPHeight  = _pDP->GetHeight();
-  _fCustomScaling     = hud_fScaling;
-  _fResolutionScaling = (FLOAT)_pixDPWidth /640.0f;
-  _fResolutionScalingY = (FLOAT)_pixDPHeight /480.0f;
-  Se1UiPreset uiPreset;
-  _colHUD = SE_ConfigGetUiSelected("hud", ui_strPresetHud, uiPreset)
-    ? (COLOR)uiPreset.color("master", C_GREEN) : (COLOR)C_GREEN;
-  // 0 = no override; the preset's own colour stands.
-  if (ui_colHud != 0) _colHUD = (COLOR)ui_colHud;
-  _ulAlphaHUD = NormFloatToByte(hud_fOpacity);
-  _tmNow = _pTimer->CurrentTick();
+  if (ui_strPreviewHud != "") {
+    return SE_ConfigGetUiPreset("hud", (const char *)ui_strPreviewHud, up);
+  }
+  return SE_ConfigGetUiSelected("hud", ui_strPresetHud, up);
+}
+
+static void HUD_EnsurePresetTextures(void)
+{
+  Se1UiPreset up;
+  if (!HUD_ResolvePresetForDraw(up)) return;
+  if (up.name == _strHudLoadedPreset) return;
+  try {
+    InitHUD();   // loads every HUD texture from whichever preset is wanted now
+  } catch (const char *strError) {
+    CPrintF("[hud] preset '%s' could not be loaded: %s\n", (const char *)up.name.c_str(), strError);
+  }
+}
+
+static FLOAT HUD_ElementScale(const Se1UiLayout &l, const char *strName, FLOAT fDefault)
+{
+  const Se1UiElement *pe = l.element(strName);
+  return (pe != NULL && pe->hasScale) ? pe->scale : fDefault;
+}
+
+static void HUD_ReadLayout(const Se1UiLayout &l)
+{
+  _hl.fUnit      = (FLOAT)l.value("unit", 32);
+  _hl.fAdvance   = (FLOAT)l.value("advance", 36);
+  _hl.fNext      = (FLOAT)l.value("next", 40);
+  _hl.pixLeft    = (PIX)l.value("left", 6);
+  _hl.pixTop     = (PIX)l.value("top", 6);
+  _hl.fBorder    = (FLOAT)l.value("border_scale", 0.7);
+  _hl.fHealth    = HUD_ElementScale(l, "health", 0.5f);
+  _hl.fArmor     = HUD_ElementScale(l, "armor", 0.5f);
+  _hl.fAmmo      = HUD_ElementScale(l, "ammo", 0.5f);
+  _hl.fAmmoList  = HUD_ElementScale(l, "ammo_list", 0.5f);
+  _hl.fWeaponRow = HUD_ElementScale(l, "weapon_row", -1.0f);
+  _hl.fAmmoX       = (FLOAT)l.value("ammo_x", 175);
+  _hl.fWeaponOnlyX = (FLOAT)l.value("weapon_only_x", 205);
+  _hl.fArmorRowOffset = (FLOAT)l.value("armor_row_offset", 0);
+  _hl.bPlayersRow    = l.value("players_row", 0) != 0;
+  _hl.bMessagesAtTop = l.value("messages_at_top", 0) != 0;
+  const Se1UiElement *peAmmo = l.element("ammo");
+  _hl.fColAdjust = (peAmmo != NULL && peAmmo->hasColAdjust) ? peAmmo->colAdjust : 0.0f;
+  const Se1UiElement *peKills = l.element("kills");
+  _hl.bKills = (peKills == NULL || !peKills->hasEnabled) ? TRUE : peKills->enabled;
+  _hl.bTintIcons  = l.value("tint_icons", 0) != 0;
+  _hl.bTintValues = l.value("tint_values", 0) != 0;
+  _hl.bManaIcon   = l.value("mana_icon", 0) != 0;
+}
+
+static void HUD_ReadColors(const Se1UiPreset &p)
+{
+  _hl.colAmmoEmpty      = (COLOR)p.color("ammo_empty", C_mdGRAY);
+  _hl.colSnoop          = (COLOR)p.color("snoop", SE_COL_ORANGE_NEUTRAL);
+  _hl.colSnoopFlash     = (COLOR)p.color("snoop_flash", SE_COL_ORANGE_DARK);
+  _hl.colWeaponIcon     = (COLOR)p.color("weapon_icon", 0xccddff00);
+  _hl.colWeaponSelected = (COLOR)p.color("weapon_selected", 0xffcc0000);
+  _hl.colWeaponEmpty    = (COLOR)p.color("weapon_empty", 0x22334400);
 }
 
 static COLOR GetCurrentColor( FLOAT fNormalizedValue)
@@ -480,7 +634,8 @@ static void HUD_DrawBorder( FLOAT fCenterX, FLOAT fCenterY, FLOAT fSizeX, FLOAT 
 
 
 // draw icon texture (if color = NONE, use colortransitions structure)
-static void HUD_DrawIcon( FLOAT fCenterX, FLOAT fCenterY, CTextureObject &toIcon, COLOR colDefault, FLOAT fNormValue, BOOL bBlink)
+static void HUD_DrawIcon( FLOAT fCenterX, FLOAT fCenterY, CTextureObject &toIcon,
+                          COLOR colDefault, FLOAT fNormValue, BOOL bBlink)
 {
   // determine color
   COLOR col = colDefault;
@@ -496,13 +651,17 @@ static void HUD_DrawIcon( FLOAT fCenterX, FLOAT fCenterY, CTextureObject &toIcon
   const FLOAT fCenterJ = fCenterY*_pixDPHeight / (480.0f * _pDP->dp_fWideAdjustment);
   // determine dimensions
   CTextureData *ptd = (CTextureData*)toIcon.GetData();
+  // a preset without this art (TFE's has no sniper/powerup icons) leaves it unset
+  if (ptd == NULL) return;
   const FLOAT fHalfSizeI = _fResolutionScaling * _fCustomScalingAdjustment * _fCustomScaling * ptd->GetPixWidth()  *0.5f;
   const FLOAT fHalfSizeJ = _fResolutionScaling * _fCustomScalingAdjustment * _fCustomScaling * ptd->GetPixHeight() *0.5f;
   // done
   _pDP->InitTexture( &toIcon);
-  _pDP->AddTexture( fCenterI-fHalfSizeI, fCenterJ-fHalfSizeJ, fCenterI+fHalfSizeI, fCenterJ+fHalfSizeJ, col|_ulAlphaHUD);
+  _pDP->AddTexture( fCenterI-fHalfSizeI, fCenterJ-fHalfSizeJ,
+                    fCenterI+fHalfSizeI, fCenterJ+fHalfSizeJ, col|_ulAlphaHUD);
   _pDP->FlushRenderingQueue();
 }
+
 
 // draw text (or numbers, whatever)
 static void HUD_DrawText( FLOAT fCenterX, FLOAT fCenterY, const CTString &strText,
@@ -538,22 +697,160 @@ static void HUD_DrawBar( FLOAT fCenterX, FLOAT fCenterY, PIX pixSizeX, PIX pixSi
   // determine bar position and inner size
   switch( eBarOrientation) {
   case BO_UP:
-    pixSizeJ *= fNormValue;
+    pixSizeJ = (PIX) (pixSizeJ*fNormValue);
     break;
   case BO_DOWN:
     pixUpper  = pixUpper + (PIX)ceil(pixSizeJ * (1.0f-fNormValue));
-    pixSizeJ *= fNormValue;
+    pixSizeJ = (PIX) (pixSizeJ*fNormValue);
     break;
   case BO_LEFT:
-    pixSizeI *= fNormValue;
+    pixSizeI = (PIX) (pixSizeI*fNormValue);
     break;
   case BO_RIGHT:
     pixLeft   = pixLeft + (PIX)ceil(pixSizeI * (1.0f-fNormValue));
-    pixSizeI *= fNormValue;
+    pixSizeI = (PIX) (pixSizeI*fNormValue);
     break;
   }
   // done
   _pDP->Fill( pixLeft, pixUpper, pixSizeI, pixSizeJ, col|_ulAlphaHUD);
+}
+
+static void DrawRotatedQuad( class CTextureObject *_pTO, FLOAT fX, FLOAT fY, FLOAT fSize, ANGLE aAngle, COLOR col)
+{
+  FLOAT fSinA = Sin(aAngle);
+  FLOAT fCosA = Cos(aAngle);
+  FLOAT fSinPCos = fCosA*fSize+fSinA*fSize;
+  FLOAT fSinMCos = fSinA*fSize-fCosA*fSize;
+  FLOAT fI0, fJ0, fI1, fJ1, fI2, fJ2, fI3, fJ3;
+
+  fI0 = fX-fSinPCos;  fJ0 = fY-fSinMCos;
+  fI1 = fX+fSinMCos;  fJ1 = fY-fSinPCos;
+  fI2 = fX+fSinPCos;  fJ2 = fY+fSinMCos;
+  fI3 = fX-fSinMCos;  fJ3 = fY+fSinPCos;
+  
+  _pDP->InitTexture( _pTO);
+  _pDP->AddTexture( fI0, fJ0, 0, 0, col,   fI1, fJ1, 0, 1, col,
+                    fI2, fJ2, 1, 1, col,   fI3, fJ3, 1, 0, col);
+  _pDP->FlushRenderingQueue();  
+
+}
+
+static void DrawAspectCorrectTextureCentered( class CTextureObject *_pTO, FLOAT fX, FLOAT fY, FLOAT fWidth, COLOR col)
+{
+  CTextureData *ptd = (CTextureData*)_pTO->GetData();
+  FLOAT fTexSizeI = ptd->GetPixWidth();
+  FLOAT fTexSizeJ = ptd->GetPixHeight();
+  FLOAT fHeight = fWidth*fTexSizeJ/fTexSizeI;
+  
+  _pDP->InitTexture( _pTO);
+  _pDP->AddTexture( fX-fWidth*0.5f, fY-fHeight*0.5f, fX+fWidth*0.5f, fY+fHeight*0.5f, 0, 0, 1, 1, col);
+  _pDP->FlushRenderingQueue();
+}
+
+// draw sniper mask
+static void HUD_DrawSniperMask( void )
+{
+  // a preset without sniper art has no mask to draw
+  if (_toSniperMask.GetData() == NULL) return;
+  // determine location
+  const FLOAT fSizeI = _pixDPWidth;
+  const FLOAT fSizeJ = _pixDPHeight;
+  const FLOAT fCenterI = fSizeI/2;  
+  const FLOAT fCenterJ = fSizeJ/2;  
+  const FLOAT fBlackStrip = (fSizeI-fSizeJ)/2;
+
+  COLOR colMask = C_WHITE|CT_OPAQUE;
+  
+  CTextureData *ptd = (CTextureData*)_toSniperMask.GetData();
+  //const FLOAT fTexSizeI = ptd->GetPixWidth();
+  //const FLOAT fTexSizeJ = ptd->GetPixHeight();
+
+  // main sniper mask
+  _pDP->InitTexture( &_toSniperMask);
+  _pDP->AddTexture( fBlackStrip, 0, fCenterI, fCenterJ, 0.98f, 0.02f, 0, 1.0f, colMask);
+  _pDP->AddTexture( fCenterI, 0, fSizeI-fBlackStrip, fCenterJ, 0, 0.02f, 0.98f, 1.0f, colMask);
+  _pDP->AddTexture( fBlackStrip, fCenterJ, fCenterI, fSizeJ, 0.98f, 1.0f, 0, 0.02f, colMask);
+  _pDP->AddTexture( fCenterI, fCenterJ, fSizeI-fBlackStrip, fSizeJ, 0, 1, 0.98f, 0.02f, colMask);
+  _pDP->FlushRenderingQueue();
+  _pDP->Fill( 0, 0, fBlackStrip+1, fSizeJ, C_BLACK|CT_OPAQUE);
+  _pDP->Fill( fSizeI-fBlackStrip-1, 0, fBlackStrip+1, fSizeJ, C_BLACK|CT_OPAQUE);
+
+  colMask = LerpColor(SE_COL_BLUE_LIGHT, C_WHITE, 0.25f);
+
+  FLOAT _fYResolutionScaling = (FLOAT)_pixDPHeight/480.0f;
+
+  FLOAT fDistance = _penWeapons->m_fRayHitDistance;
+  FLOAT aFOV = Lerp(HUD_GAME_SNIPER_FOV_LAST(_penWeapons), HUD_GAME_SNIPER_FOV(_penWeapons),
+                    _pTimer->GetLerpFactor());
+  CTString strTmp;
+  
+  // wheel
+  FLOAT fZoom = 1.0f/tan(RadAngle(aFOV)*0.5f);  // 2.0 - 8.0
+  
+  FLOAT fAFact = (Clamp(aFOV, 14.2f, 53.1f)-14.2f)/(53.1f-14.2f); // only for zooms 2x-4x !!!!!!
+  ANGLE aAngle = 314.0f+fAFact*292.0f;
+
+  DrawRotatedQuad(&_toSniperWheel, fCenterI, fCenterJ, 40.0f*_fYResolutionScaling,
+                  aAngle, colMask|0x44);
+  
+  FLOAT fTM = _pTimer->GetLerpedCurrentTick();
+  
+  COLOR colLED;
+  if (HUD_GAME_LAST_SNIPER_FIRE(_penWeapons)+1.25f<fTM) { // blinking
+    colLED = 0x44FF22BB;
+  } else {
+    colLED = 0xFF4422DD;
+  }
+
+  // reload indicator
+  DrawAspectCorrectTextureCentered(&_toSniperLed, fCenterI-37.0f*_fYResolutionScaling,
+    fCenterJ+36.0f*_fYResolutionScaling, 15.0f*_fYResolutionScaling, colLED);
+    
+  if (_fResolutionScaling>=1.0f)
+  {
+    FLOAT _fIconSize;
+    FLOAT _fLeftX,  _fLeftYU,  _fLeftYD;
+    FLOAT _fRightX, _fRightYU, _fRightYD;
+
+    if (_fResolutionScaling<=1.3f) {
+      _pDP->SetFont( _pfdConsoleFont);
+      _pDP->SetTextAspect( 1.0f);
+      _pDP->SetTextScaling(1.0f);
+      _fIconSize = 22.8f;
+      _fLeftX = 159.0f;
+      _fLeftYU = 8.0f;
+      _fLeftYD = 6.0f;
+      _fRightX = 159.0f;
+      _fRightYU = 11.0f;
+      _fRightYD = 6.0f;
+    } else {
+      _pDP->SetFont( _pfdDisplayFont);
+      _pDP->SetTextAspect( 1.0f);
+      _pDP->SetTextScaling(0.7f*_fYResolutionScaling);
+      _fIconSize = 19.0f;
+      _fLeftX = 162.0f;
+      _fLeftYU = 8.0f;
+      _fLeftYD = 6.0f;
+      _fRightX = 162.0f;
+      _fRightYU = 11.0f;
+      _fRightYD = 6.0f;
+    }
+     
+    // arrow + distance
+    DrawAspectCorrectTextureCentered(&_toSniperArrow, fCenterI-_fLeftX*_fYResolutionScaling,
+      fCenterJ-_fLeftYU*_fYResolutionScaling, _fIconSize*_fYResolutionScaling, 0xFFCC3399 );
+    if (fDistance>9999.9f) { strTmp.PrintF("---.-");           }
+    else if (TRUE)         { strTmp.PrintF("%.1f", fDistance); }
+    _pDP->PutTextC( strTmp, fCenterI-_fLeftX*_fYResolutionScaling,
+      fCenterJ+_fLeftYD*_fYResolutionScaling, colMask|0xaa);
+    
+    // eye + zoom level
+    DrawAspectCorrectTextureCentered(&_toSniperEye,   fCenterI+_fRightX*_fYResolutionScaling,
+      fCenterJ-_fRightYU*_fYResolutionScaling, _fIconSize*_fYResolutionScaling, 0xFFCC3399 ); //SE_COL_ORANGE_L
+    strTmp.PrintF("%.1fx", fZoom);
+    _pDP->PutTextC( strTmp, fCenterI+_fRightX*_fYResolutionScaling,
+      fCenterJ+_fRightYD*_fYResolutionScaling, colMask|0xaa);
+  }
 }
 
 
@@ -571,14 +868,11 @@ static void FillWeaponAmmoTables(void)
   _aaiAmmo[2].ai_iMaxAmmoAmmount = _penWeapons->m_iMaxRockets;
   _aaiAmmo[3].ai_iAmmoAmmount    = _penWeapons->m_iGrenades;
   _aaiAmmo[3].ai_iMaxAmmoAmmount = _penWeapons->m_iMaxGrenades;
-  _aaiAmmo[4].ai_iAmmoAmmount    = 0;//_penWeapons->m_iNapalm;
-  _aaiAmmo[4].ai_iMaxAmmoAmmount = 0;//_penWeapons->m_iMaxNapalm;
+  HUD_GameFillAmmo(_penWeapons, _aaiAmmo);
   _aaiAmmo[5].ai_iAmmoAmmount    = _penWeapons->m_iElectricity;
   _aaiAmmo[5].ai_iMaxAmmoAmmount = _penWeapons->m_iMaxElectricity;
   _aaiAmmo[6].ai_iAmmoAmmount    = _penWeapons->m_iIronBalls;
   _aaiAmmo[6].ai_iMaxAmmoAmmount = _penWeapons->m_iMaxIronBalls;
-  _aaiAmmo[7].ai_iAmmoAmmount    = 0;//_penWeapons->m_iNukeBalls;
-  _aaiAmmo[7].ai_iMaxAmmoAmmount = 0;//_penWeapons->m_iMaxNukeBalls;
 
   // prepare ammo table for weapon possesion
   INDEX i, iAvailableWeapons = _penWeapons->m_iAvailableWeapons;
@@ -596,15 +890,73 @@ static void FillWeaponAmmoTables(void)
 }
 
 
+//<<<<<<< DEBUG FUNCTIONS >>>>>>>
+
+#ifdef ENTITY_DEBUG
+CRationalEntity *DBG_prenStackOutputEntity = NULL;
+#endif
+void HUD_SetEntityForStackDisplay(CRationalEntity *pren)
+{
+#ifdef ENTITY_DEBUG
+  DBG_prenStackOutputEntity = pren;
+#endif
+  return;
+}
+
+#ifdef ENTITY_DEBUG
+static void HUD_DrawEntityStack()
+{
+  CTString strTemp;
+  PIX pixFontHeight;
+  ULONG pixTextBottom;
+
+  if (tmp_ai[9]==12345)
+  {
+    if (DBG_prenStackOutputEntity!=NULL)
+    {
+      pixFontHeight = _pfdConsoleFont->fd_pixCharHeight;
+      pixTextBottom = (ULONG) (_pixDPHeight*0.83);
+      _pDP->SetFont( _pfdConsoleFont);
+      _pDP->SetTextScaling( 1.0f);
+    
+      INDEX ctStates = DBG_prenStackOutputEntity->en_stslStateStack.Count();
+      strTemp.PrintF("-- stack of '%s'(%s)@%gs\n", (const char *) DBG_prenStackOutputEntity->GetName(),
+        (const char *) DBG_prenStackOutputEntity->en_pecClass->ec_pdecDLLClass->dec_strName,
+        _pTimer->CurrentTick());
+      _pDP->PutText( strTemp, 1, pixTextBottom-pixFontHeight*(ctStates+1), _colHUD|_ulAlphaHUD);
+      
+      for(INDEX iState=ctStates-1; iState>=0; iState--) {
+        SLONG slState = DBG_prenStackOutputEntity->en_stslStateStack[iState];
+        strTemp.PrintF("0x%08x %s\n", slState, 
+          DBG_prenStackOutputEntity->en_pecClass->ec_pdecDLLClass->HandlerNameForState(slState));
+        _pDP->PutText( strTemp, 1, pixTextBottom-pixFontHeight*(iState+1), _colHUD|_ulAlphaHUD);
+      }
+    }
+  }
+}
+#endif
+//<<<<<<< DEBUG FUNCTIONS >>>>>>>
 
 // main
 
 // render interface (frontend) to drawport
 // (units are in pixels for 640x480 resolution - for other res HUD will be scalled automatically)
+extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOOL bSnooping, const CPlayer *penPlayerOwner);
+
+// TFE's Player::DrawHUD passes no owner; the current player owns the view.
 extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOOL bSnooping)
+{
+  DrawHUD(penPlayerCurrent, pdpCurrent, bSnooping, penPlayerCurrent);
+}
+
+extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOOL bSnooping, const CPlayer *penPlayerOwner)
 {
   // no player - no info, sorry
   if( penPlayerCurrent==NULL || (penPlayerCurrent->GetFlags()&ENF_DELETED)) return;
+  
+  // if snooping and owner player ins NULL, return
+  if ( bSnooping && penPlayerOwner==NULL) return;
+  if ( penPlayerOwner==NULL) penPlayerOwner = penPlayerCurrent;
 
   // find last values in case of predictor
   CPlayer *penLast = (CPlayer*)penPlayerCurrent;
@@ -617,27 +969,53 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
   hud_fScaling = Clamp( hud_fScaling, 0.5f, 2.0f);
   _penPlayer  = penPlayerCurrent;
   _penWeapons = (CPlayerWeapons*)&*_penPlayer->m_penWeapons;
-  HUDBeginDraw(pdpCurrent);
+  _pDP        = pdpCurrent;
+  _pixDPWidth   = _pDP->GetWidth();
+  _pixDPHeight  = _pDP->GetHeight();
+  _fCustomScaling     = hud_fScaling;
+  _fCustomScalingAdjustment = 1.0f;
+  _fResolutionScaling = (FLOAT)_pixDPWidth /640.0f;
+  _fResolutionScalingY = (FLOAT)_pixDPHeight /480.0f;
+  { Se1UiPreset uiPreset;
+    // Follow the preview like the textures do, or the preview of the other game's HUD
+    // keeps this game's colour.
+    const BOOL bUiPreset = HUD_ResolvePresetForDraw(uiPreset);
+    _colHUD = bUiPreset ? (COLOR)uiPreset.color("master", 0x4C80BB00) : (COLOR)0x4C80BB00;
+    _colHUDText = bUiPreset ? (COLOR)uiPreset.color("text", SE_COL_ORANGE_LIGHT)
+                            : (COLOR)SE_COL_ORANGE_LIGHT;
+    HUD_ReadLayout(bUiPreset ? uiPreset.layout : Se1UiLayout());
+    HUD_ReadColors(bUiPreset ? uiPreset : Se1UiPreset());
+    // 0 = no override; the preset's own colour stands.
+    if (ui_colHud != 0) _colHUD = (COLOR)ui_colHud;
+  }
+  _ulAlphaHUD = NormFloatToByte(hud_fOpacity);
+  _tmNow = _pTimer->CurrentTick();
 
-  // set HUD colorization;
-  COLOR colMax = _colHUD;
-  COLOR colTop = _colHUD;
-  COLOR colMid = _colHUD;
+  // determine hud colorization;
+  COLOR colMax = SE_COL_BLUEGREEN_LT;
+  COLOR colTop = SE_COL_ORANGE_LIGHT;
+  COLOR colMid = LerpColor(colTop, C_RED, 0.5f);
+  if (_hl.bTintValues) colMax = colTop = colMid = _colHUD;
 
   // adjust borders color in case of spying mode
   COLOR colBorder = _colHUD; 
-  if( bSnooping) 
-  {
-    UBYTE ubR,ubG,ubB;
-    ColorToRGB( colBorder, ubR,ubG,ubB);
-    colBorder = RGBToColor( ubG,ubB,ubR); // shift and xor color components
-    if( ((ULONG)(_tmNow*5))&1) 
-    {
-      colBorder = (colBorder>>1) & 0x7F7F7F00; // darken flash and scale
+  
+  if( bSnooping) {
+    colBorder = _hl.colSnoop;
+    if( ((ULONG)(_tmNow*5))&1) {
+      colBorder = _hl.colSnoopFlash;
       _fCustomScaling *= 0.933f;
     }
   }
 
+  // draw sniper mask (original mask even if snooping)
+  {
+    CPlayerWeapons *penOwnerWeapons = (CPlayerWeapons*)&*penPlayerOwner->m_penWeapons;
+    if (HUD_GAME_WEAPON_IS_SNIPER(penOwnerWeapons) && HUD_GAME_WEAPON_SNIPING(penOwnerWeapons)) {
+      HUD_DrawSniperMask();
+    }
+  }
+   
   // prepare font and text dimensions
   CTString strValue;
   PIX pixCharWidth;
@@ -646,17 +1024,17 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
   pixCharWidth = _fdNumbersFont.GetWidth() + _fdNumbersFont.GetCharSpacing() +1;
   FLOAT fChrUnit = pixCharWidth * _fCustomScaling;
 
-  const PIX pixTopBound    = 6;
-  const PIX pixLeftBound   = 6;
-  const PIX pixBottomBound = (480 * _pDP->dp_fWideAdjustment) -pixTopBound;
+  const PIX pixTopBound    = _hl.pixTop;
+  const PIX pixLeftBound   = _hl.pixLeft;
+  const PIX pixBottomBound = (PIX) ((480 * _pDP->dp_fWideAdjustment) -pixTopBound);
   const PIX pixRightBound  = 640-pixLeftBound;
-  FLOAT fOneUnit  = (32+0) * _fCustomScaling;  // unit size
-  FLOAT fAdvUnit  = (32+4) * _fCustomScaling;  // unit advancer
-  FLOAT fNextUnit = (32+8) * _fCustomScaling;  // unit advancer
+  FLOAT fOneUnit  = _hl.fUnit    * _fCustomScaling;  // unit size
+  FLOAT fAdvUnit  = _hl.fAdvance * _fCustomScaling;  // unit advancer
+  FLOAT fNextUnit = _hl.fNext    * _fCustomScaling;  // unit advancer
   FLOAT fHalfUnit = fOneUnit * 0.5f;
   FLOAT fMoverX, fMoverY;
   COLOR colDefault;
-
+  
   // prepare and draw health info
   fValue = ClampDn( _penPlayer->GetHealth(), 0.0f);  // never show negative health
   fNormValue = fValue/TOP_HEALTH;
@@ -667,20 +1045,19 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
 	}
 	strValue.PrintF("%d", (SLONG)ceil(fValue));
   //####
-  _fCustomScalingAdjustment = 0.9f;
-  if (!hud_bLegacyHUD) {_fCustomScalingAdjustment = 0.5f;}
+  _fCustomScalingAdjustment = _hl.fHealth;
   PrepareColorTransitions( colMax, colTop, colMid, C_RED, 0.5f, 0.25f, FALSE);
   fRow = pixBottomBound-fHalfUnit;
   fCol = pixLeftBound+fHalfUnit;
-  colDefault = AddShaker( 5, fValue, penLast->m_iLastHealth, penLast->m_tmHealthChanged, fMoverX, fMoverY);
-  if (!hud_bLegacyHUD) {_fCustomScalingAdjustment = 0.7f;}
+  colDefault = AddShaker( 5, (INDEX) fValue, penLast->m_iLastHealth, penLast->m_tmHealthChanged, fMoverX, fMoverY);
+  _fCustomScalingAdjustment = _hl.fBorder;
   HUD_DrawBorder( fCol+fMoverX, fRow+fMoverY, fOneUnit, fOneUnit, colBorder);
   fCol += fAdvUnit+fChrUnit*3/2 -fHalfUnit;
   HUD_DrawBorder( fCol, fRow, fChrUnit*3, fOneUnit, colBorder);
-  if (!hud_bLegacyHUD) {_fCustomScalingAdjustment = 0.5f;}
+  _fCustomScalingAdjustment = _hl.fHealth;
   HUD_DrawText( fCol, fRow, strValue, colDefault, fNormValue);
   fCol -= fAdvUnit+fChrUnit*3/2 -fHalfUnit;
-  HUD_DrawIcon( fCol+fMoverX, fRow+fMoverY, _toHealth, _colHUD, fNormValue, TRUE);
+  HUD_DrawIcon( fCol+fMoverX, fRow+fMoverY, _toHealth, HUD_IconColor(_colHUD), fNormValue, TRUE);
 
   // prepare and draw armor info (eventually)
   fValue = _penPlayer->m_fArmor;
@@ -689,21 +1066,20 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
     strValue.PrintF( "%d", (SLONG)ceil(fValue));
     PrepareColorTransitions( colMax, colTop, colMid, C_lGRAY, 0.5f, 0.25f, FALSE);
     //fRow = pixBottomBound- (fNextUnit+fHalfUnit);//*_pDP->dp_fWideAdjustment;
-    if (hud_bLegacyHUD) {
-      fRow = pixBottomBound - (fNextUnit+fHalfUnit) * (_fArmorHeightAdjuster + 0.3f);
-    } else {
-      fRow = pixBottomBound - (fNextUnit+fHalfUnit) * _fArmorHeightAdjuster;
-    }
+    fRow = pixBottomBound - (fNextUnit+fHalfUnit) * (_fArmorHeightAdjuster + _hl.fArmorRowOffset);
     fCol = pixLeftBound+    fHalfUnit;
-    colDefault = AddShaker( 3, fValue, penLast->m_iLastArmor, penLast->m_tmArmorChanged, fMoverX, fMoverY);
-    if (!hud_bLegacyHUD) {_fCustomScalingAdjustment = 0.7f;}
+    colDefault = AddShaker( 3, (INDEX) fValue, penLast->m_iLastArmor, penLast->m_tmArmorChanged, fMoverX, fMoverY);
+    _fCustomScalingAdjustment = _hl.fBorder;
     HUD_DrawBorder( fCol+fMoverX, fRow+fMoverY, fOneUnit, fOneUnit, colBorder);
     fCol += fAdvUnit+fChrUnit*3/2 -fHalfUnit;
     HUD_DrawBorder( fCol, fRow, fChrUnit*3, fOneUnit, colBorder);
-    if (!hud_bLegacyHUD) {_fCustomScalingAdjustment = 0.5f;}
+    _fCustomScalingAdjustment = _hl.fArmor;
     HUD_DrawText( fCol, fRow, strValue, NONE, fNormValue);
     fCol -= fAdvUnit+fChrUnit*3/2 -fHalfUnit;
-    HUD_DrawIcon( fCol+fMoverX, fRow+fMoverY, _toArmor, _colHUD, fNormValue, FALSE);
+    INDEX iArmorIcon = 0;
+    while (iArmorIcon+1<_iArmorIconCount && iArmorIcon<(INDEX)_afArmorCuts.size()
+        && fValue>_afArmorCuts[iArmorIcon]+0.5f) iArmorIcon++;
+    HUD_DrawIcon( fCol+fMoverX, fRow+fMoverY, _atoArmor[iArmorIcon], HUD_IconColor(_colHUD), fNormValue, FALSE);
   }
 
   // prepare and draw ammo and weapon info
@@ -724,23 +1100,15 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
     fValue = _penWeapons->GetAmmo();
     fNormValue = fValue / fMaxValue;
     strValue.PrintF( "%d", (SLONG)ceil(fValue));
-    PrepareColorTransitions( colMax, colTop, colMid, C_RED, 0.5f, 0.25f, FALSE);
+    PrepareColorTransitions( colMax, colTop, colMid, C_RED, 0.30f, 0.15f, FALSE);
     BOOL bDrawAmmoIcon = _fCustomScaling<=1.0f;
     // draw ammo, value and weapon
     fRow = pixBottomBound-fHalfUnit;
-    FLOAT fColAdjustment = 0.0f;
-    if (hud_bLegacyHUD) {
-      if (hud_fScaling > 0.5f) {
-        fColAdjustment = 3.0f;
-      } else {
-        fColAdjustment = 2.0f;
-      }
-      fCol = 235 + fHalfUnit;
-    } else {
-      fCol = 175 + fHalfUnit;
-    }
+    // the legacy HUD shifted the value half again further once scaled up (2 -> 3)
+    const FLOAT fColAdjustment = _hl.fColAdjust * (hud_fScaling > 0.5f ? 1.5f : 1.0f);
+    fCol = _hl.fAmmoX + fHalfUnit;
     colDefault = AddShaker( 4, fValue, penLast->m_iLastAmmo, penLast->m_tmAmmoChanged, fMoverX, fMoverY);
-  	if (!hud_bLegacyHUD) {_fCustomScalingAdjustment = 0.7f;}
+  	_fCustomScalingAdjustment = _hl.fBorder;
     HUD_DrawBorder( fCol+fMoverX, fRow+fMoverY, fOneUnit*1.5, fOneUnit, colBorder);
     fCol += fAdvUnit+fChrUnit*3/2 -fHalfUnit;
     fCol += fColAdjustment;
@@ -749,28 +1117,24 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
     if( bDrawAmmoIcon) {
       fCol += fAdvUnit+fChrUnit*3/2 -fHalfUnit;
       HUD_DrawBorder( fCol, fRow, fOneUnit, fOneUnit, colBorder);
-  	  if (!hud_bLegacyHUD) {_fCustomScalingAdjustment = 0.5f;}
-      HUD_DrawIcon( fCol, fRow, *ptoCurrentAmmo, _colHUD, fNormValue, TRUE);
+      _fCustomScalingAdjustment = _hl.fAmmo;
+      HUD_DrawIcon( fCol, fRow, *ptoCurrentAmmo, HUD_IconColor(_colHUD), fNormValue, TRUE);
       fCol -= fAdvUnit+fChrUnit*3/2 -fHalfUnit;
     }
-    if (!hud_bLegacyHUD) {_fCustomScalingAdjustment = 0.5f;}
+    _fCustomScalingAdjustment = _hl.fAmmo;
     fCol += fColAdjustment;
-    HUD_DrawText( fCol, fRow, strValue, colDefault, fNormValue);
+    HUD_DrawText( fCol, fRow, strValue, NONE, fNormValue);
     fCol -= fColAdjustment;
     fCol -= fAdvUnit+fChrUnit*3/2 -fHalfUnit;
-    HUD_DrawIcon( fCol+fMoverX, fRow+fMoverY, *ptoCurrentWeapon, _colHUD, fNormValue, !bDrawAmmoIcon);
+    HUD_DrawIcon( fCol+fMoverX, fRow+fMoverY, *ptoCurrentWeapon, HUD_IconColor(_colHUD), fNormValue, !bDrawAmmoIcon);
   } else if( ptoCurrentWeapon!=NULL) {
     // draw only knife or colt icons (ammo is irrelevant)
     fRow = pixBottomBound-fHalfUnit;
-    if (hud_bLegacyHUD) {
-      fCol = 235 + fHalfUnit;
-    } else {
-      fCol = 205 + fHalfUnit;
-    }
-    if (!hud_bLegacyHUD) {_fCustomScalingAdjustment = 0.7f;}
+    fCol = _hl.fWeaponOnlyX + fHalfUnit;
+    _fCustomScalingAdjustment = _hl.fBorder;
     HUD_DrawBorder( fCol, fRow, fOneUnit* 1.5, fOneUnit, colBorder);
-    if (!hud_bLegacyHUD) {_fCustomScalingAdjustment = 0.5f;}
-    HUD_DrawIcon(   fCol, fRow, *ptoCurrentWeapon, _colHUD, fNormValue, FALSE);
+    _fCustomScalingAdjustment = _hl.fAmmo;
+    HUD_DrawIcon(   fCol, fRow, *ptoCurrentWeapon, HUD_IconColor(_colHUD), fNormValue, FALSE);
   }
 
 
@@ -783,7 +1147,7 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
   _fCustomScaling = ClampDn( _fCustomScaling*0.8f, 0.5f);
   const FLOAT fOneUnitS  = fOneUnit  *0.8f;
   const FLOAT fAdvUnitS  = fAdvUnit  *0.8f;
-  const FLOAT fNextUnitS = fNextUnit *0.8f;
+  //const FLOAT fNextUnitS = fNextUnit *0.8f;
   const FLOAT fHalfUnitS = fHalfUnit *0.8f;
 
   // prepare postition and ammo quantities
@@ -792,27 +1156,90 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
   const FLOAT fBarPos = fHalfUnitS*0.7f;
   FillWeaponAmmoTables();
 
+  FLOAT fBombCount = HUD_GamePlayerBombCount(penPlayerCurrent);
+  const TIME tmBombFired = HUD_GamePlayerBombFired(penPlayerCurrent);
+  BOOL  bBombFiring = FALSE;
+  // draw serious bomb
+#define BOMB_FIRE_TIME 1.5f
+  if (tmBombFired+BOMB_FIRE_TIME>_pTimer->GetLerpedCurrentTick()) {
+    fBombCount++;
+    if (fBombCount>3) { fBombCount = 3; }
+    bBombFiring = TRUE;
+  }
+  if (fBombCount>0) {
+    fNormValue = (FLOAT) fBombCount / 3.0f;
+    COLOR colBombBorder = _colHUD;
+    COLOR colBombIcon = C_WHITE;
+    COLOR colBombBar = _colHUDText; if (fBombCount==1) { colBombBar = C_RED; }
+    if (bBombFiring) { 
+      FLOAT fFactor = (_pTimer->GetLerpedCurrentTick() - tmBombFired)/BOMB_FIRE_TIME;
+      colBombBorder = LerpColor(colBombBorder, C_RED, fFactor);
+      colBombIcon = LerpColor(colBombIcon, C_RED, fFactor);
+      colBombBar = LerpColor(colBombBar, C_RED, fFactor);
+    }
+    _fCustomScalingAdjustment = _hl.fBorder;
+    HUD_DrawBorder( fCol,         fRow, fOneUnitS, fOneUnitS, colBombBorder);
+    _fCustomScalingAdjustment = _hl.fAmmoList;
+    HUD_DrawIcon(   fCol,         fRow, _toASeriousBomb, colBombIcon, fNormValue, FALSE);
+    HUD_DrawBar(    fCol+fBarPos, fRow, (INDEX) (fOneUnitS/5), (INDEX) (fOneUnitS-2), BO_DOWN, colBombBar, fNormValue);
+    // make space for serious bomb
+    fCol -= fAdvUnitS;
+  }
+
   // loop thru all ammo types
   if (!GetSP()->sp_bInfiniteAmmo) {
-    for( i=7; i>=0; i--) {
+    for( INDEX ii=7; ii>=0; ii--) {
+      i = aiAmmoRemap[ii];
       // if no ammo and hasn't got that weapon - just skip this ammo
       AmmoInfo &ai = _aaiAmmo[i];
       ASSERT( ai.ai_iAmmoAmmount>=0);
       if( ai.ai_iAmmoAmmount==0 && !ai.ai_bHasWeapon) continue;
       // display ammo info
-      colIcon = _colHUD;
-      if( ai.ai_iAmmoAmmount==0) colIcon = C_GRAY;
+      colIcon = HUD_IconColor(_colHUD);
+      if( ai.ai_iAmmoAmmount==0) colIcon = _hl.colAmmoEmpty;
       if( ptoCurrentAmmo == ai.ai_ptoAmmo) colIcon = C_WHITE; 
       fNormValue = (FLOAT)ai.ai_iAmmoAmmount / ai.ai_iMaxAmmoAmmount;
       colBar = AddShaker( 4, ai.ai_iAmmoAmmount, ai.ai_iLastAmmoAmmount, ai.ai_tmAmmoChanged, fMoverX, fMoverY);
-      if (!hud_bLegacyHUD) {_fCustomScalingAdjustment = 0.7f;}
+      _fCustomScalingAdjustment = _hl.fBorder;
       HUD_DrawBorder( fCol,         fRow+fMoverY, fOneUnitS, fOneUnitS, colBorder);
-      if (!hud_bLegacyHUD) {_fCustomScalingAdjustment = 0.5f;}
+      _fCustomScalingAdjustment = _hl.fAmmoList;
       HUD_DrawIcon(   fCol,         fRow+fMoverY, *_aaiAmmo[i].ai_ptoAmmo, colIcon, fNormValue, FALSE);
-      HUD_DrawBar(    fCol+fBarPos, fRow+fMoverY, fOneUnitS/5, fOneUnitS-2, BO_DOWN, colBar, fNormValue);
+      HUD_DrawBar(    fCol+fBarPos, fRow+fMoverY, (INDEX) (fOneUnitS/5), (INDEX) (fOneUnitS-2), BO_DOWN, colBar, fNormValue);
       // advance to next position
-      fCol -= fAdvUnitS;
+      fCol -= fAdvUnitS;  
     }
+  }
+
+  // draw powerup(s) if needed
+  PrepareColorTransitions( colMax, colTop, colMid, C_RED, 0.66f, 0.33f, FALSE);
+  const TIME *ptmPowerups = HUD_GamePlayerPowerupTimes(_penPlayer);
+  const TIME *ptmPowerupsMax = HUD_GamePlayerPowerupMaxTimes(_penPlayer);
+  fRow = pixBottomBound-fOneUnitS-fAdvUnitS;
+  fCol = pixRightBound -fHalfUnitS;
+  if (ptmPowerups!=NULL && ptmPowerupsMax!=NULL)
+  for( i=0; i<MAX_POWERUPS; i++)
+  {
+    // skip if not active
+    const TIME tmDelta = ptmPowerups[i] - _tmNow;
+    if( tmDelta<=0) continue;
+    fNormValue = tmDelta / ptmPowerupsMax[i];
+    // draw icon and a little bar
+    _fCustomScalingAdjustment = _hl.fBorder;
+    HUD_DrawBorder( fCol,         fRow, fOneUnitS, fOneUnitS, colBorder);
+    _fCustomScalingAdjustment = _hl.fAmmoList;
+    HUD_DrawIcon(   fCol,         fRow, _atoPowerups[i], HUD_IconColor(_colHUD), fNormValue, TRUE);
+    HUD_DrawBar(    fCol+fBarPos, fRow, (INDEX) (fOneUnitS/5), (INDEX) (fOneUnitS-2), BO_DOWN, NONE, fNormValue);
+    // play sound if icon is flashing
+    if(fNormValue<=(_cttHUD.ctt_fLowMedium/2)) {
+      // activate blinking only if value is <= half the low edge
+      INDEX iLastTime = (INDEX)(_tmLast*4);
+      INDEX iCurrentTime = (INDEX)(_tmNow*4);
+      if(iCurrentTime&1 & !(iLastTime&1)) {
+        HUD_GAME_PLAY_POWERUP_SOUND((CPlayer *)penPlayerCurrent);
+      }
+    }
+    // advance to next position
+    fCol -= fAdvUnitS;
   }
 
 #define TXT_WIDTH_SCORE		5
@@ -828,7 +1255,7 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
   const BOOL bSinglePlay  =  GetSP()->sp_bSinglePlayer;
   COLOR colScore  = _colHUD;
   if(bSinglePlay) {
-    if (hud_bShowKills && !hud_bLegacyHUD)
+    if (hud_bShowKills && _hl.bKills)
 	{
     // set font and prepare font parameters
     _pfdDisplayFont->SetVariableWidth();
@@ -866,31 +1293,44 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
     // display all available weapons
     fRow = pixBottomBound - fHalfUnit - 3*fNextUnit;
     fCol = 320.0f - (ctWeapons*fAdvUnit-fHalfUnit)/2.0f;
+    const FLOAT fRowIconScale = (_hl.fWeaponRow >= 0.0f) ? _hl.fWeaponRow
+                              : (hud_bWeaponsIconScale ? 0.75f : 0.5f);
     // display all available weapons
-    for( i=WEAPON_NONE+1; i<WEAPON_LAST; i++) {
+    for( INDEX ii=WEAPON_NONE+1; ii<WEAPON_LAST; ii++) {
+      i = aiWeaponsRemap[ii];
       // skip if hasn't got this weapon
-      if( _awiWeapons[i].wi_wtWeapon==WEAPON_NONE       ||  _awiWeapons[i].wi_wtWeapon==WEAPON_DOUBLECOLT
-       /*|| _awiWeapons[i].wi_wtWeapon==WEAPON_NUKECANNON*/ || !_awiWeapons[i].wi_bHasWeapon) continue;
+      if( _awiWeapons[i].wi_wtWeapon==WEAPON_NONE || _awiWeapons[i].wi_wtWeapon==WEAPON_DOUBLECOLT
+         || !_awiWeapons[i].wi_bHasWeapon) continue;
       // display weapon icon
-      colIcon = _colHUD;
-      if( _awiWeapons[i].wi_paiAmmo!=NULL && _awiWeapons[i].wi_paiAmmo->ai_iAmmoAmmount==0) colIcon = C_dGRAY;
-      if( ptoWantedWeapon == _awiWeapons[i].wi_ptoWeapon) colIcon = C_WHITE;
-      _fCustomScalingAdjustment = 1.0f;
-      HUD_DrawBorder( fCol, fRow, fOneUnit, fOneUnit, colIcon);
-      if (hud_bLegacyHUD) {
-        _fCustomScalingAdjustment = 1.0f;
-      } else if (hud_bWeaponsIconScale) {
-        _fCustomScalingAdjustment = 0.75f;
-      } else {
-        _fCustomScalingAdjustment = 0.5f;
+      COLOR colBorder = _colHUD;
+      colIcon = _hl.bTintIcons ? _colHUD : _hl.colWeaponIcon;
+      // weapon that is currently selected has different colors
+      if( ptoWantedWeapon == _awiWeapons[i].wi_ptoWeapon) {
+        colIcon = _hl.colWeaponSelected;
+        colBorder = _hl.colWeaponSelected;
       }
-      HUD_DrawIcon(   fCol, fRow, *_awiWeapons[i].wi_ptoWeapon, colIcon, 1.0f, FALSE);
+      // no ammo
+      if( _awiWeapons[i].wi_paiAmmo!=NULL && _awiWeapons[i].wi_paiAmmo->ai_iAmmoAmmount==0) {
+        _fCustomScalingAdjustment = 0.9f; //#### 0.7f - 1.0f
+        HUD_DrawBorder( fCol, fRow, fOneUnit, fOneUnit, _hl.colWeaponEmpty);
+        _fCustomScalingAdjustment = fRowIconScale;
+
+        HUD_DrawIcon(   fCol, fRow, *_awiWeapons[i].wi_ptoWeapon, _hl.colWeaponEmpty, 1.0f, FALSE);
+      // yes ammo
+      } else {
+        _fCustomScalingAdjustment = 1.0f; //#### 0.7f - 1.0f
+        HUD_DrawBorder( fCol, fRow, fOneUnit, fOneUnit, colBorder);
+        _fCustomScalingAdjustment = fRowIconScale;
+
+        HUD_DrawIcon(   fCol, fRow, *_awiWeapons[i].wi_ptoWeapon, colIcon, 1.0f, FALSE);
+      }
       // advance to next position
       fCol += fAdvUnit;
     }
   }
-  _fCustomScalingAdjustment = 1.0;
+  _fCustomScalingAdjustment = 1.0f;
 
+  // reduce icon sizes a bit
   const FLOAT fUpperSize = ClampDn(_fCustomScaling*0.5f, 0.5f)/_fCustomScaling;
   _fCustomScaling*=fUpperSize;
   ASSERT( _fCustomScaling>=0.5f);
@@ -913,8 +1353,8 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
     fNormValue = ClampDn(fNormValue, 0.0f);
     HUD_DrawBorder( fCol,      fRow, fOneUnit,         fOneUnit, colBorder);
     HUD_DrawBorder( fCol+fAdv, fRow, fOneUnit*4,       fOneUnit, colBorder);
-    HUD_DrawBar(    fCol+fAdv, fRow, fOneUnit*4*0.975, fOneUnit*0.9375, BO_LEFT, NONE, fNormValue);
-    HUD_DrawIcon(   fCol,      fRow, _toOxygen, _colHUD, fNormValue, TRUE);
+    HUD_DrawBar(    fCol+fAdv, fRow, (INDEX) (fOneUnit*4*0.975), (INDEX) (fOneUnit*0.9375), BO_LEFT, NONE, fNormValue);
+    HUD_DrawIcon(   fCol,      fRow, _toOxygen, HUD_IconColor(_colHUD), fNormValue, TRUE);
     bOxygenOnScreen = TRUE;
   }
 
@@ -936,19 +1376,22 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
         fNormValue = fValue/ec.m_iCountFrom;
       }
     }
-    if (fNormValue>0) {
+    if( fNormValue>0) {
       // prepare and draw boss energy info
-      PrepareColorTransitions( colMax, colTop, colMid, C_RED, 0.5f, 0.25f, FALSE);
+      //PrepareColorTransitions( colMax, colTop, colMid, C_RED, 0.5f, 0.25f, FALSE);
+      PrepareColorTransitions( colMax, colMax, colTop, C_RED, 0.5f, 0.25f, FALSE);
+      
       fRow = pixTopBound + fOneUnit + fNextUnit;
       fCol = 184.0f;
       fAdv = fAdvUnit+ fOneUnit*16/2 -fHalfUnit;
       if( bOxygenOnScreen) fRow += fNextUnit;
       HUD_DrawBorder( fCol,      fRow, fOneUnit,          fOneUnit, colBorder);
       HUD_DrawBorder( fCol+fAdv, fRow, fOneUnit*16,       fOneUnit, colBorder);
-      HUD_DrawBar(    fCol+fAdv, fRow, fOneUnit*16*0.995, fOneUnit*0.9375, BO_LEFT, NONE, fNormValue);
-      HUD_DrawIcon(   fCol,      fRow, _toHealth, _colHUD, fNormValue, FALSE);
+      HUD_DrawBar(    fCol+fAdv, fRow, (INDEX) (fOneUnit*16*0.995), (INDEX) (fOneUnit*0.9375), BO_LEFT, NONE, fNormValue);
+      HUD_DrawIcon(   fCol,      fRow, _toHealth, HUD_IconColor(_colHUD), fNormValue, FALSE);
     }
   }
+
 
   // determine scaling of normal text and play mode
   //const FLOAT fTextScale  = (_fResolutionScaling+1) *0.5f;
@@ -1036,7 +1479,7 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
 //####
 	    long textoffset = 1;
         INDEX j=i;
-        if (hud_bLegacyHUD) { j++;}
+        if (_hl.bPlayersRow) { j++;}
         
         if( bCooperative)
 	    {
@@ -1110,7 +1553,7 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
   INDEX iScore = _penPlayer->m_psGameStats.ps_iScore;
   INDEX iMana  = _penPlayer->m_iMana;
   if( bFragMatch) {
-    fWidthAdj = 4;
+    if (!HUD_GAME_SHOW_MATCH_INFO) { fWidthAdj = 4; }
     iScore = _penPlayer->m_psGameStats.ps_iKills;
     iMana  = _penPlayer->m_psGameStats.ps_iDeaths;
   } else if( bCooperative) {
@@ -1127,7 +1570,7 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
     HUD_DrawBorder( fCol,      fRow, fOneUnit,           fOneUnit, colBorder);
     HUD_DrawBorder( fCol+fAdv, fRow, fChrUnit*fWidthAdj, fOneUnit, colBorder);
     HUD_DrawText(   fCol+fAdv, fRow, strValue, colScore, 1.0f);
-    HUD_DrawIcon(   fCol,      fRow, _toFrags, colScore, 1.0f, FALSE);
+    HUD_DrawIcon(   fCol,      fRow, _toFrags, HUD_IconColor(colScore), 1.0f, FALSE);
   }
 
   // eventually draw mana info 
@@ -1139,7 +1582,7 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
     HUD_DrawBorder( fCol,      fRow, fOneUnit,           fOneUnit, colBorder);
     HUD_DrawBorder( fCol+fAdv, fRow, fChrUnit*fWidthAdj, fOneUnit, colBorder);
     HUD_DrawText(   fCol+fAdv, fRow, strValue,  colMana, 1.0f);
-    HUD_DrawIcon(   fCol,      fRow, _toDeaths, colMana, 1.0f, FALSE);
+    if (_hl.bManaIcon) HUD_DrawIcon( fCol, fRow, _toDeaths, HUD_IconColor(colMana), 1.0f, FALSE);
   }
 
   // if single player or cooperative mode
@@ -1154,13 +1597,13 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
     HUD_DrawBorder( fCol,      fRow, fOneUnit,   fOneUnit, colBorder);
     HUD_DrawBorder( fCol+fAdv, fRow, fChrUnit*8, fOneUnit, colBorder);
     HUD_DrawText(   fCol+fAdv, fRow, strValue, NONE, bBeating ? 0.0f : 1.0f);
-    HUD_DrawIcon(   fCol,      fRow, _toHiScore, _colHUD, 1.0f, FALSE);
+    HUD_DrawIcon(   fCol,      fRow, _toHiScore, HUD_IconColor(_colHUD), 1.0f, FALSE);
 
     // prepare and draw unread messages
     if( hud_bShowMessages && _penPlayer->m_ctUnreadMessages>0) {
       strValue.PrintF( "%d", _penPlayer->m_ctUnreadMessages);
       //fRow = pixTopBound+fHalfUnit;
-      if (hud_bLegacyHUD) {
+      if (_hl.bMessagesAtTop) {
         fRow = pixTopBound+fHalfUnit;
       } else {
         fRow = pixBottomBound- (fNextUnit+fHalfUnit) * _fArmorHeightAdjuster - 21.0f; 
@@ -1180,7 +1623,7 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
         } else {
           fRatio = 1.0f;
         }
-        if (hud_bLegacyHUD) {
+        if (_hl.bMessagesAtTop) {
           fRow+=fAdvUnit*5*fRatio;
         } else {
           fRow-=fAdvUnit*5*fRatio;
@@ -1192,16 +1635,21 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
       HUD_DrawBorder( fCol,      fRow, fOneUnit,   fOneUnit, col);
       HUD_DrawBorder( fCol+fAdv, fRow, fChrUnit*4, fOneUnit, col);
       HUD_DrawText(   fCol+fAdv, fRow, strValue,   col, 1.0f);
-      HUD_DrawIcon(   fCol,      fRow, _toMessage, col, 0.0f, TRUE);
+      HUD_DrawIcon(   fCol,      fRow, _toMessage, HUD_IconColor(col), 0.0f, TRUE);
     }
   }
+
+  #ifdef ENTITY_DEBUG
+  // if entity debug is on, draw entity stack
+  HUD_DrawEntityStack();
+  #endif
 
   // draw cheat modes
   if( GetSP()->sp_ctMaxPlayers==1) {
     INDEX iLine=1;
-    ULONG ulAlpha = sin(_tmNow*16)*96 +128;
+    ULONG ulAlpha = (ULONG) (sin(_tmNow*16)*96 +128);
     PIX pixFontHeight = _pfdConsoleFont->fd_pixCharHeight;
-    const COLOR colCheat = _colHUD;
+    const COLOR colCheat = _colHUDText;
     _pDP->SetFont( _pfdConsoleFont);
     _pDP->SetTextScaling( 1.0f);
     const FLOAT fchtTM = cht_fTranslationMultiplier; // for text formatting sake :)
@@ -1211,20 +1659,55 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
     if( cht_bFly)       { _pDP->PutTextR( "fly",       _pixDPWidth-1, _pixDPHeight-pixFontHeight*iLine, colCheat|ulAlpha); iLine++; }
     if( cht_bGod)       { _pDP->PutTextR( "god",       _pixDPWidth-1, _pixDPHeight-pixFontHeight*iLine, colCheat|ulAlpha); iLine++; }
   }
+
+  // in the end, remember the current time so it can be used in the next frame
+  _tmLast = _tmNow;
+
 }
 
 
 
-// initialized all whats need for drawing HUD
+// initialize all that's needed for drawing the HUD
 // Loads one HUD texture named by the ui/hud preset. A key the preset does not
 // carry, or an asset that fails to load, warns and leaves the texture unset
 // rather than killing the game the way the old blanket catch did - check.sh
 // asserts every shipped preset carries the keys.
-static void HUD_LoadPresetTexture(CTextureObject &to, const Se1UiPreset &preset, const char *strKey)
+// Textures a preset does not carry (the other game's sniper/super art) are left
+// unset on purpose; forcing them would dereference null.
+static void HUD_ForceTexture(CTextureObject &to)
 {
-  const std::string strPath = preset.texture(strKey, "");
+  CTextureData *ptd = (CTextureData*)to.GetData();
+  if (ptd != NULL) ptd->Force(TEX_CONSTANT);
+}
+
+// The running game's own default HUD preset. A key the drawn preset does not
+// carry (TFE's has no sniper or powerup art) falls back to it, so picking the other
+// game's look never leaves a widget without an icon the game itself ships.
+static Se1UiPreset _upHudGameDefault;
+
+// A key the preset only derives from its `pattern` may name art this game does
+// not ship (TFE has no WSniper.tex); count it only if the file is there.
+static std::string HUD_TexturePath(const Se1UiPreset &preset, const char *strKey)
+{
+  std::string strPath = preset.texture(strKey, "");
+  if (!strPath.empty() && !preset.listsTexture(strKey)
+   && !FileExists(CTFileName(strPath.c_str(), 0))) {
+    strPath.clear();
+  }
+  return strPath;
+}
+
+static void HUD_LoadTexture(CTextureObject &to, const Se1UiPreset &preset, const char *strKey,
+                            BOOL bOptional)
+{
+  std::string strPath = HUD_TexturePath(preset, strKey);
+  if (strPath.empty()) strPath = HUD_TexturePath(_upHudGameDefault, strKey);
   if (strPath.empty()) {
-    CPrintF("[hud] preset '%s' has no texture for '%s'\n", preset.name.c_str(), strKey);
+    // nothing to show; HUD_DrawIcon skips unset textures
+    to.SetData(NULL);
+    if (!bOptional) {
+      CPrintF("[hud] preset '%s' has no texture for '%s'\n", preset.name.c_str(), strKey);
+    }
     return;
   }
   try {
@@ -1234,12 +1717,52 @@ static void HUD_LoadPresetTexture(CTextureObject &to, const Se1UiPreset &preset,
   }
 }
 
+// Every shipped preset must carry these (tools/check.sh asserts it).
+static void HUD_LoadPresetTexture(CTextureObject &to, const Se1UiPreset &preset, const char *strKey)
+{
+  HUD_LoadTexture(to, preset, strKey, FALSE);
+}
+
+// Art only some games have: sniper, powerups, serious bomb, chainsaw.
+static void HUD_LoadOptionalTexture(CTextureObject &to, const Se1UiPreset &preset, const char *strKey)
+{
+  HUD_LoadTexture(to, preset, strKey, TRUE);
+}
+
+// Called by the menu when the previewed preset changes, not while a drawport is
+// locked: InitHUD re-obtains textures, and doing that in the middle of a HUD draw
+// left the preview drawing text but no textured panel.
+DECL_DLL void HUD_PreparePreset(void)
+{
+  HUD_EnsurePresetTextures();
+}
+
+DECL_DLL void HUD_RenderPreview(INDEX iDrawportLo, INDEX iDrawportHi);
+
 extern void InitHUD(void)
 {
-  // try to
+  // Declare the symbols the menu reaches through the shell. This is not generated
+  // code, so the declarations survive an ECC rebuild.
+  static BOOL bSymbolsDeclared = FALSE;
+  if (!bSymbolsDeclared) {
+    _pShell->DeclareSymbol("persistent user CTString ui_strPresetHud;", (void *)&ui_strPresetHud);
+    _pShell->DeclareSymbol("persistent user CTString ui_strPresetGame;", (void *)&ui_strPresetGame);
+    _pShell->DeclareSymbol("persistent user INDEX ui_colHud;",   (void *)&ui_colHud);
+    _pShell->DeclareSymbol("user CTString ui_strPreviewHud;", (void *)&ui_strPreviewHud);
+    // The menu draws the HUD appearance through this; the exe cannot link the
+    // entity module, so it comes in as a shell symbol (see CMGUIPreview::Render).
+    _pShell->DeclareSymbol("void plr_PrepareHudPreset(void);", (void *)&HUD_PreparePreset);
+    _pShell->DeclareSymbol("void plr_RenderHudPreview(INDEX, INDEX);", (void *)&HUD_RenderPreview);
+    bSymbolsDeclared = TRUE;
+  }
+
   Se1UiPreset up;
-  const BOOL bUiPreset = SE_ConfigGetUiSelected("hud", ui_strPresetHud, up);
+  const BOOL bUiPreset = HUD_ResolvePresetForDraw(up);
+  _strHudLoadedPreset = bUiPreset ? up.name : std::string();
   if (!bUiPreset) CPrintF("[hud] no ui/hud preset resolved; HUD textures stay unloaded\n");
+  HUD_InitWeaponTable();
+  _upHudGameDefault = Se1UiPreset();
+  SE_ConfigGetUiDefault("hud", _upHudGameDefault);
   try {
     // initialize and load HUD numbers font
     DECLARE_CTFILENAME( fnFont, "Fonts\\Numbers3.fnt");
@@ -1248,7 +1771,6 @@ extern void InitHUD(void)
 
     // initialize status bar textures
     HUD_LoadPresetTexture(_toHealth, up, "health");
-    HUD_LoadPresetTexture(_toArmor, up, "armor");
     HUD_LoadPresetTexture(_toOxygen, up, "oxygen");
     HUD_LoadPresetTexture(_toFrags, up, "frags");
     HUD_LoadPresetTexture(_toDeaths, up, "deaths");
@@ -1256,6 +1778,23 @@ extern void InitHUD(void)
     HUD_LoadPresetTexture(_toHiScore, up, "hiscore");
     HUD_LoadPresetTexture(_toMessage, up, "message");
     HUD_LoadPresetTexture(_toMana, up, "mana");
+    // Armor art follows the preset: TFE names one icon, TSE three split by
+    // value. `[layout.armor] icons` is the list and the old `armor` key is the
+    // fallback for presets that predate it.
+    _iArmorIconCount = 0;
+    _afArmorCuts.clear();
+    const Se1UiElement *peArmor = up.layout.element("armor");
+    if (bUiPreset && peArmor!=NULL && !peArmor->icons.empty()) {
+      _iArmorIconCount = (INDEX)peArmor->icons.size();
+      if (_iArmorIconCount>HUD_MAX_ARMOR_ICONS) _iArmorIconCount = HUD_MAX_ARMOR_ICONS;
+      for (INDEX i=0; i<_iArmorIconCount; i++) {
+        HUD_LoadPresetTexture(_atoArmor[i], up, peArmor->icons[i].c_str());
+      }
+      _afArmorCuts.assign(peArmor->cuts.begin(), peArmor->cuts.end());
+    } else {
+      HUD_LoadPresetTexture(_atoArmor[0], up, "armor");
+      _iArmorIconCount = 1;
+    }
     // initialize ammo textures                    
     HUD_LoadPresetTexture(_toAShells, up, "ashells");
     HUD_LoadPresetTexture(_toABullets, up, "abullets");
@@ -1264,6 +1803,8 @@ extern void InitHUD(void)
     HUD_LoadPresetTexture(_toANapalm, up, "anapalm");
     HUD_LoadPresetTexture(_toAElectricity, up, "aelectricity");
     HUD_LoadPresetTexture(_toAIronBall, up, "aironball");
+    HUD_LoadOptionalTexture(_toASniperBullets, up, "asniperbullets");
+    HUD_LoadOptionalTexture(_toASeriousBomb, up, "aseriousbomb");
     // initialize weapon textures
     HUD_LoadPresetTexture(_toWKnife, up, "wknife");
     HUD_LoadPresetTexture(_toWColt, up, "wcolt");
@@ -1273,44 +1814,70 @@ extern void InitHUD(void)
     HUD_LoadPresetTexture(_toWMinigun, up, "wminigun");
     HUD_LoadPresetTexture(_toWRocketLauncher, up, "wrocketlauncher");
     HUD_LoadPresetTexture(_toWGrenadeLauncher, up, "wgrenadelauncher");
-    HUD_LoadPresetTexture(_toWPipeBomb, up, "wpipebomb");
-    HUD_LoadPresetTexture(_toWFlamer, up, "wflamer");
-    HUD_LoadPresetTexture(_toWGhostBuster, up, "wghostbuster");
     HUD_LoadPresetTexture(_toWLaser, up, "wlaser");
     HUD_LoadPresetTexture(_toWIronCannon, up, "wironcannon");
+    HUD_LoadOptionalTexture(_toWChainsaw, up, "wchainsaw");
+    HUD_LoadOptionalTexture(_toWSniper, up, "wsniper");
+    HUD_LoadPresetTexture(_toWFlamer, up, "wflamer");
+    // initialize powerup textures (DO NOT CHANGE ORDER!)
+    HUD_LoadOptionalTexture(_atoPowerups[0], up, "powerup1");
+    HUD_LoadOptionalTexture(_atoPowerups[1], up, "powerup2");
+    HUD_LoadOptionalTexture(_atoPowerups[2], up, "powerup3");
+    HUD_LoadOptionalTexture(_atoPowerups[3], up, "powerup4");
+    // initialize sniper mask texture
+    HUD_LoadOptionalTexture(_toSniperMask, up, "snipermask");
+    HUD_LoadOptionalTexture(_toSniperWheel, up, "sniperwheel");
+    HUD_LoadOptionalTexture(_toSniperArrow, up, "sniperarrow");
+    HUD_LoadOptionalTexture(_toSniperEye, up, "snipereye");
+    HUD_LoadOptionalTexture(_toSniperLed, up, "sniperled");
     // initialize tile texture
     HUD_LoadPresetTexture(_toTile, up, "tile");
     // set all textures as constant
-    ((CTextureData*)_toHealth .GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toArmor  .GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toOxygen .GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toFrags  .GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toDeaths .GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toScore  .GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toHiScore.GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toMessage.GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toMana   .GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toAShells     .GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toABullets    .GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toARockets    .GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toAGrenades   .GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toANapalm     .GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toAElectricity.GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toAIronBall   .GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toWKnife          .GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toWColt           .GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toWSingleShotgun  .GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toWDoubleShotgun  .GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toWTommygun       .GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toWMinigun        .GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toWRocketLauncher .GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toWGrenadeLauncher.GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toWPipeBomb       .GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toWFlamer         .GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toWGhostBuster    .GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toWLaser          .GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toWIronCannon     .GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)_toTile            .GetData())->Force(TEX_CONSTANT);
+    HUD_ForceTexture(_toHealth);
+    HUD_ForceTexture(_toOxygen);
+    HUD_ForceTexture(_toFrags);
+    HUD_ForceTexture(_toDeaths);
+    HUD_ForceTexture(_toScore);
+    HUD_ForceTexture(_toHiScore);
+    HUD_ForceTexture(_toMessage);
+    HUD_ForceTexture(_toMana);
+    for (INDEX i=0; i<_iArmorIconCount; i++) HUD_ForceTexture(_atoArmor[i]);
+
+    HUD_ForceTexture(_toAShells);
+    HUD_ForceTexture(_toABullets);
+    HUD_ForceTexture(_toARockets);
+    HUD_ForceTexture(_toAGrenades);
+    HUD_ForceTexture(_toANapalm);
+    HUD_ForceTexture(_toAElectricity);
+    HUD_ForceTexture(_toAIronBall);
+    HUD_ForceTexture(_toASniperBullets);
+    HUD_ForceTexture(_toASeriousBomb);
+
+    HUD_ForceTexture(_toWKnife);
+    HUD_ForceTexture(_toWColt);
+    HUD_ForceTexture(_toWSingleShotgun);
+    HUD_ForceTexture(_toWDoubleShotgun);
+    HUD_ForceTexture(_toWTommygun);
+    HUD_ForceTexture(_toWRocketLauncher);
+    HUD_ForceTexture(_toWGrenadeLauncher);
+    HUD_ForceTexture(_toWChainsaw);
+    HUD_ForceTexture(_toWLaser);
+    HUD_ForceTexture(_toWIronCannon);
+    HUD_ForceTexture(_toWSniper);
+    HUD_ForceTexture(_toWMinigun);
+    HUD_ForceTexture(_toWFlamer);
+    
+    HUD_ForceTexture(_atoPowerups[0]);
+    HUD_ForceTexture(_atoPowerups[1]);
+    HUD_ForceTexture(_atoPowerups[2]);
+    HUD_ForceTexture(_atoPowerups[3]);
+    HUD_ForceTexture(_toTile);
+    HUD_ForceTexture(_toSniperMask);
+    HUD_ForceTexture(_toSniperWheel);
+    HUD_ForceTexture(_toSniperArrow);
+    HUD_ForceTexture(_toSniperEye);
+    HUD_ForceTexture(_toSniperLed);
+
   }
   catch (const char *strError) {
     FatalError( strError);
@@ -1324,15 +1891,6 @@ extern void EndHUD(void)
 {
 
 }
-
-// The menu draws the HUD's appearance through this (see plr_RenderHudPreview): the
-// exe's own renderer has no link-time access to the entity module, so the module
-// exposes it as a shell symbol.
-//
-// It draws the status bar the live HUD draws - same port setup, same textures, same
-// drawing helpers, same unit geometry - with fixed sample values, because there is
-// no player entity to read here. It is an appearance preview, not a frame of the
-// real HUD: the widget set is representative, not driven by hud_* toggles.
 
 // The menu draws the HUD's appearance through this (see plr_RenderHudPreview): the
 // exe's own renderer has no link-time access to the entity module, so the module
@@ -1399,5 +1957,7 @@ DECL_DLL void HUD_RenderPreview( INDEX iDrawportLo, INDEX iDrawportHi )
     sppenPreviewWeapons->m_iMaxRockets = 15;
   }
 
-  DrawHUD( sppenPreview, pdp, /*bSnooping=*/FALSE);
+  // The fourth argument is the owning player for the spy's view; a preview has
+  // none, and the real call site passes the same player in single player.
+  DrawHUD( sppenPreview, pdp, /*bSnooping=*/FALSE, sppenPreview);
 }

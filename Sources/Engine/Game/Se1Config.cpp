@@ -341,7 +341,7 @@ std::string SE_ConfigDump(void) {
 
   // Resolved UI appearance, so `--dump-config` shows which preset each screen
   // actually gets - the shipped default unless the settings file overrides it.
-  static const char *screens[] = {"hud", "console", "netricsa", "loading"};
+  static const char *screens[] = {"hud", "console", "netricsa", "loading", "map"};
   os << "\n# --- resolved ui appearance ---\n";
   for (size_t i = 0; i < ARRAYCOUNT(screens); ++i) {
     std::vector<std::string> avail;
@@ -604,10 +604,60 @@ static const toml::table *find_ui_preset(const char *screen, const char *name) {
   return subtable_ci(*st, name);
 }
 
+static void read_ui_element(const toml::table &et, Se1UiElement &el) {
+  if (const toml::node *n = et.get("enabled")) {
+    if (auto b = n->value<bool>()) { el.enabled = *b; el.hasEnabled = true; }
+    else if (auto i = n->value<int64_t>()) { el.enabled = (*i != 0); el.hasEnabled = true; }
+  }
+  if (node_to_float(et.get("scale"), el.scale)) el.hasScale = true;
+  if (node_to_float(et.get("col_adjust"), el.colAdjust)) el.hasColAdjust = true;
+  if (const toml::node *n = et.get("icons")) {
+    if (const toml::array *a = n->as_array()) {
+      el.icons.clear();
+      for (const toml::node &v : *a) {
+        if (auto s = v.value<std::string>()) el.icons.push_back(to_lower(*s));
+      }
+    }
+  }
+  if (const toml::node *n = et.get("cuts")) {
+    if (const toml::array *a = n->as_array()) {
+      el.cuts.clear();
+      for (const toml::node &v : *a) {
+        float f;
+        if (node_to_float(&v, f)) el.cuts.push_back(f);
+      }
+    }
+  }
+}
+
+// `[layout]` scalars live in `values`; each `[layout.<name>]` table describes one
+// drawable element. Parsing into an existing layout is the inheritance merge:
+// keys the child names override, the rest stay the parent's.
+static void read_ui_layout(const toml::table &lt, Se1UiLayout &out) {
+  for (auto &&[k, v] : lt) {
+    const std::string key = to_lower(std::string(k.str()));
+    if (const toml::table *et = v.as_table()) {
+      if (key == "values") {
+        for (auto &&[vk, vv] : *et) {
+          float f;
+          if (node_to_float(&vv, f)) out.values[to_lower(std::string(vk.str()))] = f;
+        }
+      } else {
+        read_ui_element(*et, out.elements[key]);
+      }
+    } else {
+      float f;
+      if (node_to_float(&v, f)) out.values[key] = f;
+    }
+  }
+}
+
 static void read_ui_preset(const toml::table &t, const char *name, Se1UiPreset &out) {
-  out = Se1UiPreset();
+  // `out` may already hold the `base` preset; only keys present here override it.
   out.name = (name != NULL && name[0] != 0) ? name : t.at_path("name").value_or(std::string());
-  out.description = t.at_path("description").value_or(std::string());
+  if (t.get("description") != NULL) out.description = t.at_path("description").value_or(std::string());
+  if (t.get("base") != NULL) out.base = t.at_path("base").value_or(std::string());
+  if (t.get("preview") != NULL) out.preview = t.at_path("preview").value_or(std::string());
 
   if (const toml::node *cn = t.get("colors")) {
     if (const toml::table *ct = cn->as_table()) {
@@ -619,7 +669,11 @@ static void read_ui_preset(const toml::table &t, const char *name, Se1UiPreset &
   if (const toml::node *tn = t.get("textures")) {
     if (const toml::table *tt = tn->as_table()) {
       for (auto &&[k, v] : *tt) {
-        if (auto s = v.value<std::string>()) out.textures[to_lower(std::string(k.str()))] = *s;
+        const std::string key = to_lower(std::string(k.str()));
+        auto s = v.value<std::string>();
+        if (!s) continue;
+        if (key == "pattern") out.texturePattern = *s;
+        else out.textures[key] = *s;
       }
     }
   }
@@ -637,13 +691,68 @@ static void read_ui_preset(const toml::table &t, const char *name, Se1UiPreset &
       }
     }
   }
+
+  if (const toml::node *ln = t.get("layout")) {
+    if (const toml::table *lt = ln->as_table()) read_ui_layout(*lt, out.layout);
+  }
+
+  // Arrays replace the parent's wholesale: a child that names them owns the list.
+  if (const toml::array *ia = t.get("icons") ? t.get("icons")->as_array() : NULL) {
+    out.icons.clear();
+    for (const toml::node &n : *ia) {
+      const toml::table *it = n.as_table();
+      if (it == NULL) continue;
+      Se1UiIcon ic;
+      ic.texture = it->at_path("texture").value_or(std::string());
+      if (const toml::array *pos = it->get("pos") ? it->get("pos")->as_array() : NULL) {
+        if (pos->size() >= 2) { node_to_float(pos->get(0), ic.x); node_to_float(pos->get(1), ic.y); }
+      }
+      out.icons.push_back(ic);
+    }
+  }
+  if (const toml::array *pa = t.get("paths") ? t.get("paths")->as_array() : NULL) {
+    out.paths.clear();
+    for (const toml::node &n : *pa) {
+      const toml::table *pt = n.as_table();
+      if (pt == NULL) continue;
+      Se1UiPath path;
+      path.from = (int)pt->at_path("from").value_or(int64_t(0));
+      path.to   = (int)pt->at_path("to").value_or(int64_t(0));
+      if (const toml::array *da = pt->get("dots") ? pt->get("dots")->as_array() : NULL) {
+        for (const toml::node &d : *da) {
+          const toml::array *xy = d.as_array();
+          float x = 0, y = 0;
+          if (xy != NULL && xy->size() >= 2 && node_to_float(xy->get(0), x) && node_to_float(xy->get(1), y)) {
+            path.dots.push_back(std::make_pair(x, y));
+          }
+        }
+      }
+      out.paths.push_back(path);
+    }
+  }
+}
+
+// Loads a preset and its `base` chain. The parent is parsed first, then the child
+// on top of it, so inherited keys need not be repeated. A missing parent, or a
+// cycle, is a hard failure rather than a half-applied preset.
+static bool load_ui_preset(const char *screen, const char *name, Se1UiPreset &out,
+                           int depth) {
+  if (depth > 16) return false;
+  const toml::table *t = find_ui_preset(screen, name);
+  if (t == NULL) return false;
+  out = Se1UiPreset();
+  std::string base = t->at_path("base").value_or(std::string());
+  if (!base.empty()) {
+    Se1UiPreset parent;
+    if (!load_ui_preset(screen, base.c_str(), parent, depth + 1)) return false;
+    out = parent;
+  }
+  read_ui_preset(*t, name, out);
+  return true;
 }
 
 bool SE_ConfigGetUiPreset(const char *screen, const char *name, Se1UiPreset &out) {
-  const toml::table *t = find_ui_preset(screen, name);
-  if (t == NULL) return false;
-  read_ui_preset(*t, name, out);
-  return true;
+  return load_ui_preset(screen, name, out, 0);
 }
 
 bool SE_ConfigGetUiDefault(const char *screen, Se1UiPreset &out) {
@@ -670,9 +779,10 @@ bool SE_ConfigVerifyUiPreset(const Se1UiPreset &preset, std::string &missing) {
   // Resolved through the VFS, so assets inside .gro archives count as present.
   for (std::map<std::string,std::string>::const_iterator it = preset.textures.begin();
        it != preset.textures.end(); ++it) {
-    if (it->second.empty()) continue;
-    if (!FileExists(CTFileName(it->second.c_str(), 0))) {
-      missing = it->first + " -> " + it->second;
+    const std::string path = preset.texture(it->first, "");
+    if (path.empty()) continue;
+    if (!FileExists(CTFileName(path.c_str(), 0))) {
+      missing = it->first + " -> " + path;
       return false;
     }
   }
