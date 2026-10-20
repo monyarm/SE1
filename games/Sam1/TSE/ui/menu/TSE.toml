@@ -1,0 +1,77 @@
+# Menu background: TSE's artwork (backdrop and portraits) under two dark cloud
+# layers. `popup` is behind a popup box (the artwork leaves the portraits out
+# there), `model` behind the player-model viewer.
+
+name = "TSE"
+description = "TSE menu: the stone artwork under dark clouds"
+
+[textures]
+clouds   = 'Textures\General\Background6.tex'
+pointer  = 'TexturesMP\General\Pointer.tex'
+backdrop = 'TexturesMP\General\MenuBack.tex'
+samu     = 'TexturesMP\General\SamU.tex'
+samd     = 'TexturesMP\General\SamD.tex'
+leftu    = 'TexturesMP\General\LeftU.tex'
+leftd    = 'TexturesMP\General\LeftD.tex'
+
+# Backgrounds: named lists of layers, drawn in order. A layer tiles `texture`
+# (a [textures] key; "menu_art" is the menu artwork) at `stretch` screen pixels
+# per texel - per 640 pixels of the port, of the screen (`scale_by = "screen"`),
+# or plain pixels ("pixels") - offset by `offset` + `drift` * sin(`speed` * t +
+# `phase`) texels, tinted `tint` at `alpha` of the screen's fade.
+[[background.screen]]   # backdrop and portraits
+texture  = "menu_art"
+
+[[background.screen]]   # two dark layers over the art
+stretch  = 1.2
+drift    = [35, 21]
+speed    = [0.5, 0.7]
+phase    = [0, 1]
+tint     = 0x000000
+alpha    = 0.25
+
+[[background.screen]]
+stretch  = 0.7
+drift    = [32, 25]
+speed    = [0.6, 0.8]
+phase    = [1, 0]
+tint     = 0x000000
+alpha    = 0.25
+
+[[background.popup]]   # backdrop and portraits
+texture  = "menu_art"
+
+[[background.popup]]   # two dark layers over the art
+stretch  = 1.2
+drift    = [35, 21]
+speed    = [0.5, 0.7]
+phase    = [0, 1]
+tint     = 0x000000
+alpha    = 0.25
+
+[[background.popup]]
+stretch  = 0.7
+drift    = [32, 25]
+speed    = [0.6, 0.8]
+phase    = [1, 0]
+tint     = 0x000000
+alpha    = 0.25
+
+[[background.model]]   # backdrop and portraits
+texture  = "menu_art"
+
+[[background.model]]   # two dark layers over the art
+stretch  = 1.2
+drift    = [35, 21]
+speed    = [0.5, 0.7]
+phase    = [0, 1]
+tint     = 0x000000
+alpha    = 0.25
+
+[[background.model]]
+stretch  = 0.7
+drift    = [32, 25]
+speed    = [0.6, 0.8]
+phase    = [1, 0]
+tint     = 0x000000
+alpha    = 0.25

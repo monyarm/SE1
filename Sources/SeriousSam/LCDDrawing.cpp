@@ -58,21 +58,6 @@ extern void LCDScreenBox(COLOR col)
   _pGame->LCDScreenBox(col);
 }
 
-extern void LCDRenderClouds1(void)
-{
-  _pGame->LCDRenderClouds1();
-}
-
-extern void LCDRenderClouds2(void)
-{
-  _pGame->LCDRenderClouds2();
-}
-
-extern void LCDRenderGrid(void)
-{
-  _pGame->LCDRenderGrid();
-}
-
 extern COLOR LCDGetColor(COLOR colDefault, const char *strName)
 {
   return _pGame->LCDGetColor(colDefault, strName);

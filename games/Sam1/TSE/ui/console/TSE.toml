@@ -14,19 +14,21 @@ dark       = 0x64B4FFFF   # SE_COL_BLUE_LIGHT|255
 clouds = 'Textures\General\Background6.tex'
 grid   = 'Textures\General\Grid16x16-dot.tex'
 
-# Cloud layers, drawn in order: each tiles the cloud texture at `stretch` screen
-# pixels per texel (at 640 wide), offset by `offset` + `drift` * sin(`speed` * t +
+# Backgrounds: named lists of layers, drawn in order. A layer tiles `texture`
+# (a [textures] key; "menu_art" is the menu artwork) at `stretch` screen pixels
+# per texel - per 640 pixels of the port, of the screen (`scale_by = "screen"`),
+# or plain pixels ("pixels") - offset by `offset` + `drift` * sin(`speed` * t +
 # `phase`) texels, tinted `tint` at `alpha` of the screen's fade.
-[[clouds.layers]]   # TSE's two slow neutral-blue layers
-stretch = 1.856
-drift   = [35, 21]
-speed   = [0.5, 0.7]
-tint    = 0x5C7A9900   # SE_COL_BLUE_NEUTRAL
-alpha   = 0.25
+[[background.screen]]   # two slow neutral-blue layers
+stretch  = 1.856
+drift    = [35, 21]
+speed    = [0.5, 0.7]
+tint     = 0x5C7A9900
+alpha    = 0.25
 
-[[clouds.layers]]
-stretch = 1.323
-drift   = [31, 25]
-speed   = [0.6, 0.8]
-tint    = 0x5C7A9900
-alpha   = 0.25
+[[background.screen]]
+stretch  = 1.323
+drift    = [31, 25]
+speed    = [0.6, 0.8]
+tint     = 0x5C7A9900
+alpha    = 0.25

@@ -178,9 +178,14 @@ struct Se1UiIcon {
   std::string texture;
   float x = 0.0f, y = 0.0f;
 };
-// One tiled cloud layer: `stretch` screen pixels per texel at 640 pixels wide,
-// offset by `offset` + `drift` * sin(`speed` * t + `phase`) texels on each axis.
+// One background layer. `texture` is a [textures] key (clouds, grid), or
+// "menu_art" for the menu artwork. It tiles `stretch` screen pixels per texel -
+// per 640 pixels of the port (`scale_by = "port"`), of the whole screen
+// ("screen"), or plain pixels ("pixels") - offset by `offset` + `drift` *
+// sin(`speed` * t + `phase`) texels on each axis.
 struct Se1UiCloudLayer {
+  std::string texture = "clouds";
+  std::string scaleBy = "port";
   float stretch = 0.5f;
   float offset[2] = {0.0f, 0.0f};
   float drift[2] = {0.0f, 0.0f};
@@ -211,17 +216,15 @@ struct Se1UiPreset {
   Se1UiLayout layout;
   std::vector<Se1UiIcon> icons;   // [[icons]]
   std::vector<Se1UiPath> paths;   // [[paths]]
-  // Background clouds, drawn bottom-up: `[[clouds.layers]]` behind the screen,
-  // `[[clouds.panel]]` inside each NETRICSA panel. A preset naming either list
-  // replaces its parent's. With none, one still black layer.
-  std::vector<Se1UiCloudLayer> clouds = std::vector<Se1UiCloudLayer>(1, Se1UiCloudLayer{0.5f, {2.0f, 10.0f}});
-  std::vector<Se1UiCloudLayer> cloudsPanel;
-  bool hasCloudsPanel = false;         // false: panels draw `clouds` too
-  // Grid over each panel. `scale` 0 tiles it one texel per pixel (TFE); above 0
-  // it is stretched with the resolution, `scale` tiles per 640 pixels (TSE: 0.5).
-  float gridScale = 0.0f;
-  int gridTint = -1;                   // <0 = C_dGREEN
-  float gridAlpha = 1.0f;              // of the screen's fade
+  // Backgrounds by name, each a list of layers drawn bottom-up
+  // (`[[background.screen]]`, `[[background.panel]]`, ...). A list a preset names
+  // replaces its parent's; a name it lacks falls back to "screen".
+  std::map<std::string, std::vector<Se1UiCloudLayer> > backgrounds;
+  const std::vector<Se1UiCloudLayer> *background(const char *name) const {
+    std::map<std::string, std::vector<Se1UiCloudLayer> >::const_iterator it = backgrounds.find(name);
+    if (it == backgrounds.end()) it = backgrounds.find("screen");
+    return it == backgrounds.end() ? NULL : &it->second;
+  }
   int floorTint = -1;                  // NETRICSA model floor light; <0 = white
   bool hasColor(const std::string &key) const { return colors.find(key) != colors.end(); }
   int color(const std::string &key, int fallback) const {

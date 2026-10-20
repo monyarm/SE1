@@ -25,17 +25,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // The caller resolves the preset (it owns the player's `persistent` pick), so the
 // plain menu background is just the default-constructed one.
 extern void _LCDSetPreset(const struct Se1UiPreset &preset);
-extern const struct Se1UiPreset &_LCDGetPreset(void);
-extern void _LCDRenderPanelClouds(void);   // what the last LCDUsePreset selected
-
-// One cloud implementation for every screen and both games: the preset's
-// [clouds] table carries type (none|parallax2|single|light|comp), tile scale,
-// scroll offset and tint.
-// `szTypeOverride` draws that shape instead of the current preset's, which the
-// main menu needs: it composes two passes (parallax then flat) and, in TSE, none.
-extern void _LCDRenderClouds(void);               // the selected preset's [[clouds.layers]]
-extern void _LCDRenderMenuClouds(BOOL bDrifting);  // the menus' two compiled-in backgrounds
-extern void _LCDRenderGrid(void);
+extern const struct Se1UiPreset &_LCDGetPreset(void);   // what the last LCDUsePreset selected
+// draws the selected preset's named background (NULL = "screen")
+extern void _LCDRenderBackground(const char *szList = NULL);
+extern void _LCDSetMenuArt(void (*pfn)(void));   // what a "menu_art" layer draws
 
 extern void _LCDInit(void);
 extern void _LCDEnd(void);

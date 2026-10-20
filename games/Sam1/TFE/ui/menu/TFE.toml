@@ -1,0 +1,83 @@
+# Menu background: TFE's drifting green clouds, the dot grid and a still layer.
+# `popup` is behind a popup box, `model` behind the player-model viewer.
+
+name = "TFE"
+description = "TFE menu: drifting green clouds over a dot grid"
+
+[textures]
+clouds  = 'Textures\General\Background6.tex'
+grid    = 'Textures\General\Grid16x16-dot.tex'
+pointer = 'Textures\General\Pointer.tex'
+
+# Backgrounds: named lists of layers, drawn in order. A layer tiles `texture`
+# (a [textures] key; "menu_art" is the menu artwork) at `stretch` screen pixels
+# per texel - per 640 pixels of the port, of the screen (`scale_by = "screen"`),
+# or plain pixels ("pixels") - offset by `offset` + `drift` * sin(`speed` * t +
+# `phase`) texels, tinted `tint` at `alpha` of the screen's fade.
+[[background.screen]]   # two drifting green layers
+stretch  = 1.3
+drift    = [50, 40]
+speed    = [0.75, 0.9]
+tint     = 0x007F0000
+alpha    = 0.5
+
+[[background.screen]]
+stretch  = 0.8
+drift    = [50, 40]
+speed    = [0.95, 0.8]
+tint     = 0x007F0000
+alpha    = 0.5
+
+[[background.screen]]   # dot grid, one texel per pixel
+texture  = "grid"
+scale_by = "pixels"
+stretch  = 1.0
+tint     = 0x007F0000
+alpha    = 1.0
+
+[[background.screen]]   # one still layer
+stretch  = 0.5
+offset   = [2, 10]
+tint     = 0x000000
+alpha    = 0.5
+
+[[background.popup]]   # two drifting green layers
+stretch  = 1.3
+drift    = [50, 40]
+speed    = [0.75, 0.9]
+tint     = 0x007F0000
+alpha    = 0.5
+
+[[background.popup]]
+stretch  = 0.8
+drift    = [50, 40]
+speed    = [0.95, 0.8]
+tint     = 0x007F0000
+alpha    = 0.5
+
+[[background.popup]]   # dot grid, one texel per pixel
+texture  = "grid"
+scale_by = "pixels"
+stretch  = 1.0
+tint     = 0x007F0000
+alpha    = 1.0
+
+[[background.model]]   # two drifting green layers
+stretch  = 1.3
+drift    = [50, 40]
+speed    = [0.75, 0.9]
+tint     = 0x007F0000
+alpha    = 0.5
+
+[[background.model]]
+stretch  = 0.8
+drift    = [50, 40]
+speed    = [0.95, 0.8]
+tint     = 0x007F0000
+alpha    = 0.5
+
+[[background.model]]   # one still layer
+stretch  = 0.5
+offset   = [2, 10]
+tint     = 0x000000
+alpha    = 0.5

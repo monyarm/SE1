@@ -2848,12 +2848,11 @@ BOOL DoMenu( CDrawPort *pdp)
 
     // clear screen with background texture
     _pGame->LCDPrepare(1.0f);
+    _pGame->LCDUsePreset("menu");
     _pGame->LCDSetDrawport(&dpMenu);
     // do not allow game to show through
     dpMenu.Fill(C_BLACK|255);
-    _pGame->LCDRenderClouds1();
-    _pGame->LCDRenderGrid();
-    _pGame->LCDRenderClouds2();
+    _pGame->LCDRenderBackground("screen");
 
     FLOAT fScaleW = (FLOAT)pixW / 640.0f;
     FLOAT fScaleH = (FLOAT)pixH / 480.0f;
@@ -2976,9 +2975,7 @@ BOOL DoMenu( CDrawPort *pdp)
     dpPopup.Lock();
     _pGame->LCDSetDrawport(&dpPopup);
     dpPopup.Fill(C_BLACK|255);
-    _pGame->LCDRenderClouds1();
-    _pGame->LCDRenderGrid();
-  //_pGame->LCDRenderClouds2();
+    _pGame->LCDRenderBackground("popup");
     _pGame->LCDScreenBox(_pGame->LCDGetColor(C_GREEN|255, "popup box"));
     dpPopup.Unlock();
     dpMenu.Lock();

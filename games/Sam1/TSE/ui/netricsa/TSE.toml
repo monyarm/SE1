@@ -19,28 +19,31 @@ boxes  = 0x4776A2FF
 clouds = 'Textures\General\Background6.tex'
 grid   = 'Textures\General\Grid16x16-dot.tex'
 
-# Cloud layers, drawn in order: each tiles the cloud texture at `stretch` screen
-# pixels per texel (at 640 wide), offset by `offset` + `drift` * sin(`speed` * t +
+# Backgrounds: named lists of layers, drawn in order. A layer tiles `texture`
+# (a [textures] key; "menu_art" is the menu artwork) at `stretch` screen pixels
+# per texel - per 640 pixels of the port, of the screen (`scale_by = "screen"`),
+# or plain pixels ("pixels") - offset by `offset` + `drift` * sin(`speed` * t +
 # `phase`) texels, tinted `tint` at `alpha` of the screen's fade.
-[clouds]
-panel = []   # TSE drew no clouds inside the panels
+[background]
+image = []   # TSE drew nothing behind a picture or model
 
-[[clouds.layers]]   # TSE's two slow neutral-blue layers
-stretch = 1.856
-drift   = [35, 21]
-speed   = [0.5, 0.7]
-tint    = 0x5C7A9900   # SE_COL_BLUE_NEUTRAL
-alpha   = 0.25
+[[background.screen]]   # two slow neutral-blue layers
+stretch  = 1.856
+drift    = [35, 21]
+speed    = [0.5, 0.7]
+tint     = 0x5C7A9900
+alpha    = 0.25
 
-[[clouds.layers]]
-stretch = 1.323
-drift   = [31, 25]
-speed   = [0.6, 0.8]
-tint    = 0x5C7A9900
-alpha   = 0.25
+[[background.screen]]
+stretch  = 1.323
+drift    = [31, 25]
+speed    = [0.6, 0.8]
+tint     = 0x5C7A9900
+alpha    = 0.25
 
-[grid]
-# TSE stretched the panel grid with the resolution and drew it at half strength.
-scale = 0.5
-tint  = 0x5C7A9900   # SE_COL_BLUE_NEUTRAL
-alpha = 0.5
+[[background.panel]]   # dot grid, grown with the screen, half strength
+texture  = "grid"
+scale_by = "screen"
+stretch  = 0.5
+tint     = 0x5C7A9900
+alpha    = 0.5

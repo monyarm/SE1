@@ -341,7 +341,7 @@ std::string SE_ConfigDump(void) {
 
   // Resolved UI appearance, so `--dump-config` shows which preset each screen
   // actually gets - the shipped default unless the settings file overrides it.
-  static const char *screens[] = {"hud", "console", "netricsa", "loading", "map"};
+  static const char *screens[] = {"hud", "console", "netricsa", "loading", "map", "menu"};
   os << "\n# --- resolved ui appearance ---\n";
   for (size_t i = 0; i < ARRAYCOUNT(screens); ++i) {
     std::vector<std::string> avail;
@@ -678,9 +678,7 @@ static void read_ui_preset(const toml::table &t, const char *name, Se1UiPreset &
     }
   }
 
-  const toml::node *cln = t.get("clouds");
-  const toml::table *cl = (cln != NULL) ? cln->as_table() : NULL;
-  if (cl != NULL) {
+  if (const toml::table *bg = t.get("background") ? t.get("background")->as_table() : NULL) {
     auto pair = [](const toml::table &lt, const char *key, float out2[2]) {
       if (const toml::array *a = lt.get_as<toml::array>(key)) {
         for (size_t k = 0; k < 2 && k < a->size(); k++) {
@@ -688,14 +686,17 @@ static void read_ui_preset(const toml::table &t, const char *name, Se1UiPreset &
         }
       }
     };
-    auto layers = [&](const char *key, std::vector<Se1UiCloudLayer> &v) -> bool {
-      const toml::array *arr = cl->get_as<toml::array>(key);
-      if (arr == NULL) return false;
+    for (auto &&kv : *bg) {
+      const toml::array *arr = kv.second.as_array();
+      if (arr == NULL) continue;
+      std::vector<Se1UiCloudLayer> &v = out.backgrounds[std::string(kv.first.str())];
       v.clear();
       for (const toml::node &n : *arr) {
         const toml::table *lt = n.as_table();
         if (lt == NULL) continue;
         Se1UiCloudLayer L;
+        L.texture = lt->at_path("texture").value_or(L.texture);
+        L.scaleBy = lt->at_path("scale_by").value_or(L.scaleBy);
         if (auto d = lt->at_path("stretch").value<double>()) L.stretch = (float)*d;
         pair(*lt, "offset", L.offset);
         pair(*lt, "drift", L.drift);
@@ -705,16 +706,7 @@ static void read_ui_preset(const toml::table &t, const char *name, Se1UiPreset &
         if (auto d = lt->at_path("alpha").value<double>()) L.alpha = (float)*d;
         v.push_back(L);
       }
-      return true;
-    };
-    layers("layers", out.clouds);
-    if (layers("panel", out.cloudsPanel)) out.hasCloudsPanel = true;
-  }
-
-  if (const toml::table *gr = t.get("grid") ? t.get("grid")->as_table() : NULL) {
-    if (auto d = gr->at_path("scale").value<double>()) out.gridScale = (float)*d;
-    if (auto i = gr->at_path("tint").value<int64_t>()) out.gridTint = (int)(uint64_t)*i;
-    if (auto d = gr->at_path("alpha").value<double>()) out.gridAlpha = (float)*d;
+    }
   }
   if (const toml::table *fl = t.get("floor") ? t.get("floor")->as_table() : NULL) {
     if (auto i = fl->at_path("tint").value<int64_t>()) out.floorTint = (int)(uint64_t)*i;

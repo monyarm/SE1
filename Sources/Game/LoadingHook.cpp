@@ -204,8 +204,6 @@ static void LoadingHook_t(CProgressHookInfo *pphi)
   //_pGame->LCDSetDrawport(&dpHook);
   
   // fill the box with background dirt and grid
-  //_pGame->LCDRenderClouds();
-  //_pGame->LCDRenderGrid();
 
   // draw progress bar
   PIX pixBarCentI = pixBoxSizeI*1/2;
@@ -224,7 +222,7 @@ static void LoadingHook_t(CProgressHookInfo *pphi)
 
   // put more dirt
   _pGame->LCDUsePreset("loading");
-  _pGame->LCDRenderClouds();
+  _pGame->LCDRenderBackground();
 
   // draw borders
   COLOR colBorders = LerpColor(C_GREEN, C_BLACK, 200);

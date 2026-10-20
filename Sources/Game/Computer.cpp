@@ -617,8 +617,7 @@ void PrintButton(CDrawPort *pdp, INDEX iButton)
     return;
   } 
   _pGame->LCDSetDrawport(&dpButton);
-  _pGame->LCDRenderCompGrid();
-  _pGame->LCDRenderPanelClouds();
+  _pGame->LCDRenderBackground("panel");
   _pGame->LCDScreenBoxOpenLeft(_colBoxes);
 
   SetFont2(&dpButton);
@@ -886,16 +885,14 @@ void RenderMessageImage(CDrawPort *pdp)
   // if no message
   if (_acmMessages.Count()==0 || fComputerFadeValue<0.99f) {
     // render empty
-    _pGame->LCDRenderPanelClouds();
+    _pGame->LCDRenderBackground("image");
     _pGame->LCDScreenBox(_colBoxes);
     return;
   }
   CCompMessage &cm = _acmMessages[_iActiveMessage];
 
-  if (cm.cm_itImage == CCompMessage::IT_STATISTICS) {
-    _pGame->LCDRenderCompGrid();
-  }
-  _pGame->LCDRenderPanelClouds();
+  // the statistics map sits on the gridded panel background, pictures on a plain one
+  _pGame->LCDRenderBackground(cm.cm_itImage == CCompMessage::IT_STATISTICS ? "panel" : "image");
   _pGame->LCDScreenBox(_colBoxes);
 
   // if no image 
@@ -1210,7 +1207,7 @@ static void DrawComputerScreen(CDrawPort &dpComp, CTimerValue tvNow, const char 
   _colBoxes  = _pGame->LCDFadedColor((COLOR)uiPreset.color("boxes", colDarkSrc|255));
 
   // background
-  _pGame->LCDRenderClouds();
+  _pGame->LCDRenderBackground("screen");
 //  dpComp.DrawLine( 0, pixSizeJ-1, pixSizeI, pixSizeJ-1, C_GREEN|ulA);
 
   // all done
@@ -1220,8 +1217,7 @@ static void DrawComputerScreen(CDrawPort &dpComp, CTimerValue tvNow, const char 
   CDrawPort dpTitle(&dpComp, _boxTitle);
   if (dpTitle.Lock()) {
     _pGame->LCDSetDrawport(&dpTitle);
-    _pGame->LCDRenderCompGrid();
-    _pGame->LCDRenderPanelClouds();
+    _pGame->LCDRenderBackground("panel");
     _pGame->LCDScreenBoxOpenLeft(_colBoxes);
     PrintTitle(&dpTitle);
     dpTitle.Unlock();
@@ -1231,8 +1227,7 @@ static void DrawComputerScreen(CDrawPort &dpComp, CTimerValue tvNow, const char 
   CDrawPort dpExit(&dpComp, _boxExit);
   if (dpExit.Lock()) {
     _pGame->LCDSetDrawport(&dpExit);
-    _pGame->LCDRenderCompGrid();
-    _pGame->LCDRenderPanelClouds();
+    _pGame->LCDRenderBackground("panel");
     _pGame->LCDScreenBoxOpenRight(_colBoxes);
     PrintExit(&dpExit);
     dpExit.Unlock();
@@ -1246,8 +1241,7 @@ static void DrawComputerScreen(CDrawPort &dpComp, CTimerValue tvNow, const char 
   CDrawPort dpMsgList(&dpComp, _boxMsgList);
   if (dpMsgList.Lock()) {
     _pGame->LCDSetDrawport(&dpMsgList);
-    _pGame->LCDRenderCompGrid();
-    _pGame->LCDRenderPanelClouds();
+    _pGame->LCDRenderBackground("panel");
     _pGame->LCDScreenBox(_colBoxes);
     PrintMessageList(&dpMsgList);
     dpMsgList.Unlock();
@@ -1256,8 +1250,7 @@ static void DrawComputerScreen(CDrawPort &dpComp, CTimerValue tvNow, const char 
   CDrawPort dpMsgText(&dpComp, _boxMsgText);
   if (dpMsgText.Lock()) {
     _pGame->LCDSetDrawport(&dpMsgText);
-    _pGame->LCDRenderCompGrid();
-    _pGame->LCDRenderPanelClouds();
+    _pGame->LCDRenderBackground("panel");
     _pGame->LCDScreenBox(_colBoxes);
     PrintMessageText(&dpMsgText);
     dpMsgText.Unlock();

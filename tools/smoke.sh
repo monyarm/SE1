@@ -67,7 +67,7 @@ if [ -n "$DEMO" ]; then
 fi
 # Demos need real time to run; a menu boot only needs a few seconds.
 TIMEOUT="${SE1_SMOKE_TIMEOUT:-}"
-if [ -z "$TIMEOUT" ]; then [ -n "$DEMO" ] && TIMEOUT=120 || TIMEOUT=20; fi
+if [ -z "$TIMEOUT" ]; then [ -n "$DEMO" ] && TIMEOUT=120 || TIMEOUT=5; fi
 ( cd "$RUN" && SDL_AUDIODRIVER=dummy LD_LIBRARY_PATH="$LIBDIR:$RUN/Bin${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" timeout -s KILL "$TIMEOUT" ./Bin/SE1 "${ARGS[@]}" >/tmp/se1_smoke.out 2>&1 ) || true
 
 LOG="$(ls -t "$LOGDIR"/*.log 2>/dev/null | head -1 || true)"

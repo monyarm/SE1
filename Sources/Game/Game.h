@@ -312,13 +312,9 @@ public:
   virtual void LCDRenderScreenPreview(const char *szScreen, CDrawPort *pdp,
                                       const char *szPresetName);
           void LCDRenderMenuArt(void);
-  virtual void LCDRenderClouds(void);
-  virtual void LCDRenderClouds1(void);
-  virtual void LCDRenderClouds2(void);
-          // NETRICSA's panel grid, as its preset draws it (the menus keep LCDRenderGrid)
-          void LCDRenderCompGrid(void);
-          void LCDRenderPanelClouds(void);   // NETRICSA panel background
-  virtual void LCDRenderGrid(void);
+  // The selected preset's background list by name (NULL = "screen"): the menu
+  // uses screen/popup/model, NETRICSA screen/panel/image.
+  virtual void LCDRenderBackground(const char *szList = NULL);
   virtual void LCDDrawPointer(PIX pixI, PIX pixJ);
   virtual COLOR LCDGetColor(COLOR colDefault, const char *strName);
   virtual COLOR LCDFadedColor(COLOR col);

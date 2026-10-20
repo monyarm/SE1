@@ -558,8 +558,7 @@ void CMGModel::Render( CDrawPort *pdp)
   _pGame->LCDSetDrawport(&dpModel);
   // clear menu here
   dpModel.Fill(C_BLACK|255);
-  _pGame->LCDRenderClouds1();
-  _pGame->LCDRenderClouds2();
+  _pGame->LCDRenderBackground("model");
 
   // prepare projection
   CRenderModel rmRenderModel;

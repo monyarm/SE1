@@ -133,15 +133,25 @@ extern void _LCDScreenBox(COLOR col)
   _LCDDrawBox(0,-1, _boxScreen, col);
 }
 
-// One drifting cloud layer, offset by a fraction of a texel. TiledTexture's MEX
-// box rounds the offset to whole texels (and PutTexture again to whole texels of
-// the first loaded mip), so a layer that drifts a few texels a second moved in
-// visible steps.
-static void _LCDCloudLayer(const Se1UiCloudLayer &L)
+// The menu artwork (TSE's backdrop and portraits) is drawn by the game module.
+static void (*_pfnLCDMenuArt)(void) = NULL;
+extern void _LCDSetMenuArt(void (*pfn)(void)) { _pfnLCDMenuArt = pfn; }
+
+// One background layer, offset by a fraction of a texel. TiledTexture's MEX box
+// rounds the offset to whole texels (and PutTexture again to whole texels of the
+// first loaded mip), so a layer that drifts a few texels a second moved in steps.
+static void _LCDBackgroundLayer(const Se1UiCloudLayer &L)
 {
-  CTextureData *ptd = (CTextureData*)_toBcgClouds.GetData();
+  if (L.texture == "menu_art") {
+    if (_pfnLCDMenuArt != NULL) _pfnLCDMenuArt();
+    return;
+  }
+  CTextureObject *pto = L.texture == "grid" ? &_toBcgGrid : &_toBcgClouds;
+  CTextureData *ptd = (CTextureData*)pto->GetData();
   if (ptd == NULL) return;
-  const FLOAT fStretch = L.stretch*_pixSizeI/640.0f;
+  FLOAT fStretch = L.stretch;
+  if (L.scaleBy == "port")   fStretch *= _pixSizeI/640.0f;
+  if (L.scaleBy == "screen") fStretch *= _pixSizeI/(_pdp->dp_SizeIOverRasterSizeI*640.0f);
   const FLOAT fOffU = L.offset[0] + L.drift[0]*sin(_tmNow*L.speed[0] + L.phase[0]);
   const FLOAT fOffV = L.offset[1] + L.drift[1]*sin(_tmNow*L.speed[1] + L.phase[1]);
   const FLOAT fW = ptd->GetWidth(), fH = ptd->GetHeight();
@@ -150,53 +160,22 @@ static void _LCDCloudLayer(const Se1UiCloudLayer &L)
   const FLOAT fV1 = fV0 + _boxScreen.Size()(2)/fStretch/fH;
   const COLOR col = (COLOR)(L.tint & 0xFFFFFF00)
                   | NormFloatToByte(Clamp(L.alpha, 0.0f, 1.0f)*_ulA/255.0f);
-  _pdp->InitTexture(&_toBcgClouds);
+  _pdp->InitTexture(pto);
   _pdp->AddTexture(_boxScreen.Min()(1), _boxScreen.Min()(2), _boxScreen.Max()(1), _boxScreen.Max()(2),
                    fU0, fV0, fU1, fV1, col);
   _pdp->FlushRenderingQueue();
 }
 
-static void _LCDCloudLayers(const std::vector<Se1UiCloudLayer> &aLayers)
+extern void _LCDRenderBackground(const char *szList)
 {
-  for (size_t i = 0; i < aLayers.size(); i++) _LCDCloudLayer(aLayers[i]);
-}
-
-// The menus have no preset yet; these are the two backgrounds they draw.
-// ponytail: menu clouds stay compiled in until a ui/menu preset exists.
-extern void _LCDRenderMenuClouds(BOOL bDrifting)
-{
-  static const Se1UiCloudLayer aDrift[2] = {
-    { 1.3f, {0, 0}, {50, 40}, {0.75f, 0.9f}, {0, 0}, (int)C_dGREEN, 0.5f },
-    { 0.8f, {0, 0}, {50, 40}, {0.95f, 0.8f}, {0, 0}, (int)C_dGREEN, 0.5f },
-  };
-  static const Se1UiCloudLayer aStill[1] = {
-    { 0.5f, {2, 10}, {0, 0}, {0, 0}, {0, 0}, 0x000000, 0.5f },
-  };
-  if (bDrifting) { _LCDCloudLayer(aDrift[0]); _LCDCloudLayer(aDrift[1]); }
-  else           { _LCDCloudLayer(aStill[0]); }
-}
-
-extern void _LCDRenderClouds(void)
-{
-  _LCDCloudLayers(_uiPreset.clouds);
-}
-
-// NETRICSA's panels: vanilla drew the moving layers once behind the whole screen
-// and only a still layer (TFE) or nothing (TSE) inside each panel.
-extern void _LCDRenderPanelClouds(void)
-{
-  _LCDCloudLayers(_uiPreset.hasCloudsPanel ? _uiPreset.cloudsPanel : _uiPreset.clouds);
-}
-
-extern void _LCDRenderGrid(void)
-{
-  MEXaabbox2D boxBcgGrid;
-  const FLOAT fStretch = _uiPreset.gridScale > 0
-    ? _uiPreset.gridScale*_pdp->GetWidth()/(_pdp->dp_SizeIOverRasterSizeI*640.0f) : 1.0f;
-  TiledTexture(_boxScreen, fStretch, MEX2D(0,0), boxBcgGrid);
-  const COLOR colGrid = _uiPreset.gridTint >= 0 ? (COLOR)_uiPreset.gridTint : (COLOR)C_dGREEN;
-  _pdp->PutTexture(&_toBcgGrid, _boxScreen, boxBcgGrid,
-                   colGrid|NormFloatToByte(Clamp(_uiPreset.gridAlpha, 0.0f, 1.0f)*_ulA/255.0f));
+  const std::vector<Se1UiCloudLayer> *pv = _uiPreset.background(szList != NULL ? szList : "screen");
+  if (pv == NULL) {
+    // a screen with no background data: one still cloud layer
+    static const Se1UiCloudLayer still = { "clouds", "port", 0.5f, {2.0f, 10.0f} };
+    _LCDBackgroundLayer(still);
+    return;
+  }
+  for (size_t i = 0; i < pv->size(); i++) _LCDBackgroundLayer((*pv)[i]);
 }
 
 extern const Se1UiPreset &_LCDGetPreset(void) { return _uiPreset; }

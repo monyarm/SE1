@@ -3047,8 +3047,6 @@ void CGame::GameMainLoop(void)
  *         S E C O N D   E N C O U N T E R   M E N U         *
  *************************************************************/
 
-static CTextureObject _toPointer;
-static CTextureObject _toBcgClouds;
 static CTextureObject _toBackdrop;
 static CTextureObject _toSamU;
 static CTextureObject _toSamD;
@@ -3059,50 +3057,20 @@ static PIXaabbox2D _boxScreen_SE;
 static PIX _pixSizeI_SE;
 static PIX _pixSizeJ_SE;
 CDrawPort *_pdp_SE = NULL;
-static FLOAT _tmNow_SE;
-static ULONG _ulA_SE;
 static BOOL  _bPopup;
 
 // Outline colour for the LCD boxes; 0 = whatever the caller passes. A screen
 // that has a `boxes` colour in its preset overrides it (see LCDUsePreset).
 static COLOR _colLCDBoxes = 0;
 
-void TiledTextureSE( PIXaabbox2D &_boxScreen, FLOAT fStretch, const MEX2D &vScreen, MEXaabbox2D &boxTexture)
-{
-  PIX pixW = _boxScreen.Size()(1);
-  PIX pixH = _boxScreen.Size()(2);
-  boxTexture = MEXaabbox2D(MEX2D(0, 0), MEX2D(pixW/fStretch, pixH/fStretch));
-  boxTexture+=vScreen;
-}
 
 ////
 
+static void LCDRenderMenuArtThunk(void);
+
 void CGame::LCDInit(void)
 {
-  if (strcmp(SE_GetGameInfo().id, "tse") == 0) {
-    try {
-      _toBcgClouds.SetData_t(CTFILENAME("Textures\\General\\Background6.tex"));
-      _toPointer.SetData_t(CTFILENAME("TexturesMP\\General\\Pointer.tex"));
-      _toBackdrop.SetData_t(CTFILENAME("TexturesMP\\General\\MenuBack.tex"));
-      // thoses are not in original TFE datas and must be added externaly (with SE1_10.gro or a minimal versio of it)
-      _toSamU.SetData_t(CTFILENAME("TexturesMP\\General\\SamU.tex"));
-      _toSamD.SetData_t(CTFILENAME("TexturesMP\\General\\SamD.tex"));
-      _toLeftU.SetData_t(CTFILENAME("TexturesMP\\General\\LeftU.tex"));
-      _toLeftD.SetData_t(CTFILENAME("TexturesMP\\General\\LeftD.tex"));
-      // force constant textures
-      ((CTextureData*)_toBackdrop .GetData())->Force(TEX_CONSTANT);
-      ((CTextureData*)_toSamU     .GetData())->Force(TEX_CONSTANT);
-      ((CTextureData*)_toSamD     .GetData())->Force(TEX_CONSTANT);
-      ((CTextureData*)_toLeftU    .GetData())->Force(TEX_CONSTANT);
-      ((CTextureData*)_toLeftD    .GetData())->Force(TEX_CONSTANT);
-      ((CTextureData*)_toBcgClouds.GetData())->Force(TEX_CONSTANT);
-      ((CTextureData*)_toPointer  .GetData())->Force(TEX_CONSTANT);
-
-
-    } catch (const char *strError) {
-      FatalError("%s\n", strError);
-    }
-  }
+  ::_LCDSetMenuArt(&LCDRenderMenuArtThunk);
   ::_LCDInit();
 }
 void CGame::LCDEnd(void)
@@ -3111,13 +3079,6 @@ void CGame::LCDEnd(void)
 }
 void CGame::LCDPrepare(FLOAT fFade)
 {
-  if (strcmp(SE_GetGameInfo().id, "tse") == 0) {
-    // get current time and alpha value
-    static const CTimerValue tvStart = _pTimer->GetHighPrecisionTimer();   // see _LCDPrepare
-    _tmNow_SE = (FLOAT)(_pTimer->GetHighPrecisionTimer()-tvStart).GetSeconds();
-    _ulA_SE   = NormFloatToByte(fFade);
-  }
-
   ::_LCDPrepare(fFade);
 }
 // Selects the appearance the next LCD draws use. The player's pick lives in a
@@ -3169,18 +3130,12 @@ void CGame::LCDRenderScreenPreview(const char *szScreen, CDrawPort *pdp,
 
 void CGame::LCDSetDrawport(CDrawPort *pdp)
 {
-  if (strcmp(SE_GetGameInfo().id, "tse") == 0) {
-    _pdp_SE = pdp;
-    _pixSizeI_SE = _pdp_SE->GetWidth();
-    _pixSizeJ_SE = _pdp_SE->GetHeight();
-    _boxScreen_SE = PIXaabbox2D ( PIX2D(0,0), PIX2D(_pixSizeI_SE, _pixSizeJ_SE));
-      
-    if (pdp->dp_SizeIOverRasterSizeI==1.0f) {
-      _bPopup = FALSE;
-    } else {
-      _bPopup = TRUE;
-    }
-  }
+  _pdp_SE = pdp;
+  _pixSizeI_SE = _pdp_SE->GetWidth();
+  _pixSizeJ_SE = _pdp_SE->GetHeight();
+  _boxScreen_SE = PIXaabbox2D ( PIX2D(0,0), PIX2D(_pixSizeI_SE, _pixSizeJ_SE));
+  // the popup is drawn into a smaller port; the artwork leaves the portraits out
+  _bPopup = pdp->dp_SizeIOverRasterSizeI!=1.0f;
 
   ::_LCDSetDrawport(pdp);
 }
@@ -3204,14 +3159,35 @@ void CGame::LCDScreenBoxOpenRight(COLOR col)
   if (_colLCDBoxes != 0) col = _colLCDBoxes;
   ::_LCDScreenBoxOpenRight(col);
 }
-// TSE's main menu draws artwork (MenuBack plus four character portraits) placed at
-// hardcoded pixel offsets instead of a tiled background. Not a cloud variant, so it
-// keeps its own method; the unified _LCDRenderClouds() draws on top for both games.
+// A "menu_art" background layer: a backdrop and four character portraits, from
+// the selected preset's backdrop/samu/samd/leftu/leftd textures, at the offsets
+// TSE's menu used. A preset without a backdrop draws nothing here.
+// ponytail: the portrait boxes are still compiled in; [[icons]] could carry them.
+static void LCDRenderMenuArtThunk(void) { _pGame->LCDRenderMenuArt(); }
+
 void CGame::LCDRenderMenuArt(void)
 {
-  if (strcmp(SE_GetGameInfo().id, "tse") != 0) {
-    return;
+  const Se1UiPreset &preset = ::_LCDGetPreset();
+  static std::string strLoadedFrom = "?";
+  if (strLoadedFrom != preset.name) {
+    strLoadedFrom = preset.name;
+    struct { const char *key; CTextureObject *pto; } art[] = {
+      { "backdrop", &_toBackdrop }, { "samu", &_toSamU }, { "samd", &_toSamD },
+      { "leftu", &_toLeftU }, { "leftd", &_toLeftD },
+    };
+    for (INDEX i = 0; i < (INDEX)ARRAYCOUNT(art); i++) {
+      art[i].pto->SetData(NULL);
+      const std::string strPath = preset.texture(art[i].key, "");
+      if (strPath.empty()) continue;
+      try {
+        art[i].pto->SetData_t(CTFileName(strPath.c_str(), 0));
+        ((CTextureData*)art[i].pto->GetData())->Force(TEX_CONSTANT);
+      } catch (const char *strError) {
+        CPrintF("[lcd] cannot load '%s' for '%s': %s\n", strPath.c_str(), art[i].key, strError);
+      }
+    }
   }
+  if (_toBackdrop.GetData() == NULL) return;
 
   _pdp_SE->PutTexture(&_toBackdrop, _boxScreen_SE, C_WHITE|255);
 
@@ -3262,78 +3238,17 @@ void CGame::LCDRenderMenuArt(void)
     _pdp_SE->PutTexture(&_toLeftD, box, SE_COL_BLUE_NEUTRAL|200);
   }
 
-  MEXaabbox2D boxBcgClouds1;
-  TiledTextureSE(_boxScreen_SE, 1.2f*_pdp_SE->GetWidth()/640.0f, 
-    MEX2D(sin(_tmNow_SE*0.5f)*35,sin(_tmNow_SE*0.7f+1)*21),   boxBcgClouds1);
-  _pdp_SE->PutTexture(&_toBcgClouds, _boxScreen_SE, boxBcgClouds1, C_BLACK|_ulA_SE>>2);
-  TiledTextureSE(_boxScreen_SE, 0.7f*_pdp_SE->GetWidth()/640.0f, 
-    MEX2D(sin(_tmNow_SE*0.6f+1)*32,sin(_tmNow_SE*0.8f)*25),   boxBcgClouds1);
-  _pdp_SE->PutTexture(&_toBcgClouds, _boxScreen_SE, boxBcgClouds1, C_BLACK|_ulA_SE>>2);
 }
 
-// The main menu's background composition, unchanged: TFE draws drifting clouds, the
-// grid and a flat cloud pass; TSE draws its artwork only. Kept as explicit wrappers
-// so the menu looks the same as it always has - a ui/menu preset can replace this
-// composition later.
-// The unified background for a screen: whatever the preset it last selected
-// says, with no per-game behaviour.
-void CGame::LCDRenderClouds(void)
+// A screen's background, by name, from the preset it last selected (see the
+// [[background.<name>]] lists in games/Sam1/<GAME>/ui/).
+void CGame::LCDRenderBackground(const char *szList)
 {
-  ::_LCDRenderClouds();
-}
-
-void CGame::LCDRenderClouds1(void)
-{
-  LCDRenderMenuArt();
-  if (strcmp(SE_GetGameInfo().id, "tse") != 0) {
-    ::_LCDRenderMenuClouds(TRUE);
-  }
-}
-void CGame::LCDRenderClouds2(void)
-{
-  if (strcmp(SE_GetGameInfo().id, "tse") != 0) {
-    ::_LCDRenderMenuClouds(FALSE);
-  }
-}
-void CGame::LCDRenderGrid(void)
-{
-  if (strcmp(SE_GetGameInfo().id, "tse") != 0) {
-    ::_LCDRenderGrid();
-  }
-}
-void CGame::LCDRenderPanelClouds(void)
-{
-  ::_LCDRenderPanelClouds();
-}
-void CGame::LCDRenderCompGrid(void)
-{
-  ::_LCDRenderGrid();
+  ::_LCDRenderBackground(szList);
 }
 void CGame::LCDDrawPointer(PIX pixI, PIX pixJ)
 {
-  if (strcmp(SE_GetGameInfo().id, "tse") != 0) {
-    ::_LCDDrawPointer(pixI, pixJ);
-    return;
-  }
-
-  CDisplayMode dmCurrent;
-  _pGfx->GetCurrentDisplayMode(dmCurrent);
-  if (dmCurrent.IsFullScreen()) {
-    while (ShowCursor(FALSE) >= 0);
-  } else {
-    if (!_pInput->IsInputEnabled()) {
-      while (ShowCursor(TRUE) < 0);
-    }
-    return;
-  }
-  PIX pixSizeI = _toPointer.GetWidth();
-  PIX pixSizeJ = _toPointer.GetHeight();
-  pixI-=1;
-  pixJ-=1;
-  _pdp_SE->PutTexture( &_toPointer, PIXaabbox2D( PIX2D(pixI, pixJ), PIX2D(pixI+pixSizeI, pixJ+pixSizeJ)),
-                    LCDFadedColor(C_WHITE|255));
-
-  //::_LCDDrawPointer(pixI, pixJ);
+  ::_LCDDrawPointer(pixI, pixJ);   // the pointer art is the preset's `pointer` texture
 }
 COLOR CGame::LCDGetColor(COLOR colDefault, const char *strName)
 {
