@@ -887,7 +887,11 @@ bool SE_VfsSaveOrder(const char *gameId) {
   }
   toml::table t{ {"source", a} };
 #ifdef PLATFORM_UNIX
-  mkdir(config_dir().c_str(), 0755);
+  // mkdir -p: neither ~/.config nor SE1/ in it need exist yet
+  const std::string strDir = config_dir();
+  for (size_t i = 1; i <= strDir.size(); i++) {
+    if (i == strDir.size() || strDir[i] == '/') mkdir(strDir.substr(0, i).c_str(), 0755);
+  }
 #endif
   std::ofstream f(content_order_path(gameId));
   if (!f) return false;

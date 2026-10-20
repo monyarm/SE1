@@ -134,6 +134,19 @@ public:
   void Think(void);
 };
 
+#define CONTENT_ON_SCREEN 14
+
+// The content load order: every archive and folder source, togglable and movable.
+class CContentMenu : public CGameMenu {
+public:
+  void Initialize_t(void);
+  void FillListItems(void);
+  void StartMenu(void);
+  void EndMenu(void);
+  void Think(void);
+  void RenderOverlay(CDrawPort *pdp);
+};
+
 class CPlayerProfileMenu : public CGameMenu {
 public:
   INDEX *gm_piCurrentPlayer;

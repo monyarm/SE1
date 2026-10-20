@@ -145,6 +145,11 @@ __extern INDEX sam_iStartCredits = FALSE;
 
 // for mod re-loading
 __extern CTFileName _fnmModToLoad = CTString("");
+// set by the content menu: start again with the same arguments, so the new load
+// order is mounted (the engine mounts content once, at startup)
+__extern BOOL _bRestartRequested = FALSE;
+static int _argcOrig = 0;
+static char **_argvOrig = NULL;
 __extern CTString _strModServerJoin = CTString("");
 __extern CTString _strURLToVisit = CTString("");
 static char _strExePath[MAX_PATH] = "";
@@ -1243,7 +1248,7 @@ int SubMain( HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int 
 //  bMenuActive    = FALSE;
 //  bMenuRendering = FALSE;
   // while it is still running
-  while( _bRunning && _fnmModToLoad=="")
+  while( _bRunning && _fnmModToLoad=="" && !_bRestartRequested)
   {
     // while there are any messages in the message queue
     MSG msg;
@@ -1620,7 +1625,7 @@ int SubMain( HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int 
   _pGame->StopGame();
   
   // invoke quit screen if needed
-  if( _bQuitScreen && _fnmModToLoad=="") QuitScreenLoop();
+  if( _bQuitScreen && _fnmModToLoad=="" && !_bRestartRequested) QuitScreenLoop();
 
   End();
   return TRUE;
@@ -1628,59 +1633,42 @@ int SubMain( HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int 
 
 void CheckModReload(void)
 {
+  if (_fnmModToLoad=="" && !_bRestartRequested) return;
+#ifdef PLATFORM_WIN32
   if (_fnmModToLoad!="") {
 #ifndef NDEBUG
-#ifdef PLATFORM_WIN32
     CTString strDebug = "Debug\\";
-#else
-    CTString strDebug = "Debug/";
-#endif
 #else
     CTString strDebug = "";
 #endif
-
-#ifdef PLATFORM_WIN32
-	CTString strCommand = "SeriousSam.exe";
+    CTString strCommand = "SeriousSam.exe";
     CTString strPatch = _fnmApplicationPath+"Bin\\"+strDebug+strCommand;
-#else
-    CTString strCommand;
-    if (sys_iSysPath == 1) {
-      strCommand = sam_strGameName;
-    } else {
-      strCommand = "SeriousSam";
-    }
-    CTString strPatch = CTString(_strExePath) + strDebug + strCommand;
-#endif
-    //+mod "+_fnmModToLoad.FileName()+"\"";
     CTString strMod = _fnmModToLoad.FileName();
-    const char *argv[8];
-    argv[0] = (const char *)strPatch;
-    argv[1] = (const char *)strCommand;
-    argv[2] = (const char *)"+game";
-    argv[3] = (const char *)strMod;
-    argv[4] = NULL;
-    argv[5] = NULL;
-    argv[6] = NULL;
-    argv[7] = NULL;
-    if (_strModServerJoin!="") {
-      argv[4] = (const char *)" +connect ";
-      argv[5] = (const char *)_strModServerJoin;
-      argv[6] = (const char *)" +quickjoin ";
-      argv[7] = NULL;
-    }
-#ifdef PLATFORM_WIN32
-    _execl((const char *)argv[0],(const char *)argv[1],(const char *)argv[2],(const char *)argv[3], \
-       (const char *)argv[4],(const char *)argv[5],(const char *)argv[6],(const char *)argv[7]);
+    _execl((const char *)strPatch, (const char *)strCommand, "+game", (const char *)strMod, NULL);
     MessageBoxA(0, "Error launching the Mod!\n", "Serious Sam", MB_OK|MB_ICONERROR);
-#else
-    execl((const char *)argv[0],(const char *)argv[1],(const char *)argv[2],(const char *)argv[3], \
-       (const char *)argv[4],(const char *)argv[5],(const char *)argv[6],(const char *)argv[7], nullptr);
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,
-                         "Serious Sam",
-                         "Error launching the Mod!\n",
-                         NULL);
-#endif
   }
+#else
+  // Start this same program again with the arguments it was given (the game, its
+  // --folder/--gro content), dropping only what is replaced below.
+  std::vector<const char *> args;
+  for (int i = 0; i < _argcOrig; i++) {
+    if (i > 0 && i+1 < _argcOrig && _fnmModToLoad!="" && strcmp(_argvOrig[i], "+game")==0) { i++; continue; }
+    args.push_back(_argvOrig[i]);
+  }
+  CTString strMod = _fnmModToLoad.FileName();
+  if (_fnmModToLoad!="") {
+    args.push_back("+game");
+    args.push_back(strMod);
+    if (_strModServerJoin!="") {
+      args.push_back("+connect");
+      args.push_back(_strModServerJoin);
+      args.push_back("+quickjoin");
+    }
+  }
+  args.push_back(NULL);
+  if (_argcOrig > 0) execvp(_argvOrig[0], (char *const *)&args[0]);
+  SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Serious Sam", "Error restarting the game!\n", NULL);
+#endif
 }
 
 void CheckTeaser(void)
@@ -1927,6 +1915,8 @@ int main(int argc, char **argv)
 
   argv0 = argv[0];
   _strInvokedPath = argv[0];
+  _argcOrig = argc;
+  _argvOrig = argv;
 
   // Self-check: print the active game profile and exit.
   for (int i = 1; i < argc; ++i) {
@@ -1953,7 +1943,11 @@ int main(int argc, char **argv)
     }
     if (strcmp(argv[i], "--list-content") == 0) {
       const char *dir = ".";
-      (void)se1_positional_arg(argc, argv, &dir);  // capture --folder for default
+      const char *token = se1_positional_arg(argc, argv, &dir);  // capture --folder for default
+      // a named game shows its saved content order too
+      SE_ConfigLoad();
+      Se1GameProfile g;
+      if (token != NULL && SE_ConfigResolveGame(token, g)) se1_apply_profile(g);
       se1_build_vfs(argc, argv, dir);
       for (int k = 0; k < SE_VfsCount(); ++k) {
         printf("%s%s%s\n", SE_VfsEntry(k), SE_VfsIsFolder(k) ? "/ (folder)" : "",

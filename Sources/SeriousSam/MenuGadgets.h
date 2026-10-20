@@ -239,6 +239,15 @@ public:
   static void ClearPreview(void);
 };
 
+// One row of the content menu (mg_iInList = its place in the load order).
+class CMGContentRow : public CMGButton {
+public:
+  BOOL OnKeyDown(int iVKey);
+  void OnSetFocus(void);
+  void OnActivate(void);
+  void Render(CDrawPort *pdp);
+};
+
 class CMGVarButton : public CMGButton {
 public:
   class CVarSetting *mg_pvsVar;

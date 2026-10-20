@@ -17,6 +17,11 @@
 #include <Engine/Classes/PlayerEntity.h>
 #include <Engine/Game/Se1Config.h>
 #include <Engine/Game/Se1GameInfo.h>
+#include <Engine/Game/Se1Vfs.h>
+#include <Engine/Base/Unzip.h>
+#include <map>
+#include <vector>
+#include <string>
 #include <Game/LCDDrawing.h>
 #include "MenuPrinting.h"
 #include "LevelInfo.h"
@@ -409,6 +414,15 @@ CMGArrow mgLevelsArrowDn;
 // -------- console variable adjustment menu
 BOOL _bVarChanged = FALSE;
 CVarMenu gmVarMenu;
+CContentMenu gmContentMenu;
+CMGTitle mgContentTitle;
+CMGContentRow mgContent[CONTENT_ON_SCREEN];
+CMGArrow mgContentArrowUp;
+CMGArrow mgContentArrowDn;
+CMGButton mgContentMoveUp;
+CMGButton mgContentMoveDn;
+CMGButton mgContentConversions;
+CMGButton mgContentApply;
 CMGTitle mgVarTitle;
 CMGVarButton mgVar[LEVELS_ON_SCREEN];
 CMGButton mgVarApply;
@@ -1664,6 +1678,7 @@ void StartAddonsLoadMenu(void)
   ChangeToMenu( &gmLoadSaveMenu);
 }
 
+void StartContentMenu(void);
 void StartModsLoadMenu(void)
 {
   mgLoadSaveTitle.mg_strText = TRANS("CHOOSE MOD");
@@ -1676,7 +1691,7 @@ void StartModsLoadMenu(void)
   gmLoadSaveMenu.gm_fnmExt = CTString(".des");
   gmLoadSaveMenu.gm_pAfterFileChosen = &LSLoadMod;
 
-  gmLoadSaveMenu.gm_pgmParentMenu = &gmMainMenu;
+  gmLoadSaveMenu.gm_pgmParentMenu = &gmContentMenu;
   ChangeToMenu( &gmLoadSaveMenu);
 }
 
@@ -2492,6 +2507,11 @@ void InitializeMenus(void)
     gmVarMenu.gm_strName="Var";
     gmVarMenu.gm_pmgSelectedByDefault = &mgVar[0];
     gmVarMenu.gm_pgmParentMenu = &gmNetworkStartMenu;
+
+    gmContentMenu.Initialize_t();
+    gmContentMenu.gm_strName="Content";
+    gmContentMenu.gm_pmgSelectedByDefault = &mgContent[0];
+    gmContentMenu.gm_pgmParentMenu = &gmMainMenu;
 
     gmNetworkMenu.Initialize_t();
     gmNetworkMenu.gm_strName="Network";
@@ -3593,7 +3613,7 @@ void CMainMenu::Initialize_t(void)
   mgMainMods.mg_strText = TRANS("MODS");
   mgMainMods.mg_bfsFontSize = BFS_LARGE;
   mgMainMods.mg_boxOnScreen = BoxBigRow(4.0f, _fGlobalButtonAdjuster);
-  mgMainMods.mg_strTip = TRANS("run one of installed game modifications");
+  mgMainMods.mg_strTip = TRANS("order, enable and inspect the game's content and mods");
   gm_lhGadgets.AddTail( mgMainMods.mg_lnNode);
   mgMainMods.mg_pmgUp = &mgMainDemo;
   mgMainMods.mg_pmgDown = &mgMainHighScore;
@@ -3601,7 +3621,7 @@ void CMainMenu::Initialize_t(void)
   #if TECHTESTONLY
     mgMainMods.mg_pActivatedFunction = &DisabledFunction;
   #else
-    mgMainMods.mg_pActivatedFunction = &StartModsLoadMenu;
+    mgMainMods.mg_pActivatedFunction = &StartContentMenu;
   #endif
 
   mgMainHighScore.mg_strText = TRANS("HIGH SCORES");
@@ -6018,6 +6038,323 @@ void CVarMenu::Think(void)
 {
   mgVarApply.mg_bEnabled = _bVarChanged;
   FixupBackButton(this);
+}
+
+
+// ------------------------ CContentMenu implementation
+// Every content source in load order - each archive, and each folder serving loose
+// files - as a mod manager lists them: later rows win, rows can be switched off and
+// moved, and a row that shares files with others says whether it overrides them or
+// is overridden. The engine mounts content once, so changes apply on a restart.
+
+// Sources sharing at least one file, by the index each had when the menu opened
+// (paths, since moving rows changes indices); built once per StartMenu.
+static std::vector<std::string> _astrContentId;
+static std::vector<std::vector<INDEX> > _aaiContentShared;   // per shared file: ids holding it
+static std::vector<std::string> _astrContentSharedFile;      // that file, for the tooltip
+// Derived for the current order: per row, files it overrides / is overridden in,
+// and which rows it shares files with.
+static std::vector<INDEX> _actContentWins, _actContentLoses;
+static std::vector<std::vector<BOOL> > _abContentShares;
+static std::vector<std::string> _astrContentExample;         // one overridden file, per row
+// Order and toggles when the menu opened: what leaving without applying restores.
+static std::vector<std::pair<std::string, bool> > _aContentStart;
+static INDEX _iContentFocus = -1;   // row (list index) the pointer/keys last rested on
+extern BOOL _bRestartRequested;
+
+static std::string ContentKey(const char *str)
+{
+  std::string k = str;
+  for (char &c : k) c = (c=='\\') ? '/' : (char)tolower((unsigned char)c);
+  return k;
+}
+
+static void ContentGather(void)
+{
+  _astrContentId.clear();
+  _aaiContentShared.clear();
+  _astrContentSharedFile.clear();
+  for (int i=0; i<SE_VfsCount(); i++) _astrContentId.push_back(SE_VfsEntry(i));
+  std::map<std::string, std::vector<INDEX> > mapFiles;
+  // archives: only mounted ones are known, so a switched-off archive shows no conflicts
+  std::map<std::string, INDEX> mapArchive;
+  for (INDEX i=0; i<UNZIPGetFileCount(); i++) {
+    const std::string strArc = (const char *)UNZIPGetArchiveAtIndex(i);
+    std::map<std::string, INDEX>::iterator it = mapArchive.find(strArc);
+    if (it==mapArchive.end()) it = mapArchive.insert(std::make_pair(strArc, (INDEX)SE_VfsFind(strArc.c_str()))).first;
+    if (it->second<0) continue;   // a legacy mod/CD archive, not in the list
+    std::vector<INDEX> &ai = mapFiles[ContentKey(UNZIPGetFileAtIndex(i))];
+    if (ai.empty() || ai.back()!=it->second) ai.push_back(it->second);
+  }
+  for (int i=0; i<SE_VfsCount(); i++) {
+    if (!SE_VfsIsFolder(i)) continue;
+    const std::vector<std::string> &astr = SE_VfsFolderFiles(i);
+    for (size_t f=0; f<astr.size(); f++) {
+      std::vector<INDEX> &ai = mapFiles[ContentKey(astr[f].c_str())];
+      if (ai.empty() || ai.back()!=i) ai.push_back(i);
+    }
+  }
+  for (std::map<std::string, std::vector<INDEX> >::iterator it=mapFiles.begin(); it!=mapFiles.end(); ++it) {
+    if (it->second.size()<2) continue;
+    _aaiContentShared.push_back(it->second);
+    _astrContentSharedFile.push_back(it->first);
+  }
+}
+
+static void ContentRecompute(void)
+{
+  const INDEX ct = SE_VfsCount();
+  _actContentWins.assign(ct, 0);
+  _actContentLoses.assign(ct, 0);
+  _astrContentExample.assign(ct, std::string());
+  _abContentShares.assign(ct, std::vector<BOOL>(ct, FALSE));
+  std::vector<INDEX> aiNow(_astrContentId.size());
+  for (size_t i=0; i<_astrContentId.size(); i++) aiNow[i] = SE_VfsFind(_astrContentId[i].c_str());
+  std::vector<INDEX> ai;
+  for (size_t g=0; g<_aaiContentShared.size(); g++) {
+    ai.clear();
+    for (size_t k=0; k<_aaiContentShared[g].size(); k++) {
+      const INDEX i = aiNow[_aaiContentShared[g][k]];
+      if (i>=0 && SE_VfsEnabled(i)) ai.push_back(i);
+    }
+    if (ai.size()<2) continue;
+    INDEX iWinner = ai[0];
+    for (size_t k=1; k<ai.size(); k++) iWinner = Max(iWinner, ai[k]);
+    for (size_t a=0; a<ai.size(); a++) {
+      for (size_t b=0; b<ai.size(); b++) if (a!=b) _abContentShares[ai[a]][ai[b]] = TRUE;
+      if (ai[a]==iWinner) { _actContentWins[ai[a]]++; continue; }
+      _actContentLoses[ai[a]]++;
+      if (_astrContentExample[ai[a]].empty()) _astrContentExample[ai[a]] = _astrContentSharedFile[g];
+    }
+  }
+}
+
+static BOOL ContentChanged(void)
+{
+  if ((INDEX)_aContentStart.size()!=SE_VfsCount()) return TRUE;
+  for (INDEX i=0; i<SE_VfsCount(); i++) {
+    if (_aContentStart[i].first!=SE_VfsEntry(i) || _aContentStart[i].second!=SE_VfsEnabled(i)) return TRUE;
+  }
+  return FALSE;
+}
+
+// moves list row i one place up (-1) or down (+1); FALSE at either end
+static BOOL ContentMove(INDEX i, INDEX iDir)
+{
+  if (i<0 || i+iDir<0 || i+iDir>=SE_VfsCount()) return FALSE;
+  SE_VfsMove(i, i+iDir);
+  _iContentFocus = i+iDir;
+  ContentRecompute();
+  return TRUE;
+}
+
+static void ContentMoveFocused(INDEX iDir)
+{
+  if (!ContentMove(_iContentFocus, iDir)) return;
+  // keep the moved row on screen
+  if (_iContentFocus<gmContentMenu.gm_iListOffset) gmContentMenu.gm_iListOffset = _iContentFocus;
+  if (_iContentFocus>=gmContentMenu.gm_iListOffset+CONTENT_ON_SCREEN) {
+    gmContentMenu.gm_iListOffset = _iContentFocus-CONTENT_ON_SCREEN+1;
+  }
+  gmContentMenu.FillListItems();
+}
+static void ContentMoveUp(void) { ContentMoveFocused(-1); }
+static void ContentMoveDn(void) { ContentMoveFocused(+1); }
+
+static void ContentApply(void)
+{
+  if (!SE_VfsSaveOrder(SE_GetGameInfo().id)) {
+    CPrintF(TRANS("Cannot save the content order.\n"));
+    return;
+  }
+  _aContentStart.clear();   // saved: nothing to restore on the way out
+  _bRestartRequested = TRUE;
+}
+
+void StartContentMenu(void)
+{
+  ChangeToMenu(&gmContentMenu);
+}
+
+void CMGContentRow::OnSetFocus(void)
+{
+  _iContentFocus = mg_iInList;
+  CMGButton::OnSetFocus();
+}
+
+void CMGContentRow::OnActivate(void)
+{
+  if (mg_iInList<0) return;
+  PlayMenuSound(_psdPress);
+  SE_VfsSetEnabled(mg_iInList, !SE_VfsEnabled(mg_iInList));
+  ContentRecompute();
+  gmContentMenu.FillListItems();
+}
+
+BOOL CMGContentRow::OnKeyDown(int iVKey)
+{
+  // Shift+Up/Down carries the row along; the menu then moves the focus with it
+  if ((iVKey==VK_UP || iVKey==VK_DOWN) && (GetKeyState(VK_SHIFT)&0x8000)) {
+    if (!ContentMove(mg_iInList, iVKey==VK_UP ? -1 : +1)) return TRUE;
+    gmContentMenu.FillListItems();
+    return FALSE;
+  }
+  return CMGButton::OnKeyDown(iVKey);
+}
+
+void CMGContentRow::Render(CDrawPort *pdp)
+{
+  if (mg_iInList<0) return;
+  const INDEX i = mg_iInList;
+  SetFontMedium(pdp);
+  const PIXaabbox2D box = FloatBoxToPixBox(pdp, mg_boxOnScreen);
+  const PIX pixH = box.Size()(2);
+  // a row the focused one shares files with is lit, so what conflicts is in sight
+  if (_iContentFocus>=0 && _iContentFocus<(INDEX)_abContentShares.size() && i<(INDEX)_abContentShares.size()
+   && _abContentShares[_iContentFocus][i]) {
+    pdp->Fill(box.Min()(1), box.Min()(2), box.Size()(1), pixH, _pGame->LCDGetColor(C_dGREEN|0x60, "content conflict"));
+  }
+  const BOOL bOn = SE_VfsEnabled(i);
+  const COLOR col = bOn ? GetCurrentColor() : _pGame->LCDGetColor(C_mdGRAY|0xFF, "content disabled");
+  // the last path part (FileName/FileExt would split a folder name at any dot)
+  const char *strPath = SE_VfsEntry(i);
+  const char *strBase = strrchr(strPath, '/');
+  CTString strName = (strBase!=NULL) ? strBase+1 : strPath;
+  if (SE_VfsIsFolder(i)) strName += TRANS("/  (loose files)");
+  pdp->PutText(CTString(bOn ? "[x] " : "[ ] ") + strName, box.Min()(1), box.Min()(2), col);
+  // icons at the right: overrides others / is overridden by others
+  const PIX pixS = pixH*6/10, pixY = box.Min()(2)+(pixH-pixS)/2;
+  const PIX pixX1 = box.Max()(1)-pixS*3, pixX0 = pixX1-pixS*3/2;
+  if (i<(INDEX)_actContentWins.size()) {
+    if (_actContentWins[i]>0)  pdp->Fill(pixX0, pixY, pixS, pixS, _pGame->LCDGetColor(C_GREEN|0xFF, "content overrides"));
+    if (_actContentLoses[i]>0) pdp->Fill(pixX1, pixY, pixS, pixS, _pGame->LCDGetColor(C_RED|0xFF, "content overridden"));
+  }
+}
+
+void CContentMenu::Initialize_t(void)
+{
+  mgContentTitle.mg_boxOnScreen = BoxTitle();
+  mgContentTitle.mg_strText = TRANS("CONTENT");
+  gm_lhGadgets.AddTail(mgContentTitle.mg_lnNode);
+
+  for (INDEX iRow=0; iRow<CONTENT_ON_SCREEN; iRow++) {
+    mgContent[iRow].mg_pmgUp   = &mgContent[(CONTENT_ON_SCREEN+iRow-1)%CONTENT_ON_SCREEN];
+    mgContent[iRow].mg_pmgDown = &mgContent[(iRow+1)%CONTENT_ON_SCREEN];
+    mgContent[iRow].mg_pmgLeft = &mgContentArrowUp;
+    mgContent[iRow].mg_pmgRight = &mgContentApply;
+    // clear of the page arrows at the left
+    const FLOATaabbox2D boxRow = BoxMediumRow(iRow, _fGlobalOptionsAdjuster);
+    mgContent[iRow].mg_boxOnScreen = FLOATaabbox2D(FLOAT2D(0.17f, boxRow.Min()(2)), boxRow.Max());
+    gm_lhGadgets.AddTail(mgContent[iRow].mg_lnNode);
+  }
+  mgContent[0].mg_pmgUp = &mgContentApply;
+
+  struct { CMGButton *pmg; const char *strText, *strTip; void (*pfn)(void); FLOAT fX0, fX1; } abtn[] = {
+    { &mgContentMoveUp, "MOVE UP", "move the selected row up (or Shift+Up)", &ContentMoveUp, 0.05f, 0.25f },
+    { &mgContentMoveDn, "MOVE DOWN", "move the selected row down (or Shift+Down)", &ContentMoveDn, 0.27f, 0.47f },
+    { &mgContentConversions, "TOTAL CONVERSIONS", "run one of the installed game modifications (Mods/)", &StartModsLoadMenu, 0.49f, 0.71f },
+    { &mgContentApply, "APPLY", "save this order and restart to load it", &ContentApply, 0.73f, 0.95f },
+  };
+  const FLOATaabbox2D boxRow = BoxMediumRow(15.5f, _fGlobalOptionsAdjuster);
+  for (INDEX b=0; b<(INDEX)ARRAYCOUNT(abtn); b++) {
+    CMGButton &mg = *abtn[b].pmg;
+    mg.mg_strText = TRANSV(abtn[b].strText);
+    mg.mg_strTip = TRANSV(abtn[b].strTip);
+    mg.mg_pActivatedFunction = abtn[b].pfn;
+    mg.mg_bfsFontSize = BFS_MEDIUM;
+    mg.mg_iCenterI = 0;
+    mg.mg_boxOnScreen = FLOATaabbox2D(FLOAT2D(abtn[b].fX0, boxRow.Min()(2)), FLOAT2D(abtn[b].fX1, boxRow.Max()(2)));
+    mg.mg_pmgUp = &mgContent[CONTENT_ON_SCREEN-1];
+    mg.mg_pmgDown = &mgContent[0];
+    mg.mg_pmgLeft  = abtn[(b+ARRAYCOUNT(abtn)-1)%ARRAYCOUNT(abtn)].pmg;
+    mg.mg_pmgRight = abtn[(b+1)%ARRAYCOUNT(abtn)].pmg;
+    gm_lhGadgets.AddTail(mg.mg_lnNode);
+  }
+  mgContent[CONTENT_ON_SCREEN-1].mg_pmgDown = &mgContentMoveUp;
+
+  gm_lhGadgets.AddTail(mgContentArrowUp.mg_lnNode);
+  gm_lhGadgets.AddTail(mgContentArrowDn.mg_lnNode);
+  mgContentArrowUp.mg_adDirection = AD_UP;
+  mgContentArrowDn.mg_adDirection = AD_DOWN;
+  mgContentArrowUp.mg_boxOnScreen = BoxArrow(AD_UP, _fGlobalListAdjuster);
+  mgContentArrowDn.mg_boxOnScreen = BoxArrow(AD_DOWN, _fGlobalListAdjuster);
+  mgContentArrowUp.mg_pmgRight = mgContentArrowUp.mg_pmgDown = &mgContent[0];
+  mgContentArrowDn.mg_pmgRight = mgContentArrowDn.mg_pmgUp = &mgContent[CONTENT_ON_SCREEN-1];
+
+  gm_ctListVisible = CONTENT_ON_SCREEN;
+  gm_pmgArrowUp = &mgContentArrowUp;
+  gm_pmgArrowDn = &mgContentArrowDn;
+  gm_pmgListTop = &mgContent[0];
+  gm_pmgListBottom = &mgContent[CONTENT_ON_SCREEN-1];
+}
+
+void CContentMenu::FillListItems(void)
+{
+  const INDEX ct = SE_VfsCount();
+  for (INDEX iRow=0; iRow<CONTENT_ON_SCREEN; iRow++) {
+    CMGContentRow &mg = mgContent[iRow];
+    const INDEX i = gm_iListOffset+iRow;
+    mg.mg_iInList = (i<ct) ? i : -2;
+    mg.mg_bEnabled = i<ct;
+    if (i>=ct) { mg.mg_strTip = ""; continue; }
+    // the conflicts when there are any (the path would push them off the line)
+    CTString strTip = CTString(SE_VfsEntry(i));
+    if (i<(INDEX)_actContentWins.size() && (_actContentWins[i]>0 || _actContentLoses[i]>0)) {
+      strTip.PrintF(TRANSV("overrides %d file(s), overridden in %d"), _actContentWins[i], _actContentLoses[i]);
+      if (!_astrContentExample[i].empty()) strTip += CTString(TRANSV(", e.g. ")) + _astrContentExample[i].c_str();
+    }
+    mg.mg_strTip = strTip;
+  }
+  mgContentArrowUp.mg_bEnabled = gm_iListOffset>0;
+  mgContentArrowDn.mg_bEnabled = gm_iListOffset+CONTENT_ON_SCREEN<ct;
+}
+
+void CContentMenu::StartMenu(void)
+{
+  _aContentStart.clear();
+  for (INDEX i=0; i<SE_VfsCount(); i++) _aContentStart.push_back(std::make_pair(std::string(SE_VfsEntry(i)), SE_VfsEnabled(i)));
+  ContentGather();
+  ContentRecompute();
+  gm_iListOffset = 0;
+  gm_ctListTotal = SE_VfsCount();
+  gm_iListWantedItem = 0;
+  _iContentFocus = 0;
+  CGameMenu::StartMenu();
+}
+
+void CContentMenu::EndMenu(void)
+{
+  // left without applying: the running session keeps the order it mounted
+  for (INDEX k=0; k<(INDEX)_aContentStart.size(); k++) {
+    const INDEX i = SE_VfsFind(_aContentStart[k].first.c_str());
+    if (i<0) continue;
+    SE_VfsMove(i, k);
+    SE_VfsSetEnabled(k, _aContentStart[k].second);
+  }
+  _aContentStart.clear();
+  CGameMenu::EndMenu();
+}
+
+void CContentMenu::Think(void)
+{
+  mgContentApply.mg_bEnabled = ContentChanged();
+  mgContentMoveUp.mg_bEnabled = _iContentFocus>0;
+  mgContentMoveDn.mg_bEnabled = _iContentFocus>=0 && _iContentFocus<SE_VfsCount()-1;
+  FixupBackButton(this);
+}
+
+void CContentMenu::RenderOverlay(CDrawPort *pdp)
+{
+  // legend for the row icons
+  SetFontSmall(pdp);
+  const PIXaabbox2D box = FloatBoxToPixBox(pdp, BoxMediumRow(14.5f, _fGlobalOptionsAdjuster));
+  const PIX pixH = box.Size()(2), pixS = pixH*6/10, pixY = box.Min()(2)+(pixH-pixS)/2;
+  PIX pixX = box.Min()(1);
+  pdp->Fill(pixX, pixY, pixS, pixS, _pGame->LCDGetColor(C_GREEN|0xFF, "content overrides"));
+  pdp->PutText(TRANS("overrides files of rows above"), pixX+pixS*2, box.Min()(2), _pGame->LCDGetColor(C_GREEN|0xFF, "unselected"));
+  pixX = box.Center()(1);
+  pdp->Fill(pixX, pixY, pixS, pixS, _pGame->LCDGetColor(C_RED|0xFF, "content overridden"));
+  pdp->PutText(TRANS("overridden by rows below"), pixX+pixS*2, box.Min()(2), _pGame->LCDGetColor(C_GREEN|0xFF, "unselected"));
 }
 
 // ------------------------ CNetworkMenu implementation
