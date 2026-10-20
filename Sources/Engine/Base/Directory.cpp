@@ -18,6 +18,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Base/FileName.h>
 #include <Engine/Base/Unzip.h>
 #include <Engine/Base/FileSystem.h>
+#include <Engine/Game/Se1Vfs.h>
 #include <Engine/Templates/DynamicStackArray.cpp>
 #ifndef PLATFORM_UNIX
 #include <io.h>
@@ -195,6 +196,18 @@ ENGINE_API void MakeDirList(
 
     // add that file
     afnm.Push() = fnm;
+  }
+
+  // loose files of the folder sources
+  for (int iSrc=0; iSrc<SE_VfsCount(); iSrc++) {
+    if (!SE_VfsIsFolder(iSrc) || !SE_VfsEnabled(iSrc)) continue;
+    const std::vector<std::string> &astr = SE_VfsFolderFiles(iSrc);
+    for (size_t iFile=0; iFile<astr.size(); iFile++) {
+      const CTFileName fnm = CTString(astr[iFile].c_str());
+      if (bRecursive ? !fnm.HasPrefix(fnmDir) : fnm.FileDir()!=fnmDir) continue;
+      if (fnmPattern!="" && !fnm.Matches(fnmPattern)) continue;
+      afnm.Push() = fnm;
+    }
   }
 
   // if no files

@@ -27,7 +27,10 @@ behaviour is selected at **runtime** from a `GameInfo` profile.
   table backs detection).
 - **Ordered content VFS.** `--folder <dir>` (recursive, repeatable) and `--gro <file>`
   (repeatable) build a last-wins content stack; when no `--folder`/`--gro` is given, the
-  current directory is the content root.
+  current directory is the content root. A folder serves its loose files too (ranked
+  after its own archives), so `SE1 --folder <install>` runs a game straight from the
+  build tree; the game is detected from the first folder when the working directory
+  isn't an install.
 - **TOML config** under `~/.config/SE1/` (or `$XDG_CONFIG_HOME/SE1/`), layered so user
   settings override the shipped game profiles.
 - **Self-check flags** that print state and exit, for scripts/CI: `--print-game-info`,

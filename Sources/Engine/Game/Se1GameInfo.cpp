@@ -66,6 +66,13 @@ static bool read_first_line(const char *dir, const char *name, char *out, size_t
   return true;
 }
 
+bool SE_IsGameDir(const char *dataDir) {
+  if (dataDir == NULL) return false;
+  if (file_exists(dataDir, "ModEXT.txt")) return true;
+  for (const Se1GameInfo &g : _se1Games) if (file_exists(dataDir, g.dataTestFile)) return true;
+  return false;
+}
+
 Se1Game SE_DetectGame(const char *dataDir) {
   if (dataDir == NULL) return Se1Game::TFE;
   // 1. ModEXT.txt: the TSE install ships the retail mod-extension "MP" => TSE.

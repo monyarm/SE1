@@ -220,8 +220,11 @@ void InitStreams(void)
   if (SE_VfsCount() > 0) {
     for (int iVfs = 0; iVfs < SE_VfsCount(); ++iVfs) {
       // explicit priority => VFS content outranks legacy base/mod/CD content,
-      // and later VFS entries win among themselves.
-      UNZIPAddArchivePriority(CTFileName(CTString(SE_VfsEntry(iVfs))), 1);
+      // and later VFS entries win among themselves. The priority is the entry's
+      // rank, which folder sources share, so a loose file and an archived one
+      // compare by their place in the list (see ExpandFilePath_read).
+      if (SE_VfsIsFolder(iVfs) || !SE_VfsEnabled(iVfs)) continue;
+      UNZIPAddArchivePriority(CTFileName(CTString(SE_VfsEntry(iVfs))), iVfs+1);
     }
   } else {
     // for each group file in base directory
@@ -1560,6 +1563,17 @@ static INDEX ExpandFilePath_read(ULONG ulType, const CTFileName &fnmFile, CTFile
       if (IsFileReadable_internal(fnmExpanded)) {
         return EFP_FILE;
       }
+    }
+  }
+
+  // a folder source ranked above the archive holding the file serves it loose
+  // (not for the player's own files, which ExpandFilePath sent to the user dir)
+  if (_fnmApplicationPathTMP==_fnmApplicationPath) {
+    const INDEX iZipRank = (iFileInZip>=0 && !(ulType&EFP_NOZIPS)) ? UNZIPGetFilePriority(iFileInZip) : -1;
+    std::string strFull;
+    if (SE_VfsFindLoose(fnmFile, iZipRank, strFull) >= 0) {
+      fnmExpanded = CTString(strFull.c_str());
+      return EFP_FILE;
     }
   }
 

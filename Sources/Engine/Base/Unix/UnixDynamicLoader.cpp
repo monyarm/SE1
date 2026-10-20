@@ -146,6 +146,20 @@ void CUnixDynamicLoader::DoOpen(const char *lib)
         module = ::dlopen((const char *)fnmLib, RTLD_LAZY | RTLD_GLOBAL);
     }
     #endif
+    // Modules sit beside the executable (or in its Debug/), not under the data's
+    // Bin/: a run straight from the build tree with the game as a --folder has no
+    // <data>/Bin to find them in. Last, let dlopen search LD_LIBRARY_PATH.
+    if (module == NULL && lib != NULL && _libvorbisfile != 0) {
+        const CTFileName fnmExeDir = _fnmApplicationExe.FileDir();
+        const CTString astrTry[3] = {
+            fnmExeDir + fnmLib.FileName() + fnmLib.FileExt(),
+            fnmExeDir + "Debug/" + fnmLib.FileName() + fnmLib.FileExt(),
+            fnmLib.FileName() + fnmLib.FileExt(),
+        };
+        for (int i = 0; i < 3 && module == NULL; i++) {
+            module = ::dlopen((const char *)astrTry[i], RTLD_LAZY | RTLD_GLOBAL);
+        }
+    }
     if (module == NULL) {
         SetError();
     }

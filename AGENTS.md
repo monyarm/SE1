@@ -27,10 +27,10 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   the engine/exe/tools/shaders/amp11lib are built once, unsuffixed),
   runs the self-check flags, then smoke-runs both games (`--no-smoke` to skip).
 - `tools/smoke.sh <tfe|tse> <SE1-binary> [libdir] [demo]` — muted run against the installed
-  game (symlinked exe/data). PASS = reaches gameplay with no `FatalError`. The optional
+  game (`--folder <install>`, no run dir). PASS = reaches gameplay with no `FatalError`. The optional
   `[demo]` (e.g. `auto-demo0001`) plays a `Demos/*.dem` back via `+script` — a deeper
-  entity/gameplay test. Needs `SE1_TFE_DATA` / `SE1_TSE_DATA` (Steam dirs by default); the
-  executable must be able to resolve its data dir from the **invoked** (symlink) path.
+  entity/gameplay test. Needs `SE1_TFE_DATA` / `SE1_TSE_DATA` (Steam dirs by default).
+  Modules load from beside the exe (or its `Debug/`).
 - `tools/golden-ids.py dump|check <file>` — snapshots/verifies every entity classID,
   property `(classID<<8|propNum,type)` and state code from the generated `*_tables.h`;
   fails if any baseline ID changed (additions allowed). Protects serialized content.
@@ -47,8 +47,10 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   (case-insensitive); else detection (`ModEXT.txt` == `MP` → TSE, then a `.gro` sniff — note
   `MP` is the retail TSE marker, not our module suffix, which is `TSE`).
   **No game name is special-cased in code** — `tfe`/`tse` are ordinary shipped config.
-- Content: ordered **last-wins** VFS — `--folder <dir>` (recursive, includes `*.gro`) and
-  `--gro <file>`; default root = detected install else the current directory.
+- Content: ordered **last-wins** VFS — `--folder <dir>` (recursive, includes `*.gro`, then
+  the folder's loose files) and `--gro <file>`; default root = detected install else the
+  current directory. Archives and folders share one rank (list position), see
+  `SE_VfsFindLoose` / `UNZIPGetFilePriority`.
 - Config: TOML at `${XDG_CONFIG_HOME:-~/.config}/SE1/` (`config.toml` with `[game.<name>]`,
   plus `<game>.toml`); `autoexec` runs once.
 - Scriptable self-checks (early-exit flags): `--print-game-info`, `--list-content`,

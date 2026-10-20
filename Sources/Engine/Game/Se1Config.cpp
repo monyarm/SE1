@@ -846,3 +846,52 @@ void SE_ConfigGetCompModelFloor(std::string &model, std::string &texture) {
   std::string tx = _merged.at_path(base + "floor_texture").value_or(std::string());
   if (!tx.empty()) texture = tx;
 }
+
+// --- Content load order -----------------------------------------------------
+// Kept in its own file the engine owns, so saving it never rewrites (and drops
+// the comments of) the player's hand-written <game>.toml.
+#include "Engine/Game/Se1Vfs.h"
+#include <fstream>
+
+static std::string content_order_path(const char *gameId) {
+  return config_dir() + "/" + to_lower(gameId != NULL ? gameId : "") + "-content.toml";
+}
+
+void SE_VfsApplySavedOrder(const char *gameId) {
+  const std::string path = content_order_path(gameId);
+  if (gameId == NULL || gameId[0] == 0 || !file_exists(path)) return;
+  toml::parse_result r = toml::parse_file(path);
+  if (!r) return;
+  const toml::array *a = r.table()["source"].as_array();
+  if (a == NULL) return;
+  // walk the saved list, pulling each known entry up to the next slot; whatever
+  // is left below those slots is new and keeps its given order
+  int iNext = 0;
+  for (const toml::node &n : *a) {
+    const toml::table *t = n.as_table();
+    if (t == NULL) continue;
+    const std::string p = (*t)["path"].value_or(std::string());
+    const int i = SE_VfsFind(p.c_str());
+    if (i < iNext) continue;   // gone, or listed twice
+    SE_VfsMove(i, iNext);
+    SE_VfsSetEnabled(iNext, (*t)["enabled"].value_or(true));
+    iNext++;
+  }
+}
+
+bool SE_VfsSaveOrder(const char *gameId) {
+  if (gameId == NULL || gameId[0] == 0) return false;
+  toml::array a;
+  for (int i = 0; i < SE_VfsCount(); i++) {
+    a.push_back(toml::table{ {"path", std::string(SE_VfsEntry(i))}, {"enabled", SE_VfsEnabled(i)} });
+  }
+  toml::table t{ {"source", a} };
+#ifdef PLATFORM_UNIX
+  mkdir(config_dir().c_str(), 0755);
+#endif
+  std::ofstream f(content_order_path(gameId));
+  if (!f) return false;
+  f << "# Content load order, written by the SE1 content menu. Later entries win.\n"
+    << toml::toml_formatter(t) << "\n";
+  return (bool)f;
+}

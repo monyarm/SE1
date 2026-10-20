@@ -51,6 +51,10 @@ const CTFileName &UNZIPGetFileAtIndex(INDEX i);
 INDEX UNZIPGetFileIndex(const CTFileName &fnm);
 // check if a file is from a mod's zip
 BOOL UNZIPIsFileAtIndexMod(INDEX i);
+// explicit (VFS) priority of the archive holding file i; -1 for legacy archives
+ENGINE_API INDEX UNZIPGetFilePriority(INDEX i);
+// archive that holds file i
+ENGINE_API const CTFileName &UNZIPGetArchiveAtIndex(INDEX i);
 
 
 #endif  /* include-once check. */

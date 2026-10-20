@@ -6,7 +6,6 @@
 # With [demo] = a demo name in Demos/ (e.g. auto-demo0001), the run plays that
 # demo back (a deeper gameplay/entity test); otherwise it just boots to the menu.
 #
-# Symlinks everything (the engine must tolerate a symlinked executable).
 # Success = process runs until the kill-timeout AND the log shows the game
 # entering a session, with no FatalError.
 set -eu
@@ -26,16 +25,10 @@ LIBDIR="${3:-$(dirname "$BIN")/Debug}"
 [ -d "$LIBDIR" ] && LIBDIR="$(readlink -f "$LIBDIR")"
 DEMO="${4:-}"
 
+# No run dir to assemble: the install is a --folder content source (its archives
+# and loose files), and the scratch dir after it carries the demo script.
 RUN="$(mktemp -d /tmp/se1-smoke.XXXXXX)/run"
-mkdir -p "$RUN/Bin"
-for f in "$DATA"/*.gro; do [ -e "$f" ] && ln -sf "$f" "$RUN/"; done
-# Real installs carry ModEXT.txt; mirror it so the ModEXT detection path is used.
-for f in ModEXT.txt ModExt.txt; do [ -e "$DATA/$f" ] && ln -sf "$DATA/$f" "$RUN/$f"; done
-for d in Data Levels Scripts Help Controls Players Worlds Demos; do [ -e "$DATA/$d" ] && ln -sfn "$DATA/$d" "$RUN/$d"; done
-# PlayDemo() opens "demos/..." (lower-case); Linux is case-sensitive.
-[ -e "$DATA/Demos" ] && ln -sfn "$DATA/Demos" "$RUN/demos"
-ln -sf "$BIN" "$RUN/Bin/SE1"
-[ -d "$LIBDIR" ] && for so in "$LIBDIR"/*.so*; do [ -e "$so" ] && ln -sf "$so" "$RUN/Bin/"; done
+mkdir -p "$RUN/overlay"
 
 # Keep the smoke run out of the player's real save directory. It writes logs,
 # Controls/*.ctl, Players/*.plr and Scripts/PersistentSymbols.ini on exit, and
@@ -62,13 +55,13 @@ DEMO_SPEED="${SE1_DEMO_SPEED:-1.0}"
 if [ -n "$DEMO" ]; then
   # Disable the intro/menu autoplay loop (StartNextDemo) and start the named demo
   # directly, so playback begins immediately without the flyover/menu.
-  printf 'sam_bAutoPlayDemos = 0;\ndem_fRealTimeFactor = %s;\nPlayDemo("%s");\n' "$DEMO_SPEED" "$DEMO" > "$RUN/__playdemo.ini"
+  printf 'sam_bAutoPlayDemos = 0;\ndem_fRealTimeFactor = %s;\nPlayDemo("%s");\n' "$DEMO_SPEED" "$DEMO" > "$RUN/overlay/__playdemo.ini"
   ARGS=(+script __playdemo.ini)
 fi
 # Demos need real time to run; a menu boot only needs a few seconds.
 TIMEOUT="${SE1_SMOKE_TIMEOUT:-}"
 if [ -z "$TIMEOUT" ]; then [ -n "$DEMO" ] && TIMEOUT=120 || TIMEOUT=5; fi
-( cd "$RUN" && SDL_AUDIODRIVER=dummy LD_LIBRARY_PATH="$LIBDIR:$RUN/Bin${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" timeout -s KILL "$TIMEOUT" ./Bin/SE1 "${ARGS[@]}" >/tmp/se1_smoke.out 2>&1 ) || true
+( cd "$RUN" && SDL_AUDIODRIVER=dummy LD_LIBRARY_PATH="$LIBDIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" timeout -s KILL "$TIMEOUT" "$BIN" --game "$WHICH" --folder "$DATA" --folder "$RUN/overlay" "${ARGS[@]}" >/tmp/se1_smoke.out 2>&1 ) || true
 
 LOG="$(ls -t "$LOGDIR"/*.log 2>/dev/null | head -1 || true)"
 TAG="$WHICH${DEMO:+ demo=$DEMO}"

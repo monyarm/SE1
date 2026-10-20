@@ -1,17 +1,41 @@
 #include "Engine/Game/Se1Vfs.h"
 #include <vector>
 #include <string>
+#include <unordered_map>
 #include <algorithm>
 #include <ctype.h>
 #include <dirent.h>
 #include <sys/stat.h>
 #include <string.h>
+#include <stdlib.h>
+#include <limits.h>
 
-static std::vector<std::string> _vfs;
+struct Se1VfsSource {
+  std::string path;
+  bool folder = false;
+  bool enabled = true;
+  std::vector<std::string> files;                       // folder: loose files as on disk
+  std::unordered_map<std::string, std::string> lookup;  // folder: lower-case key -> on disk
+};
+
+static std::vector<Se1VfsSource> _vfs;
 
 void SE_VfsClear(void) { _vfs.clear(); }
 
-static void add_file(const char *p) { _vfs.emplace_back(p); }
+// Absolute, so the saved load order still names the entry from another cwd.
+static std::string absolute(const char *p) {
+  char buf[PATH_MAX];
+  return realpath(p, buf) != NULL ? std::string(buf) : std::string(p);
+}
+
+static void add_file(const char *p) { Se1VfsSource s; s.path = absolute(p); _vfs.push_back(s); }
+
+// Lower-case, '/'-separated, so `Data\Foo.txt` finds `data/foo.txt` on disk.
+static std::string loose_key(const char *p) {
+  std::string k = p;
+  for (char &c : k) c = (c == '\\') ? '/' : (char)tolower((unsigned char)c);
+  return k;
+}
 
 // Case-insensitive test for a trailing ".gro".
 static bool has_gro_suffix(const std::string &p) {
@@ -35,7 +59,9 @@ static bool is_mods_dir(const char *name) {
 // Deterministic depth-first scan: each directory's archives are emitted in
 // sorted order, then its subdirectories are visited in sorted order. Bounded
 // depth (mirrors Se1Config.cpp) and symlinked directories are never followed.
-static void scan_recursive(const std::string &dir, int depth) {
+// Every other file goes to `loose`, relative to the scanned root.
+static void scan_recursive(const std::string &dir, const std::string &rel, int depth,
+                           std::vector<std::string> &loose) {
   if (depth > 8) return;
   DIR *d = opendir(dir.c_str());
   if (d == NULL) return;
@@ -55,21 +81,68 @@ static void scan_recursive(const std::string &dir, int depth) {
       // Legacy mods live under Mods/ and are loaded by the mod path, not as
       // base content; don't pull them into the content VFS.
       if (is_mods_dir(e->d_name)) continue;
-      subdirs.push_back(p);
+      subdirs.push_back(e->d_name);
       continue;
     }
     if (has_gro_suffix(p)) arcs.push_back(p);
+    else loose.push_back(rel + e->d_name);
   }
   closedir(d);
   std::sort(arcs.begin(), arcs.end());
   std::sort(subdirs.begin(), subdirs.end());
   for (const std::string &a : arcs) add_file(a.c_str());
-  for (const std::string &s : subdirs) scan_recursive(s, depth + 1);
+  for (const std::string &s : subdirs) scan_recursive(dir + "/" + s, rel + s + "/", depth + 1, loose);
 }
 
-void SE_VfsAddDir(const char *dir) { if (dir) scan_recursive(dir, 0); }
+void SE_VfsAddDir(const char *dir) {
+  if (dir == NULL) return;
+  std::vector<std::string> loose;
+  scan_recursive(dir, "", 0, loose);
+  if (loose.empty()) return;
+  Se1VfsSource s;
+  s.path = absolute(dir);
+  s.folder = true;
+  std::sort(loose.begin(), loose.end());
+  s.files = loose;
+  for (const std::string &f : loose) s.lookup.emplace(loose_key(f.c_str()), f);
+  _vfs.push_back(s);
+}
 void SE_VfsAddGro(const char *file) { if (file) add_file(file); }
 int  SE_VfsCount(void) { return (int)_vfs.size(); }
-const char *SE_VfsEntry(int i) {
-  return (i >= 0 && i < (int)_vfs.size()) ? _vfs[i].c_str() : "";
+static bool in_range(int i) { return i >= 0 && i < (int)_vfs.size(); }
+const char *SE_VfsEntry(int i) { return in_range(i) ? _vfs[i].path.c_str() : ""; }
+bool SE_VfsIsFolder(int i) { return in_range(i) && _vfs[i].folder; }
+bool SE_VfsEnabled(int i) { return in_range(i) && _vfs[i].enabled; }
+void SE_VfsSetEnabled(int i, bool bEnabled) { if (in_range(i)) _vfs[i].enabled = bEnabled; }
+
+void SE_VfsMove(int i, int iTo) {
+  if (!in_range(i) || !in_range(iTo) || i == iTo) return;
+  Se1VfsSource s = std::move(_vfs[i]);
+  _vfs.erase(_vfs.begin() + i);
+  _vfs.insert(_vfs.begin() + iTo, std::move(s));
+}
+
+int SE_VfsFind(const char *path) {
+  for (int i = 0; i < (int)_vfs.size(); i++) if (_vfs[i].path == path) return i;
+  return -1;
+}
+
+const std::vector<std::string> &SE_VfsFolderFiles(int i) {
+  static const std::vector<std::string> none;
+  return in_range(i) ? _vfs[i].files : none;
+}
+
+int SE_VfsFindLoose(const char *rel, int iAboveRank, std::string &full) {
+  if (rel == NULL || rel[0] == 0) return -1;
+  std::string key;
+  for (int i = (int)_vfs.size() - 1; i >= 0 && i + 1 > iAboveRank; i--) {
+    const Se1VfsSource &s = _vfs[i];
+    if (!s.folder || !s.enabled) continue;
+    if (key.empty()) key = loose_key(rel);
+    auto it = s.lookup.find(key);
+    if (it == s.lookup.end()) continue;
+    full = s.path + "/" + it->second;
+    return i + 1;
+  }
+  return -1;
 }

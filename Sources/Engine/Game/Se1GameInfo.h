@@ -50,4 +50,7 @@ ENGINE_API void SE_SetGameInfo(const char *id, const char *moduleSuffix,
 // Returns Se1Game::TFE as the fallback.
 ENGINE_API Se1Game SE_DetectGame(const char *dataDir);
 
+// True when the directory carries a detection marker (ModEXT.txt or a data .gro).
+ENGINE_API bool SE_IsGameDir(const char *dataDir);
+
 #endif

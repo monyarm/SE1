@@ -1863,6 +1863,12 @@ static const char *se1_positional_arg(int argc, char **argv, const char **folder
   return (gameFlag != NULL) ? gameFlag : token;
 }
 
+// The first --folder argument, else ".".
+static const char *se1_first_folder(int argc, char **argv) {
+  for (int j = 1; j + 1 < argc; ++j) if (strcmp(argv[j], "--folder") == 0) return argv[j + 1];
+  return ".";
+}
+
 // Builds the content VFS: a base content layer (the --folder directory, else
 // the detected install/cwd) followed by the repeatable --folder/--gro
 // overrides, in order (later wins).
@@ -1883,6 +1889,8 @@ static void se1_build_vfs(int argc, char **argv, const char *defaultDir) {
       SE_VfsAddGro(argv[++j]);
     }
   }
+  // the player's saved order and toggles from the content menu
+  if (SE_GameInfoResolved()) SE_VfsApplySavedOrder(SE_GetGameInfo().id);
 }
 
 
@@ -1938,7 +1946,7 @@ int main(int argc, char **argv)
                g.id.c_str(), g.moduleSuffix.c_str(), g.dataTestFile.c_str());
         return 0;
       }
-      SE_SetGame(SE_DetectGame("."));
+      SE_SetGame(SE_DetectGame(SE_IsGameDir(".") ? "." : se1_first_folder(argc, argv)));
       const Se1GameInfo &g = SE_GetGameInfo();
       printf("game=%s\nmoduleSuffix=%s\ndataTestFile=%s\n", g.id, g.moduleSuffix, g.dataTestFile);
       return 0;
@@ -1947,7 +1955,10 @@ int main(int argc, char **argv)
       const char *dir = ".";
       (void)se1_positional_arg(argc, argv, &dir);  // capture --folder for default
       se1_build_vfs(argc, argv, dir);
-      for (int k = 0; k < SE_VfsCount(); ++k) printf("%s\n", SE_VfsEntry(k));
+      for (int k = 0; k < SE_VfsCount(); ++k) {
+        printf("%s%s%s\n", SE_VfsEntry(k), SE_VfsIsFolder(k) ? "/ (folder)" : "",
+               SE_VfsEnabled(k) ? "" : " (disabled)");
+      }
       return 0;
     }
     if (strcmp(argv[i], "--dump-config") == 0) {
@@ -1993,7 +2004,10 @@ int main(int argc, char **argv)
       // overlay: that folder contributes content, and a mod folder carries neither
       // ModEXT.txt nor a data .gro to identify a game with, so asking it made a TSE
       // install resolve as TFE.
-      SE_SetGame(SE_DetectGame("."));
+      // A run from outside the install (`SE1 --folder <install>`) has nothing in the
+      // working directory to identify a game by; then the first folder - the base
+      // content - is the install.
+      SE_SetGame(SE_DetectGame(SE_IsGameDir(".") ? "." : se1_first_folder(argc, argv)));
       const char *id = SE_GetGameInfo().id;
       Se1GameProfile g;
       if (id != NULL && SE_ConfigResolveGame(id, g)) {

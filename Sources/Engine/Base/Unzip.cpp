@@ -556,6 +556,22 @@ BOOL UNZIPIsFileAtIndexMod(INDEX i)
   return _azeFiles[i].ze_bMod;
 }
 
+// explicit (VFS) priority of the archive holding file i; -1 for legacy archives
+INDEX UNZIPGetFilePriority(INDEX i)
+{
+  const CTFileName *pfnm = _azeFiles[i].ze_pfnmArchive;
+  for (INDEX iArc=0; iArc<_afnmArchives.Count(); iArc++) {
+    if (&_afnmArchives[iArc]==pfnm) return _aiArchivePriority[iArc];
+  }
+  return -1;
+}
+
+// archive that holds file i
+const CTFileName &UNZIPGetArchiveAtIndex(INDEX i)
+{
+  return *_azeFiles[i].ze_pfnmArchive;
+}
+
 // get index of a file (-1 for no file)
 INDEX UNZIPGetFileIndex(const CTFileName &fnm)
 {
