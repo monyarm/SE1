@@ -682,6 +682,7 @@ static void read_ui_preset(const toml::table &t, const char *name, Se1UiPreset &
   const toml::table *cl = (cln != NULL) ? cln->as_table() : NULL;
   if (cl != NULL) {
     out.cloudsType = cl->at_path("type").value_or(out.cloudsType);
+    out.cloudsPanelType = cl->at_path("panel").value_or(out.cloudsPanelType);
     if (auto d = cl->at_path("scale").value<double>()) out.cloudsScale = (float)*d;
     if (auto i = cl->at_path("tint").value<int64_t>()) out.cloudsTint = (int)(uint64_t)*i;
     if (const toml::array *sc = cl->at_path("scroll").as_array()) {

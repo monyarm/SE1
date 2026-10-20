@@ -3112,7 +3112,6 @@ void FixupBackButton(CGameMenu *pgm)
   mgBack.Appear();
 }
 
-static void UIReportOverlaps( CGameMenu *pmenu, const CTString &strMenu);
 
 void ChangeToMenu( CGameMenu *pgmNewMenu)
 {
@@ -3129,9 +3128,6 @@ void ChangeToMenu( CGameMenu *pgmNewMenu)
     }
   }
   pgmNewMenu->StartMenu();
-  // Any two gadgets sharing a row overlap; report it for every menu, not just the
-  // one that had the problem. Silent unless there is an actual collision.
-  UIReportOverlaps(pgmNewMenu, pgmNewMenu->gm_strName);
   if (pgmNewMenu->gm_pmgSelectedByDefault) {
     if (mgBack.mg_bFocused) {
       mgBack.OnKillFocus();
@@ -5124,40 +5120,6 @@ static FLOATaabbox2D UIOptionsRowBox( INDEX iRow )
 }
 
 // ------------------------ CUIOptionsMenu implementation
-
-// One pass over a menu's gadgets, reporting any two whose boxes intersect. An
-// overlap is a layout mistake, not something a player should have to notice.
-//
-// Compares the float boxes directly: overlap does not depend on the resolution, and
-// FloatBoxToPixBox() needs a drawport (it dereferences it) which StartMenu() has no
-// way to supply. Only a real overlap is reported - dumping every row's geometry
-// would bury the log.
-static void UIReportOverlaps( CGameMenu *pmenu, const CTString &strMenu )
-{
-  FLOATaabbox2D boxes[64];
-  const CMenuGadget *apmg[64];
-  INDEX ct = 0;
-  FOREACHINLIST( CMenuGadget, mg_lnNode, pmenu->gm_lhGadgets, itmg) {
-    if (ct >= 64) break;
-    if (!itmg->mg_bVisible) continue;
-    // Some menus park unused gadgets at a zero-size box; they cannot overlap.
-    if (itmg->mg_boxOnScreen.Size()(1) <= 0
-     || itmg->mg_boxOnScreen.Size()(2) <= 0) continue;
-    boxes[ct] = itmg->mg_boxOnScreen;
-    apmg[ct] = &itmg.Current();
-    ct++;
-  }
-  for (INDEX i = 0; i < ct; i++) {
-    for (INDEX j = i+1; j < ct; j++) {
-      if (boxes[i].Max()(1) <= boxes[j].Min()(1) || boxes[j].Max()(1) <= boxes[i].Min()(1)) continue;
-      if (boxes[i].Max()(2) <= boxes[j].Min()(2) || boxes[j].Max()(2) <= boxes[i].Min()(2)) continue;
-      CPrintF("[ui] overlap in %s menu: [%d,%d..%d,%d] and [%d,%d..%d,%d]\n",
-              (const char *)strMenu,
-              (int)boxes[i].Min()(1), (int)boxes[i].Min()(2), (int)boxes[i].Max()(1), (int)boxes[i].Max()(2),
-              (int)boxes[j].Min()(1), (int)boxes[j].Min()(2), (int)boxes[j].Max()(1), (int)boxes[j].Max()(2));
-    }
-  }
-}
 
 void StartUIOptionsMenu(void)
 {

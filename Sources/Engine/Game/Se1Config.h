@@ -203,6 +203,7 @@ struct Se1UiPreset {
   // Background clouds: `type` selects the animation, which is the only thing
   // that differed between the three hardcoded cloud routines.
   std::string cloudsType = "single";   // parallax2 | single | light
+  std::string cloudsPanelType;         // inside each panel (NETRICSA); empty = cloudsType
   float cloudsScale = 0.5f;
   float cloudsScroll[2] = {2.0f, 10.0f};
   int cloudsTint = -1;                 // <0 = unset

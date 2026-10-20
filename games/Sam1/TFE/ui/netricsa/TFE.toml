@@ -25,7 +25,8 @@ grid   = 'Textures\General\Grid16x16-dot.tex'
 [clouds]
 # "single" is one flat tiled layer; "parallax2" is the two-layer drifting one
 # the main menu uses; "light" is the fast wide variant the loading screen uses.
-type   = "computer"
+type   = "parallax2"   # behind the whole screen, as TFE drew it
+panel  = "single"      # inside each panel: one still layer
 scale  = 0.5
 scroll = [2.0, 10.0]
 tint   = 0x000000

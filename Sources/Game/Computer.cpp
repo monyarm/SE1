@@ -618,7 +618,7 @@ void PrintButton(CDrawPort *pdp, INDEX iButton)
   } 
   _pGame->LCDSetDrawport(&dpButton);
   _pGame->LCDRenderCompGrid();
-  _pGame->LCDRenderClouds();
+  _pGame->LCDRenderPanelClouds();
   _pGame->LCDScreenBoxOpenLeft(_colBoxes);
 
   SetFont2(&dpButton);
@@ -886,7 +886,7 @@ void RenderMessageImage(CDrawPort *pdp)
   // if no message
   if (_acmMessages.Count()==0 || fComputerFadeValue<0.99f) {
     // render empty
-    _pGame->LCDRenderClouds();
+    _pGame->LCDRenderPanelClouds();
     _pGame->LCDScreenBox(_colBoxes);
     return;
   }
@@ -895,7 +895,7 @@ void RenderMessageImage(CDrawPort *pdp)
   if (cm.cm_itImage == CCompMessage::IT_STATISTICS) {
     _pGame->LCDRenderCompGrid();
   }
-  _pGame->LCDRenderClouds();
+  _pGame->LCDRenderPanelClouds();
   _pGame->LCDScreenBox(_colBoxes);
 
   // if no image 
@@ -1221,7 +1221,7 @@ static void DrawComputerScreen(CDrawPort &dpComp, CTimerValue tvNow, const char 
   if (dpTitle.Lock()) {
     _pGame->LCDSetDrawport(&dpTitle);
     _pGame->LCDRenderCompGrid();
-    _pGame->LCDRenderClouds();
+    _pGame->LCDRenderPanelClouds();
     _pGame->LCDScreenBoxOpenLeft(_colBoxes);
     PrintTitle(&dpTitle);
     dpTitle.Unlock();
@@ -1232,7 +1232,7 @@ static void DrawComputerScreen(CDrawPort &dpComp, CTimerValue tvNow, const char 
   if (dpExit.Lock()) {
     _pGame->LCDSetDrawport(&dpExit);
     _pGame->LCDRenderCompGrid();
-    _pGame->LCDRenderClouds();
+    _pGame->LCDRenderPanelClouds();
     _pGame->LCDScreenBoxOpenRight(_colBoxes);
     PrintExit(&dpExit);
     dpExit.Unlock();
@@ -1247,7 +1247,7 @@ static void DrawComputerScreen(CDrawPort &dpComp, CTimerValue tvNow, const char 
   if (dpMsgList.Lock()) {
     _pGame->LCDSetDrawport(&dpMsgList);
     _pGame->LCDRenderCompGrid();
-    _pGame->LCDRenderClouds();
+    _pGame->LCDRenderPanelClouds();
     _pGame->LCDScreenBox(_colBoxes);
     PrintMessageList(&dpMsgList);
     dpMsgList.Unlock();
@@ -1257,7 +1257,7 @@ static void DrawComputerScreen(CDrawPort &dpComp, CTimerValue tvNow, const char 
   if (dpMsgText.Lock()) {
     _pGame->LCDSetDrawport(&dpMsgText);
     _pGame->LCDRenderCompGrid();
-    _pGame->LCDRenderClouds();
+    _pGame->LCDRenderPanelClouds();
     _pGame->LCDScreenBox(_colBoxes);
     PrintMessageText(&dpMsgText);
     dpMsgText.Unlock();

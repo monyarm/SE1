@@ -3113,7 +3113,8 @@ void CGame::LCDPrepare(FLOAT fFade)
 {
   if (strcmp(SE_GetGameInfo().id, "tse") == 0) {
     // get current time and alpha value
-    _tmNow_SE = (FLOAT)_pTimer->GetHighPrecisionTimer().GetSeconds();
+    static const CTimerValue tvStart = _pTimer->GetHighPrecisionTimer();   // see _LCDPrepare
+    _tmNow_SE = (FLOAT)(_pTimer->GetHighPrecisionTimer()-tvStart).GetSeconds();
     _ulA_SE   = NormFloatToByte(fFade);
   }
 
@@ -3299,6 +3300,10 @@ void CGame::LCDRenderGrid(void)
   if (strcmp(SE_GetGameInfo().id, "tse") != 0) {
     ::_LCDRenderGrid();
   }
+}
+void CGame::LCDRenderPanelClouds(void)
+{
+  ::_LCDRenderPanelClouds();
 }
 void CGame::LCDRenderCompGrid(void)
 {

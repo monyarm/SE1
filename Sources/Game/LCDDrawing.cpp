@@ -53,7 +53,10 @@ extern void _LCDEnd(void)
 extern void _LCDPrepare(FLOAT fFade)
 {
   // get current time and alpha value
-  _tmNow = (FLOAT)_pTimer->GetHighPrecisionTimer().GetSeconds();
+  // from the first LCD frame, not from boot: a float of seconds since boot only
+  // moves every few frames after a long uptime, which makes the clouds step
+  static const CTimerValue tvStart = _pTimer->GetHighPrecisionTimer();
+  _tmNow = (FLOAT)(_pTimer->GetHighPrecisionTimer()-tvStart).GetSeconds();
   _ulA   = NormFloatToByte(fFade);
 }
 
@@ -134,29 +137,37 @@ extern void _LCDScreenBox(COLOR col)
 // computer/computer-comp) differed only in layer count, tile scale, drift, tint and
 // alpha shift. The preset's [clouds] table now says which shape to draw.
 // Three cloud shapes, which between them are what the four hardcoded routines did.
+// One drifting cloud layer, `fStretch` screen pixels per texel, offset by a
+// fraction of a texel. TiledTexture's MEX box rounds the offset to whole texels
+// (and PutTexture again to whole texels of the first loaded mip), so a layer
+// that drifts a few texels a second moved in visible steps.
+static void _LCDCloudLayer(FLOAT fStretch, FLOAT fOffU, FLOAT fOffV, COLOR col)
+{
+  CTextureData *ptd = (CTextureData*)_toBcgClouds.GetData();
+  if (ptd == NULL) return;
+  const FLOAT fW = ptd->GetWidth(), fH = ptd->GetHeight();
+  const FLOAT fU0 = fOffU/fW, fV0 = fOffV/fH;
+  const FLOAT fU1 = fU0 + _boxScreen.Size()(1)/fStretch/fW;
+  const FLOAT fV1 = fV0 + _boxScreen.Size()(2)/fStretch/fH;
+  _pdp->InitTexture(&_toBcgClouds);
+  _pdp->AddTexture(_boxScreen.Min()(1), _boxScreen.Min()(2), _boxScreen.Max()(1), _boxScreen.Max()(2),
+                   fU0, fV0, fU1, fV1, col);
+  _pdp->FlushRenderingQueue();
+}
+
 static void _LCDCloudsParallax2(void)
 {
-  MEXaabbox2D box;
-  TiledTexture(_boxScreen, 1.3f*_pixSizeI/640.0f,
-    MEX2D(sin(_tmNow*0.75f)*50, sin(_tmNow*0.9f)*40), box);
-  _pdp->PutTexture(&_toBcgClouds, _boxScreen, box, C_dGREEN|_ulA>>1);
-  TiledTexture(_boxScreen, 0.8f*_pixSizeI/640.0f,
-    MEX2D(sin(_tmNow*0.95f)*50, sin(_tmNow*0.8f)*40), box);
-  _pdp->PutTexture(&_toBcgClouds, _boxScreen, box, C_dGREEN|_ulA>>1);
+  _LCDCloudLayer(1.3f*_pixSizeI/640.0f, sin(_tmNow*0.75f)*50, sin(_tmNow*0.9f)*40, C_dGREEN|_ulA>>1);
+  _LCDCloudLayer(0.8f*_pixSizeI/640.0f, sin(_tmNow*0.95f)*50, sin(_tmNow*0.8f)*40, C_dGREEN|_ulA>>1);
 }
 
 // TSE's computer/console background: two layers, neutral tint, quarter alpha.
 static void _LCDCloudsComp(void)
 {
-  MEXaabbox2D box;
   const COLOR colClouds = _uiPreset.cloudsTint >= 0 ? (COLOR)_uiPreset.cloudsTint
                                                     : (COLOR)SE_COL_BLUE_NEUTRAL;
-  TiledTexture(_boxScreen, 1.856f*_pixSizeI/640.0f,
-    MEX2D(sin(_tmNow*0.5f)*35, sin(_tmNow*0.7f)*21), box);
-  _pdp->PutTexture(&_toBcgClouds, _boxScreen, box, colClouds|_ulA>>2);
-  TiledTexture(_boxScreen, 1.323f*_pixSizeI/640.0f,
-    MEX2D(sin(_tmNow*0.6f)*31, sin(_tmNow*0.8f)*25), box);
-  _pdp->PutTexture(&_toBcgClouds, _boxScreen, box, colClouds|_ulA>>2);
+  _LCDCloudLayer(1.856f*_pixSizeI/640.0f, sin(_tmNow*0.5f)*35, sin(_tmNow*0.7f)*21, colClouds|_ulA>>2);
+  _LCDCloudLayer(1.323f*_pixSizeI/640.0f, sin(_tmNow*0.6f)*31, sin(_tmNow*0.8f)*25, colClouds|_ulA>>2);
 }
 
 // One flat tiled layer; scale and offset come from the preset (0.5 normally, 1.7 on
@@ -187,6 +198,13 @@ extern void _LCDRenderClouds(const char *szTypeOverride)
   } else {
     _LCDCloudsFlat();   // "single" and "light"
   }
+}
+
+// NETRICSA's panels: vanilla drew the moving layers once behind the whole screen
+// and only a still layer (TFE) or nothing (TSE) inside each panel.
+extern void _LCDRenderPanelClouds(void)
+{
+  _LCDRenderClouds(_uiPreset.cloudsPanelType.empty() ? NULL : _uiPreset.cloudsPanelType.c_str());
 }
 
 extern void _LCDRenderGrid(void)
