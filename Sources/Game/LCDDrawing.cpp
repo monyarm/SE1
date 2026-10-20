@@ -133,78 +133,59 @@ extern void _LCDScreenBox(COLOR col)
   _LCDDrawBox(0,-1, _boxScreen, col);
 }
 
-// The four hardcoded cloud routines (parallax, flat, wide, and TSE's
-// computer/computer-comp) differed only in layer count, tile scale, drift, tint and
-// alpha shift. The preset's [clouds] table now says which shape to draw.
-// Three cloud shapes, which between them are what the four hardcoded routines did.
-// One drifting cloud layer, `fStretch` screen pixels per texel, offset by a
-// fraction of a texel. TiledTexture's MEX box rounds the offset to whole texels
-// (and PutTexture again to whole texels of the first loaded mip), so a layer
-// that drifts a few texels a second moved in visible steps.
-static void _LCDCloudLayer(FLOAT fStretch, FLOAT fOffU, FLOAT fOffV, COLOR col)
+// One drifting cloud layer, offset by a fraction of a texel. TiledTexture's MEX
+// box rounds the offset to whole texels (and PutTexture again to whole texels of
+// the first loaded mip), so a layer that drifts a few texels a second moved in
+// visible steps.
+static void _LCDCloudLayer(const Se1UiCloudLayer &L)
 {
   CTextureData *ptd = (CTextureData*)_toBcgClouds.GetData();
   if (ptd == NULL) return;
+  const FLOAT fStretch = L.stretch*_pixSizeI/640.0f;
+  const FLOAT fOffU = L.offset[0] + L.drift[0]*sin(_tmNow*L.speed[0] + L.phase[0]);
+  const FLOAT fOffV = L.offset[1] + L.drift[1]*sin(_tmNow*L.speed[1] + L.phase[1]);
   const FLOAT fW = ptd->GetWidth(), fH = ptd->GetHeight();
   const FLOAT fU0 = fOffU/fW, fV0 = fOffV/fH;
   const FLOAT fU1 = fU0 + _boxScreen.Size()(1)/fStretch/fW;
   const FLOAT fV1 = fV0 + _boxScreen.Size()(2)/fStretch/fH;
+  const COLOR col = (COLOR)(L.tint & 0xFFFFFF00)
+                  | NormFloatToByte(Clamp(L.alpha, 0.0f, 1.0f)*_ulA/255.0f);
   _pdp->InitTexture(&_toBcgClouds);
   _pdp->AddTexture(_boxScreen.Min()(1), _boxScreen.Min()(2), _boxScreen.Max()(1), _boxScreen.Max()(2),
                    fU0, fV0, fU1, fV1, col);
   _pdp->FlushRenderingQueue();
 }
 
-static void _LCDCloudsParallax2(void)
+static void _LCDCloudLayers(const std::vector<Se1UiCloudLayer> &aLayers)
 {
-  _LCDCloudLayer(1.3f*_pixSizeI/640.0f, sin(_tmNow*0.75f)*50, sin(_tmNow*0.9f)*40, C_dGREEN|_ulA>>1);
-  _LCDCloudLayer(0.8f*_pixSizeI/640.0f, sin(_tmNow*0.95f)*50, sin(_tmNow*0.8f)*40, C_dGREEN|_ulA>>1);
+  for (size_t i = 0; i < aLayers.size(); i++) _LCDCloudLayer(aLayers[i]);
 }
 
-// TSE's computer/console background: two layers, neutral tint, quarter alpha.
-static void _LCDCloudsComp(void)
+// The menus have no preset yet; these are the two backgrounds they draw.
+// ponytail: menu clouds stay compiled in until a ui/menu preset exists.
+extern void _LCDRenderMenuClouds(BOOL bDrifting)
 {
-  const COLOR colClouds = _uiPreset.cloudsTint >= 0 ? (COLOR)_uiPreset.cloudsTint
-                                                    : (COLOR)SE_COL_BLUE_NEUTRAL;
-  _LCDCloudLayer(1.856f*_pixSizeI/640.0f, sin(_tmNow*0.5f)*35, sin(_tmNow*0.7f)*21, colClouds|_ulA>>2);
-  _LCDCloudLayer(1.323f*_pixSizeI/640.0f, sin(_tmNow*0.6f)*31, sin(_tmNow*0.8f)*25, colClouds|_ulA>>2);
+  static const Se1UiCloudLayer aDrift[2] = {
+    { 1.3f, {0, 0}, {50, 40}, {0.75f, 0.9f}, {0, 0}, (int)C_dGREEN, 0.5f },
+    { 0.8f, {0, 0}, {50, 40}, {0.95f, 0.8f}, {0, 0}, (int)C_dGREEN, 0.5f },
+  };
+  static const Se1UiCloudLayer aStill[1] = {
+    { 0.5f, {2, 10}, {0, 0}, {0, 0}, {0, 0}, 0x000000, 0.5f },
+  };
+  if (bDrifting) { _LCDCloudLayer(aDrift[0]); _LCDCloudLayer(aDrift[1]); }
+  else           { _LCDCloudLayer(aStill[0]); }
 }
 
-// One flat tiled layer; scale and offset come from the preset (0.5 normally, 1.7 on
-// the loading screen).
-static void _LCDCloudsFlat(void)
+extern void _LCDRenderClouds(void)
 {
-  MEXaabbox2D box;
-  TiledTexture(_boxScreen, _uiPreset.cloudsScale*_pixSizeI/640.0f,
-    MEX2D(_uiPreset.cloudsScroll[0], _uiPreset.cloudsScroll[1]), box);
-  const COLOR col = _uiPreset.cloudsTint >= 0 ? (COLOR)_uiPreset.cloudsTint : (COLOR)C_BLACK;
-  _pdp->PutTexture(&_toBcgClouds, _boxScreen, box, col|_ulA>>1);
-}
-
-extern void _LCDRenderClouds(const char *szTypeOverride)
-{
-  const CTString strType = szTypeOverride != NULL ? CTString(szTypeOverride)
-                                               : CTString(_uiPreset.cloudsType.c_str());
-  if (strType == "none") return;
-  if (strType == "parallax2") {
-    _LCDCloudsParallax2();
-  } else if (strType == "computer") {
-    // TFE's computer and console always drew both passes; keeping them as one
-    // shape means a preset can reproduce that without calling the renderer twice.
-    _LCDCloudsParallax2();
-    _LCDCloudsFlat();
-  } else if (strType == "comp") {
-    _LCDCloudsComp();
-  } else {
-    _LCDCloudsFlat();   // "single" and "light"
-  }
+  _LCDCloudLayers(_uiPreset.clouds);
 }
 
 // NETRICSA's panels: vanilla drew the moving layers once behind the whole screen
 // and only a still layer (TFE) or nothing (TSE) inside each panel.
 extern void _LCDRenderPanelClouds(void)
 {
-  _LCDRenderClouds(_uiPreset.cloudsPanelType.empty() ? NULL : _uiPreset.cloudsPanelType.c_str());
+  _LCDCloudLayers(_uiPreset.hasCloudsPanel ? _uiPreset.cloudsPanel : _uiPreset.clouds);
 }
 
 extern void _LCDRenderGrid(void)

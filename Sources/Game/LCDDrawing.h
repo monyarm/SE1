@@ -33,7 +33,8 @@ extern void _LCDRenderPanelClouds(void);   // what the last LCDUsePreset selecte
 // scroll offset and tint.
 // `szTypeOverride` draws that shape instead of the current preset's, which the
 // main menu needs: it composes two passes (parallax then flat) and, in TSE, none.
-extern void _LCDRenderClouds(const char *szTypeOverride = NULL);
+extern void _LCDRenderClouds(void);               // the selected preset's [[clouds.layers]]
+extern void _LCDRenderMenuClouds(BOOL bDrifting);  // the menus' two compiled-in backgrounds
 extern void _LCDRenderGrid(void);
 
 extern void _LCDInit(void);

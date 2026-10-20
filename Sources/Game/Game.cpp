@@ -3286,13 +3286,13 @@ void CGame::LCDRenderClouds1(void)
 {
   LCDRenderMenuArt();
   if (strcmp(SE_GetGameInfo().id, "tse") != 0) {
-    ::_LCDRenderClouds("parallax2");
+    ::_LCDRenderMenuClouds(TRUE);
   }
 }
 void CGame::LCDRenderClouds2(void)
 {
   if (strcmp(SE_GetGameInfo().id, "tse") != 0) {
-    ::_LCDRenderClouds("single");
+    ::_LCDRenderMenuClouds(FALSE);
   }
 }
 void CGame::LCDRenderGrid(void)

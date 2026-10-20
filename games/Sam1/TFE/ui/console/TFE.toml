@@ -16,8 +16,25 @@ dark       = 0x66FF66FF   # SE_COL_GREEN_LIGHT|255
 clouds = 'Textures\General\Background6.tex'
 grid   = 'Textures\General\Grid16x16-dot.tex'
 
-[clouds]
-type   = "computer"
-scale  = 0.5
-scroll = [2.0, 10.0]
-tint   = 0x000000
+# Cloud layers, drawn in order: each tiles the cloud texture at `stretch` screen
+# pixels per texel (at 640 wide), offset by `offset` + `drift` * sin(`speed` * t +
+# `phase`) texels, tinted `tint` at `alpha` of the screen's fade.
+[[clouds.layers]]   # TFE's two drifting green layers
+stretch = 1.3
+drift   = [50, 40]
+speed   = [0.75, 0.9]
+tint    = 0x007F0000   # C_dGREEN
+alpha   = 0.5
+
+[[clouds.layers]]
+stretch = 0.8
+drift   = [50, 40]
+speed   = [0.95, 0.8]
+tint    = 0x007F0000
+alpha   = 0.5
+
+[[clouds.layers]]   # and one still layer on top
+stretch = 0.5
+offset  = [2, 10]
+tint    = 0x000000
+alpha   = 0.5

@@ -178,6 +178,17 @@ struct Se1UiIcon {
   std::string texture;
   float x = 0.0f, y = 0.0f;
 };
+// One tiled cloud layer: `stretch` screen pixels per texel at 640 pixels wide,
+// offset by `offset` + `drift` * sin(`speed` * t + `phase`) texels on each axis.
+struct Se1UiCloudLayer {
+  float stretch = 0.5f;
+  float offset[2] = {0.0f, 0.0f};
+  float drift[2] = {0.0f, 0.0f};
+  float speed[2] = {0.0f, 0.0f};
+  float phase[2] = {0.0f, 0.0f};
+  int tint = 0x000000;                 // RGB; the alpha comes from `alpha`
+  float alpha = 0.5f;                  // of the screen's fade
+};
 struct Se1UiPath {
   int from = 0, to = 0;                         // indices into `icons`
   std::vector<std::pair<float,float> > dots;
@@ -200,13 +211,12 @@ struct Se1UiPreset {
   Se1UiLayout layout;
   std::vector<Se1UiIcon> icons;   // [[icons]]
   std::vector<Se1UiPath> paths;   // [[paths]]
-  // Background clouds: `type` selects the animation, which is the only thing
-  // that differed between the three hardcoded cloud routines.
-  std::string cloudsType = "single";   // parallax2 | single | light
-  std::string cloudsPanelType;         // inside each panel (NETRICSA); empty = cloudsType
-  float cloudsScale = 0.5f;
-  float cloudsScroll[2] = {2.0f, 10.0f};
-  int cloudsTint = -1;                 // <0 = unset
+  // Background clouds, drawn bottom-up: `[[clouds.layers]]` behind the screen,
+  // `[[clouds.panel]]` inside each NETRICSA panel. A preset naming either list
+  // replaces its parent's. With none, one still black layer.
+  std::vector<Se1UiCloudLayer> clouds = std::vector<Se1UiCloudLayer>(1, Se1UiCloudLayer{0.5f, {2.0f, 10.0f}});
+  std::vector<Se1UiCloudLayer> cloudsPanel;
+  bool hasCloudsPanel = false;         // false: panels draw `clouds` too
   // Grid over each panel. `scale` 0 tiles it one texel per pixel (TFE); above 0
   // it is stretched with the resolution, `scale` tiles per 640 pixels (TSE: 0.5).
   float gridScale = 0.0f;

@@ -681,16 +681,34 @@ static void read_ui_preset(const toml::table &t, const char *name, Se1UiPreset &
   const toml::node *cln = t.get("clouds");
   const toml::table *cl = (cln != NULL) ? cln->as_table() : NULL;
   if (cl != NULL) {
-    out.cloudsType = cl->at_path("type").value_or(out.cloudsType);
-    out.cloudsPanelType = cl->at_path("panel").value_or(out.cloudsPanelType);
-    if (auto d = cl->at_path("scale").value<double>()) out.cloudsScale = (float)*d;
-    if (auto i = cl->at_path("tint").value<int64_t>()) out.cloudsTint = (int)(uint64_t)*i;
-    if (const toml::array *sc = cl->at_path("scroll").as_array()) {
-      if (sc->size() == 2) {
-        if (auto a = sc->get(0)->value<double>()) out.cloudsScroll[0] = (float)*a;
-        if (auto b = sc->get(1)->value<double>()) out.cloudsScroll[1] = (float)*b;
+    auto pair = [](const toml::table &lt, const char *key, float out2[2]) {
+      if (const toml::array *a = lt.get_as<toml::array>(key)) {
+        for (size_t k = 0; k < 2 && k < a->size(); k++) {
+          if (auto d = a->get(k)->value<double>()) out2[k] = (float)*d;
+        }
       }
-    }
+    };
+    auto layers = [&](const char *key, std::vector<Se1UiCloudLayer> &v) -> bool {
+      const toml::array *arr = cl->get_as<toml::array>(key);
+      if (arr == NULL) return false;
+      v.clear();
+      for (const toml::node &n : *arr) {
+        const toml::table *lt = n.as_table();
+        if (lt == NULL) continue;
+        Se1UiCloudLayer L;
+        if (auto d = lt->at_path("stretch").value<double>()) L.stretch = (float)*d;
+        pair(*lt, "offset", L.offset);
+        pair(*lt, "drift", L.drift);
+        pair(*lt, "speed", L.speed);
+        pair(*lt, "phase", L.phase);
+        if (auto i = lt->at_path("tint").value<int64_t>()) L.tint = (int)(uint64_t)*i;
+        if (auto d = lt->at_path("alpha").value<double>()) L.alpha = (float)*d;
+        v.push_back(L);
+      }
+      return true;
+    };
+    layers("layers", out.clouds);
+    if (layers("panel", out.cloudsPanel)) out.hasCloudsPanel = true;
   }
 
   if (const toml::table *gr = t.get("grid") ? t.get("grid")->as_table() : NULL) {
