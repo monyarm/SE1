@@ -14,7 +14,7 @@ training_level = 'Levels\KarnakDemo.wld'
 floor_model = 'ModelsMP\Computer\Floor.mdl'
 # UI appearance: which preset under games/Sam1/<GAME>/ui/<screen>/ each screen uses.
 # Overridable per game in ~/.config/SE1/<game>.toml.
-hud = "Blue"
-console = "Blue"
-netricsa = "Blue"
-loading = "Blue"
+hud = "TSE"
+console = "TSE"
+netricsa = "TSE"
+loading = "TSE"

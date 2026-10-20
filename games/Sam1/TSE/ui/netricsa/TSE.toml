@@ -3,8 +3,8 @@
 # Uses only TSE assets (the blue palette constants), so it lives under TSE/ and
 # is not offered to TFE. TFE's own green scheme stays available there.
 
-name = "Blue"
-description = "Blue computer display"
+name = "TSE"
+description = "TSE computer display: blue"
 
 [colors]
 light  = 0xFFFFFFFF   # C_WHITE|255

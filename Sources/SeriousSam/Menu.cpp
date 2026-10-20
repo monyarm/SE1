@@ -15,6 +15,7 @@
 #include <Engine/CurrentVersion.h>
 #include <Engine/Templates/Stock_CSoundData.h>
 #include <Engine/Classes/PlayerEntity.h>
+#include <Engine/Game/Se1Config.h>
 #include <Game/LCDDrawing.h>
 #include "MenuPrinting.h"
 #include "LevelInfo.h"
@@ -480,6 +481,7 @@ CMGTrigger mgAxisSmoothTrigger;
 COptionsMenu gmOptionsMenu;
 CMGTitle mgOptionsTitle;
 CMGButton mgVideoOptions;
+CMGButton mgUIOptions;
 CMGButton mgAudioOptions;
 CMGButton mgPlayerProfileOptions;
 CMGButton mgNetworkOptions;
@@ -525,6 +527,32 @@ CTString astrBitsPerPixelRadioTexts[] = {
 };
 
 CMGButton mgVideoOptionsApply;
+
+// -------- UI appearance menu
+CUIOptionsMenu gmUIOptionsMenu;
+CMGTitle mgUIOptionsTitle;
+CMGUIPreview mgUIPreview;
+
+// One heading per screen, with that screen's presets listed under it. Presets come
+// from the game's own data, so how many rows there are per screen is not fixed.
+CMGHeading mgUIScreenHeading[4];
+CMGUIPreset mgUIPreset[4][UI_MAX_PRESETS_PER_SCREEN];
+
+// HUD option rows: the toggles and sliders the preview reflects. All are
+// `persistent` shell symbols in the entity module, like the preset picks.
+CMGTrigger mgUIOptShowScore;
+CMGTrigger mgUIOptShowWeapon;
+CMGTrigger mgUIOptLegacyHUD;
+CMGSlider mgUIOptScaling;
+CMGSlider mgUIOptOpacity;
+static CTString _astrUIOnOff[2];
+static CTString *_astrUIOnOffTexts[2] = { &_astrUIOnOff[0], &_astrUIOnOff[1] };
+
+static const CTString _astrUIScreens[4] = { CTString("hud"), CTString("console"),
+                                           CTString("netricsa"), CTString("loading") };
+static const CTString _astrUIScreenNames[4] = { CTString("HUD"), CTString("CONSOLE"),
+                                                CTString("NETRICSA"), CTString("LOADING") };
+extern void StartUIOptionsMenu(void);
 
 // -------- Audio options menu
 CAudioOptionsMenu gmAudioOptionsMenu;
@@ -2180,6 +2208,60 @@ void StartVideoOptionsMenu(void)
   ChangeToMenu( &gmVideoOptionsMenu);
 }
 
+// The persistent symbols that hold the player's picks live in the game and entity
+// modules, so the menu reads and writes them through the shell - the exe has no
+// link-time dependency on either (all its CGame calls go through the vtable).
+static const CTString &UISymbolName(const char *szScreen)
+{
+  static const CTString strNames[4] = { CTString("ui_strPresetHud"), CTString("ui_strPresetConsole"),
+                                        CTString("ui_strPresetNetricsa"), CTString("ui_strPresetLoading") };
+  for (INDEX i = 0; i < 4; i++)
+    if (strNames[i] == szScreen) return strNames[i];
+  return strNames[0];
+}
+
+// The HUD option rows talk to `persistent` shell symbols through the shell, like
+// the preset picks do - the exe cannot link the entity module.
+static INDEX UIGetShellInt(const char *szSymbol)
+{
+  return _pShell->GetINDEX(CTString(szSymbol));
+}
+static void UISetShellInt(const char *szSymbol, INDEX iValue)
+{
+  CTString strCmd;
+  strCmd.PrintF("%s=(INDEX)%d;", szSymbol, (int)iValue);
+  _pShell->Execute(strCmd);
+}
+
+static void UIOnShowScoreChanged(INDEX iSelected)  { UISetShellInt("hud_bShowScore", iSelected); }
+static void UIOnShowWeaponChanged(INDEX iSelected) { UISetShellInt("hud_bShowWeapon", iSelected); }
+static void UIOnLegacyHUDChanged(INDEX iSelected)  { UISetShellInt("hud_bLegacyHUD", iSelected); }
+static void UIOnScalingChanged(INDEX iValue)
+{
+  // hud_fScaling is 0.5..1.2; the row is in percent.
+  CTString strCmd;
+  strCmd.PrintF("hud_fScaling=(FLOAT)%f;", (double)(iValue/100.0f));
+  _pShell->Execute(strCmd);
+}
+static void UIOnOpacityChanged(INDEX iValue)
+{
+  CTString strCmd;
+  strCmd.PrintF("hud_fOpacity=(FLOAT)%f;", (double)(iValue/100.0f));
+  _pShell->Execute(strCmd);
+}
+
+static CTString UIGetPick(const char *szScreen)
+{
+  return _pShell->GetString(UISymbolName(szScreen));
+}
+
+static void UISetPick(const char *szScreen, const CTString &strName)
+{
+  CTString strCmd;
+  strCmd.PrintF("%s=\"%s\";", (const char *)UISymbolName(szScreen), (const char *)strName);
+  _pShell->Execute(strCmd);
+}
+
 void StartAudioOptionsMenu(void)
 {
   ChangeToMenu( &gmAudioOptionsMenu);
@@ -2377,6 +2459,16 @@ void InitializeMenus(void)
     gmAudioOptionsMenu.gm_pmgSelectedByDefault = &mgFrequencyTrigger;
     gmAudioOptionsMenu.gm_pgmParentMenu = &gmOptionsMenu;
 
+    // Both menus have to be registered like any other: without Initialize_t() their
+    // gadget lists are never built (an empty menu draws nothing), without a parent
+    // escape has nowhere to go, and without a default focus nothing is navigable.
+    gmUIOptionsMenu.Initialize_t();
+    gmUIOptionsMenu.gm_strName="UIOptions";
+    gmUIOptionsMenu.gm_pgmParentMenu = &gmOptionsMenu;
+    // What starts focused is the first row of the first list: the HUD's presets.
+    // Set here rather than in Initialize_t because the lists are only filled there.
+    gmUIOptionsMenu.gm_pmgSelectedByDefault = &mgUIPreset[0][0];
+
     gmLevelsMenu.Initialize_t();
     gmLevelsMenu.gm_strName="Levels";
     gmLevelsMenu.gm_pmgSelectedByDefault = &mgManualLevel[0];
@@ -2533,8 +2625,11 @@ void MenuOnKeyDown( int iVKey)
   // initially the message is not handled
   BOOL bHandled = FALSE;
 
-  // if not a mouse button, or mouse is over some gadget
-  if (!_bMouseUsedLast || _pmgUnderCursor!=NULL) {
+  // if not a mouse button, or mouse is over some gadget. The wheel is not a click
+  // and has no position of its own, so it goes to the focused gadget wherever the
+  // cursor happens to be - otherwise a slider only takes notches when the pointer
+  // is inside its box.
+  if (!_bMouseUsedLast || _pmgUnderCursor!=NULL || iVKey==10 || iVKey==11) {
     // ask current menu to handle the key
     bHandled = pgmCurrentMenu->OnKeyDown( iVKey);
   }
@@ -2990,6 +3085,8 @@ void FixupBackButton(CGameMenu *pgm)
   mgBack.Appear();
 }
 
+static void UIReportOverlaps( CGameMenu *pmenu, const CTString &strMenu);
+
 void ChangeToMenu( CGameMenu *pgmNewMenu)
 {
   // auto-clear old thumbnail when going out of menu
@@ -3005,6 +3102,9 @@ void ChangeToMenu( CGameMenu *pgmNewMenu)
     }
   }
   pgmNewMenu->StartMenu();
+  // Any two gadgets sharing a row overlap; report it for every menu, not just the
+  // one that had the problem. Silent unless there is an actual collision.
+  UIReportOverlaps(pgmNewMenu, pgmNewMenu->gm_strName);
   if (pgmNewMenu->gm_pmgSelectedByDefault) {
     if (mgBack.mg_bFocused) {
       mgBack.OnKillFocus();
@@ -3310,6 +3410,10 @@ BOOL CGameMenu::OnKeyDown( int iVKey)
 }
 
 void CGameMenu::Think(void)
+{
+}
+
+void CGameMenu::RenderOverlay(CDrawPort *pdp)
 {
 }
 
@@ -4936,15 +5040,24 @@ void COptionsMenu::Initialize_t(void)
   mgPlayerProfileOptions.mg_bfsFontSize = BFS_LARGE;
   mgPlayerProfileOptions.mg_boxOnScreen = BoxBigRow(2.0f, _fGlobalButtonAdjuster);
   mgPlayerProfileOptions.mg_pmgUp = &mgAudioOptions;
-  mgPlayerProfileOptions.mg_pmgDown = &mgNetworkOptions;
+  mgPlayerProfileOptions.mg_pmgDown = &mgUIOptions;
   mgPlayerProfileOptions.mg_strText = TRANS("PLAYERS AND CONTROLS");
   mgPlayerProfileOptions.mg_strTip = TRANS("change currently active player or adjust controls");
   gm_lhGadgets.AddTail( mgPlayerProfileOptions.mg_lnNode);
   mgPlayerProfileOptions.mg_pActivatedFunction = &StartChangePlayerMenuFromOptions;
 
   mgNetworkOptions.mg_bfsFontSize = BFS_LARGE;
-  mgNetworkOptions.mg_boxOnScreen = BoxBigRow(3, _fGlobalButtonAdjuster);
-  mgNetworkOptions.mg_pmgUp = &mgPlayerProfileOptions;
+  mgUIOptions.mg_bfsFontSize = BFS_LARGE;
+  mgUIOptions.mg_boxOnScreen = BoxBigRow(3, _fGlobalButtonAdjuster);
+  mgUIOptions.mg_pmgUp = &mgPlayerProfileOptions;
+  mgUIOptions.mg_pmgDown = &mgNetworkOptions;
+  mgUIOptions.mg_strText = TRANS("UI SETTINGS");
+  mgUIOptions.mg_strTip = TRANS("appearance presets for the HUD, console and NETRICSA");
+  gm_lhGadgets.AddTail( mgUIOptions.mg_lnNode);
+  mgUIOptions.mg_pActivatedFunction = &StartUIOptionsMenu;
+
+  mgNetworkOptions.mg_boxOnScreen = BoxBigRow(4, _fGlobalButtonAdjuster);
+  mgNetworkOptions.mg_pmgUp = &mgUIOptions;
   mgNetworkOptions.mg_pmgDown = &mgCustomOptions;
   mgNetworkOptions.mg_strText = TRANS("NETWORK CONNECTION");
   mgNetworkOptions.mg_strTip = TRANS("choose your connection parameters");
@@ -4952,7 +5065,7 @@ void COptionsMenu::Initialize_t(void)
   mgNetworkOptions.mg_pActivatedFunction = &StartNetworkSettingsMenu;
 
   mgCustomOptions.mg_bfsFontSize = BFS_LARGE;
-  mgCustomOptions.mg_boxOnScreen = BoxBigRow(4, _fGlobalButtonAdjuster);
+  mgCustomOptions.mg_boxOnScreen = BoxBigRow(5, _fGlobalButtonAdjuster);
   mgCustomOptions.mg_pmgUp = &mgNetworkOptions;
   mgCustomOptions.mg_pmgDown = &mgAddonOptions;
   mgCustomOptions.mg_strText = TRANS("ADVANCED OPTIONS");
@@ -4961,7 +5074,7 @@ void COptionsMenu::Initialize_t(void)
   mgCustomOptions.mg_pActivatedFunction = &StartCustomLoadMenu;
 
   mgAddonOptions.mg_bfsFontSize = BFS_LARGE;
-  mgAddonOptions.mg_boxOnScreen = BoxBigRow(5, _fGlobalButtonAdjuster);
+  mgAddonOptions.mg_boxOnScreen = BoxBigRow(6, _fGlobalButtonAdjuster);
   mgAddonOptions.mg_pmgUp = &mgCustomOptions;
   mgAddonOptions.mg_pmgDown = &mgVideoOptions;
   mgAddonOptions.mg_strText = TRANS("EXECUTE ADDON");
@@ -4970,6 +5083,231 @@ void COptionsMenu::Initialize_t(void)
   mgAddonOptions.mg_pActivatedFunction = &StartAddonsLoadMenu;
 }
 
+
+// Rows in the UI Settings menu are placed from a cursor rather than hand-numbered,
+// so no two rows can be given the same row by mistake: the index *is* the position.
+static FLOATaabbox2D UIOptionsRowBox( INDEX iRow )
+{
+  // Contiguous with the shared medium-row height, and in the right column so the
+  // preview on the left is never covered. This list is longer than the stock row
+  // height allows - the HUD's own options sit under its heading - so the rows are
+  // drawn a little tighter than elsewhere rather than running off the bottom.
+  const FLOAT fFirst = 0.5f;
+  return BoxMediumRight( fFirst + iRow, _fGlobalOptionsAdjuster * 0.80f);
+}
+
+// ------------------------ CUIOptionsMenu implementation
+
+// One pass over a menu's gadgets, reporting any two whose boxes intersect. An
+// overlap is a layout mistake, not something a player should have to notice.
+//
+// Compares the float boxes directly: overlap does not depend on the resolution, and
+// FloatBoxToPixBox() needs a drawport (it dereferences it) which StartMenu() has no
+// way to supply. Only a real overlap is reported - dumping every row's geometry
+// would bury the log.
+static void UIReportOverlaps( CGameMenu *pmenu, const CTString &strMenu )
+{
+  FLOATaabbox2D boxes[64];
+  const CMenuGadget *apmg[64];
+  INDEX ct = 0;
+  FOREACHINLIST( CMenuGadget, mg_lnNode, pmenu->gm_lhGadgets, itmg) {
+    if (ct >= 64) break;
+    if (!itmg->mg_bVisible) continue;
+    boxes[ct] = itmg->mg_boxOnScreen;
+    apmg[ct] = &itmg.Current();
+    ct++;
+  }
+  for (INDEX i = 0; i < ct; i++) {
+    for (INDEX j = i+1; j < ct; j++) {
+      if (boxes[i].Max()(1) <= boxes[j].Min()(1) || boxes[j].Max()(1) <= boxes[i].Min()(1)) continue;
+      if (boxes[i].Max()(2) <= boxes[j].Min()(2) || boxes[j].Max()(2) <= boxes[i].Min()(2)) continue;
+      CPrintF("[ui] overlap in %s menu: [%d,%d..%d,%d] and [%d,%d..%d,%d]\n",
+              (const char *)strMenu,
+              (int)boxes[i].Min()(1), (int)boxes[i].Min()(2), (int)boxes[i].Max()(1), (int)boxes[i].Max()(2),
+              (int)boxes[j].Min()(1), (int)boxes[j].Min()(2), (int)boxes[j].Max()(1), (int)boxes[j].Max()(2));
+    }
+  }
+}
+
+void StartUIOptionsMenu(void)
+{
+  ChangeToMenu( &gmUIOptionsMenu);
+}
+
+// The layout is a heading per screen with that screen's presets listed under it,
+// then the HUD's own options. Rows are handed out in order, so the count of presets
+// a game ships can change without anything needing to be moved by hand.
+void CUIOptionsMenu::Initialize_t(void)
+{
+  // Preview on the left. It is not navigable, so it is not in the up/down chain.
+  mgUIPreview.mg_boxOnScreen = FLOATaabbox2D(FLOAT2D(0.05f, 0.20f), FLOAT2D(0.50f, 0.80f));
+  mgUIPreview.mg_strScreen = "hud";
+  gm_lhGadgets.AddTail(mgUIPreview.mg_lnNode);
+
+  mgUIOptionsTitle.mg_boxOnScreen = BoxTitle();
+  mgUIOptionsTitle.mg_strText = TRANS("UI SETTINGS");
+  gm_lhGadgets.AddTail( mgUIOptionsTitle.mg_lnNode);
+
+  _astrUIOnOff[0] = TRANS("OFF");
+  _astrUIOnOff[1] = TRANS("ON");
+
+  // Every focusable row, in the order the player walks them. Headings are not in
+  // it: they label the rows under them, they are not a choice.
+  std::vector<CMenuGadget *> apmgChain;
+  INDEX iRow = 0;
+
+  for (INDEX i = 0; i < 4; i++) {
+    const CTString strScreen = _astrUIScreens[i];
+
+    CMGHeading &mgHead = mgUIScreenHeading[i];
+    mgHead.mg_boxOnScreen = UIOptionsRowBox(iRow++);
+    mgHead.mg_strText = _astrUIScreenNames[i];
+    mgHead.mg_bEnabled = FALSE;   // a label, not a row to land on
+    gm_lhGadgets.AddTail(mgHead.mg_lnNode);
+
+    // One row per preset this game ships. A preset whose files are missing stays
+    // in the list, greyed, so the choice is visible but cannot be applied.
+    std::vector<std::string> names;
+    SE_ConfigListUiPresets(strScreen, names);
+    for (size_t k = 0; k < names.size() && k < UI_MAX_PRESETS_PER_SCREEN; k++) {
+      Se1UiPreset preset;
+      std::string strMissing;
+      const BOOL bUsable = SE_ConfigGetUiPreset(strScreen, names[k].c_str(), preset)
+                        && SE_ConfigVerifyUiPreset(preset, strMissing);
+      CMGUIPreset &mgRow = mgUIPreset[i][k];
+      mgRow.mg_bVisible = TRUE;
+      mgRow.mg_bEnabled = bUsable;
+      mgRow.mg_bUsable = bUsable;
+      mgRow.mg_strScreen = strScreen;
+      mgRow.mg_strSymbol = UISymbolName(strScreen);
+      mgRow.mg_strPreset = CTString(names[k].c_str());
+      mgRow.mg_strText = mgRow.mg_strPreset;
+      mgRow.mg_strTip = bUsable ? CTString(preset.description.c_str())
+                 : CTString(TRANS("this game cannot draw it; missing: ")) + strMissing.c_str();
+      mgRow.mg_boxOnScreen = UIOptionsRowBox(iRow++);
+      gm_lhGadgets.AddTail(mgRow.mg_lnNode);
+      apmgChain.push_back(&mgRow);
+    }
+
+    // The HUD's own options belong under its heading: they change the HUD and
+    // nothing else, so they are part of choosing how the HUD looks.
+    if (i != 0) continue;
+    struct { CMGTrigger *pmg; const char *szLabel; const char *szSymbol;
+             const char *szTip; void (*pfn)(INDEX); } togs[3] = {
+      { &mgUIOptShowScore,  "SHOW SCORE",  "hud_bShowScore",
+        "show the score and high score in the corner", &UIOnShowScoreChanged },
+      { &mgUIOptShowWeapon, "SHOW WEAPON", "hud_bShowWeapon",
+        "show the current weapon, its ammo and the weapons you have", &UIOnShowWeaponChanged },
+      { &mgUIOptLegacyHUD,  "LEGACY HUD",  "hud_bLegacyHUD",
+        "use the older HUD layout instead of the current one", &UIOnLegacyHUDChanged },
+    };
+    for (INDEX t = 0; t < 3; t++) {
+      CMGTrigger *pmg = togs[t].pmg;
+      pmg->mg_astrTexts = _astrUIOnOffTexts[0];
+      pmg->mg_ctTexts = 2;
+      pmg->mg_iSelected = (UIGetShellInt(togs[t].szSymbol) != 0) ? 1 : 0;
+      pmg->mg_strValue = _astrUIOnOff[pmg->mg_iSelected];
+      pmg->mg_pOnTriggerChange = togs[t].pfn;
+      // TRANS() only works on literals - it glues the "ETRS" tag on at compile time -
+      // so a string out of a table goes through TRANSV(), which does not need the tag.
+      pmg->mg_iCenterI = -1;   // label left, value right: the default clips a label this long
+      pmg->mg_strLabel = CTString(TRANSV(togs[t].szLabel));
+      pmg->mg_strTip = CTString(TRANSV(togs[t].szTip));
+      pmg->mg_boxOnScreen = UIOptionsRowBox(iRow++);
+      gm_lhGadgets.AddTail(pmg->mg_lnNode);
+      apmgChain.push_back(pmg);
+    }
+
+    struct { CMGSlider *pms; const char *szLabel; const char *szSymbol;
+             const char *szTip; INDEX iMin, iMax; void (*pfn)(INDEX); } sliders[2] = {
+      { &mgUIOptScaling, "HUD SIZE",  "hud_fScaling",
+        "how large the HUD is drawn; above 100% it grows past its usual size",
+        50, 200, &UIOnScalingChanged },
+      { &mgUIOptOpacity, "HUD FADE",  "hud_fOpacity",
+        "how solid the HUD is; lower values fade it out",
+        10, 100, &UIOnOpacityChanged },
+    };
+    for (INDEX t = 0; t < 2; t++) {
+      CMGSlider *pms = sliders[t].pms;
+      pms->mg_iMinPos = sliders[t].iMin;
+      pms->mg_iMaxPos = sliders[t].iMax;
+      pms->mg_pOnSliderChange = sliders[t].pfn;
+      pms->mg_strText = CTString(TRANSV(sliders[t].szLabel));
+      pms->mg_strTip = CTString(TRANSV(sliders[t].szTip));
+      pms->mg_boxOnScreen = UIOptionsRowBox(iRow++);
+      gm_lhGadgets.AddTail(pms->mg_lnNode);
+      apmgChain.push_back(pms);
+    }
+  }
+
+  // Chain the rows: down is the next one, up the previous, and it wraps.
+  for (size_t k = 0; k < apmgChain.size(); k++) {
+    CMenuGadget *pmg = apmgChain[k];
+    pmg->mg_pmgUp   = apmgChain[(k + apmgChain.size() - 1) % apmgChain.size()];
+    pmg->mg_pmgDown = apmgChain[(k + 1) % apmgChain.size()];
+    pmg->mg_pmgLeft = pmg;
+    pmg->mg_pmgRight = pmg;
+  }
+
+  if (!apmgChain.empty()) {
+    gm_pmgSelectedByDefault = apmgChain[0];
+  }
+}
+
+void CUIOptionsMenu::StartMenu(void)
+{
+  mgUIOptScaling.mg_iCurPos = Clamp((INDEX)(_pShell->GetFLOAT("hud_fScaling")*100.0f), 50, 200);
+  mgUIOptOpacity.mg_iCurPos = Clamp((INDEX)(_pShell->GetFLOAT("hud_fOpacity")*100.0f), 10, 100);
+
+  // Mark the preset in force for each screen, so the list says what is applied and
+  // not only what the pointer is on. The pick is the player's own if they have made
+  // one, otherwise the game's default.
+  CMenuGadget *pmgApplied = NULL;
+  for (INDEX i = 0; i < 4; i++) {
+    CTString strChosen = UIGetPick(_astrUIScreens[i]);
+    if (strChosen == "") {
+      Se1UiPreset preset;
+      if (SE_ConfigGetUiDefault(_astrUIScreens[i], preset)) strChosen = preset.name.c_str();
+    }
+    for (INDEX k = 0; k < UI_MAX_PRESETS_PER_SCREEN; k++) {
+      CMGUIPreset &mgRow = mgUIPreset[i][k];
+      if (!mgRow.mg_bVisible) continue;
+      mgRow.mg_bApplied = (mgRow.mg_strPreset == strChosen);
+      if (mgRow.mg_bApplied && pmgApplied == NULL) pmgApplied = &mgRow;
+    }
+  }
+
+  // Enter on the preset that is actually applied: the player is adjusting what they
+  // have, not starting from whatever row happens to be first.
+  if (pmgApplied != NULL) {
+    FOREACHINLIST( CMenuGadget, mg_lnNode, gm_lhGadgets, itmg) {
+      itmg->OnKillFocus();
+    }
+    pmgApplied->OnSetFocus();
+  } else {
+    CMGUIPreset::ClearPreview();
+  }
+}
+
+// The preset rows point the preview at themselves when they take focus. The HUD
+// option rows change the HUD and cannot, so point it there from here instead.
+void CUIOptionsMenu::Think(void)
+{
+  CMenuGadget *pmgFocused = NULL;
+  FOREACHINLIST( CMenuGadget, mg_lnNode, gm_lhGadgets, itmg) {
+    if (itmg->mg_bFocused) pmgFocused = &itmg.Current();
+  }
+  if (pmgFocused == NULL) return;
+
+  CMenuGadget *apmgHudOptions[5] = { &mgUIOptShowScore, &mgUIOptShowWeapon,
+                                     &mgUIOptLegacyHUD, &mgUIOptScaling, &mgUIOptOpacity };
+  for (INDEX i = 0; i < 5; i++) {
+    if (pmgFocused == apmgHudOptions[i]) {
+      CMGUIPreset::PointAt("hud", UISymbolName("hud"), "");
+      return;
+    }
+  }
+}
 
 // ------------------------ CVideoOptionsMenu implementation
 static void FillAspectRatiosList(void)

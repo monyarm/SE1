@@ -4,8 +4,8 @@
 # paths are not listed yet: the HUD still resolves them from its own per-game
 # lists, which the superset merge will replace.
 
-name = "Green"
-description = "TFE HUD: green"
+name = "TFE"
+description = "First Encounter HUD: green, with the TFE icons"
 
 [colors]
 master = 0x00FF0000   # C_GREEN

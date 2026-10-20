@@ -55,6 +55,10 @@ CTFileName fnmCommonControls    = CTString("Controls\\System\\Common.ctl");
 CTString ui_strPresetConsole;
 CTString ui_strPresetNetricsa;
 CTString ui_strPresetLoading;
+// Per-screen accent colour overrides; 0 = use the preset's own.
+INDEX ui_colConsole = 0;
+INDEX ui_colNetricsa = 0;
+INDEX ui_colLoading = 0;
 
 // force dependency for player class
 DECLARE_CTFILENAME( fnmPlayerClass, "Classes\\Player.ecl");
@@ -1192,6 +1196,9 @@ void CGame::InitInternal( void)
   _pShell->DeclareSymbol("persistent user CTString ui_strPresetConsole;",  (void *)&ui_strPresetConsole);
   _pShell->DeclareSymbol("persistent user CTString ui_strPresetNetricsa;", (void *)&ui_strPresetNetricsa);
   _pShell->DeclareSymbol("persistent user CTString ui_strPresetLoading;",  (void *)&ui_strPresetLoading);
+  _pShell->DeclareSymbol("persistent user INDEX ui_colConsole;",  (void *)&ui_colConsole);
+  _pShell->DeclareSymbol("persistent user INDEX ui_colNetricsa;", (void *)&ui_colNetricsa);
+  _pShell->DeclareSymbol("persistent user INDEX ui_colLoading;",  (void *)&ui_colLoading);
 
   CAM_Init();
 
@@ -3103,11 +3110,13 @@ void CGame::LCDPrepare(FLOAT fFade)
 // Selects the appearance the next LCD draws use. The player's pick lives in a
 // `persistent` shell symbol per screen (see the DeclareSymbol calls in
 // InitInternal); NULL gives the plain menu background.
-void CGame::LCDUsePreset(const char *szScreen)
+void CGame::LCDUsePreset(const char *szScreen, const char *szPresetName)
 {
   Se1UiPreset preset;
   _colLCDBoxes = 0;   // per-screen, so it must not leak from the previous screen
-  if (szScreen != NULL) {
+  if (szScreen != NULL && szPresetName != NULL && szPresetName[0] != 0) {
+    SE_ConfigGetUiPreset(szScreen, szPresetName, preset);
+  } else if (szScreen != NULL) {
     const CTString *pChosen = NULL;
     if (strcmp(szScreen, "console") == 0)       pChosen = &ui_strPresetConsole;
     else if (strcmp(szScreen, "netricsa") == 0) pChosen = &ui_strPresetNetricsa;

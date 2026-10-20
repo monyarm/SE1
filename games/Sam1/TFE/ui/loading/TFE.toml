@@ -2,8 +2,8 @@
 #
 # Only shared assets, so this lives under TFE/ and TSE can select it too.
 
-name = "Green"
-description = "Green loading screen"
+name = "TFE"
+description = "TFE loading screen: green"
 
 [colors]
 background = 0x1E4C1EFF   # LerpColor(C_BLACK, SE_COL_GREEN_LIGHT, 0.30)

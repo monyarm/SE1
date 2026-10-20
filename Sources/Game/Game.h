@@ -302,7 +302,10 @@ public:
   virtual void LCDScreenBox(COLOR col);
   virtual void LCDScreenBoxOpenLeft(COLOR col);
   virtual void LCDScreenBoxOpenRight(COLOR col);
-  virtual void LCDUsePreset(const char *szScreen);
+  // `szPresetName` picks a specific preset instead of the screen's own pick, which is
+  // what the settings preview needs: it shows the row the player is pointing at,
+  // not what is applied.
+  virtual void LCDUsePreset(const char *szScreen, const char *szPresetName = NULL);
           void LCDRenderMenuArt(void);
   virtual void LCDRenderClouds(void);
   virtual void LCDRenderClouds1(void);

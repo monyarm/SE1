@@ -19,6 +19,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "Render.h"
 
 extern CTString ui_strPresetNetricsa;
+extern INDEX ui_colNetricsa;
 #include <Engine/Game/Se1Config.h>
 #include <Engine/Game/Se1GameInfo.h>
 #include <string.h>
@@ -1339,6 +1340,7 @@ void CGame::ComputerRender(CDrawPort *pdp)
 
   _colLight  = LCDFadedColor(bUiPreset ? (COLOR)uiPreset.color("light", C_WHITE|255) : (COLOR)(C_WHITE|255));
   _colMedium = LCDFadedColor(colMediumSrc|255);
+  if (ui_colNetricsa != 0) _colMedium = LCDFadedColor((COLOR)ui_colNetricsa);
   _colDark   = LCDFadedColor(colDarkSrc|255);
   _colBoxes  = LCDFadedColor(bUiPreset ? (COLOR)uiPreset.color("boxes", colDarkSrc)
                                        : colDarkSrc|255);

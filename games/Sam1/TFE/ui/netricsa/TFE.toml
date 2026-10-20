@@ -6,8 +6,8 @@
 #
 # Colors are packed COLOR = 0xRRGGBBAA (alpha in the low byte, see Color.h).
 
-name = "Green"
-description = "Green computer display"
+name = "TFE"
+description = "TFE computer display: green"
 
 [colors]
 light  = 0xFFFFFFFF   # C_WHITE|255

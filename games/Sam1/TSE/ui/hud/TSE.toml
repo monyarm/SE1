@@ -1,7 +1,7 @@
 # HUD master colour: TSE's blue, with its orange text accent.
 
-name = "Blue"
-description = "TSE HUD: blue with orange text"
+name = "TSE"
+description = "Second Encounter HUD: blue with orange text and the TSE icons"
 
 [colors]
 master = 0x4C80BB00

@@ -87,7 +87,7 @@ for game in tfe tse; do
       || { echo "FAIL ui.$screen has no default preset for $game"; exit 1; }
   done
 done
-grep -q "^ui.hud: selected=.*available=.*Green" /tmp/se1_ui.out \
+grep -q "^ui.hud: selected=.*available=.*TFE" /tmp/se1_ui.out \
   || { echo "FAIL tse does not inherit the tfe ui presets"; grep "^ui\." /tmp/se1_ui.out; exit 1; }
 echo "PASS ui presets resolve (tfe + tse, tse inherits tfe)"
 
@@ -98,8 +98,8 @@ echo "PASS ui presets resolve (tfe + tse, tse inherits tfe)"
 python3 - "$ROOT" <<'PYEOF' || exit 1
 import re, sys, os
 root = sys.argv[1]
-pairs = (("Sources/Entities/Common/HUD.cpp",           "games/Sam1/TFE/ui/hud/Green.toml"),
-         ("Sources/Entities/Sam1/TSE/Common/HUD.cpp", "games/Sam1/TSE/ui/hud/Blue.toml"))
+pairs = (("Sources/Entities/Common/HUD.cpp",           "games/Sam1/TFE/ui/hud/TFE.toml"),
+         ("Sources/Entities/Sam1/TSE/Common/HUD.cpp", "games/Sam1/TSE/ui/hud/TSE.toml"))
 want = re.compile(r'HUD_LoadPresetTexture\(_to[A-Za-z0-9_]+,\s*up,\s*"([^"]+)"\)')
 fail = False
 for cpp, preset in pairs:

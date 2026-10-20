@@ -1,6 +1,8 @@
 /* Copyright (c) 2002-2012 Croteam Ltd. All rights reserved. */
 
 #include "SeriousSam/StdH.h"
+#include <stdint.h>
+#include <Engine/Game/Se1Config.h>
 #include <Engine/Base/KeyNames.h>
 #include "MenuPrinting.h"
 #include <Game/LCDDrawing.h>
@@ -323,6 +325,221 @@ PIX CMGButton::GetCharOffset( CDrawPort *pdp, INDEX iCharNo)
 CMGModel::CMGModel(void)
 {
   mg_fFloorY = 0;
+}
+
+void CMGUIPreview::Render( CDrawPort *pdp)
+{
+  if (pdp == NULL) return;
+  PIXaabbox2D box = FloatBoxToPixBox(pdp, mg_boxOnScreen);
+
+  // Show the preset the player is pointing at: moving onto a row in the list shows
+  // what that one looks like before it is applied, which is the whole reason the
+  // options are a list rather than a cycle. With nothing pointed at, show the
+  // screen's own pick, then the shipped default.
+  Se1UiPreset preset;
+  std::string strMissing;
+  const CTString strScreen = CMGUIPreset::GetPreviewScreen(mg_strScreen);
+  const CTString strHover = CMGUIPreset::GetPreviewed(strScreen);
+  BOOL bOk = FALSE;
+  if (strHover != "") {
+    bOk = SE_ConfigGetUiPreset(strScreen, (const char *)strHover, preset);
+  }
+  if (!bOk) {
+    bOk = SE_ConfigGetUiSelected(strScreen,
+                             (const char *)CMGUIPreset::GetPreviewSymbol(mg_strSymbol), preset);
+  }
+  if (!bOk) {
+    bOk = SE_ConfigGetUiDefault(strScreen, preset);
+  }
+  const BOOL bUsable = bOk && SE_ConfigVerifyUiPreset(preset, strMissing);
+
+  CDrawPort dpPreview(pdp, box);
+  if (!dpPreview.Lock()) return;
+  dpPreview.Fill(C_BLACK|255);
+
+  PIX pixW = dpPreview.GetWidth();
+  PIX pixH = dpPreview.GetHeight();
+
+  const BOOL bHud = (strScreen == "hud");
+  dpPreview.SetFont(_pfdDisplayFont);
+
+  const COLOR colText = (COLOR)preset.color("light", C_WHITE|255);
+  COLOR colMain = (COLOR)preset.color(bHud ? "master" : "medium", C_GREEN|255);
+
+  if (!bUsable) {
+    const CTString strWhy = bOk ? CTString(TRANS("unavailable, missing: ")) + strMissing.c_str()
+                                : CTString(TRANS("no preset for this game"));
+    dpPreview.PutTextC(strWhy, PIX(pixW/2), PIX(pixH/2), C_WHITE|255);
+  } else if (bHud) {
+    // The HUD is drawn by the entity module, which the exe cannot link; the module
+    // exposes it as a shell symbol.
+    // Tell the module which preset to draw: the one pointed at, or nothing when the
+    // pointer is on a HUD option instead of a preset row. Without this the preview
+    // would always draw the applied preset's icons, so hovering the other game's
+    // preset would show only a colour change.
+    {
+      CTString strCmd;
+      strCmd.PrintF("ui_strPreviewHud=\"%s\";", (const char *)strHover);
+      _pShell->Execute(strCmd);
+    }
+    CShellSymbol *pss = _pShell->GetSymbol("plr_RenderHudPreview", /*bDeclaredOnly=*/TRUE);
+    if (pss != NULL && pss->ss_pvValue != NULL) {
+      // Two 32-bit halves: the shell's argument type is INDEX, so a pointer cannot
+      // be passed as one value without being truncated.
+      void (*pfnRender)(INDEX, INDEX) = (void (*)(INDEX, INDEX))pss->ss_pvValue;
+      const uintptr_t uiDrawport = (uintptr_t)&dpPreview;
+      pfnRender((INDEX)(uint32_t)(uiDrawport & 0xFFFFFFFFu),
+                (INDEX)(uint32_t)(uiDrawport >> 32));
+    } else {
+      dpPreview.PutTextC(TRANS("HUD preview unavailable"), PIX(pixW/2), PIX(pixH/2), C_WHITE|255);
+    }
+    // Leave the module on its applied preset; nothing else should draw through this.
+    _pShell->Execute("ui_strPreviewHud=\"\";");
+  } else {
+    // The screen's own background, drawn by the same LCD code the game uses - which
+    // means loading the preset first: the clouds and grid are its textures, and
+    // without them there is nothing to draw but black.
+    const BOOL bGridScreen = (strScreen == "netricsa") || (strScreen == "console");
+    _pGame->LCDSetDrawport(&dpPreview);
+    _pGame->LCDUsePreset(strScreen, preset.name.c_str());
+    _pGame->LCDPrepare(1.0f);
+    _pGame->LCDRenderClouds();
+    if (bGridScreen) {
+      _pGame->LCDRenderGrid();
+    }
+    // ... and what the screen puts on top of it.
+    if (strScreen == "console") {
+      // Lines of text on black, like the console has.
+      static const CTString strSample[4] = {
+        CTString("> loadlevel doric"),
+        CTString("> god mode on"),
+        CTString("> give shotgun"),
+        CTString("> quit")
+      };
+      PIX pixJ = pixH/4;
+      for (INDEX i = 0; i < 4; i++) {
+        dpPreview.PutText(strSample[i], PIX(pixW/8), pixJ, colText|255);
+        pixJ += pixH/12;
+      }
+    } else if (strScreen == "netricsa") {
+      // A window with a title bar and a line in it.
+      const PIXaabbox2D win(PIX2D(pixW/6, pixH/4), PIX2D(pixW*5/6, pixH*3/4));
+      _pGame->LCDDrawBox(win.Min()(1), win.Min()(2), win, (COLOR)preset.color("boxes", colText));
+      dpPreview.PutTextC(CTString("NETRICSA"), win.Center()(1), win.Min()(2)+pixH/32, colText|255);
+      dpPreview.PutTextC(CTString("SERVERS"), win.Center()(1), win.Min()(2)+pixH/4, colMain|255);
+    } else {
+      // The loading screen is a bar filling up over the background.
+      dpPreview.Fill(pixW/6, pixH*3/5, pixW*5/6, pixH*3/5+pixH/24, colMain|0x80);
+      dpPreview.Fill(pixW/6, pixH*3/5+2, pixW/6+pixW/3, pixH*3/5+pixH/24-2, colMain|0xFF);
+      dpPreview.PutTextC(CTString("LOADING"), PIX(pixW/2), PIX(pixH*3/5-pixH/12), colText|255);
+    }
+    dpPreview.PutTextC(strScreen + ": " + preset.name.c_str(), PIX(pixW/2), PIX(pixH/16), colText|255);
+  }
+
+  // Give the drawport back exactly as CMGModel::Render does: the raster lock is a
+  // count, and leaving ours held both skips the driver lock for the gadgets that
+  // render next and points the LCD at a port that is about to die.
+  dpPreview.Unlock();
+  pdp->Unlock();
+  pdp->Lock();
+  _pGame->LCDSetDrawport(pdp);
+}
+
+void CMGHeading::Render( CDrawPort *pdp)
+{
+  SetFontMedium(pdp);
+  PIXaabbox2D box = FloatBoxToPixBox(pdp, mg_boxOnScreen);
+  pdp->PutText(mg_strText, box.Min()(1), box.Min()(2), GetCurrentColor());
+}
+
+// The preset the menu is pointing at, which the preview follows. Module scope
+// because the preview and the preset rows are separate gadget lists that only meet
+// here.
+static CTString _strUIPreviewScreen;
+static CTString _strUIPreviewSymbol;
+static CTString _strUIPreviewPreset;
+
+void CMGUIPreset::PointAt(const CTString &strScreen, const CTString &strSymbol,
+                          const CTString &strPreset)
+{
+  _strUIPreviewScreen = strScreen;
+  _strUIPreviewSymbol = strSymbol;
+  _strUIPreviewPreset = strPreset;
+}
+
+const CTString &CMGUIPreset::GetPreviewSymbol(const CTString &strDefault)
+{
+  return _strUIPreviewSymbol != "" ? _strUIPreviewSymbol : strDefault;
+}
+
+const CTString &CMGUIPreset::GetPreviewScreen(const CTString &strDefault)
+{
+  static const CTString strNone;
+  return _strUIPreviewScreen != "" ? _strUIPreviewScreen : strDefault;
+}
+
+const CTString &CMGUIPreset::GetPreviewed(const CTString &strScreen)
+{
+  static const CTString strNone;
+  return _strUIPreviewScreen == strScreen ? _strUIPreviewPreset : strNone;
+}
+
+void CMGUIPreset::ClearPreview(void)
+{
+  _strUIPreviewScreen = "";
+  _strUIPreviewSymbol = "";
+  _strUIPreviewPreset = "";
+}
+
+void CMGUIPreset::OnSetFocus(void)
+{
+  // The base marks the row focused and plays the select sound; without it the row
+  // can never become the active gadget, so clicks and arrows would not reach it.
+  CMGButton::OnSetFocus();
+  // Point the preview at this preset, so what the list highlights is what the
+  // preview shows. An unusable row clears the preset rather than previewing a look
+  // this game cannot produce.
+  PointAt(mg_strScreen, mg_strSymbol, mg_bUsable ? mg_strPreset : CTString(""));
+}
+
+void CMGUIPreset::OnActivate(void)
+{
+  if (!mg_bUsable) {
+    // Listed so the choice is visible, but this game has not got its files.
+    CPrintF("[ui] preset '%s' is not available for this game\n", (const char *)mg_strPreset);
+    return;
+  }
+  // The pick is held like every other option: a `persistent` shell symbol, saved
+  // with the rest of the settings.
+  if (_pShell != NULL && mg_strSymbol != "") {
+    CTString strCmd;
+    strCmd.PrintF("%s=\"%s\";", (const char *)mg_strSymbol, (const char *)mg_strPreset);
+    _pShell->Execute(strCmd);
+  }
+  if (mg_pActivatedFunction != NULL) {
+    mg_pActivatedFunction();
+  }
+}
+
+void CMGUIPreset::Render( CDrawPort *pdp)
+{
+  if (mg_bUsable && !mg_bApplied) {
+    CMGButton::Render(pdp);
+    return;
+  }
+  // Say which preset is in force, and keep an unusable one readable: knowing a preset
+  // exists matters even when this game cannot draw it.
+  SetFontMedium(pdp);
+  PIXaabbox2D box = FloatBoxToPixBox(pdp, mg_boxOnScreen);
+  const CTString strText = mg_strPreset
+    + (mg_bUsable ? CTString(TRANSV(" (current)")) : CTString(" *"))
+    + (mg_bFocused ? CTString(" [selected]") : CTString(""));
+  const COLOR col = !mg_bUsable ? _pGame->LCDGetColor(C_mdGRAY|0xFF, "preset unavailable")
+                     : mg_bFocused  ? _pGame->LCDGetColor(C_WHITE|0xFF, "hilited")
+                                    : _pGame->LCDGetColor(C_GREEN|0xFF, "combo item");
+  // Centred like every other button row: a marker that moved the text would make the
+  // list look ragged.
+  pdp->PutTextC(strText, box.Center()(1), box.Min()(2), col);
 }
 
 void CMGModel::Render( CDrawPort *pdp)
@@ -833,6 +1050,16 @@ void CMGSlider::ApplyGivenPosition( INDEX iMin, INDEX iMax, INDEX iCur)
 
 BOOL CMGSlider::OnKeyDown( int iVKey)
 {
+  // 10 and 11 are the scroll wheel (see the WM_MOUSEWHEEL case in SeriousSam.cpp).
+  // A wheel notch nudges the slider like left/right does, one step per notch.
+  if (iVKey==10 || iVKey==11) {
+    if (mg_bEnabled) {
+      const BOOL bUp = (iVKey==11);
+      mg_iCurPos = Clamp(mg_iCurPos + (bUp ? 1 : -1), mg_iMinPos, mg_iMaxPos);
+      ApplyCurrentPosition();
+    }
+    return TRUE;
+  }
   // if scrolling left
   if( (iVKey==VK_BACK || iVKey==VK_LEFT) && mg_iCurPos>mg_iMinPos) {
     mg_iCurPos --;
@@ -845,15 +1072,18 @@ BOOL CMGSlider::OnKeyDown( int iVKey)
     return TRUE;
   // if lmb pressed
   } else if (iVKey==VK_LBUTTON) {
-    // get position of slider box on screen
-    PIXaabbox2D boxSlider = GetSliderBox();
-    // if mouse is within
-    if (boxSlider>=PIX2D(_pixCursorPosI, _pixCursorPosJ)) {
-      // set new position exactly where mouse pointer is
-      FLOAT fRatio = FLOAT(_pixCursorPosI-boxSlider.Min()(1))/boxSlider.Size()(1);
-      fRatio = (fRatio-0.01f)/(0.99f-0.01f);
+    // A click anywhere on the row sets the value: map its x across the track so the
+    // position you click is the position you get. Clicking short of the track clamps
+    // to its low end and past it to the high end, rather than doing nothing and
+    // leaving the slider where it was.
+    extern CDrawPort *pdp;
+    PIXaabbox2D boxRow = FloatBoxToPixBox(pdp, mg_boxOnScreen);
+    if (boxRow >= PIX2D(_pixCursorPosI, _pixCursorPosJ)) {
+      const PIXaabbox2D boxTrack = GetSliderBox();
+      const PIX pixTrackW = Max((PIX)1, boxTrack.Size()(1));
+      FLOAT fRatio = FLOAT(_pixCursorPosI - boxTrack.Min()(1))/pixTrackW;
       fRatio = Clamp(fRatio, 0.0f, 1.0f);
-      mg_iCurPos = (INDEX) (fRatio*(mg_iMaxPos-mg_iMinPos) + mg_iMinPos);
+      mg_iCurPos = (INDEX) (fRatio*(mg_iMaxPos-mg_iMinPos) + mg_iMinPos + 0.5f);
       ApplyCurrentPosition();
       return TRUE;
     }

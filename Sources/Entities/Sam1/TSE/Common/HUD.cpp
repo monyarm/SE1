@@ -14,6 +14,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #include <Engine/Game/Se1Config.h>
+#include <stdint.h>
 #include "Entities/StdH/StdH.h"
 #include "Game/SEColors.h"
 
@@ -61,8 +62,10 @@ extern INDEX hud_bShowMessages;
 extern INDEX hud_iShowPlayers;
 extern INDEX hud_iSortPlayers;
 extern FLOAT hud_fOpacity;
+extern INDEX hud_bShowWeapon;
+extern INDEX hud_bShowScore;
 extern CTString ui_strPresetHud;
-extern INDEX ui_colHudMaster;
+extern INDEX ui_colHud;
 extern FLOAT hud_fScaling;
 extern FLOAT hud_tmWeaponsOnScreen;
 extern INDEX hud_bShowMatchInfo;
@@ -119,6 +122,7 @@ static CTextureObject _toMessage;
 static CTextureObject _toMana;
 static CTextureObject _toFrags;
 static CTextureObject _toDeaths;
+#define HUD_HAS_SPLIT_ARMOUR 1
 static CTextureObject _toArmorSmall;
 static CTextureObject _toArmorMedium;
 static CTextureObject _toArmorLarge;
@@ -356,6 +360,28 @@ static COLOR AddShaker( PIX const pixAmmount, INDEX const iCurrentValue, INDEX &
 
 
 // get current color from local color transitions table
+// Everything a HUD draw needs: which port, its size, the scaling factors, the
+// accent colour (preset, then the player's override) and the fade alpha. Shared by
+// the live HUD and the menu's appearance preview so the two cannot disagree.
+static void HUDBeginDraw( CDrawPort *pdp )
+{
+  hud_fOpacity = Clamp( hud_fOpacity, 0.1f, 1.0f);
+  hud_fScaling = Clamp( hud_fScaling, 0.5f, 2.0f);
+  _pDP        = pdp;
+  _pixDPWidth   = _pDP->GetWidth();
+  _pixDPHeight  = _pDP->GetHeight();
+  _fCustomScaling     = hud_fScaling;
+  _fResolutionScaling = (FLOAT)_pixDPWidth /640.0f;
+  _fResolutionScalingY = (FLOAT)_pixDPHeight /480.0f;
+  Se1UiPreset uiPreset;
+  _colHUD = SE_ConfigGetUiSelected("hud", ui_strPresetHud, uiPreset)
+    ? (COLOR)uiPreset.color("master", 0x4C80BB00) : (COLOR)0x4C80BB00;
+  // 0 = no override; the preset's own colour stands.
+  if (ui_colHud != 0) _colHUD = (COLOR)ui_colHud;
+  _ulAlphaHUD = NormFloatToByte(hud_fOpacity);
+  _tmNow = _pTimer->CurrentTick();
+}
+
 static COLOR GetCurrentColor( FLOAT fNormalizedValue)
 {
   // if value is in 'low' zone just return plain 'low' alert color
@@ -800,7 +826,7 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
 
   // cache local variables
   hud_fOpacity = Clamp( hud_fOpacity, 0.1f, 1.0f);
-  hud_fScaling = Clamp( hud_fScaling, 0.5f, 1.2f);
+  hud_fScaling = Clamp( hud_fScaling, 0.5f, 2.0f);
   _penPlayer  = penPlayerCurrent;
   _penWeapons = (CPlayerWeapons*)&*_penPlayer->m_penWeapons;
   _pDP        = pdpCurrent;
@@ -1663,3 +1689,72 @@ extern void EndHUD(void)
 
 }
 
+// The menu draws the HUD's appearance through this (see plr_RenderHudPreview): the
+// exe's own renderer has no link-time access to the entity module, so the module
+// exposes it as a shell symbol.
+//
+// It hands DrawHUD() a throwaway CPlayer carrying sample values, so this is the real
+// HUD draw - same widgets, same layout, same toggles - not a redrawing of it. A bare
+// CEntity default constructor touches neither the world nor the entity array, and
+// CEntityPointer is a raw pointer, so a detached player needs nothing from the game
+// to be built. The music holder path DrawHUD touches is NULL-guarded, and the sample
+// ammo lives on this weapons object rather than in shared state, so nothing here can
+// affect a running game.
+// A shell function's arguments are 32-bit INDEX, so a 64-bit drawport pointer
+// arrives in two halves and is put back together here. Passing it as one INDEX
+// truncated it and DrawHUD dereferenced a severed address.
+DECL_DLL void HUD_RenderPreview( INDEX iDrawportLo, INDEX iDrawportHi )
+{
+  const uintptr_t uiDrawport = (uintptr_t)(uint32_t)iDrawportLo
+                            | ((uintptr_t)(uint32_t)iDrawportHi << 32);
+  CDrawPort *pdp = (CDrawPort *)uiDrawport;
+  if (pdp == NULL) return;
+  if (_toHealth.GetData() == NULL) {
+    InitHUD();
+  }
+  if (_toHealth.GetData() == NULL) return;   // nothing loaded, nothing to show
+
+  // The fakes are built once and deliberately never destroyed: an entity destructor
+  // removes itself from its own world's container, and these have no world, so
+  // deleting one walks a null container. Nothing else holds them, so they live for
+  // the session - two small objects in exchange for a preview that is safe to draw
+  // every frame.
+  static CPlayer *sppenPreview = NULL;
+  static CPlayerWeapons *sppenPreviewWeapons = NULL;
+  if (sppenPreview == NULL) {
+    sppenPreviewWeapons = new CPlayerWeapons();
+    sppenPreview = new CPlayer();
+    sppenPreview->m_penWeapons = sppenPreviewWeapons;
+
+    sppenPreview->SetHealth(62.0f);
+    sppenPreview->m_fArmor = 45.0f;
+    sppenPreview->m_iMana = 120;
+    sppenPreview->m_psGameStats.ps_iScore = 12345;
+    sppenPreview->m_psGameStats.ps_iKills = 27;
+    sppenPreview->m_psGameStats.ps_iDeaths = 3;
+    sppenPreview->m_iHighScore = 23456;
+    sppenPreview->m_tmLatency = 0.045f;
+
+    // A believable loadout on this weapons object, because the HUD reads it for
+    // real: GetAmmo()/GetMaxAmmo() size the ammo box from these, and the row of
+    // ammo types is drawn only for weapons in the possession mask. Ammo past the
+    // maximum scales the drawing past its box (a colt holds 6), which is what made
+    // the preview grow stray lines.
+    sppenPreviewWeapons->m_iCurrentWeapon = WEAPON_SINGLESHOTGUN;
+    sppenPreviewWeapons->m_iWantedWeapon = WEAPON_SINGLESHOTGUN;
+    sppenPreviewWeapons->m_iAvailableWeapons =
+        1<<(WEAPON_KNIFE-1) | 1<<(WEAPON_COLT-1) | 1<<(WEAPON_SINGLESHOTGUN-1)
+      | 1<<(WEAPON_TOMMYGUN-1)   | 1<<(WEAPON_ROCKETLAUNCHER-1);
+    sppenPreviewWeapons->m_iColtBullets = 6;
+    sppenPreviewWeapons->m_iShells = 23;
+    sppenPreviewWeapons->m_iMaxShells = 60;
+    sppenPreviewWeapons->m_iBullets = 141;
+    sppenPreviewWeapons->m_iMaxBullets = 250;
+    sppenPreviewWeapons->m_iRockets = 7;
+    sppenPreviewWeapons->m_iMaxRockets = 15;
+  }
+
+  // The fourth argument is the owning player for the spy's view; a preview has
+  // none, and the real call site passes the same player in single player.
+  DrawHUD( sppenPreview, pdp, /*bSnooping=*/FALSE, sppenPreview);
+}

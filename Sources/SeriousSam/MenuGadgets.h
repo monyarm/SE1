@@ -188,6 +188,53 @@ public:
   void OnSetFocus( void);
 };
 
+// Draws a UI screen's real background into a box, through the same LCD code the
+// game draws it with, so the preview cannot drift from what ships.
+class CMGUIPreview : public CMenuGadget {
+public:
+  CTString mg_strScreen;   // "hud", "console", "netricsa", "loading"
+  // The `persistent` symbol that holds the player's pick for this screen, so the
+  // preview shows what was chosen rather than the shipped default.
+  CTString mg_strSymbol;
+  void SetScreen(const CTString &str) { mg_strScreen = str; }
+  void Render(CDrawPort *pdp);
+};
+
+// A heading in the settings list: the name of a screen, above the presets it can
+// use. Not focusable - it labels the rows under it, it is not a choice.
+class CMGHeading : public CMenuGadget {
+public:
+  CTString mg_strText;
+  void Render(CDrawPort *pdp);
+};
+
+// One preset in a screen's list: "TSE", "TFE". Moving onto it shows that preset in
+// the preview; activating it applies it for real.
+class CMGUIPreset : public CMGButton {
+public:
+  CTString mg_strScreen;   // "hud", "console", "netricsa", "loading"
+  CTString mg_strSymbol;   // `persistent` symbol holding this screen's pick
+  CTString mg_strPreset;   // the preset this row stands for
+  BOOL mg_bUsable;         // FALSE: listed, but this game cannot draw it
+  BOOL mg_bApplied;        // TRUE: this is the preset in force for its screen
+  void OnSetFocus(void);
+  void OnActivate(void);
+  void Render(CDrawPort *pdp);
+  // What the preview should show: the preset under the pointer, when it belongs to
+  // the screen the preview is asking about. Empty when nothing relevant is pointed at.
+  static const CTString &GetPreviewed(const CTString &strScreen);
+  // The screen the pointer is on, or `strDefault` when it is on nothing - the
+  // preview follows the list, so pointing at NETRICSA's presets shows NETRICSA.
+  static const CTString &GetPreviewScreen(const CTString &strDefault);
+  // The `persistent` symbol holding the pointed-at screen's pick.
+  static const CTString &GetPreviewSymbol(const CTString &strDefault);
+  // Point the preview at a screen and, when `strPreset` is not empty, at that
+  // preset - which is what the row's `mg_strSymbol` then stands for.
+  static void PointAt(const CTString &strScreen, const CTString &strSymbol,
+                      const CTString &strPreset);
+  static void ClearPreview(void);
+};
+
 class CMGVarButton : public CMGButton {
 public:
   class CVarSetting *mg_pvsVar;

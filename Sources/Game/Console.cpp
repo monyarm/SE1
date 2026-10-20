@@ -17,6 +17,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "LCDDrawing.h"
 
 extern CTString ui_strPresetConsole;
+extern INDEX ui_colConsole;
 #include <Engine/Game/Se1Config.h>
 #include <Engine/Game/Se1GameInfo.h>
 #include <string.h>
@@ -170,7 +171,9 @@ void CGame::ConsoleRender(CDrawPort *pdp)
   PIX pixSizeJ = dpConsole.GetHeight();
   COLOR colLight = LCDFadedColor(bUiPreset ? (COLOR)uiPreset.color("light", C_WHITE|255) : (COLOR)(C_WHITE|255));
   COLOR colDark  = LCDFadedColor(bUiPreset ? (COLOR)uiPreset.color("dark", SE_COL_GREEN_LIGHT|255)
-                                          : (COLOR)((bTSE ? SE_COL_BLUE_LIGHT : SE_COL_GREEN_LIGHT)|255));  
+                                          : (COLOR)((bTSE ? SE_COL_BLUE_LIGHT : SE_COL_GREEN_LIGHT)|255));
+  // 0 = no override; the preset's accent stands.
+  if (ui_colConsole != 0) colDark = LCDFadedColor((COLOR)ui_colConsole);  
   INDEX iBackwardLine = con_iFirstLine;
   if( iBackwardLine>1) Swap( colLight, colDark);
   PIX pixLineSpacing = _pfdConsoleFont->fd_pixCharHeight + _pfdConsoleFont->fd_pixLineSpacing;

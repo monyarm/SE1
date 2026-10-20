@@ -1,7 +1,7 @@
 # Level-loading screen colours: TSE's blue.
 
-name = "Blue"
-description = "Blue loading screen"
+name = "TSE"
+description = "TSE loading screen: blue"
 
 [colors]
 background = 0x1E364CFF   # LerpColor(C_BLACK, SE_COL_BLUE_LIGHT, 0.30)

@@ -68,6 +68,9 @@ public:
   virtual BOOL OnKeyDown( int iVKey);
   virtual BOOL OnChar(MSG msg);
   virtual void Think(void);
+  // Drawn after every gadget, so a menu can put something on top of its rows (an
+  // open dropdown list, say). Empty by default.
+  virtual void RenderOverlay(CDrawPort *pdp);
 };
 
 class CConfirmMenu : public CGameMenu {
@@ -261,6 +264,21 @@ class CVideoOptionsMenu : public CGameMenu {
 public:
   void StartMenu(void);
   void Initialize_t(void);
+};
+
+// How many presets a single screen can list. Presets come from the game's data, so
+// this is a cap, not a count.
+#define UI_MAX_PRESETS_PER_SCREEN 8
+
+// Appearance presets for the HUD, console, NETRICSA and loading screen: a heading
+// per screen with its presets listed under it, and a live preview on the left that
+// follows whichever preset is pointed at. Below them are the HUD's own options,
+// which the preview reflects as they change.
+class CUIOptionsMenu : public CGameMenu {
+public:
+  void StartMenu(void);
+  void Initialize_t(void);
+  void Think(void);
 };
 
 class CRenderingOptionsMenu : public CGameMenu {

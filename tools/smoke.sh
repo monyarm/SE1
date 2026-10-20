@@ -37,9 +37,17 @@ for d in Data Levels Scripts Help Controls Players Worlds Demos; do [ -e "$DATA/
 ln -sf "$BIN" "$RUN/Bin/SE1"
 [ -d "$LIBDIR" ] && for so in "$LIBDIR"/*.so*; do [ -e "$so" ] && ln -sf "$so" "$RUN/Bin/"; done
 
-LOGDIR="$HOME/.local/share/Serious-Engine/$GAMEID"
+# Keep the smoke run out of the player's real save directory. It writes logs,
+# Controls/*.ctl, Players/*.plr and Scripts/PersistentSymbols.ini on exit, and
+# wiping those would destroy whatever the player has (including the log needed to
+# diagnose a problem, which this script used to delete).
+SMOKE_HOME="$RUN/home"
+mkdir -p "$SMOKE_HOME/.local/share"
+LOGDIR="$SMOKE_HOME/.local/share/Serious-Engine/$GAMEID"
 mkdir -p "$LOGDIR"
 rm -f "$LOGDIR"/*.log
+export XDG_DATA_HOME="$SMOKE_HOME/.local/share"
+export HOME="$SMOKE_HOME"
 
 # Shipped game profiles live in the repo; point the engine at them so the
 # resolved profile is available regardless of the run directory.

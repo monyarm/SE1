@@ -19,6 +19,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <locale.h>
 
 extern CTString ui_strPresetLoading;
+extern INDEX ui_colLoading;
 #include <Engine/Game/Se1Config.h>
 #include <Engine/Game/Se1GameInfo.h>
 #include <string.h>
@@ -177,6 +178,8 @@ static void LoadingHook_t(CProgressHookInfo *pphi)
                              : (COLOR)(bTSE ? colBar : (C_vdGREEN|0xff));
   COLOR colText = bUiPreset ? (COLOR)uiPreset.color("text", LerpColor(C_BLACK, colAccent, 0.95f))
                            : (COLOR)LerpColor(C_BLACK, colAccent, 0.95f);
+  // 0 = no override; the preset's accent stands.
+  if (ui_colLoading != 0) colText = (COLOR)ui_colLoading;
   COLOR colEsc = bUiPreset ? (COLOR)uiPreset.color("esc", C_WHITE|0xFF) : (COLOR)(C_WHITE|0xFF);
 
   dpHook.Fill(0, pixSizeJ-pixBarSizeJ, pixSizeI, pixBarSizeJ, colBcg);

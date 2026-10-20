@@ -98,9 +98,16 @@ plan. Ordered roughly by the recommended implementation sequence.
   `Scripts/PersistentSymbols.ini` and startup includes them back - no writer needed.
   What is missing is the menu side: setting them (via the shell, since the exe has no
   link-time link to the game module) and the colour picker that sets `ui_colHudMaster`.
-- **Options > UI Settings menu**: preset pickers per screen, a live preview
-  (`CMenuGadget::Render` + a sub-`CDrawPort` does 2D previews; the HUD scales from
-  the port size) and a colour picker with both HSV and RGB/hex.
+- **Edit a preset's properties in place.** The menu can pick a preset and override one
+  colour; overriding individual asset paths or cloud parameters needs a sub-screen
+  that edits the preset's keys.
+- **HUD superset merge.** `Sources/Entities/Sam1/TSE/Common/HUD.cpp` (1640 lines)
+  still shadows the base one (1320). A superset merge would need the same
+  parameterisation DrawHUD already has in practice: the UI Settings preview shows
+  that handing `DrawHUD` a throwaway `CPlayer` works, because a bare `CEntity`
+  constructor touches neither the world nor the entity array and `CEntityPointer` is
+  a raw pointer. The HUD's remaining difference is 12 extra widgets and the toggles
+  that reach them, not a different draw model.
 
 ## Game-aware tools
 
