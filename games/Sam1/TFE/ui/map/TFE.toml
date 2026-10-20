@@ -6,7 +6,6 @@
 # them is. A `cover` location (TSE's book) is drawn full-size, alone, while it is
 # the only level.
 
-name = "TFE"
 description = "First Encounter map"
 
 [colors]

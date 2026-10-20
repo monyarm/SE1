@@ -15,6 +15,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include "SeriousSam/StdH.h"
 #include "SeriousSam/LevelInfo.h"
+#include <Engine/Game/Se1Config.h>
+#include <Engine/Game/Se1GameInfo.h>
 
 #ifdef PLATFORM_WIN32
 #include <io.h>
@@ -242,9 +244,15 @@ void LoadDemosList(void)
 {
   CPrintF(TRANSV("Reading demos directory...\n"));
 
-  // list the levels directory with subdirs
+  // the demos that play between intros: `auto_demos` in the game's profile
+  CTString strPattern = "Demos\\auto-*.dem";
+  const char *strGame = SE_GetGameInfo().id;
+  if (strGame != NULL && strGame[0] != 0) {
+    const std::string str = SE_ConfigGetString((std::string("game.") + strGame + ".auto_demos").c_str());
+    if (!str.empty()) strPattern = str.c_str();
+  }
   CDynamicStackArray<CTFileName> afnmDir;
-  MakeDirList(afnmDir, CTString("Demos\\"), CTString("Demos\\auto-*.dem"), DLI_RECURSIVE);
+  MakeDirList(afnmDir, CTFileName(strPattern).FileDir(), strPattern, DLI_RECURSIVE);
 
   // for each file in the directory
   for (INDEX i=0; i<afnmDir.Count(); i++) {
@@ -273,8 +281,8 @@ void LoadDemosList(void)
 // clear list of autoplay demos
 void ClearDemosList(void)
 {
-  // delete list of levels
-  FORDELETELIST(CLevelInfo, li_lnNode, _lhAllLevels, itli) {
+  // delete list of demos
+  FORDELETELIST(CLevelInfo, li_lnNode, _lhAutoDemos, itli) {
     delete &itli.Current();
   }
 }

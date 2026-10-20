@@ -2,7 +2,6 @@
 #
 # Only shared assets, so this lives under TFE/ and TSE can select it too.
 
-name = "TFE"
 description = "TFE loading screen: green"
 
 [colors]

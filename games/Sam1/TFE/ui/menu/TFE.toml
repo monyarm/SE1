@@ -1,7 +1,6 @@
 # Menu background: TFE's drifting green clouds, the dot grid and a still layer.
 # `popup` is behind a popup box, `model` behind the player-model viewer.
 
-name = "TFE"
 description = "TFE menu: drifting green clouds over a dot grid"
 
 [textures]

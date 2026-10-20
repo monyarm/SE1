@@ -6,7 +6,6 @@
 #
 # Colors are packed COLOR = 0xRRGGBBAA (alpha in the low byte, see Color.h).
 
-name = "TFE"
 description = "TFE computer display: green"
 
 # What the settings preview opens: a real entry, drawn as NETRICSA draws it.

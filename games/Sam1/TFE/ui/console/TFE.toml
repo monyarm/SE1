@@ -2,7 +2,6 @@
 #
 # Only shared assets, so this lives under TFE/ and TSE can select it as well.
 
-name = "TFE"
 description = "TFE console text on black"
 
 [colors]

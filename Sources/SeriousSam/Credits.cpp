@@ -15,6 +15,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include "SeriousSam/StdH.h"
 #include <Engine/CurrentVersion.h>
+#include <Engine/Game/Se1Config.h>
 #include "Credits.h"
 
 
@@ -29,6 +30,10 @@ static PIX pixLineHeight;
 
 static CTString strEmpty;
 static FLOAT _fSpeed = 2.0f;
+// the game's `ui/credits` preset: which text each scroller shows, how fast, in what colour
+static Se1UiPreset _upCredits;
+static FLOAT _fLineHeight = 20.0f;
+static COLOR _colText = C_WHITE|255;
 
 static BOOL _bUseRealTime = FALSE;
 static CTimerValue _tvStart;
@@ -47,7 +52,7 @@ void PrintOneLine(CDrawPort *pdp, const CTString &strText)
 {
   pdp->SetTextScaling( fResolutionScaling);
   pdp->SetTextAspect( 1.0f);
-  pdp->PutTextC( strText, pixW/2, pixJ, C_WHITE|255);
+  pdp->PutTextC( strText, pixW/2, pixJ, _colText);
   pixJ+=pixLineHeight;
 }
 
@@ -90,22 +95,34 @@ void Credits_On(INDEX iType)
   }
 
   _astrCredits.PopAll();
-  
-  if (iType==1) {
-    _fSpeed = 1.0f;
-    LoadOneFile(CTFILENAME("Data\\Intro.txt"));
-  } else if (iType==2) {
-    _fSpeed = 2.0f;
-    LoadOneFile(CTFILENAME("Data\\Credits.txt"));
-    LoadOneFile(CTFILENAME("Data\\Credits_End.txt"));
-  } else {
-    _fSpeed = 2.0f;
+
+  // 1 = the story text (Data\\Intro.txt), 2 = the end credits (both started by
+  // a level), else the
+  // quit screen; the preset names each one's files, played one after another
+  _upCredits = Se1UiPreset();
+  SE_ConfigGetUiDefault("credits", _upCredits);
+  static const char *astrKind[] = { "story", "ending", "quit" };
+  const char *strKind = astrKind[iType==1 ? 0 : iType==2 ? 1 : 2];
+  std::vector<std::string> astrFiles = _upCredits.fileList(strKind);
+  if (astrFiles.empty()) {
+    // the retail files, for a game without a credits preset
+    if (iType==1) {
+      astrFiles.push_back("Data\\Intro.txt");
+    } else if (iType==2) {
+      astrFiles.push_back("Data\\Credits.txt");
+      astrFiles.push_back("Data\\Credits_End.txt");
+    } else {
 #if _SE_DEMO || TECHTESTONLY
-    LoadOneFile(CTFILENAME("Data\\Credits_Demo.txt"));
+      astrFiles.push_back("Data\\Credits_Demo.txt");
 #else
-    LoadOneFile(CTFILENAME("Data\\Credits.txt"));
+      astrFiles.push_back("Data\\Credits.txt");
 #endif
+    }
   }
+  _fSpeed = _upCredits.layout.value(std::string(strKind)+"_speed", iType==1 ? 1.0 : 2.0);
+  _fLineHeight = _upCredits.layout.value("line_height", 20.0);
+  _colText = _upCredits.color("text", C_WHITE|255);
+  for (size_t i=0; i<astrFiles.size(); i++) LoadOneFile(CTFileName(astrFiles[i].c_str(), 0));
   // if some file was loaded
   if (_bCreditsOn) {
     // remember start time
@@ -147,7 +164,7 @@ FLOAT Credits_Render(CDrawPort *pdp)
   pixH = dpWide.GetHeight();
   fResolutionScaling = (FLOAT)pixW / 640.0f;
   dpWide.SetFont( _pfdDisplayFont);
-  pixLineHeight = (PIX) (floor(20*fResolutionScaling));
+  pixLineHeight = (PIX) (floor(_fLineHeight*fResolutionScaling));
 
   const FLOAT fLinesPerSecond = _fSpeed;
   FLOAT fOffset = fTime*fLinesPerSecond;

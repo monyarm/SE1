@@ -1,6 +1,5 @@
 # Developer console colour scheme: TSE's blue.
 
-name = "TSE"
 description = "TSE console text on black"
 
 [colors]

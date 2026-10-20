@@ -1,6 +1,5 @@
 # Level-loading screen colours: TSE's blue.
 
-name = "TSE"
 description = "TSE loading screen: blue"
 
 [colors]

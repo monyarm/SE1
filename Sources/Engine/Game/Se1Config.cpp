@@ -341,7 +341,7 @@ std::string SE_ConfigDump(void) {
 
   // Resolved UI appearance, so `--dump-config` shows which preset each screen
   // actually gets - the shipped default unless the settings file overrides it.
-  static const char *screens[] = {"hud", "console", "netricsa", "loading", "map", "menu"};
+  static const char *screens[] = {"hud", "console", "netricsa", "loading", "map", "menu", "credits"};
   os << "\n# --- resolved ui appearance ---\n";
   for (size_t i = 0; i < ARRAYCOUNT(screens); ++i) {
     std::vector<std::string> avail;
@@ -595,13 +595,19 @@ static toml::table *subtable_ci(toml::table &t, const char *key) {
   return NULL;
 }
 
-static const toml::table *find_ui_preset(const char *screen, const char *name) {
+// `key`, when given, gets the preset's name as its file spells it ("TFE" for "tfe").
+static const toml::table *find_ui_preset(const char *screen, const char *name,
+                                         std::string *key = NULL) {
   if (screen == NULL || name == NULL || name[0] == 0) return NULL;
   toml::node *u = _merged.get("ui");
   if (u == NULL || !u->is_table()) return NULL;
   toml::table *st = subtable_ci(*u->as_table(), screen);
   if (st == NULL) return NULL;
-  return subtable_ci(*st, name);
+  const toml::table *t = subtable_ci(*st, name);
+  if (t != NULL && key != NULL) {
+    for (auto &&[k, v] : *st) if (v.as_table() == t) *key = std::string(k.str());
+  }
+  return t;
 }
 
 static void read_ui_element(const toml::table &et, Se1UiElement &el) {
@@ -675,6 +681,16 @@ static void read_ui_preset(const toml::table &t, const char *name, Se1UiPreset &
         if (key == "pattern") out.texturePattern = *s;
         else out.textures[key] = *s;
       }
+    }
+  }
+  if (const toml::table *ft = t.get("files") ? t.get("files")->as_table() : NULL) {
+    for (auto &&[k, v] : *ft) {
+      std::vector<std::string> list;
+      if (auto s = v.value<std::string>()) list.push_back(*s);
+      if (const toml::array *a = v.as_array()) {
+        for (const toml::node &n : *a) if (auto s = n.value<std::string>()) list.push_back(*s);
+      }
+      out.files[to_lower(std::string(k.str()))] = list;
     }
   }
 
@@ -771,7 +787,8 @@ static void read_ui_preset(const toml::table &t, const char *name, Se1UiPreset &
 static bool load_ui_preset(const char *screen, const char *name, Se1UiPreset &out,
                            int depth) {
   if (depth > 16) return false;
-  const toml::table *t = find_ui_preset(screen, name);
+  std::string key = name;
+  const toml::table *t = find_ui_preset(screen, name, &key);
   if (t == NULL) return false;
   out = Se1UiPreset();
   std::string base = t->at_path("base").value_or(std::string());
@@ -780,7 +797,7 @@ static bool load_ui_preset(const char *screen, const char *name, Se1UiPreset &ou
     if (!load_ui_preset(screen, base.c_str(), parent, depth + 1)) return false;
     out = parent;
   }
-  read_ui_preset(*t, name, out);
+  read_ui_preset(*t, key.c_str(), out);
   return true;
 }
 
@@ -794,8 +811,15 @@ bool SE_ConfigGetUiDefault(const char *screen, Se1UiPreset &out) {
   if (id == NULL || id[0] == 0) return false;
   std::string want = _merged.at_path(std::string("game.") + id + "." + screen)
                          .value_or(std::string());
-  if (want.empty()) return false;
-  return SE_ConfigGetUiPreset(screen, want.c_str(), out);
+  if (!want.empty()) return SE_ConfigGetUiPreset(screen, want.c_str(), out);
+  // Unnamed: the preset called after the game, else after the first game up its
+  // `fallbacks` chain that has one (TSE draws TFE's credits without saying so).
+  std::vector<std::string> chain(1, to_lower(id));
+  for (size_t i = 0; i < chain.size() && i < 16; i++) {
+    if (SE_ConfigGetUiPreset(screen, chain[i].c_str(), out)) return true;
+    for (const std::string &p : game_parents(chain[i])) chain.push_back(p);
+  }
+  return false;
 }
 
 bool SE_ConfigGetUiSelected(const char *screen, const char *chosen, Se1UiPreset &out) {
@@ -817,6 +841,19 @@ bool SE_ConfigVerifyUiPreset(const Se1UiPreset &preset, std::string &missing) {
     if (!FileExists(CTFileName(path.c_str(), 0))) {
       missing = it->first + " -> " + path;
       return false;
+    }
+  }
+  for (std::map<std::string, std::vector<std::string> >::const_iterator it = preset.files.begin();
+       it != preset.files.end(); ++it) {
+    for (size_t i = 0; i < it->second.size(); i++) {
+      // a sound may ship as .ogg or .mp3, which the engine substitutes; skip those
+      const std::string &path = it->second[i];
+      const std::string ext = path.size() > 4 ? to_lower(path.substr(path.size() - 4)) : "";
+      if (ext == ".mp3" || ext == ".ogg") continue;
+      if (!FileExists(CTFileName(path.c_str(), 0))) {
+        missing = it->first + " -> " + path;
+        return false;
+      }
     }
   }
   return true;

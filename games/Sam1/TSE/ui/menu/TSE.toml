@@ -2,7 +2,6 @@
 # layers. `popup` is behind a popup box (the artwork leaves the portraits out
 # there), `model` behind the player-model viewer.
 
-name = "TSE"
 description = "TSE menu: the stone artwork under dark clouds"
 
 [textures]

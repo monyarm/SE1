@@ -6,14 +6,11 @@ data_test_file = "1_00_music.gro"
 game_name = "serioussam"
 first_level = 'Levels\01_Hatshepsut.wld'
 intro_level = 'Levels\Intro.wld'
+# Demos the title loop plays after the intro (a file pattern).
+auto_demos = 'Demos\auto-*.dem'
 tech_test_level = 'Levels\TechTest.wld'
 training_level = 'Levels\KarnakDemo.wld'
 floor_model = 'Models\Computer\Floor.mdl'
-# UI appearance: which preset under games/Sam1/<GAME>/ui/<screen>/ each screen uses.
-# Overridable per game in ~/.config/SE1/<game>.toml.
-hud = "TFE"
-console = "TFE"
-netricsa = "TFE"
-loading = "TFE"
-map = "TFE"
-menu = "TFE"
+# UI appearance: each screen uses the preset under ui/<screen>/ named after the
+# game (or after a game in `fallbacks`). Pick another with `<screen> = "<name>"`
+# here or in ~/.config/SE1/<game>.toml.

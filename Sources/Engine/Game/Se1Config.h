@@ -217,6 +217,18 @@ struct Se1UiPreset {
   std::string preview;   // sample content a settings preview shows (a NETRICSA message)
   std::map<std::string,int> colors;
   std::map<std::string,std::string> textures;
+  // `[files]`: other data paths a screen reads (text, music), each a string or a
+  // list of them; the paths are used as given.
+  std::map<std::string, std::vector<std::string> > files;
+  const std::vector<std::string> &fileList(const std::string &key) const {
+    static const std::vector<std::string> none;
+    std::map<std::string, std::vector<std::string> >::const_iterator it = files.find(key);
+    return it == files.end() ? none : it->second;
+  }
+  std::string file(const std::string &key, const std::string &fallback) const {
+    const std::vector<std::string> &v = fileList(key);
+    return v.empty() ? fallback : v[0];
+  }
   Se1UiLayout layout;
   std::vector<Se1UiLocation> locations;   // [[locations]] (map screens)
   // Backgrounds by name, each a list of layers drawn bottom-up
@@ -263,8 +275,9 @@ struct Se1UiPreset {
 ENGINE_API bool SE_ConfigGetUiPreset(const char *screen, const char *name,
                                      Se1UiPreset &out);
 
-// Fills `out` with the preset `game.<id>.<screen>` names as the default for
-// `screen`. Returns false when the profile names none, so callers keep their
+// Fills `out` with the default preset for `screen`: the one `game.<id>.<screen>`
+// names, else the one named after the game, else after the nearest game in its
+// `fallbacks` chain. Returns false when there is none, so callers keep their
 // compiled-in values.
 ENGINE_API bool SE_ConfigGetUiDefault(const char *screen, Se1UiPreset &out);
 

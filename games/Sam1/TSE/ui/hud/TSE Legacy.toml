@@ -2,7 +2,6 @@
 #
 # Layout-only child of TSE, so the texture and colour lists live in one place.
 
-name = "TSE Legacy"
 description = "Second Encounter HUD with the older sizing and spacing"
 base = "TSE"
 

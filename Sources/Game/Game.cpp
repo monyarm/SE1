@@ -1233,7 +1233,7 @@ void CGame::InitInternal( void)
   // and drawing nothing. This is the first point where the archives are mounted,
   // so it is the first point the answer is meaningful.
   {
-    static const char *screensUi[] = {"hud", "console", "netricsa", "loading"};
+    static const char *screensUi[] = {"hud", "console", "netricsa", "loading", "credits"};
     for (INDEX s = 0; s < (INDEX)ARRAYCOUNT(screensUi); s++) {
       std::vector<std::string> names;
       SE_ConfigListUiPresets(screensUi[s], names);

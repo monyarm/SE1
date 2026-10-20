@@ -1,0 +1,25 @@
+# Scrolling text: the story (Data\Intro.txt, "In the year...") and the end
+# credits, which levels start, and the quit screen. Each plays its files one
+# after another, centred, at `<kind>_speed` lines per second.
+#
+# Only shared assets, so this lives under TFE/ and TSE selects it too.
+
+description = "Retail credits text over the night starfield"
+
+[files]
+story      = 'Data\Intro.txt'
+ending     = ['Data\Credits.txt', 'Data\Credits_End.txt']
+quit       = 'Data\Credits.txt'
+quit_music = 'Music\Credits.mp3'
+
+[textures]
+starfield = 'Textures\Background\Night01\Stars01.tex'   # quit screen backdrop
+
+[colors]
+text = 0xFFFFFFFF
+
+[layout]
+line_height   = 20    # in 640-wide screen units
+story_speed   = 1.0
+ending_speed  = 2.0
+quit_speed    = 2.0

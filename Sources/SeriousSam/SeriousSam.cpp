@@ -762,7 +762,9 @@ BOOL Init( HINSTANCE hInstance, int nCmdShow, CTString strCmdLine)
   _pShell->DeclareSymbol("persistent user INDEX sam_bPauseOnMinimize;", (void *) &sam_bPauseOnMinimize);
   _pShell->DeclareSymbol("persistent user FLOAT sam_tmDisplayModeReport;",   (void *) &sam_tmDisplayModeReport);
   _pShell->DeclareSymbol("persistent user CTString sam_strNetworkSettings;", (void *) &sam_strNetworkSettings);
-  _pShell->DeclareSymbol("persistent user CTString sam_strIntroLevel;",      (void *) &sam_strIntroLevel);
+  // not persistent: the intro is game data (`intro_level` in game.toml), and a value
+  // saved by another game or an older build would replace it
+  _pShell->DeclareSymbol("user CTString sam_strIntroLevel;",      (void *) &sam_strIntroLevel);
   _pShell->DeclareSymbol("persistent user CTString sam_strGameName;",      (void *) &sam_strGameName);
   _pShell->DeclareSymbol("user CTString sam_strVersion;",    (void *) &sam_strVersion);
   _pShell->DeclareSymbol("user CTString sam_strFirstLevel;", (void *) &sam_strFirstLevel);
@@ -786,6 +788,11 @@ BOOL Init( HINSTANCE hInstance, int nCmdShow, CTString strCmdLine)
 
   InitializeGame();
   _pNetwork->md_strGameID = sam_strGameName;
+  // PersistentSymbols.ini files saved before the intro stopped being persistent
+  // still assign it; the game's own value wins
+  if (SE_GetGameInfo().introLevel != NULL && SE_GetGameInfo().introLevel[0] != 0) {
+    sam_strIntroLevel = SE_GetGameInfo().introLevel;
+  }
 
   _pGame->LCDInit();
 
@@ -1174,10 +1181,15 @@ void QuitScreenLoop(void)
 {
 
   Credits_On(3);
+  // the backdrop and music come from the game's `ui/credits` preset
+  Se1UiPreset up;
+  SE_ConfigGetUiDefault("credits", up);
+  const std::string strStars = up.texture("starfield", "Textures\\Background\\Night01\\Stars01.tex");
+  const std::string strMusic = up.file("quit_music", "Music\\Credits.mp3");
   CSoundObject soMusic;
   try {
-    _toStarField.SetData_t(CTFILENAME("Textures\\Background\\Night01\\Stars01.tex"));
-    soMusic.Play_t(CTFILENAME("Music\\Credits.mp3"), SOF_NONGAME|SOF_MUSIC|SOF_LOOP);
+    _toStarField.SetData_t(CTFileName(strStars.c_str(), 0));
+    soMusic.Play_t(CTFileName(strMusic.c_str(), 0), SOF_NONGAME|SOF_MUSIC|SOF_LOOP);
   } catch (const char *strError) {
     CPrintF("%s\n", (const char *) strError);
   }

@@ -2,7 +2,6 @@
 #
 # Layout-only child of TFE, so the texture and colour lists live in one place.
 
-name = "TFE Legacy"
 description = "First Encounter HUD with the older sizing and spacing"
 base = "TFE"
 

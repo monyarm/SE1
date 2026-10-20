@@ -4,7 +4,6 @@
 # layout below is what the shared renderer reads; TFE Legacy inherits this file
 # through `base` and overrides only what the old HUD did differently.
 
-name = "TFE"
 description = "First Encounter HUD: green, with the TFE icons"
 
 [colors]
