@@ -239,6 +239,14 @@ public:
   static void ClearPreview(void);
 };
 
+// One row of the player model list (mg_iInList = the model's index).
+class CMGModelRow : public CMGButton {
+public:
+  void OnSetFocus(void);
+  void OnActivate(void);
+  void Render(CDrawPort *pdp);
+};
+
 // One row of the content menu (mg_iInList = its place in the load order).
 class CMGContentRow : public CMGButton {
 public:

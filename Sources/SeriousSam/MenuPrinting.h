@@ -36,7 +36,6 @@ FLOATaabbox2D BoxLeftColumn(FLOAT fRow);
 FLOATaabbox2D BoxNoUp(FLOAT fRow, FLOAT fOffset);
 FLOATaabbox2D BoxNoDown(FLOAT fRow);
 FLOATaabbox2D BoxPlayerModel(void);
-FLOATaabbox2D BoxPlayerModelName(void);
 PIXaabbox2D FloatBoxToPixBox(const CDrawPort *pdp, const FLOATaabbox2D &boxF);
 FLOATaabbox2D PixBoxToFloatBox(const CDrawPort *pdp, const PIXaabbox2D &boxP);
 void SetFontTitle(CDrawPort *pdp);

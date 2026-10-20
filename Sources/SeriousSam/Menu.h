@@ -134,6 +134,16 @@ public:
   void Think(void);
 };
 
+#define MODELS_ON_SCREEN 16
+
+// Picks the player model: a list at the left, a large preview of the pointed-at one.
+class CPlayerModelMenu : public CGameMenu {
+public:
+  void Initialize_t(void);
+  void FillListItems(void);
+  void StartMenu(void);
+};
+
 #define CONTENT_ON_SCREEN 14
 
 // The content load order: every archive and folder source, togglable and movable.

@@ -565,6 +565,14 @@ void CMGModel::Render( CDrawPort *pdp)
   CPerspectiveProjection3D pr;
   //pr.FOVL() = sam_bWideScreen ? AngleDeg(45.0f) : AngleDeg(30.0f);
   pr.FOVL() = AngleDeg(_fGlobalProfileFOVAdjuster);
+  // The FOV spans the width, framed for the player profile's tall box. A box wider
+  // than that (the model picker's) keeps the profile's vertical framing instead, or
+  // the model would grow with the width and leave the box at the top and bottom.
+  {
+    const FLOAT fRefTanV = 0.545f*480.0f/(0.285f*640.0f)*Tan(AngleDeg(_fGlobalProfileFOVAdjuster)/2);
+    const FLOAT fTanH = fRefTanV*dpModel.GetWidth()/Max(1.0f, (FLOAT)dpModel.GetHeight());
+    if (fTanH > Tan(pr.FOVL()/2)) pr.FOVL() = 2*ATan(fTanH);
+  }
 
   pr.ScreenBBoxL() = FLOATaabbox2D(
     FLOAT2D(0.0f, 0.0f),
@@ -629,7 +637,10 @@ void CMGModel::Render( CDrawPort *pdp)
 
   // print the model name
   {
-    PIXaabbox2D box = FloatBoxToPixBox(pdp, BoxPlayerModelName());
+    // just under the model box, whatever size the box is
+    const FLOATaabbox2D boxName(FLOAT2D(mg_boxOnScreen.Min()(1), mg_boxOnScreen.Max()(2)),
+                                FLOAT2D(mg_boxOnScreen.Max()(1), mg_boxOnScreen.Max()(2)+0.04f));
+    PIXaabbox2D box = FloatBoxToPixBox(pdp, boxName);
     COLOR col = GetCurrentColor();
 
     PIX pixI = box.Min()(1);

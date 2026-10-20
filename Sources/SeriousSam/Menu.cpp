@@ -20,6 +20,7 @@
 #include <Engine/Game/Se1Vfs.h>
 #include <Engine/Base/Unzip.h>
 #include <map>
+#include <algorithm>
 #include <vector>
 #include <string>
 #include <Game/LCDDrawing.h>
@@ -415,6 +416,12 @@ CMGArrow mgLevelsArrowDn;
 BOOL _bVarChanged = FALSE;
 CVarMenu gmVarMenu;
 CContentMenu gmContentMenu;
+CPlayerModelMenu gmPlayerModelMenu;
+CMGTitle mgModelTitle;
+CMGModelRow mgModelRow[MODELS_ON_SCREEN];
+CMGArrow mgModelArrowUp;
+CMGArrow mgModelArrowDn;
+CMGModel mgModelPreview;
 CMGTitle mgContentTitle;
 CMGContentRow mgContent[CONTENT_ON_SCREEN];
 CMGArrow mgContentArrowUp;
@@ -1610,22 +1617,6 @@ BOOL LSSaveDemo(const CTFileName &fnm)
 }
 
 // save/load menu calling functions
-void StartPlayerModelLoadMenu(void)
-{
-  mgLoadSaveTitle.mg_strText = TRANS("CHOOSE MODEL");
-  gmLoadSaveMenu.gm_bAllowThumbnails = TRUE;
-  gmLoadSaveMenu.gm_iSortType = LSSORT_FILEUP;
-  gmLoadSaveMenu.gm_bSave = FALSE;
-  gmLoadSaveMenu.gm_bManage = FALSE;
-  gmLoadSaveMenu.gm_fnmDirectory = CTString("Models\\Player\\");
-  gmLoadSaveMenu.gm_fnmSelected = _strLastPlayerAppearance;
-  gmLoadSaveMenu.gm_fnmExt = CTString(".amc");
-  gmLoadSaveMenu.gm_pAfterFileChosen = &LSLoadPlayerModel;
-  mgLoadSaveNotes.mg_strText = "";
-
-  gmLoadSaveMenu.gm_pgmParentMenu = &gmPlayerProfile;
-  ChangeToMenu( &gmLoadSaveMenu);
-}
 
 void StartControlsLoadMenu(void)
 {
@@ -1679,6 +1670,7 @@ void StartAddonsLoadMenu(void)
 }
 
 void StartContentMenu(void);
+void StartPlayerModelMenu(void);
 void StartModsLoadMenu(void)
 {
   mgLoadSaveTitle.mg_strText = TRANS("CHOOSE MOD");
@@ -2507,6 +2499,11 @@ void InitializeMenus(void)
     gmVarMenu.gm_strName="Var";
     gmVarMenu.gm_pmgSelectedByDefault = &mgVar[0];
     gmVarMenu.gm_pgmParentMenu = &gmNetworkStartMenu;
+
+    gmPlayerModelMenu.Initialize_t();
+    gmPlayerModelMenu.gm_strName="PlayerModel";
+    gmPlayerModelMenu.gm_pmgSelectedByDefault = &mgModelRow[0];
+    gmPlayerModelMenu.gm_pgmParentMenu = &gmPlayerProfile;
 
     gmContentMenu.Initialize_t();
     gmContentMenu.gm_strName="Content";
@@ -4290,7 +4287,7 @@ void CPlayerProfileMenu::Initialize_t(void)
 
   mgPlayerModel.mg_boxOnScreen = BoxPlayerModel();
   mgPlayerModel.mg_pmgLeft = &mgPlayerName;
-  mgPlayerModel.mg_pActivatedFunction = &StartPlayerModelLoadMenu;
+  mgPlayerModel.mg_pActivatedFunction = &StartPlayerModelMenu;
   mgPlayerModel.mg_pmgDown = &mgPlayerName;
   mgPlayerModel.mg_pmgLeft = &mgPlayerName;
   mgPlayerModel.mg_strTip = TRANS("change model for this player");
@@ -6355,6 +6352,203 @@ void CContentMenu::RenderOverlay(CDrawPort *pdp)
   pixX = box.Center()(1);
   pdp->Fill(pixX, pixY, pixS, pixS, _pGame->LCDGetColor(C_RED|0xFF, "content overridden"));
   pdp->PutText(TRANS("overridden by rows below"), pixX+pixS*2, box.Min()(2), _pGame->LCDGetColor(C_GREEN|0xFF, "unselected"));
+}
+
+
+// ------------------------ CPlayerModelMenu implementation
+// The player's models as a list at the left and most of the screen showing the one
+// pointed at, as the player profile draws it; the model in use is marked.
+struct ModelEntry { CTString strFile; CTString strName; };   // base file name, display name
+static std::vector<ModelEntry> _aModels;
+
+// the "Name:" line an .amc starts with, without loading the model
+static CTString ModelDisplayName(const CTFileName &fnm)
+{
+  try {
+    CTFileStream strm;
+    strm.Open_t(fnm);
+    while (!strm.AtEOF()) {
+      CTString strLine;
+      strm.GetLine_t(strLine);
+      strLine.TrimSpacesLeft();
+      if (strLine.RemovePrefix("Name: ")) {
+        strLine.TrimSpacesLeft();
+        strLine.RemovePrefix("#female#");
+        strLine.RemovePrefix("#male#");
+        return strLine;
+      }
+      if (strLine!="") break;
+    }
+  } catch (const char *strError) {
+    (void)strError;
+  }
+  return fnm.FileName();
+}
+
+static CPlayerCharacter &ModelMenuPlayer(void)
+{
+  return _pGame->gm_apcPlayers[*gmPlayerProfile.gm_piCurrentPlayer];
+}
+
+static BOOL ModelIsCurrent(INDEX i)
+{
+  // a profile that never picked one wears the default, SeriousSam.amc (see
+  // SetPlayerAppearance)
+  CTString strCurrent = CTFileName(_strLastPlayerAppearance).FileName();
+  if (strCurrent=="") strCurrent = "SeriousSam";
+  return i>=0 && i<(INDEX)_aModels.size() && strCurrent==_aModels[i].strFile;
+}
+
+static void ModelPreview(INDEX i)
+{
+  if (i<0 || i>=(INDEX)_aModels.size()) return;
+  CShellSymbol *pss = _pShell->GetSymbol("SetPlayerAppearance", /*bDeclaredOnly=*/ TRUE);
+  if (pss==NULL) return;
+  BOOL (*pFunc)(CModelObject *, CPlayerCharacter *, CTString &, BOOL) =
+    (BOOL (*)(CModelObject *, CPlayerCharacter *, CTString &, BOOL))pss->ss_pvValue;
+  // the profile's own character, wearing the model pointed at
+  CPlayerCharacter pc = ModelMenuPlayer();
+  CPlayerSettings *pps = (CPlayerSettings *)pc.pc_aubAppearance;
+  memset(pps->ps_achModelFile, 0, sizeof(pps->ps_achModelFile));
+  strncpy(pps->ps_achModelFile, _aModels[i].strFile, sizeof(pps->ps_achModelFile));
+  CTString strName;
+  pFunc(&mgModelPreview.mg_moModel, &pc, strName, TRUE);
+  mgModelPreview.mg_strText = _aModels[i].strName;
+}
+
+void StartPlayerModelMenu(void)
+{
+  ChangeToMenu(&gmPlayerModelMenu);
+}
+
+void CMGModelRow::OnSetFocus(void)
+{
+  ModelPreview(mg_iInList);
+  CMGButton::OnSetFocus();
+}
+
+void CMGModelRow::OnActivate(void)
+{
+  if (mg_iInList<0 || mg_iInList>=(INDEX)_aModels.size()) return;
+  PlayMenuSound(_psdPress);
+  LSLoadPlayerModel(CTString(_aModels[mg_iInList].strFile+".amc"));
+}
+
+void CMGModelRow::Render(CDrawPort *pdp)
+{
+  if (mg_iInList<0) return;
+  SetFontMedium(pdp);
+  const PIXaabbox2D box = FloatBoxToPixBox(pdp, mg_boxOnScreen);
+  const BOOL bCurrent = ModelIsCurrent(mg_iInList);
+  // the row being previewed is lit; the model in use is boxed, wherever the focus is
+  if (mg_bFocused) {
+    pdp->Fill(box.Min()(1)-2, box.Min()(2), box.Size()(1)+4, box.Size()(2), _pGame->LCDGetColor(C_GREEN|0x40, "model row focused"));
+  }
+  if (bCurrent) {
+    pdp->DrawBorder(box.Min()(1)-2, box.Min()(2), box.Size()(1)+4, box.Size()(2), _pGame->LCDGetColor(C_WHITE|0xFF, "hilited"));
+  }
+  const COLOR col = GetCurrentColor();
+  pdp->PutText(mg_strText + (bCurrent ? CTString(TRANSV("  (current)")) : CTString("")),
+               box.Min()(1), box.Min()(2), col);
+}
+
+void CPlayerModelMenu::Initialize_t(void)
+{
+  mgModelTitle.mg_boxOnScreen = BoxTitle();
+  mgModelTitle.mg_strText = TRANS("CHOOSE MODEL");
+  gm_lhGadgets.AddTail(mgModelTitle.mg_lnNode);
+
+  for (INDEX iRow=0; iRow<MODELS_ON_SCREEN; iRow++) {
+    const FLOATaabbox2D boxRow = BoxMediumRow(iRow+1.0f, _fGlobalOptionsAdjuster);
+    mgModelRow[iRow].mg_boxOnScreen = FLOATaabbox2D(FLOAT2D(0.03f, boxRow.Min()(2)), FLOAT2D(0.31f, boxRow.Max()(2)));
+    mgModelRow[iRow].mg_pmgUp   = &mgModelRow[(MODELS_ON_SCREEN+iRow-1)%MODELS_ON_SCREEN];
+    mgModelRow[iRow].mg_pmgDown = &mgModelRow[(iRow+1)%MODELS_ON_SCREEN];
+    gm_lhGadgets.AddTail(mgModelRow[iRow].mg_lnNode);
+  }
+
+  // the page arrows sit above and below the list, in its column
+  const FLOATaabbox2D boxUp = BoxMediumRow(0.0f, _fGlobalOptionsAdjuster);
+  const FLOATaabbox2D boxDn = BoxMediumRow(MODELS_ON_SCREEN+1.0f, _fGlobalOptionsAdjuster);
+  mgModelArrowUp.mg_adDirection = AD_UP;
+  mgModelArrowDn.mg_adDirection = AD_DOWN;
+  mgModelArrowUp.mg_boxOnScreen = FLOATaabbox2D(FLOAT2D(0.03f, boxUp.Min()(2)), FLOAT2D(0.31f, boxUp.Max()(2)));
+  mgModelArrowDn.mg_boxOnScreen = FLOATaabbox2D(FLOAT2D(0.03f, boxDn.Min()(2)), FLOAT2D(0.31f, boxDn.Max()(2)));
+  mgModelArrowUp.mg_pmgDown = &mgModelRow[0];
+  mgModelArrowDn.mg_pmgUp = &mgModelRow[MODELS_ON_SCREEN-1];
+  gm_lhGadgets.AddTail(mgModelArrowUp.mg_lnNode);
+  gm_lhGadgets.AddTail(mgModelArrowDn.mg_lnNode);
+
+  // not a choice itself: the list is
+  mgModelPreview.mg_boxOnScreen = FLOATaabbox2D(FLOAT2D(0.34f, 0.19f), FLOAT2D(0.97f, 0.82f));
+  mgModelPreview.mg_bEnabled = FALSE;
+  mgModelPreview.mg_bLabel = TRUE;
+  gm_lhGadgets.AddTail(mgModelPreview.mg_lnNode);
+
+  gm_ctListVisible = MODELS_ON_SCREEN;
+  gm_pmgArrowUp = &mgModelArrowUp;
+  gm_pmgArrowDn = &mgModelArrowDn;
+  gm_pmgListTop = &mgModelRow[0];
+  gm_pmgListBottom = &mgModelRow[MODELS_ON_SCREEN-1];
+}
+
+void CPlayerModelMenu::FillListItems(void)
+{
+  const INDEX ct = _aModels.size();
+  for (INDEX iRow=0; iRow<MODELS_ON_SCREEN; iRow++) {
+    CMGModelRow &mg = mgModelRow[iRow];
+    const INDEX i = gm_iListOffset+iRow;
+    mg.mg_iInList = (i<ct) ? i : -2;
+    mg.mg_bEnabled = i<ct;
+    mg.mg_strText = (i<ct) ? _aModels[i].strName : CTString("");
+    mg.mg_strTip = (i<ct) ? CTString(TRANS("use this model")) : CTString("");
+  }
+  mgModelArrowUp.mg_bEnabled = gm_iListOffset>0;
+  mgModelArrowDn.mg_bEnabled = gm_iListOffset+MODELS_ON_SCREEN<ct;
+}
+
+void CPlayerModelMenu::StartMenu(void)
+{
+  // both model folders, as GetModelFilename looks in both (ModelsMP first)
+  _aModels.clear();
+  std::map<std::string, size_t> mapSeen;
+  const char *astrDirs[] = { "ModelsMP\\Player\\", "Models\\Player\\" };
+  for (INDEX iDir=0; iDir<(INDEX)ARRAYCOUNT(astrDirs); iDir++) {
+    CDynamicStackArray<CTFileName> afnm;
+    MakeDirList(afnm, CTString(astrDirs[iDir]), CTString("*.amc"), 0);
+    for (INDEX i=0; i<afnm.Count(); i++) {
+      const CTString strFile = afnm[i].FileName();
+      std::string strKey = (const char *)strFile;
+      for (char &c : strKey) c = (char)tolower((unsigned char)c);
+      if (mapSeen.count(strKey)) continue;
+      mapSeen[strKey] = _aModels.size();
+      ModelEntry me;
+      me.strFile = strFile;
+      me.strName = ModelDisplayName(afnm[i]);
+      _aModels.push_back(me);
+    }
+  }
+  std::sort(_aModels.begin(), _aModels.end(),
+    [](const ModelEntry &a, const ModelEntry &b) { return strcmp(a.strName, b.strName)<0; });
+  // two models may share a name (TSE's deathmatch skins): tell them apart by file
+  for (size_t i=1; i<_aModels.size(); i++) {
+    if (_aModels[i].strName!=_aModels[i-1].strName) continue;
+    _aModels[i-1].strName += " ("+_aModels[i-1].strFile+")";
+    _aModels[i].strName += " ("+_aModels[i].strFile+")";
+  }
+
+  try {
+    mgModelPreview.mg_moFloor.SetData_t(CTFILENAME("Models\\Computer\\Floor.mdl"));
+    mgModelPreview.mg_moFloor.mo_toTexture.SetData_t(CTFILENAME("Models\\Computer\\Floor.tex"));
+  } catch (const char *strError) {
+    (void)strError;
+  }
+  mgModelPreview.mg_plModel = CPlacement3D(FLOAT3D(0.1f,-1.0f,-3.5f), ANGLE3D(150,0,0));
+
+  gm_iListOffset = 0;
+  gm_ctListTotal = _aModels.size();
+  gm_iListWantedItem = 0;
+  for (INDEX i=0; i<(INDEX)_aModels.size(); i++) if (ModelIsCurrent(i)) gm_iListWantedItem = i;
+  CGameMenu::StartMenu();
 }
 
 // ------------------------ CNetworkMenu implementation

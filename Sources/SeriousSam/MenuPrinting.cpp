@@ -256,10 +256,6 @@ FLOATaabbox2D BoxPlayerModel(void)
     return FLOATaabbox2D(FLOAT2D(0.68f, 0.235f), FLOAT2D(0.68f+(0.965f-0.68f)*9.0f/12.0f, 0.78f));
   }
 }
-FLOATaabbox2D BoxPlayerModelName(void)
-{
-  return FLOATaabbox2D(FLOAT2D(0.68f, 0.78f), FLOAT2D(0.965f, 0.82f));
-}
 PIXaabbox2D FloatBoxToPixBox(const CDrawPort *pdp, const FLOATaabbox2D &boxF)
 {
   PIX pixW = pdp->GetWidth();
