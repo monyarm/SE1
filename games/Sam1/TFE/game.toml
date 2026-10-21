@@ -3,6 +3,9 @@ id = "tfe"
 name = "Serious Sam: The First Encounter"
 module_suffix = "TFE"
 data_test_file = "1_00_music.gro"
+# The game's own archives: with the install's loose files they are the "Base
+# Game" row of the content menu, always first and not movable.
+base_gro = ["1_00c.gro", "1_00_music.gro", "1_00_ExtraTools.gro", "1_00c_Logo.gro", "1_00c_scripts.gro", "1_04_patch.gro"]
 game_name = "serioussam"
 first_level = 'Levels\01_Hatshepsut.wld'
 intro_level = 'Levels\Intro.wld'

@@ -6,6 +6,9 @@ id = "tse"
 name = "Serious Sam: The Second Encounter"
 module_suffix = "TSE"
 data_test_file = "SE1_00_Levels.gro"
+# The game's own archives: with the install's loose files they are the "Base
+# Game" row of the content menu, always first and not movable.
+base_gro = ["SE1_00.gro", "SE1_00_Levels.gro", "SE1_00_Music.gro", "SE1_00_Extra.gro", "SE1_00_ExtraTools.gro", "SE1_00_Logo.gro", "1_04_patch.gro", "1_07_tools.gro"]
 game_name = "serioussamse"
 first_level = 'Levels\LevelsMP\1_0_InTheLastEpisode.wld'
 intro_level = 'Levels\LevelsMP\Intro.wld'

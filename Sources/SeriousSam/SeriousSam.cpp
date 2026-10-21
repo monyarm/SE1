@@ -148,6 +148,7 @@ __extern CTFileName _fnmModToLoad = CTString("");
 // set by the content menu: start again with the same arguments, so the new load
 // order is mounted (the engine mounts content once, at startup)
 __extern BOOL _bRestartRequested = FALSE;
+__extern INDEX sam_bContentGuideShown = FALSE;   // the content menu explained itself once
 static int _argcOrig = 0;
 static char **_argvOrig = NULL;
 __extern CTString _strModServerJoin = CTString("");
@@ -770,6 +771,7 @@ BOOL Init( HINSTANCE hInstance, int nCmdShow, CTString strCmdLine)
   _pShell->DeclareSymbol("user CTString sam_strFirstLevel;", (void *) &sam_strFirstLevel);
   _pShell->DeclareSymbol("user CTString sam_strModName;", (void *) &sam_strModName);
   _pShell->DeclareSymbol("persistent INDEX sam_bShowAllLevels;", (void *) &sam_bShowAllLevels);
+  _pShell->DeclareSymbol("persistent user INDEX sam_bContentGuideShown;", (void *) &sam_bContentGuideShown);
   _pShell->DeclareSymbol("persistent INDEX sam_bMentalActivated;", (void *) &sam_bMentalActivated);
 
   _pShell->DeclareSymbol("user void Quit(void);", (void *) &QuitGame);
@@ -1889,8 +1891,13 @@ static void se1_build_vfs(int argc, char **argv, const char *defaultDir) {
       SE_VfsAddGro(argv[++j]);
     }
   }
-  // the player's saved order and toggles from the content menu
-  if (SE_GameInfoResolved()) SE_VfsApplySavedOrder(SE_GetGameInfo().id);
+  // the base game on top, then the player's saved order and toggles from the
+  // content menu
+  if (SE_GameInfoResolved()) {
+    Se1GameProfile g;
+    if (SE_ConfigResolveGame(SE_GetGameInfo().id, g)) SE_VfsMarkBase(g.baseGro);
+    SE_VfsApplySavedOrder(SE_GetGameInfo().id);
+  }
 }
 
 
@@ -1962,6 +1969,8 @@ int main(int argc, char **argv)
       if (token != NULL && SE_ConfigResolveGame(token, g)) se1_apply_profile(g);
       se1_build_vfs(argc, argv, dir);
       for (int k = 0; k < SE_VfsCount(); ++k) {
+        if (SE_VfsIsSeparator(k)) { printf("-- %s --\n", SE_VfsEntry(k)); continue; }
+        if (SE_VfsIsBase(k)) printf("[base] ");
         printf("%s%s%s\n", SE_VfsEntry(k), SE_VfsIsFolder(k) ? "/ (folder)" : "",
                SE_VfsEnabled(k) ? "" : " (disabled)");
       }

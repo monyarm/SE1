@@ -429,7 +429,12 @@ CMGArrow mgContentArrowDn;
 CMGButton mgContentMoveUp;
 CMGButton mgContentMoveDn;
 CMGButton mgContentConversions;
+CMGButton mgContentHelp;
 CMGButton mgContentApply;
+CContentGuideMenu gmContentGuideMenu;
+CMGTitle mgContentGuideTitle;
+CMGButton mgContentGuideLine[16];
+CMGButton mgContentGuideOK;
 CMGTitle mgVarTitle;
 CMGVarButton mgVar[LEVELS_ON_SCREEN];
 CMGButton mgVarApply;
@@ -2510,6 +2515,11 @@ void InitializeMenus(void)
     gmContentMenu.gm_pmgSelectedByDefault = &mgContent[0];
     gmContentMenu.gm_pgmParentMenu = &gmMainMenu;
 
+    gmContentGuideMenu.Initialize_t();
+    gmContentGuideMenu.gm_strName="ContentGuide";
+    gmContentGuideMenu.gm_pmgSelectedByDefault = &mgContentGuideOK;
+    gmContentGuideMenu.gm_pgmParentMenu = &gmContentMenu;
+
     gmNetworkMenu.Initialize_t();
     gmNetworkMenu.gm_strName="Network";
     gmNetworkMenu.gm_pmgSelectedByDefault = &mgNetworkJoin;
@@ -3014,6 +3024,7 @@ BOOL DoMenu( CDrawPort *pdp)
       }
     }
   }
+  pgmCurrentMenu->RenderOverlay(&dpMenu);
   _pGame->MenuPostRenderMenu(pgmCurrentMenu->gm_strName);
 
   // no currently active gadget initially
@@ -6041,23 +6052,34 @@ void CVarMenu::Think(void)
 // ------------------------ CContentMenu implementation
 // Every content source in load order - each archive, and each folder serving loose
 // files - as a mod manager lists them: later rows win, rows can be switched off and
-// moved, and a row that shares files with others says whether it overrides them or
-// is overridden. The engine mounts content once, so changes apply on a restart.
+// moved, named separators split the list, and a row that shares files with others
+// shows whether it overrides them or is overridden (the right column lists the
+// files). The engine mounts content once, so changes apply on a restart.
 
 // Sources sharing at least one file, by the index each had when the menu opened
 // (paths, since moving rows changes indices); built once per StartMenu.
 static std::vector<std::string> _astrContentId;
+static std::vector<INDEX> _actContentFiles;                  // per id: files it holds
+static std::vector<BOOL> _abContentUnknown;                  // per id: archive not mounted
 static std::vector<std::vector<INDEX> > _aaiContentShared;   // per shared file: ids holding it
-static std::vector<std::string> _astrContentSharedFile;      // that file, for the tooltip
-// Derived for the current order: per row, files it overrides / is overridden in,
-// and which rows it shares files with.
-static std::vector<INDEX> _actContentWins, _actContentLoses;
-static std::vector<std::vector<BOOL> > _abContentShares;
-static std::vector<std::string> _astrContentExample;         // one overridden file, per row
-// Order and toggles when the menu opened: what leaving without applying restores.
-static std::vector<std::pair<std::string, bool> > _aContentStart;
+static std::vector<std::string> _astrContentSharedFile;      // that file
+// Derived for the current order, per row: files it overrides / loses, and how it
+// relates to every other row (bit 1: overrides it, bit 2: overridden by it).
+static std::vector<INDEX> _actContentWins, _actContentLoses, _actContentRowFiles;
+static std::vector<std::vector<UBYTE> > _aabContentRel;
+// The focused row's conflicts for the file column: file, other row.
+static std::vector<std::pair<std::string, INDEX> > _aContentWinFiles, _aContentLoseFiles;
+// Order, toggles and separators when the menu opened: what leaving without
+// applying restores.
+struct ContentSnap { std::string str; bool bEnabled; bool bSeparator; };
+static std::vector<ContentSnap> _aContentStart;
 static INDEX _iContentFocus = -1;   // row (list index) the pointer/keys last rested on
+// Set while the menu hands over to its guide or the total conversions, which
+// come back to it: neither ends the edit or restarts it.
+static BOOL _bContentAway = FALSE;
+static BOOL _bContentGuidePending = FALSE;
 extern BOOL _bRestartRequested;
+extern INDEX sam_bContentGuideShown;
 
 static std::string ContentKey(const char *str)
 {
@@ -6066,14 +6088,58 @@ static std::string ContentKey(const char *str)
   return k;
 }
 
+// The list shows the base game - its archives and the install's loose files - as
+// one fixed row on top; every other row is one entry. Rows below are list rows,
+// entries are SE_Vfs indices.
+static INDEX ContentRows(void)
+{
+  const INDEX ctBase = SE_VfsBaseCount();
+  return SE_VfsCount()-ctBase+(ctBase>0);
+}
+static BOOL ContentIsBaseRow(INDEX r) { return r==0 && SE_VfsBaseCount()>0; }
+// the entry a (non-base) row stands for; -1 for the base row
+static INDEX ContentEntry(INDEX r)
+{
+  const INDEX ctBase = SE_VfsBaseCount();
+  if (ctBase==0) return r;
+  return r==0 ? -1 : r-1+ctBase;
+}
+static INDEX ContentRowOf(INDEX i)
+{
+  const INDEX ctBase = SE_VfsBaseCount();
+  if (ctBase==0) return i;
+  return i<ctBase ? 0 : i-ctBase+1;
+}
+static BOOL ContentIsSeparator(INDEX r) { return !ContentIsBaseRow(r) && SE_VfsIsSeparator(ContentEntry(r)); }
+// the first row that can move or take a separator above it
+static INDEX ContentFirstMovable(void) { return SE_VfsBaseCount()>0 ? 1 : 0; }
+
+// the name a row shows: an archive's file name, a folder's last part
+static CTString ContentName(INDEX r)
+{
+  if (ContentIsBaseRow(r)) return TRANS("Base Game");
+  const INDEX i = ContentEntry(r);
+  const char *strPath = SE_VfsEntry(i);
+  if (SE_VfsIsSeparator(i)) return strPath;
+  const char *strBase = strrchr(strPath, '/');
+  CTString str = (strBase!=NULL) ? strBase+1 : strPath;
+  if (SE_VfsIsFolder(i)) str += "/";
+  return str;
+}
+
 static void ContentGather(void)
 {
   _astrContentId.clear();
   _aaiContentShared.clear();
   _astrContentSharedFile.clear();
-  for (int i=0; i<SE_VfsCount(); i++) _astrContentId.push_back(SE_VfsEntry(i));
+  for (int i=0; i<SE_VfsCount(); i++) _astrContentId.push_back(SE_VfsIsSeparator(i) ? std::string() : std::string(SE_VfsEntry(i)));
+  _actContentFiles.assign(_astrContentId.size(), 0);
+  _abContentUnknown.assign(_astrContentId.size(), FALSE);
+  for (int i=0; i<SE_VfsCount(); i++) {
+    _abContentUnknown[i] = !SE_VfsIsSeparator(i) && !SE_VfsIsFolder(i) && !SE_VfsEnabled(i);
+  }
   std::map<std::string, std::vector<INDEX> > mapFiles;
-  // archives: only mounted ones are known, so a switched-off archive shows no conflicts
+  // archives: only mounted ones are known
   std::map<std::string, INDEX> mapArchive;
   for (INDEX i=0; i<UNZIPGetFileCount(); i++) {
     const std::string strArc = (const char *)UNZIPGetArchiveAtIndex(i);
@@ -6081,14 +6147,14 @@ static void ContentGather(void)
     if (it==mapArchive.end()) it = mapArchive.insert(std::make_pair(strArc, (INDEX)SE_VfsFind(strArc.c_str()))).first;
     if (it->second<0) continue;   // a legacy mod/CD archive, not in the list
     std::vector<INDEX> &ai = mapFiles[ContentKey(UNZIPGetFileAtIndex(i))];
-    if (ai.empty() || ai.back()!=it->second) ai.push_back(it->second);
+    if (ai.empty() || ai.back()!=it->second) { ai.push_back(it->second); _actContentFiles[it->second]++; }
   }
   for (int i=0; i<SE_VfsCount(); i++) {
     if (!SE_VfsIsFolder(i)) continue;
     const std::vector<std::string> &astr = SE_VfsFolderFiles(i);
     for (size_t f=0; f<astr.size(); f++) {
       std::vector<INDEX> &ai = mapFiles[ContentKey(astr[f].c_str())];
-      if (ai.empty() || ai.back()!=i) ai.push_back(i);
+      if (ai.empty() || ai.back()!=i) { ai.push_back(i); _actContentFiles[i]++; }
     }
   }
   for (std::map<std::string, std::vector<INDEX> >::iterator it=mapFiles.begin(); it!=mapFiles.end(); ++it) {
@@ -6098,16 +6164,36 @@ static void ContentGather(void)
   }
 }
 
+// the row a file comes from among `ai` (enabled rows holding it), as the engine
+// picks it: the highest rank, except that fil_bPreferZips puts any archive first
+static INDEX ContentWinner(const std::vector<INDEX> &ai)
+{
+  const BOOL bPreferZips = _pShell->GetINDEX("fil_bPreferZips");
+  INDEX iWinner = -1;
+  for (size_t k=0; k<ai.size(); k++) {
+    if (iWinner<0) { iWinner = ai[k]; continue; }
+    const BOOL bArcNew = !SE_VfsIsFolder(ai[k]), bArcOld = !SE_VfsIsFolder(iWinner);
+    if (bPreferZips && bArcNew!=bArcOld) { if (bArcNew) iWinner = ai[k]; continue; }
+    if (ai[k]>iWinner) iWinner = ai[k];
+  }
+  return iWinner;
+}
+
 static void ContentRecompute(void)
 {
-  const INDEX ct = SE_VfsCount();
+  const INDEX ct = ContentRows();
   _actContentWins.assign(ct, 0);
   _actContentLoses.assign(ct, 0);
-  _astrContentExample.assign(ct, std::string());
-  _abContentShares.assign(ct, std::vector<BOOL>(ct, FALSE));
+  _actContentRowFiles.assign(ct, 0);
+  _aabContentRel.assign(ct, std::vector<UBYTE>(ct, 0));
+  _aContentWinFiles.clear();
+  _aContentLoseFiles.clear();
   std::vector<INDEX> aiNow(_astrContentId.size());
-  for (size_t i=0; i<_astrContentId.size(); i++) aiNow[i] = SE_VfsFind(_astrContentId[i].c_str());
-  std::vector<INDEX> ai;
+  for (size_t i=0; i<_astrContentId.size(); i++) {
+    aiNow[i] = _astrContentId[i].empty() ? -1 : SE_VfsFind(_astrContentId[i].c_str());
+    if (aiNow[i]>=0) _actContentRowFiles[ContentRowOf(aiNow[i])] += _actContentFiles[i];
+  }
+  std::vector<INDEX> ai, aiRows;
   for (size_t g=0; g<_aaiContentShared.size(); g++) {
     ai.clear();
     for (size_t k=0; k<_aaiContentShared[g].size(); k++) {
@@ -6115,45 +6201,82 @@ static void ContentRecompute(void)
       if (i>=0 && SE_VfsEnabled(i)) ai.push_back(i);
     }
     if (ai.size()<2) continue;
-    INDEX iWinner = ai[0];
-    for (size_t k=1; k<ai.size(); k++) iWinner = Max(iWinner, ai[k]);
+    // the engine picks among entries; the list shows rows (the base game's own
+    // overlaps are not conflicts)
+    const INDEX rWinner = ContentRowOf(ContentWinner(ai));
+    aiRows.clear();
     for (size_t a=0; a<ai.size(); a++) {
-      for (size_t b=0; b<ai.size(); b++) if (a!=b) _abContentShares[ai[a]][ai[b]] = TRUE;
-      if (ai[a]==iWinner) { _actContentWins[ai[a]]++; continue; }
-      _actContentLoses[ai[a]]++;
-      if (_astrContentExample[ai[a]].empty()) _astrContentExample[ai[a]] = _astrContentSharedFile[g];
+      const INDEX r = ContentRowOf(ai[a]);
+      if (r!=rWinner && std::find(aiRows.begin(), aiRows.end(), r)==aiRows.end()) aiRows.push_back(r);
+    }
+    if (aiRows.empty()) continue;
+    _actContentWins[rWinner]++;
+    for (size_t a=0; a<aiRows.size(); a++) {
+      const INDEX r = aiRows[a];
+      _actContentLoses[r]++;
+      _aabContentRel[rWinner][r] |= 1;
+      _aabContentRel[r][rWinner] |= 2;
+      if (r==_iContentFocus) _aContentLoseFiles.push_back(std::make_pair(_astrContentSharedFile[g], rWinner));
+      if (rWinner==_iContentFocus) _aContentWinFiles.push_back(std::make_pair(_astrContentSharedFile[g], r));
     }
   }
+}
+
+// whether every file the row holds is overridden, so nothing of it is used
+static BOOL ContentRedundant(INDEX r)
+{
+  return r>=0 && r<(INDEX)_actContentLoses.size() && _actContentLoses[r]>0
+      && _actContentLoses[r]>=_actContentRowFiles[r];
+}
+
+// an archive that was off when the menu opened: its files were never read
+static BOOL ContentUnknown(INDEX r)
+{
+  if (ContentIsBaseRow(r) || ContentIsSeparator(r)) return FALSE;
+  const INDEX iId = std::find(_astrContentId.begin(), _astrContentId.end(), std::string(SE_VfsEntry(ContentEntry(r))))-_astrContentId.begin();
+  return iId<(INDEX)_abContentUnknown.size() && _abContentUnknown[iId];
 }
 
 static BOOL ContentChanged(void)
 {
   if ((INDEX)_aContentStart.size()!=SE_VfsCount()) return TRUE;
   for (INDEX i=0; i<SE_VfsCount(); i++) {
-    if (_aContentStart[i].first!=SE_VfsEntry(i) || _aContentStart[i].second!=SE_VfsEnabled(i)) return TRUE;
+    const ContentSnap &cs = _aContentStart[i];
+    if (cs.str!=SE_VfsEntry(i) || cs.bSeparator!=SE_VfsIsSeparator(i)) return TRUE;
+    if (!cs.bSeparator && cs.bEnabled!=SE_VfsEnabled(i)) return TRUE;
   }
   return FALSE;
 }
 
-// moves list row i one place up (-1) or down (+1); FALSE at either end
-static BOOL ContentMove(INDEX i, INDEX iDir)
+static void ContentRefill(void)
 {
-  if (i<0 || i+iDir<0 || i+iDir>=SE_VfsCount()) return FALSE;
-  SE_VfsMove(i, i+iDir);
-  _iContentFocus = i+iDir;
+  ContentRecompute();
+  gmContentMenu.gm_ctListTotal = ContentRows();
+  gmContentMenu.FillListItems();
+}
+
+// moves list row r one place up (-1) or down (+1); FALSE at either end, and for
+// the base game, which stays on top
+static BOOL ContentMove(INDEX r, INDEX iDir)
+{
+  if (r<ContentFirstMovable() || r+iDir<ContentFirstMovable() || r+iDir>=ContentRows()) return FALSE;
+  SE_VfsMove(ContentEntry(r), ContentEntry(r+iDir));
+  _iContentFocus = r+iDir;
   ContentRecompute();
   return TRUE;
+}
+
+static void ContentShowRow(INDEX i)
+{
+  if (i<gmContentMenu.gm_iListOffset) gmContentMenu.gm_iListOffset = i;
+  if (i>=gmContentMenu.gm_iListOffset+CONTENT_ON_SCREEN) gmContentMenu.gm_iListOffset = i-CONTENT_ON_SCREEN+1;
 }
 
 static void ContentMoveFocused(INDEX iDir)
 {
   if (!ContentMove(_iContentFocus, iDir)) return;
-  // keep the moved row on screen
-  if (_iContentFocus<gmContentMenu.gm_iListOffset) gmContentMenu.gm_iListOffset = _iContentFocus;
-  if (_iContentFocus>=gmContentMenu.gm_iListOffset+CONTENT_ON_SCREEN) {
-    gmContentMenu.gm_iListOffset = _iContentFocus-CONTENT_ON_SCREEN+1;
-  }
-  gmContentMenu.FillListItems();
+  ContentShowRow(_iContentFocus);
+  ContentRefill();
 }
 static void ContentMoveUp(void) { ContentMoveFocused(-1); }
 static void ContentMoveDn(void) { ContentMoveFocused(+1); }
@@ -6173,30 +6296,135 @@ void StartContentMenu(void)
   ChangeToMenu(&gmContentMenu);
 }
 
+static void StartContentGuide(void)
+{
+  _bContentAway = TRUE;
+  ChangeToMenu(&gmContentGuideMenu);
+}
+
+static void StartContentConversions(void)
+{
+  _bContentAway = TRUE;
+  StartModsLoadMenu();
+}
+
 void CMGContentRow::OnSetFocus(void)
 {
   _iContentFocus = mg_iInList;
+  ContentRecompute();
   CMGButton::OnSetFocus();
 }
 
 void CMGContentRow::OnActivate(void)
 {
-  if (mg_iInList<0) return;
+  if (mg_iInList<0 || ContentIsBaseRow(mg_iInList)) return;   // the base game is always on
+  const INDEX i = ContentEntry(mg_iInList);
+  if (SE_VfsIsSeparator(i)) {
+    // rename it in place
+    mg_strName = SE_VfsEntry(i);
+    mg_strText = mg_strName;
+    mg_pstrToChange = &mg_strName;
+    CMGEdit::OnActivate();
+    return;
+  }
   PlayMenuSound(_psdPress);
-  SE_VfsSetEnabled(mg_iInList, !SE_VfsEnabled(mg_iInList));
-  ContentRecompute();
-  gmContentMenu.FillListItems();
+  SE_VfsSetEnabled(i, !SE_VfsEnabled(i));
+  ContentRefill();
+}
+
+void CMGContentRow::OnStringChanged(void)
+{
+  if (ContentIsSeparator(mg_iInList)) SE_VfsSetName(ContentEntry(mg_iInList), mg_strName);
 }
 
 BOOL CMGContentRow::OnKeyDown(int iVKey)
 {
+  if (mg_bEditing) return CMGEdit::OnKeyDown(iVKey);
   // Shift+Up/Down carries the row along; the menu then moves the focus with it
   if ((iVKey==VK_UP || iVKey==VK_DOWN) && (GetKeyState(VK_SHIFT)&0x8000)) {
     if (!ContentMove(mg_iInList, iVKey==VK_UP ? -1 : +1)) return TRUE;
     gmContentMenu.FillListItems();
     return FALSE;
   }
-  return CMGButton::OnKeyDown(iVKey);
+  // Insert: a new separator above this row, named straight away
+  // (on the base game: below it, the highest a separator can go)
+  if (iVKey==VK_INSERT && mg_iInList>=0) {
+    const INDEX r = Max(mg_iInList, ContentFirstMovable());
+    SE_VfsInsertSeparator(r<ContentRows() ? ContentEntry(r) : SE_VfsCount(), TRANS("New separator"));
+    _iContentFocus = r;
+    ContentShowRow(r);
+    ContentRefill();
+    CMGContentRow &mg = mgContent[r-gmContentMenu.gm_iListOffset];
+    if (&mg!=this) { OnKillFocus(); mg.OnSetFocus(); }
+    mg.OnActivate();
+    return TRUE;
+  }
+  if (iVKey==VK_DELETE && ContentIsSeparator(mg_iInList)) {
+    SE_VfsRemove(ContentEntry(mg_iInList));
+    ContentRefill();
+    return TRUE;
+  }
+  if (iVKey==VK_F2 && ContentIsSeparator(mg_iInList)) {
+    OnActivate();
+    return TRUE;
+  }
+  return CMGEdit::OnKeyDown(iVKey);
+}
+
+// The conflict symbols, drawn (the menu fonts have no such glyphs) in a square of
+// `pixS` at `pixX`,`pixY`.
+enum ContentSymbol { CS_NONE, CS_OVERRIDES, CS_OVERRIDDEN, CS_BOTH, CS_REDUNDANT, CS_UNKNOWN };
+
+static COLOR ContentSymbolColor(ContentSymbol cs)
+{
+  switch (cs) {
+  case CS_OVERRIDES:  return _pGame->LCDGetColor(C_GREEN|0xFF, "content overrides");
+  case CS_OVERRIDDEN: return _pGame->LCDGetColor(C_RED|0xFF, "content overridden");
+  case CS_BOTH:       return _pGame->LCDGetColor(C_YELLOW|0xFF, "content both");
+  default:            return _pGame->LCDGetColor(C_lGRAY|0xFF, "content inactive");
+  }
+}
+
+static void ContentDrawSymbol(CDrawPort *pdp, ContentSymbol cs, PIX pixX, PIX pixY, PIX pixS)
+{
+  if (cs==CS_NONE) return;
+  const COLOR col = ContentSymbolColor(cs);
+  const PIX pixT = Max(PIX(2), pixS/5);           // stroke
+  const PIX pixC = pixY+pixS/2-pixT/2;            // middle row
+  switch (cs) {
+  case CS_OVERRIDES:   // +
+    pdp->Fill(pixX, pixC, pixS, pixT, col);
+    pdp->Fill(pixX+pixS/2-pixT/2, pixY, pixT, pixS, col);
+    break;
+  case CS_OVERRIDDEN:  // -
+    pdp->Fill(pixX, pixC, pixS, pixT, col);
+    break;
+  case CS_BOTH: {      // a small + over a -
+    const PIX pixH = pixS*2/3;
+    pdp->Fill(pixX, pixY+pixH/2-pixT/2, pixH, pixT, col);
+    pdp->Fill(pixX+pixH/2-pixT/2, pixY, pixT, pixH, col);
+    pdp->Fill(pixX, pixY+pixS-pixT, pixS, pixT, col);
+    break; }
+  case CS_REDUNDANT:   // a crossed-out box: nothing of it is used
+    pdp->DrawBorder(pixX, pixY, pixS, pixS, col);
+    pdp->DrawLine(pixX, pixY, pixX+pixS-1, pixY+pixS-1, col);
+    pdp->DrawLine(pixX+pixS-1, pixY, pixX, pixY+pixS-1, col);
+    break;
+  case CS_UNKNOWN:     // an empty box: not loaded, contents unknown
+    pdp->DrawBorder(pixX, pixY, pixS, pixS, col);
+    break;
+  default: break;
+  }
+}
+
+static ContentSymbol ContentSymbolOf(INDEX i)
+{
+  if (i<0 || i>=(INDEX)_actContentWins.size() || ContentIsSeparator(i)) return CS_NONE;
+  if (ContentUnknown(i)) return CS_UNKNOWN;
+  if (!ContentIsBaseRow(i) && !SE_VfsEnabled(ContentEntry(i))) return CS_NONE;
+  if (ContentRedundant(i)) return CS_REDUNDANT;
+  const BOOL bW = _actContentWins[i]>0, bL = _actContentLoses[i]>0;
+  return bW && bL ? CS_BOTH : bW ? CS_OVERRIDES : bL ? CS_OVERRIDDEN : CS_NONE;
 }
 
 void CMGContentRow::Render(CDrawPort *pdp)
@@ -6206,26 +6434,31 @@ void CMGContentRow::Render(CDrawPort *pdp)
   SetFontMedium(pdp);
   const PIXaabbox2D box = FloatBoxToPixBox(pdp, mg_boxOnScreen);
   const PIX pixH = box.Size()(2);
-  // a row the focused one shares files with is lit, so what conflicts is in sight
-  if (_iContentFocus>=0 && _iContentFocus<(INDEX)_abContentShares.size() && i<(INDEX)_abContentShares.size()
-   && _abContentShares[_iContentFocus][i]) {
-    pdp->Fill(box.Min()(1), box.Min()(2), box.Size()(1), pixH, _pGame->LCDGetColor(C_dGREEN|0x60, "content conflict"));
+  if (ContentIsSeparator(i)) {
+    if (mg_bEditing) { mg_iCenterI = 0; CMGEdit::Render(pdp); return; }
+    // a name between two rules
+    const COLOR col = GetCurrentColor();
+    const CTString str = CTString(" ")+ContentName(i)+" ";
+    const PIX pixTextW = pdp->GetTextWidth(str);
+    const PIX pixMid = box.Center()(1), pixY = box.Min()(2)+pixH/2;
+    pdp->DrawLine(box.Min()(1), pixY, pixMid-pixTextW/2, pixY, col);
+    pdp->DrawLine(pixMid+pixTextW/2, pixY, box.Max()(1), pixY, col);
+    pdp->PutTextC(str, pixMid, box.Min()(2), col);
+    return;
   }
-  const BOOL bOn = SE_VfsEnabled(i);
+  // rows the focused one overrides are lit green, rows that override it red
+  if (_iContentFocus>=0 && _iContentFocus<(INDEX)_aabContentRel.size() && i<(INDEX)_aabContentRel.size()) {
+    const UBYTE ub = _aabContentRel[_iContentFocus][i];
+    if (ub&2) pdp->Fill(box.Min()(1), box.Min()(2), box.Size()(1), pixH, _pGame->LCDGetColor(C_RED|0x50, "content overrides focused"));
+    else if (ub&1) pdp->Fill(box.Min()(1), box.Min()(2), box.Size()(1), pixH, _pGame->LCDGetColor(C_GREEN|0x50, "content overridden by focused"));
+  }
+  // the base game has no switch: it is always loaded
+  const BOOL bBase = ContentIsBaseRow(i);
+  const BOOL bOn = bBase || SE_VfsEnabled(ContentEntry(i));
   const COLOR col = bOn ? GetCurrentColor() : _pGame->LCDGetColor(C_mdGRAY|0xFF, "content disabled");
-  // the last path part (FileName/FileExt would split a folder name at any dot)
-  const char *strPath = SE_VfsEntry(i);
-  const char *strBase = strrchr(strPath, '/');
-  CTString strName = (strBase!=NULL) ? strBase+1 : strPath;
-  if (SE_VfsIsFolder(i)) strName += TRANS("/  (loose files)");
-  pdp->PutText(CTString(bOn ? "[x] " : "[ ] ") + strName, box.Min()(1), box.Min()(2), col);
-  // icons at the right: overrides others / is overridden by others
-  const PIX pixS = pixH*6/10, pixY = box.Min()(2)+(pixH-pixS)/2;
-  const PIX pixX1 = box.Max()(1)-pixS*3, pixX0 = pixX1-pixS*3/2;
-  if (i<(INDEX)_actContentWins.size()) {
-    if (_actContentWins[i]>0)  pdp->Fill(pixX0, pixY, pixS, pixS, _pGame->LCDGetColor(C_GREEN|0xFF, "content overrides"));
-    if (_actContentLoses[i]>0) pdp->Fill(pixX1, pixY, pixS, pixS, _pGame->LCDGetColor(C_RED|0xFF, "content overridden"));
-  }
+  pdp->PutText(CTString(bBase ? "" : bOn ? "[x] " : "[ ] ") + ContentName(i), box.Min()(1), box.Min()(2), col);
+  const PIX pixS = pixH*6/10;
+  ContentDrawSymbol(pdp, ContentSymbolOf(i), box.Max()(1)-pixS*2, box.Min()(2)+(pixH-pixS)/2, pixS);
 }
 
 void CContentMenu::Initialize_t(void)
@@ -6239,18 +6472,20 @@ void CContentMenu::Initialize_t(void)
     mgContent[iRow].mg_pmgDown = &mgContent[(iRow+1)%CONTENT_ON_SCREEN];
     mgContent[iRow].mg_pmgLeft = &mgContentArrowUp;
     mgContent[iRow].mg_pmgRight = &mgContentApply;
-    // clear of the page arrows at the left
+    mgContent[iRow].mg_bfsFontSize = BFS_MEDIUM;
+    mgContent[iRow].mg_ctMaxStringLen = 40;
+    // clear of the page arrows at the left, and of the file column at the right
     const FLOATaabbox2D boxRow = BoxMediumRow(iRow, _fGlobalOptionsAdjuster);
-    mgContent[iRow].mg_boxOnScreen = FLOATaabbox2D(FLOAT2D(0.17f, boxRow.Min()(2)), boxRow.Max());
+    mgContent[iRow].mg_boxOnScreen = FLOATaabbox2D(FLOAT2D(0.17f, boxRow.Min()(2)), FLOAT2D(0.58f, boxRow.Max()(2)));
     gm_lhGadgets.AddTail(mgContent[iRow].mg_lnNode);
   }
-  mgContent[0].mg_pmgUp = &mgContentApply;
 
   struct { CMGButton *pmg; const char *strText, *strTip; void (*pfn)(void); FLOAT fX0, fX1; } abtn[] = {
-    { &mgContentMoveUp, "MOVE UP", "move the selected row up (or Shift+Up)", &ContentMoveUp, 0.05f, 0.25f },
-    { &mgContentMoveDn, "MOVE DOWN", "move the selected row down (or Shift+Down)", &ContentMoveDn, 0.27f, 0.47f },
-    { &mgContentConversions, "TOTAL CONVERSIONS", "run one of the installed game modifications (Mods/)", &StartModsLoadMenu, 0.49f, 0.71f },
-    { &mgContentApply, "APPLY", "save this order and restart to load it", &ContentApply, 0.73f, 0.95f },
+    { &mgContentMoveUp, "MOVE UP", "move the selected row up (or Shift+Up)", &ContentMoveUp, 0.05f, 0.21f },
+    { &mgContentMoveDn, "MOVE DOWN", "move the selected row down (or Shift+Down)", &ContentMoveDn, 0.22f, 0.40f },
+    { &mgContentConversions, "TOTAL CONVERSIONS", "run one of the installed game modifications (Mods/)", &StartContentConversions, 0.41f, 0.65f },
+    { &mgContentHelp, "HELP", "how this list works (F1)", &StartContentGuide, 0.66f, 0.79f },
+    { &mgContentApply, "APPLY", "save this order and restart to load it", &ContentApply, 0.80f, 0.95f },
   };
   const FLOATaabbox2D boxRow = BoxMediumRow(15.5f, _fGlobalOptionsAdjuster);
   for (INDEX b=0; b<(INDEX)ARRAYCOUNT(abtn); b++) {
@@ -6261,13 +6496,10 @@ void CContentMenu::Initialize_t(void)
     mg.mg_bfsFontSize = BFS_MEDIUM;
     mg.mg_iCenterI = 0;
     mg.mg_boxOnScreen = FLOATaabbox2D(FLOAT2D(abtn[b].fX0, boxRow.Min()(2)), FLOAT2D(abtn[b].fX1, boxRow.Max()(2)));
-    mg.mg_pmgUp = &mgContent[CONTENT_ON_SCREEN-1];
-    mg.mg_pmgDown = &mgContent[0];
     mg.mg_pmgLeft  = abtn[(b+ARRAYCOUNT(abtn)-1)%ARRAYCOUNT(abtn)].pmg;
     mg.mg_pmgRight = abtn[(b+1)%ARRAYCOUNT(abtn)].pmg;
     gm_lhGadgets.AddTail(mg.mg_lnNode);
   }
-  mgContent[CONTENT_ON_SCREEN-1].mg_pmgDown = &mgContentMoveUp;
 
   gm_lhGadgets.AddTail(mgContentArrowUp.mg_lnNode);
   gm_lhGadgets.AddTail(mgContentArrowDn.mg_lnNode);
@@ -6287,20 +6519,41 @@ void CContentMenu::Initialize_t(void)
 
 void CContentMenu::FillListItems(void)
 {
-  const INDEX ct = SE_VfsCount();
+  const INDEX ct = ContentRows();
+  INDEX iLastRow = 0;
   for (INDEX iRow=0; iRow<CONTENT_ON_SCREEN; iRow++) {
     CMGContentRow &mg = mgContent[iRow];
     const INDEX i = gm_iListOffset+iRow;
     mg.mg_iInList = (i<ct) ? i : -2;
     mg.mg_bEnabled = i<ct;
-    if (i>=ct) { mg.mg_strTip = ""; continue; }
-    // the conflicts when there are any (the path would push them off the line)
-    CTString strTip = CTString(SE_VfsEntry(i));
-    if (i<(INDEX)_actContentWins.size() && (_actContentWins[i]>0 || _actContentLoses[i]>0)) {
-      strTip.PrintF(TRANSV("overrides %d file(s), overridden in %d"), _actContentWins[i], _actContentLoses[i]);
-      if (!_astrContentExample[i].empty()) strTip += CTString(TRANSV(", e.g. ")) + _astrContentExample[i].c_str();
+    // the list grows and shrinks with separators, so rows show and hide here, not
+    // only when the menu starts
+    mg.mg_bVisible = i<ct;
+    mg.mg_strTip = "";
+    mg.mg_pmgDown = &mgContent[(iRow+1)%CONTENT_ON_SCREEN];
+    if (i>=ct) continue;
+    iLastRow = iRow;
+    if (ContentIsBaseRow(i)) {
+      mg.mg_strTip = TRANS("the game itself: always loaded, always first");
+      if (_actContentLoses[i]>0) {
+        mg.mg_strTip.PrintF(TRANSV("the game itself; overridden in %d file(s)"), _actContentLoses[i]);
+      }
+    } else if (ContentIsSeparator(i)) {
+      mg.mg_strTip = TRANS("separator: Enter or F2 renames, Del removes, Shift+Up/Down moves");
+    } else if (ContentUnknown(i)) {
+      mg.mg_strTip = TRANS("not loaded: its conflicts show once it is enabled and applied");
+    } else if (i<(INDEX)_actContentWins.size() && (_actContentWins[i]>0 || _actContentLoses[i]>0)) {
+      mg.mg_strTip.PrintF(TRANSV("overrides %d file(s), overridden in %d"), _actContentWins[i], _actContentLoses[i]);
     }
-    mg.mg_strTip = strTip;
+  }
+  // the buttons below lead back into the list, whatever its length: the rows past
+  // its end are hidden, and a hidden gadget cannot take the focus
+  mgContent[iLastRow].mg_pmgDown = &mgContentMoveUp;
+  mgContent[0].mg_pmgUp = &mgContentMoveUp;
+  CMGButton *apmgButtons[] = { &mgContentMoveUp, &mgContentMoveDn, &mgContentConversions, &mgContentHelp, &mgContentApply };
+  for (INDEX b=0; b<(INDEX)ARRAYCOUNT(apmgButtons); b++) {
+    apmgButtons[b]->mg_pmgUp = &mgContent[iLastRow];
+    apmgButtons[b]->mg_pmgDown = &mgContent[0];
   }
   mgContentArrowUp.mg_bEnabled = gm_iListOffset>0;
   mgContentArrowDn.mg_bEnabled = gm_iListOffset+CONTENT_ON_SCREEN<ct;
@@ -6308,52 +6561,213 @@ void CContentMenu::FillListItems(void)
 
 void CContentMenu::StartMenu(void)
 {
+  // back from the guide or the total conversions: the edit goes on
+  if (_bContentAway) {
+    _bContentAway = FALSE;
+    gm_iListWantedItem = Max(_iContentFocus, (INDEX)0);
+    ContentRecompute();
+    gm_ctListTotal = ContentRows();
+    CGameMenu::StartMenu();
+    return;
+  }
   _aContentStart.clear();
-  for (INDEX i=0; i<SE_VfsCount(); i++) _aContentStart.push_back(std::make_pair(std::string(SE_VfsEntry(i)), SE_VfsEnabled(i)));
+  for (INDEX i=0; i<SE_VfsCount(); i++) {
+    const ContentSnap cs = { SE_VfsEntry(i), SE_VfsEnabled(i), SE_VfsIsSeparator(i) };
+    _aContentStart.push_back(cs);
+  }
+  _iContentFocus = 0;
   ContentGather();
   ContentRecompute();
   gm_iListOffset = 0;
-  gm_ctListTotal = SE_VfsCount();
+  gm_ctListTotal = ContentRows();
   gm_iListWantedItem = 0;
-  _iContentFocus = 0;
   CGameMenu::StartMenu();
+  // the first visit explains the list (from Think: this runs inside ChangeToMenu)
+  if (!sam_bContentGuideShown) {
+    sam_bContentGuideShown = TRUE;
+    _bContentGuidePending = TRUE;
+  }
 }
 
 void CContentMenu::EndMenu(void)
 {
+  // going to the guide or the total conversions is not leaving
+  if (_bContentAway) {
+    CGameMenu::EndMenu();
+    return;
+  }
   // left without applying: the running session keeps the order it mounted
-  for (INDEX k=0; k<(INDEX)_aContentStart.size(); k++) {
-    const INDEX i = SE_VfsFind(_aContentStart[k].first.c_str());
-    if (i<0) continue;
-    SE_VfsMove(i, k);
-    SE_VfsSetEnabled(k, _aContentStart[k].second);
+  if (!_aContentStart.empty()) {
+    for (INDEX i=SE_VfsCount()-1; i>=0; i--) if (SE_VfsIsSeparator(i)) SE_VfsRemove(i);
+    INDEX iSlot = 0;
+    for (INDEX k=0; k<(INDEX)_aContentStart.size(); k++) {
+      const ContentSnap &cs = _aContentStart[k];
+      if (cs.bSeparator) continue;
+      const INDEX i = SE_VfsFind(cs.str.c_str());
+      if (i<0) continue;
+      SE_VfsMove(i, iSlot);
+      SE_VfsSetEnabled(iSlot, cs.bEnabled);
+      iSlot++;
+    }
+    for (INDEX k=0; k<(INDEX)_aContentStart.size(); k++) {
+      if (_aContentStart[k].bSeparator) SE_VfsInsertSeparator(Min(k, (INDEX)SE_VfsCount()), _aContentStart[k].str.c_str());
+    }
   }
   _aContentStart.clear();
   CGameMenu::EndMenu();
 }
 
+BOOL CContentMenu::OnKeyDown(int iVKey)
+{
+  if (iVKey==VK_F1) {
+    StartContentGuide();
+    return TRUE;
+  }
+  return CGameMenu::OnKeyDown(iVKey);
+}
+
 void CContentMenu::Think(void)
 {
+  if (_bContentGuidePending) {
+    _bContentGuidePending = FALSE;
+    StartContentGuide();
+    return;
+  }
   mgContentApply.mg_bEnabled = ContentChanged();
-  mgContentMoveUp.mg_bEnabled = _iContentFocus>0;
-  mgContentMoveDn.mg_bEnabled = _iContentFocus>=0 && _iContentFocus<SE_VfsCount()-1;
+  mgContentMoveUp.mg_bEnabled = _iContentFocus>ContentFirstMovable();
+  mgContentMoveDn.mg_bEnabled = _iContentFocus>=ContentFirstMovable() && _iContentFocus<ContentRows()-1;
   FixupBackButton(this);
 }
 
 void CContentMenu::RenderOverlay(CDrawPort *pdp)
 {
-  // legend for the row icons
-  SetFontSmall(pdp);
-  const PIXaabbox2D box = FloatBoxToPixBox(pdp, BoxMediumRow(14.5f, _fGlobalOptionsAdjuster));
-  const PIX pixH = box.Size()(2), pixS = pixH*6/10, pixY = box.Min()(2)+(pixH-pixS)/2;
-  PIX pixX = box.Min()(1);
-  pdp->Fill(pixX, pixY, pixS, pixS, _pGame->LCDGetColor(C_GREEN|0xFF, "content overrides"));
-  pdp->PutText(TRANS("overrides files of rows above"), pixX+pixS*2, box.Min()(2), _pGame->LCDGetColor(C_GREEN|0xFF, "unselected"));
-  pixX = box.Center()(1);
-  pdp->Fill(pixX, pixY, pixS, pixS, _pGame->LCDGetColor(C_RED|0xFF, "content overridden"));
-  pdp->PutText(TRANS("overridden by rows below"), pixX+pixS*2, box.Min()(2), _pGame->LCDGetColor(C_GREEN|0xFF, "unselected"));
+  // legend for the row symbols; the small font is unreadable at high resolutions,
+  // so the medium one, shrunk
+  SetFontMedium(pdp);
+  pdp->SetTextScaling(pdp->dp_fTextScaling*0.7f);
+  const COLOR colText = _pGame->LCDGetColor(C_GREEN|0xFF, "unselected");
+  {
+    const PIXaabbox2D box = FloatBoxToPixBox(pdp, BoxMediumRow(14.5f, _fGlobalOptionsAdjuster));
+    const PIX pixH = box.Size()(2), pixS = pixH*5/10, pixY = box.Min()(2)+(pixH-pixS)/2;
+    struct { ContentSymbol cs; const char *str; } aLegend[] = {
+      { CS_OVERRIDES, "overrides" }, { CS_OVERRIDDEN, "overridden" }, { CS_BOTH, "both" },
+      { CS_REDUNDANT, "fully overridden" }, { CS_UNKNOWN, "not loaded" },
+    };
+    PIX pixX = box.Min()(1);
+    for (INDEX i=0; i<(INDEX)ARRAYCOUNT(aLegend); i++) {
+      ContentDrawSymbol(pdp, aLegend[i].cs, pixX, pixY, pixS);
+      const CTString str = TRANSV(aLegend[i].str);
+      pdp->PutText(str, pixX+pixS*2, box.Min()(2), colText);
+      pixX += pixS*2 + pdp->GetTextWidth(str) + pixS*3;
+    }
+  }
+
+  // the focused row's conflicting files, in the column right of the list
+  if (_iContentFocus<0 || _iContentFocus>=ContentRows() || ContentIsSeparator(_iContentFocus)) return;
+  const FLOATaabbox2D boxTop = BoxMediumRow(0.0f, _fGlobalOptionsAdjuster);
+  const FLOATaabbox2D boxBot = BoxMediumRow(CONTENT_ON_SCREEN-1.0f, _fGlobalOptionsAdjuster);
+  const PIXaabbox2D box = FloatBoxToPixBox(pdp, FLOATaabbox2D(FLOAT2D(0.60f, boxTop.Min()(2)), FLOAT2D(0.95f, boxBot.Max()(2))));
+  const PIX pixLine = PIX(pdp->dp_FontData->GetHeight()*pdp->dp_fTextScaling)+2;
+  const INDEX ctLines = box.Size()(2)/pixLine;
+  const COLOR colWin  = ContentSymbolColor(CS_OVERRIDES);
+  const COLOR colLose = ContentSymbolColor(CS_OVERRIDDEN);
+  // as many of each as fit, sharing the space when both have files
+  INDEX ctWin = _aContentWinFiles.size(), ctLose = _aContentLoseFiles.size();
+  if (ctWin==0 && ctLose==0) {
+    pdp->PutText(TRANS("no conflicts"), box.Min()(1), box.Min()(2), colText);
+    return;
+  }
+  const INDEX ctRoom = ctLines - (ctWin>0) - (ctLose>0);
+  INDEX ctShowWin = ctWin, ctShowLose = ctLose;
+  if (ctWin+ctLose>ctRoom) {
+    ctShowWin  = (ctLose==0) ? ctRoom-1 : Min(ctWin, Max(ctRoom/2-1, ctRoom-1-ctLose));
+    ctShowLose = ctRoom-1-ctShowWin-(ctWin>0 ? 1 : 0);
+    ctShowLose = Clamp(ctShowLose, (INDEX)0, ctLose);
+  }
+  PIX pixY = box.Min()(2);
+  const PIX pixX = box.Min()(1), pixW = box.Size()(1);
+  // file, then the row it beats or loses to, clipped to the column
+  struct Section { const char *strHead; const std::vector<std::pair<std::string, INDEX> > *pa; INDEX ctShow; COLOR col; const char *strRel; };
+  const Section asec[2] = {
+    { "Overrides", &_aContentWinFiles, ctShowWin, colWin, "over" },
+    { "Overridden by", &_aContentLoseFiles, ctShowLose, colLose, "by" },
+  };
+  for (INDEX s=0; s<2; s++) {
+    const Section &sec = asec[s];
+    if (sec.pa->empty()) continue;
+    CTString strHead;
+    strHead.PrintF("%s (%d)", (const char *)TRANSV(sec.strHead), (INDEX)sec.pa->size());
+    pdp->PutText(strHead, pixX, pixY, colText);
+    pixY += pixLine;
+    for (INDEX k=0; k<sec.ctShow; k++) {
+      const std::pair<std::string, INDEX> &pr = (*sec.pa)[k];
+      const CTString strOther = CTString(" ")+TRANSV(sec.strRel)+" "+ContentName(pr.second);
+      CTString strFile = pr.first.c_str();
+      const PIX pixOther = pdp->GetTextWidth(strOther);
+      while (strFile.Length()>4 && pdp->GetTextWidth(strFile)+pixOther>pixW) {
+        strFile.DeleteChar(0);   // keep the end: the file name, not its folders
+        if (strFile.Length()>3) { strFile.DeleteChar(0); strFile.DeleteChar(0); strFile.DeleteChar(0); strFile = CTString("...")+strFile; }
+      }
+      pdp->PutText(strFile+strOther, pixX, pixY, sec.col);
+      pixY += pixLine;
+    }
+    if ((INDEX)sec.pa->size()>sec.ctShow) {
+      CTString str;
+      str.PrintF(TRANSV("... and %d more"), (INDEX)sec.pa->size()-sec.ctShow);
+      pdp->PutText(str, pixX, pixY, sec.col);
+      pixY += pixLine;
+    }
+  }
 }
 
+// ------------------------ CContentGuideMenu implementation
+// What the content list is and how to drive it; shown on the first visit and on F1.
+
+static void ContentGuideOK(void)
+{
+  ChangeToMenu(&gmContentMenu);
+}
+
+void CContentGuideMenu::Initialize_t(void)
+{
+  mgContentGuideTitle.mg_boxOnScreen = BoxTitle();
+  mgContentGuideTitle.mg_strText = TRANS("CONTENT");
+  gm_lhGadgets.AddTail(mgContentGuideTitle.mg_lnNode);
+  const char *astr[] = {
+    "Every archive (.gro) and folder the game loads, in load order;",
+    "Base Game - the game's own archives and files - is always first.",
+    "A file in a lower row replaces the same file in rows above it.",
+    "",
+    "Enter or click: switch a row on or off.",
+    "Shift+Up/Down, or MOVE UP/DOWN: move the selected row.",
+    "Insert: add a separator above the selected row.",
+    "Enter or F2 on a separator: rename it.  Del: remove it.",
+    "",
+    "The symbol at a row's right: + overrides files of rows above,",
+    "- is overridden by rows below, both, crossed box: everything it",
+    "holds is overridden, empty box: off, so its files are unknown.",
+    "Selecting a row lights the rows it overrides green and the rows",
+    "overriding it red; the right column lists the files.",
+    "",
+    "APPLY saves the order and restarts the game to load it. F1: this.",
+  };
+  for (INDEX i=0; i<(INDEX)ARRAYCOUNT(astr); i++) {
+    CMGButton &mg = mgContentGuideLine[i];
+    mg.mg_strText = TRANSV(astr[i]);
+    mg.mg_bfsFontSize = BFS_MEDIUM;
+    mg.mg_iCenterI = -1;
+    mg.mg_bEnabled = FALSE;
+    mg.mg_bLabel = TRUE;
+    const FLOATaabbox2D boxRow = BoxMediumRow(i, _fGlobalOptionsAdjuster);
+    mg.mg_boxOnScreen = FLOATaabbox2D(FLOAT2D(0.10f, boxRow.Min()(2)), FLOAT2D(0.90f, boxRow.Max()(2)));
+    gm_lhGadgets.AddTail(mg.mg_lnNode);
+  }
+  mgContentGuideOK.mg_strText = TRANS("OK");
+  mgContentGuideOK.mg_bfsFontSize = BFS_LARGE;
+  mgContentGuideOK.mg_boxOnScreen = BoxMediumRow(17.0f, _fGlobalOptionsAdjuster);
+  mgContentGuideOK.mg_pActivatedFunction = &ContentGuideOK;
+  gm_lhGadgets.AddTail(mgContentGuideOK.mg_lnNode);
+}
 
 // ------------------------ CPlayerModelMenu implementation
 // The player's models as a list at the left and most of the screen showing the one

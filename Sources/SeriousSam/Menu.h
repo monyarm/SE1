@@ -154,7 +154,14 @@ public:
   void StartMenu(void);
   void EndMenu(void);
   void Think(void);
+  BOOL OnKeyDown(int iVKey);
   void RenderOverlay(CDrawPort *pdp);
+};
+
+// How the content menu works; opens on the first visit.
+class CContentGuideMenu : public CGameMenu {
+public:
+  void Initialize_t(void);
 };
 
 class CPlayerProfileMenu : public CGameMenu {

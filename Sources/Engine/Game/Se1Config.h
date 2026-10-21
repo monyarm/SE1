@@ -21,6 +21,7 @@ struct Se1GameProfile {
   std::string techTestLevel;
   std::string trainingLevel;
   std::vector<std::string> fallbacks; // game ids whose games/ data this one layers on (root-first)
+  std::vector<std::string> baseGro;   // `base_gro`: the game's own archives, by file name
 };
 
 // Loads the merged SE1 configuration:

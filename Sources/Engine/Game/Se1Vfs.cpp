@@ -13,6 +13,8 @@
 struct Se1VfsSource {
   std::string path;
   bool folder = false;
+  bool separator = false;   // path is its name
+  bool base = false;        // part of the base game
   bool enabled = true;
   std::vector<std::string> files;                       // folder: loose files as on disk
   std::unordered_map<std::string, std::string> lookup;  // folder: lower-case key -> on disk
@@ -123,8 +125,58 @@ void SE_VfsMove(int i, int iTo) {
 }
 
 int SE_VfsFind(const char *path) {
-  for (int i = 0; i < (int)_vfs.size(); i++) if (_vfs[i].path == path) return i;
+  for (int i = 0; i < (int)_vfs.size(); i++) if (!_vfs[i].separator && _vfs[i].path == path) return i;
   return -1;
+}
+
+bool SE_VfsIsSeparator(int i) { return in_range(i) && _vfs[i].separator; }
+
+void SE_VfsInsertSeparator(int i, const char *name) {
+  if (i < 0 || i > (int)_vfs.size()) return;
+  Se1VfsSource s;
+  s.path = (name != NULL) ? name : "";
+  s.separator = true;
+  _vfs.insert(_vfs.begin() + i, s);
+}
+
+void SE_VfsSetName(int i, const char *name) {
+  if (SE_VfsIsSeparator(i)) _vfs[i].path = (name != NULL) ? name : "";
+}
+
+void SE_VfsRemove(int i) {
+  if (SE_VfsIsSeparator(i)) _vfs.erase(_vfs.begin() + i);
+}
+
+static std::string base_name(const std::string &p) {
+  const size_t at = p.find_last_of('/');
+  return at == std::string::npos ? p : p.substr(at + 1);
+}
+static std::string dir_name(const std::string &p) {
+  const size_t at = p.find_last_of('/');
+  return at == std::string::npos ? std::string() : p.substr(0, at);
+}
+
+void SE_VfsMarkBase(const std::vector<std::string> &astrGroNames) {
+  std::vector<std::string> names;
+  for (const std::string &n : astrGroNames) names.push_back(loose_key(n.c_str()));
+  std::vector<std::string> dirs;
+  for (Se1VfsSource &s : _vfs) {
+    if (s.folder || s.separator) continue;
+    if (std::find(names.begin(), names.end(), loose_key(base_name(s.path).c_str())) == names.end()) continue;
+    s.base = true;
+    dirs.push_back(dir_name(s.path));
+  }
+  for (Se1VfsSource &s : _vfs) {
+    if (s.folder && std::find(dirs.begin(), dirs.end(), s.path) != dirs.end()) s.base = true;
+  }
+  std::stable_partition(_vfs.begin(), _vfs.end(), [](const Se1VfsSource &s) { return s.base; });
+}
+
+bool SE_VfsIsBase(int i) { return in_range(i) && _vfs[i].base; }
+int SE_VfsBaseCount(void) {
+  int ct = 0;
+  while (ct < (int)_vfs.size() && _vfs[ct].base) ct++;
+  return ct;
 }
 
 const std::vector<std::string> &SE_VfsFolderFiles(int i) {

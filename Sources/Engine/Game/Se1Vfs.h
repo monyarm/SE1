@@ -40,8 +40,21 @@ ENGINE_API void SE_VfsSetEnabled(int i, bool bEnabled);
 // Moves entry i to position iTo (both in range).
 ENGINE_API void SE_VfsMove(int i, int iTo);
 
-// Index of the entry with this path, or -1.
+// Index of the archive or folder with this path, or -1.
 ENGINE_API int SE_VfsFind(const char *path);
+
+// Separators: named dividers the content menu keeps between entries. They are
+// never mounted and hold nothing; SE_VfsEntry gives their name.
+ENGINE_API bool SE_VfsIsSeparator(int i);
+ENGINE_API void SE_VfsInsertSeparator(int i, const char *name);   // at i (0..count)
+ENGINE_API void SE_VfsSetName(int i, const char *name);           // separators only
+ENGINE_API void SE_VfsRemove(int i);                              // separators only
+
+// The base game: the archives named in the profile's `base_gro` and the folder
+// holding them, moved to the top of the list (in their order) and kept there.
+ENGINE_API void SE_VfsMarkBase(const std::vector<std::string> &astrGroNames);
+ENGINE_API bool SE_VfsIsBase(int i);
+ENGINE_API int SE_VfsBaseCount(void);   // they are entries 0..count-1
 
 // Loose files of folder entry i, relative to the folder, '/'-separated, as on disk.
 ENGINE_API const std::vector<std::string> &SE_VfsFolderFiles(int i);

@@ -388,6 +388,9 @@ bool SE_ConfigResolveGame(const char *name, Se1GameProfile &out) {
   out.introLevel = t.at_path("intro_level").value_or(std::string());
   out.techTestLevel = t.at_path("tech_test_level").value_or(std::string());
   out.trainingLevel = t.at_path("training_level").value_or(std::string());
+  if (auto *arr = t.at_path("base_gro").as_array()) {
+    for (auto &&e : *arr) if (auto s = e.value<std::string>()) out.baseGro.push_back(*s);
+  }
   if (auto *arr = t.at_path("fallbacks").as_array()) {
     for (auto &e : *arr)
       if (auto s = e.value<std::string>()) out.fallbacks.push_back(to_lower(*s));
@@ -902,14 +905,20 @@ void SE_VfsApplySavedOrder(const char *gameId) {
   const toml::array *a = r.table()["source"].as_array();
   if (a == NULL) return;
   // walk the saved list, pulling each known entry up to the next slot; whatever
-  // is left below those slots is new and keeps its given order
+  // is left below those slots is new and keeps its given order. The base game
+  // stays on top, wherever the file had it.
   int iNext = 0;
+  while (iNext < SE_VfsCount() && SE_VfsIsBase(iNext)) iNext++;
   for (const toml::node &n : *a) {
     const toml::table *t = n.as_table();
     if (t == NULL) continue;
+    if (const auto sep = (*t)["separator"].value<std::string>()) {
+      SE_VfsInsertSeparator(iNext++, sep->c_str());
+      continue;
+    }
     const std::string p = (*t)["path"].value_or(std::string());
     const int i = SE_VfsFind(p.c_str());
-    if (i < iNext) continue;   // gone, or listed twice
+    if (i < iNext) continue;   // gone, listed twice, or the base game
     SE_VfsMove(i, iNext);
     SE_VfsSetEnabled(iNext, (*t)["enabled"].value_or(true));
     iNext++;
@@ -920,7 +929,9 @@ bool SE_VfsSaveOrder(const char *gameId) {
   if (gameId == NULL || gameId[0] == 0) return false;
   toml::array a;
   for (int i = 0; i < SE_VfsCount(); i++) {
-    a.push_back(toml::table{ {"path", std::string(SE_VfsEntry(i))}, {"enabled", SE_VfsEnabled(i)} });
+    if (SE_VfsIsBase(i)) continue;   // always on top; marked from the profile
+    if (SE_VfsIsSeparator(i)) a.push_back(toml::table{ {"separator", std::string(SE_VfsEntry(i))} });
+    else a.push_back(toml::table{ {"path", std::string(SE_VfsEntry(i))}, {"enabled", SE_VfsEnabled(i)} });
   }
   toml::table t{ {"source", a} };
 #ifdef PLATFORM_UNIX

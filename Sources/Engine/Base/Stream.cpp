@@ -223,7 +223,7 @@ void InitStreams(void)
       // and later VFS entries win among themselves. The priority is the entry's
       // rank, which folder sources share, so a loose file and an archived one
       // compare by their place in the list (see ExpandFilePath_read).
-      if (SE_VfsIsFolder(iVfs) || !SE_VfsEnabled(iVfs)) continue;
+      if (SE_VfsIsFolder(iVfs) || SE_VfsIsSeparator(iVfs) || !SE_VfsEnabled(iVfs)) continue;
       UNZIPAddArchivePriority(CTFileName(CTString(SE_VfsEntry(iVfs))), iVfs+1);
     }
   } else {
@@ -1566,10 +1566,15 @@ static INDEX ExpandFilePath_read(ULONG ulType, const CTFileName &fnmFile, CTFile
     }
   }
 
-  // a folder source ranked above the archive holding the file serves it loose
-  // (not for the player's own files, which ExpandFilePath sent to the user dir)
-  if (_fnmApplicationPathTMP==_fnmApplicationPath) {
-    const INDEX iZipRank = (iFileInZip>=0 && !(ulType&EFP_NOZIPS)) ? UNZIPGetFilePriority(iFileInZip) : -1;
+  // A folder source ranked above the archive holding the file serves it loose, as
+  // upstream serves the app dir's loose files before its archives. With
+  // fil_bPreferZips any archive wins instead, again as upstream; then the folders
+  // are only asked for what no archive has. Not for the player's own files, which
+  // ExpandFilePath sent to the user dir.
+  const BOOL bFolders = _fnmApplicationPathTMP==_fnmApplicationPath;
+  const BOOL bZipHit = iFileInZip>=0 && !(ulType&EFP_NOZIPS);
+  if (bFolders && !(fil_bPreferZips && bZipHit)) {
+    const INDEX iZipRank = bZipHit ? UNZIPGetFilePriority(iFileInZip) : -1;
     std::string strFull;
     if (SE_VfsFindLoose(fnmFile, iZipRank, strFull) >= 0) {
       fnmExpanded = CTString(strFull.c_str());
