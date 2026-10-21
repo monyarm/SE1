@@ -49,10 +49,29 @@ plan. Ordered roughly by the recommended implementation sequence.
     - `HAVE_OPL`, `HAVE_ADL`, `HAVE_OPN`: GPL v3.0
     - `HAVE_WILDMIDI`: LGPL v3.0
 
-    So in Lite, MIDI plays through FluidSynth only and raw OPL formats are
-    disabled. The streamed formats (DUMB, game_music_emu, libxmp, libsndfile,
-    mpg123) are in both. For a GPLv2 engine, GUS and TiMidity++ could be switched
-    back on above Lite. First check whether TiMidity++ is GPLv2-only or "or later".
+    The streamed formats are in both builds: DUMB and libxmp (MOD/XM/IT/S3M),
+    game_music_emu (NSF/SPC/VGM and similar), libsndfile and mpg123.
+  - **What Lite loses.** Nothing for the shipped games: SE1 music is OGG (libvorbis)
+    and MP3 (amp11lib), and neither game ships MIDI. For mods:
+    - MIDI still plays in Lite, through FluidSynth with a SoundFont (`.sf2`).
+    - Lost: the FM-chip sound of MIDI. OPL (`oplsynth`) emulates the AdLib / Sound
+      Blaster OPL2/OPL3 chip with Doom's GENMIDI bank. ADL (libADLMIDI) is a more
+      accurate OPL3 MIDI player with many DOS game banks. OPN (libOPNMIDI) emulates
+      the YM2612/YM2608, the Sega Genesis and PC-98 sound.
+    - Lost: raw OPL captures (`.imf`, `.raw`, `.dro`). Nothing else plays these.
+    - Lost: WildMidi, a GUS-patch MIDI player. FluidSynth and TiMidity cover what it
+      does.
+  - **What a GPLv2 engine can switch back on above Lite.** OPL, ADL and OPN (GPLv3)
+    and WildMidi (LGPLv3) stay out, since neither licence can be linked into
+    GPLv2-only code. Two can come back:
+    - **`HAVE_GUS`**, the internal TiMidity GUS-patch player. GZDoom lists it as
+      LGPL and ZMusic calls it "legally viable", so it's compatible.
+    - **`HAVE_TIMIDITY`**, TiMidity++, marked GPL v2.0. Compatible either way, but
+      check whether it's "v2 only" or "v2 or later" before shipping. That decides
+      whether our combined binary stays GPLv2-only or could also be distributed
+      under a later GPL.
+    Building this needs a `zmusic` variant of our own: the Lite target with
+    `HAVE_GUS` and `HAVE_TIMIDITY` defined, linking `timidity` and `timidityplus`.
   - **Roland SC-55 emulation:** ZMusic issue #94 asks to integrate jcmoyer's
     Nuked-SC55 fork, which has been GPL-2.0-or-later since commit `062ea49`. That's
     GPLv2-compatible for us even though it isn't LGPL, so it could be added next to
