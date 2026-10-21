@@ -43,6 +43,10 @@ ENGINE_API std::string SE_ConfigGetString(const char *key);
 // a case-insensitive scan of [game]). Returns false if the name is undefined.
 ENGINE_API bool SE_ConfigResolveGame(const char *name, Se1GameProfile &out);
 
+// The shipped data directories of the active game, highest priority first: its
+// own (where its game.toml is), those of its `fallbacks` chain, then games/base.
+ENGINE_API std::vector<std::string> SE_ConfigDataDirs(void);
+
 // The names of every `[game.<name>]` in config, as written.
 ENGINE_API std::vector<std::string> SE_ConfigGameIds(void);
 

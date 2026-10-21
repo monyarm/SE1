@@ -62,6 +62,22 @@ run "print-game-info tse" --game tse --print-game-info
 run "list-content tfe"    --game tfe --list-content
 run "list-content tse"    --game tse --list-content
 run "dump-config"         --dump-config
+run "lua-selftest"        --lua-selftest
+
+# Shipped scripts run on LuaJIT and PUC Lua 5.1; LuaJIT accepts `goto <label>`,
+# 5.1 doesn't. Only a goto statement counts: comments and names containing goto pass.
+python3 - "$ROOT/games" <<'PYEOF' || exit 1
+import re, sys, pathlib
+bad = []
+for f in sorted(pathlib.Path(sys.argv[1]).rglob("*.lua")):
+    for n, line in enumerate(f.read_text().splitlines(), 1):
+        code = line.split("--", 1)[0]
+        if re.search(r"(?<![\w.])goto\s+[A-Za-z_]\w*\s*($|;|\s)", code):
+            bad.append(f"{f}:{n}: {line.strip()}")
+if bad:
+    print("FAIL goto in a shipped script (PUC Lua 5.1 has no goto):\n  " + "\n  ".join(bad)); sys.exit(1)
+print("PASS no goto in shipped scripts")
+PYEOF
 
 # Unknown --dump-config token must fail like --print-game-info.
 echo "== negative checks =="

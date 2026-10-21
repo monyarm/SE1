@@ -21,7 +21,8 @@ merged into one `Sources/` and deleted — do not reintroduce them.
 ## Build & verify (there is no unit-test framework)
 - `. tools/se1-env.sh` — machine build flags (`SE1_CMAKE_FLAGS`). On this machine
   cmake/ninja/bison/flex/SDL2/zlib come from a `nix profile` and are **not on PATH by
-  default**; install them with `nix profile install nixpkgs#cmake nixpkgs#ninja …`.
+  default**; install them with `nix profile install nixpkgs#cmake nixpkgs#ninja nixpkgs#luajit …`
+  (without LuaJIT the build uses the vendored PUC Lua 5.1.5).
 - **`tools/check.sh` is the gate:** configures+builds, asserts both module sets exist
   (`libEntitiesTFE.so`+`libEntitiesTSE.so`, `libGameTFE.so`+`libGameTSE.so`, `libShaders.so`;
   the engine/exe/tools/shaders/amp11lib are built once, unsuffixed),
@@ -54,7 +55,10 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   `SE_VfsFindLoose` / `UNZIPGetFilePriority`.
 - Config: TOML at `${XDG_CONFIG_HOME:-~/.config}/SE1/` (`config.toml` with `[game.<name>]`,
   plus `<game>.toml`); `autoexec` runs once.
-- Scriptable self-checks (early-exit flags): `--print-game-info`, `--list-content`,
+- Lua: `Sources/Engine/Script/Se1Lua.h` (LuaJIT or PUC Lua 5.1.5, one 5.1 dialect, sol2,
+  sandbox only). Scripts are found by relative path in the content VFS, then the
+  game's `games/` dirs; keep them 5.1-only (no `goto`; `check.sh` fails on it).
+- Scriptable self-checks (early-exit flags): `--print-game-info`, `--list-content`, `--lua-selftest`,
   `--dump-config`.
 
 ## Hard constraints (violating these corrupts saved content)
@@ -79,7 +83,8 @@ merged into one `Sources/` and deleted — do not reintroduce them.
 - **Never hand-edit or commit generated files** (they are gitignored and regenerate during
   the build): ECC output (`Sources/Entities*/*.h|cpp`), Bison/Flex (`**/Parser.*`,
   `**/Scanner.cpp`, `Sources/Engine/Ska/smcPars*`).
-- C++17 is required; `Sources/External/toml++/toml.hpp` is vendored (don't replace it).
+- C++17 is required; `Sources/External/toml++/toml.hpp`, `Sources/External/sol2/` and
+  `Sources/External/lua51/` are vendored (don't replace them; see their READMEs).
 - `Sources/External/SDL2/` is upstream SDL — never edit.
 - Git signing is configured with no key: commit with `git commit --no-gpg-sign`.
 - Stale packaging files still reference the removed `Sam*` trees and

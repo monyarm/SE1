@@ -44,6 +44,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "CmdLine.h"
 #include "Credits.h"
 #include "Engine/Game/Se1GameInfo.h"
+#include "Engine/Script/Se1Lua.h"
 #include "Engine/Game/Se1Vfs.h"
 #include "Engine/Game/Se1Config.h"
 #include <cstdio>
@@ -714,6 +715,8 @@ BOOL Init( HINSTANCE hInstance, int nCmdShow, CTString strCmdLine)
   _strModExt = SE_GetGameInfo().moduleSuffix;
   SE_UpdateModExt();  // keep sys_strModExt from being a stale ModEXT.txt snapshot
   SE_LoadDefaultFonts();
+  SE_LuaInit();
+  CPrintF("Lua: %s\n", SE_LuaVmName());
   // now print the output of command line parsing
   CPrintF("%s", (const char *) cmd_strOutput);
 
@@ -969,6 +972,7 @@ void End(void)
   _pGame->LCDEnd();
   // unlock the directory
   DirectoryLockOff();
+  SE_LuaShutdown();
   SE_EndEngine();
 
 #if PLATFORM_UNIX
@@ -1987,6 +1991,11 @@ int main(int argc, char **argv)
                SE_VfsEnabled(k) ? "" : " (disabled)");
       }
       return 0;
+    }
+    if (strcmp(argv[i], "--lua-selftest") == 0) {
+      // The sandbox, module loading and mod overrides, before the engine starts.
+      SE_ConfigLoad();
+      return SE_LuaSelfTest();
     }
     if (strcmp(argv[i], "--dump-config") == 0) {
       // Optional positional token selects a config-defined active game.

@@ -280,13 +280,20 @@ static void build_data_chain(const std::string &active,
   collect_chain(active, out, seen);
 }
 
+// The directory of each game's profile (game id -> dir of its game.toml), and the
+// games/ root, both from the last SE_ConfigLoad.
+static std::map<std::string, std::string> _gameDirs;
+static std::string _gamesRoot;
+
 void SE_ConfigLoad(void) {
   _merged = toml::table{};
+  _gameDirs.clear();
 
   const char *id = SE_GetGameInfo().id;
   std::string active = (id != NULL) ? to_lower(id) : std::string();
 
   std::string games = find_games_dir();
+  _gamesRoot = games;
   std::vector<std::string> files;
   if (!games.empty()) collect_data_tomls(games, 0, files);
 
@@ -294,7 +301,12 @@ void SE_ConfigLoad(void) {
   //     read `fallbacks` and to resolve an arbitrary `--game` token).
   for (const std::string &f : files) {
     std::string owner;
-    if (classify_data_path(f, owner) == SE1_DATA_PROFILE) merge_file(f);
+    if (classify_data_path(f, owner) != SE1_DATA_PROFILE) continue;
+    merge_file(f);
+    toml::parse_result r = toml::parse_file(f);
+    if (const toml::table *gt = r ? r.table()["game"].as_table() : NULL) {
+      for (auto &&[k, v] : *gt) _gameDirs[to_lower(std::string(k.str()))] = f.substr(0, f.find_last_of('/'));
+    }
   }
 
   // 1b. Build the active game's data chain from those profiles.
@@ -362,6 +374,18 @@ std::string SE_ConfigDump(void) {
 std::string SE_ConfigGetString(const char *key) {
   if (key == NULL) return "";
   return _merged.at_path(key).value_or(std::string());
+}
+
+std::vector<std::string> SE_ConfigDataDirs(void) {
+  std::vector<std::string> chain, dirs;
+  const char *id = SE_GetGameInfo().id;
+  if (id != NULL && id[0] != 0) build_data_chain(to_lower(id), chain);
+  for (size_t i = chain.size(); i-- > 0; ) {
+    std::map<std::string, std::string>::const_iterator it = _gameDirs.find(chain[i]);
+    if (it != _gameDirs.end()) dirs.push_back(it->second);
+  }
+  if (!_gamesRoot.empty()) dirs.push_back(_gamesRoot + "/base");
+  return dirs;
 }
 
 std::vector<std::string> SE_ConfigGameIds(void) {

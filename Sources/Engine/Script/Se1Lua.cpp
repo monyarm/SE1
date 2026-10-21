@@ -1,0 +1,409 @@
+#include "Engine/StdH.h"
+#include <Engine/Script/Se1Lua.h>
+#include <Engine/Script/Se1LuaBackend.h>
+#include <Engine/Base/Console.h>
+#include <Engine/Base/Console_internal.h>
+#include <Engine/Base/Shell.h>
+#include <Engine/Base/Shell_internal.h>
+#include <Engine/Base/Stream.h>
+#include <Engine/Base/Translation.h>
+#include <Engine/Game/Se1Config.h>
+#include <Engine/Game/Se1GameInfo.h>
+#include <Engine/Game/Se1Vfs.h>
+#include <Engine/Templates/DynamicStackArray.cpp>
+
+#include <sol/sol.hpp>
+#include <fstream>
+#include <sstream>
+#include <stdexcept>
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <sys/stat.h>
+
+extern CDynamicStackArray<ShellType> _shell_ast;
+
+static sol::state *_pLua = NULL;
+// require's cache: module name -> what the module returned.
+static sol::table *_ptLoaded = NULL;
+
+// Before the console exists (the early self-check flags) messages go to stderr.
+static void lua_print_line(const std::string &str)
+{
+  if (_pConsole != NULL) CPrintF("%s\n", str.c_str());
+  else fprintf(stderr, "%s\n", str.c_str());
+}
+
+void SE_LuaReport(const char *what, const char *message)
+{
+  lua_print_line(std::string("Lua: ") + (what != NULL ? what : "") + ": " + (message != NULL ? message : ""));
+}
+
+static bool read_file(const std::string &path, std::string &out)
+{
+  std::ifstream f(path.c_str(), std::ios::binary);
+  if (!f) return false;
+  std::ostringstream ss;
+  ss << f.rdbuf();
+  out = ss.str();
+  return true;
+}
+
+// Finds `rel` ('/'-separated, relative): the content VFS first (archives and
+// folders, last-wins, as for any file), then the game's shipped data directories.
+static bool find_script(const std::string &rel, std::string &code)
+{
+  if (_fnmApplicationPath != "") {
+    // the engine is up: the stream layer resolves archives and folders together
+    std::string strEngine = rel;
+    for (char &c : strEngine) if (c == '/') c = '\\';
+    const CTFileName fnm(strEngine.c_str(), 0);
+    if (FileExists(fnm)) {
+      try {
+        CTString str;
+        str.Load_t(fnm);
+        code = (const char *)str;
+        return true;
+      } catch (const char *) {}
+    }
+  } else {
+    // before the engine starts only folder sources can be read
+    std::string strFull;
+    if (SE_VfsFindLoose(rel.c_str(), 0, strFull) >= 0 && read_file(strFull, code)) return true;
+  }
+  const std::vector<std::string> dirs = SE_ConfigDataDirs();
+  for (size_t i = 0; i < dirs.size(); i++) {
+    if (read_file(dirs[i] + "/" + rel, code)) return true;
+  }
+  return false;
+}
+
+// Loads `rel` as a function with its own environment over the globals. Throws on
+// failure, which sol turns into a Lua error when called from a script.
+static sol::protected_function load_script(const std::string &rel)
+{
+  std::string code;
+  if (!find_script(rel, code)) throw std::runtime_error("no script '" + rel + "'");
+  // precompiled chunks can break out of any sandbox, so only source is loaded
+  if (!code.empty() && code[0] == '\x1b') throw std::runtime_error(rel + ": precompiled chunks are not loaded");
+  sol::state &L = SE_Lua();
+  sol::load_result lr = L.load_buffer(code.data(), code.size(), "@" + rel);
+  if (!lr.valid()) {
+    sol::error e = lr;
+    throw std::runtime_error(e.what());
+  }
+  sol::protected_function fn = lr;
+  sol::environment env(L, sol::create, L.globals());
+  env.set_on(fn);
+  return fn;
+}
+
+// A module name is dotted words: "ui.hud.common" -> "ui/hud/common.lua".
+static bool module_path(const std::string &name, std::string &rel)
+{
+  if (name.empty() || name[0] == '.' || name[name.size() - 1] == '.') return false;
+  rel.clear();
+  for (size_t i = 0; i < name.size(); i++) {
+    const char c = name[i];
+    if (c == '.') {
+      if (name[i + 1] == '.') return false;
+      rel += '/';
+    } else if (isalnum((unsigned char)c) || c == '_' || c == '-') {
+      rel += c;
+    } else {
+      return false;
+    }
+  }
+  rel += ".lua";
+  return true;
+}
+
+// Loads (or returns the cached) module `name`. Gives the error text instead when
+// it fails.
+static bool require_module(lua_State *L, const std::string &name, std::string &err)
+{
+  sol::table &loaded = *_ptLoaded;
+  sol::object cached = loaded[name];
+  if (cached.valid() && cached.get_type() != sol::type::lua_nil) {
+    cached.push(L);
+    return true;
+  }
+  std::string rel;
+  if (!module_path(name, rel)) { err = "bad module name '" + name + "'"; return false; }
+  try {
+    sol::protected_function fn = load_script(rel);
+    sol::protected_function_result r = fn(name);
+    if (!r.valid()) {
+      sol::error e = r;
+      err = e.what();
+      return false;
+    }
+    sol::object result = r.get<sol::object>();
+    if (!result.valid() || result.get_type() == sol::type::lua_nil) result = sol::make_object(L, true);
+    loaded[name] = result;
+    result.push(L);
+    return true;
+  } catch (const std::exception &e) {
+    err = e.what();
+    return false;
+  }
+}
+
+// Bound as raw C functions: a Lua error unwinds without running destructors on
+// PUC Lua and is a foreign exception to LuaJIT, so these raise it only after
+// every C++ object of theirs is gone.
+static int lua_require(lua_State *L)
+{
+  bool bOk;
+  {
+    std::string err;
+    bOk = require_module(L, luaL_checkstring(L, 1), err);
+    if (!bOk) lua_pushstring(L, err.c_str());
+  }
+  if (!bOk) return lua_error(L);
+  return 1;
+}
+
+static int lua_collectgarbage(lua_State *L)
+{
+  if (!lua_isnoneornil(L, 1) && strcmp(luaL_checkstring(L, 1), "count") != 0) {
+    return luaL_error(L, "collectgarbage only answers \"count\"");
+  }
+  lua_pushnumber(L, lua_gc(L, LUA_GCCOUNT, 0) + lua_gc(L, LUA_GCCOUNTB, 0) / 1024.0);
+  return 1;
+}
+
+static ShellTypeType symbol_type(const CShellSymbol *pss)
+{
+  return (pss->ss_istType >= 0 && pss->ss_istType < _shell_ast.Count())
+    ? _shell_ast[pss->ss_istType].st_sttType : STT_ILLEGAL;
+}
+
+// A shell symbol's value (INDEX/FLOAT as a number, CTString as a string), or nil.
+static sol::object lua_cvar(sol::this_state ts, const std::string &name)
+{
+  sol::state_view L(ts);
+  CShellSymbol *pss = (_pShell != NULL) ? _pShell->GetSymbol(name.c_str(), TRUE) : NULL;
+  if (pss == NULL || pss->ss_pvValue == NULL) return sol::make_object(L, sol::lua_nil);
+  switch (symbol_type(pss)) {
+  case STT_INDEX:  return sol::make_object(L, (double)*(INDEX *)pss->ss_pvValue);
+  case STT_FLOAT:  return sol::make_object(L, (double)*(FLOAT *)pss->ss_pvValue);
+  case STT_STRING: return sol::make_object(L, std::string((const char *)*(CTString *)pss->ss_pvValue));
+  default:         return sol::make_object(L, sol::lua_nil);
+  }
+}
+
+// Sets a `persistent user` shell symbol (the menu options); anything else is
+// refused, so a script can't change the engine's internals.
+static bool lua_setcvar(const std::string &name, sol::object value)
+{
+  CShellSymbol *pss = (_pShell != NULL) ? _pShell->GetSymbol(name.c_str(), TRUE) : NULL;
+  if (pss == NULL || pss->ss_pvValue == NULL) return false;
+  if ((pss->ss_ulFlags & (SSF_PERSISTENT|SSF_USER)) != (SSF_PERSISTENT|SSF_USER)) return false;
+  if (pss->ss_ulFlags & SSF_CONSTANT) return false;
+  switch (symbol_type(pss)) {
+  case STT_INDEX:
+    if (!value.is<double>()) return false;
+    *(INDEX *)pss->ss_pvValue = (INDEX)value.as<double>();
+    return true;
+  case STT_FLOAT:
+    if (!value.is<double>()) return false;
+    *(FLOAT *)pss->ss_pvValue = (FLOAT)value.as<double>();
+    return true;
+  case STT_STRING:
+    if (!value.is<std::string>()) return false;
+    *(CTString *)pss->ss_pvValue = value.as<std::string>().c_str();
+    return true;
+  default:
+    return false;
+  }
+}
+
+static void lua_print(sol::variadic_args va, sol::this_state ts)
+{
+  sol::state_view L(ts);
+  sol::protected_function tostring = L["tostring"];
+  std::string str;
+  for (size_t i = 0; i < va.size(); i++) {
+    if (i > 0) str += "\t";
+    sol::protected_function_result r = tostring(va[i]);
+    str += r.valid() ? r.get<std::string>() : std::string("?");
+  }
+  lua_print_line(str);
+}
+
+static void build_state(sol::state &L)
+{
+  L.open_libraries(sol::lib::base, sol::lib::string, sol::lib::table, sol::lib::math);
+  SE_LuaBackendOpenBit(L.lua_state());
+
+  // the sandbox: nothing that reads files, loads code or reaches outside
+  static const char *astrRemove[] = {
+    "dofile", "loadfile", "load", "loadstring", "setfenv", "getfenv", "newproxy",
+    "gcinfo", "module", "require", "collectgarbage", "io", "os", "debug", "package", "jit",
+  };
+  for (size_t i = 0; i < sizeof(astrRemove)/sizeof(astrRemove[0]); i++) L[astrRemove[i]] = sol::lua_nil;
+  L["string"]["dump"] = sol::lua_nil;
+  lua_register(L.lua_state(), "collectgarbage", &lua_collectgarbage);
+  lua_register(L.lua_state(), "require", &lua_require);
+  L["print"] = &lua_print;
+
+  // engine bindings: in `se` and as globals of the same name
+  sol::table se = L.create_named_table("se");
+  sol::table game = L.create_table();
+  game["id"] = std::string(SE_GetGameInfo().id != NULL ? SE_GetGameInfo().id : "");
+  game["name"] = std::string(SE_GetGameInfo().gameName != NULL ? SE_GetGameInfo().gameName : "");
+  se["game"] = game;
+  se["cvar"] = &lua_cvar;
+  se["setcvar"] = &lua_setcvar;
+  se["tr"] = [](const std::string &str) { return std::string(TranslateConst(str.c_str(), 0)); };
+  se["print"] = L["print"];
+  for (auto &&kv : se) L[kv.first] = kv.second;
+}
+
+// `lua "<code>"` in the console: runs a line in its own environment.
+static void lua_shell_command(void *pArgs)
+{
+  CTString strCode = *NEXTARGUMENT(CTString *);
+  sol::state &L = SE_Lua();
+  sol::load_result lr = L.load_buffer((const char *)strCode, strCode.Length(), "=console");
+  if (!lr.valid()) { sol::error e = lr; SE_LuaReport("console", e.what()); return; }
+  sol::protected_function fn = lr;
+  sol::environment env(L, sol::create, L.globals());
+  env.set_on(fn);
+  sol::protected_function_result r = fn();
+  if (!r.valid()) { sol::error e = r; SE_LuaReport("console", e.what()); }
+}
+
+void SE_LuaInit(void)
+{
+  if (_pLua != NULL) return;
+  _pLua = new sol::state;
+  _ptLoaded = new sol::table(_pLua->create_table());
+  build_state(*_pLua);
+  if (_pShell != NULL) {
+    _pShell->DeclareSymbol("user void lua(CTString);", (void *)&lua_shell_command);
+  }
+}
+
+void SE_LuaShutdown(void)
+{
+  delete _ptLoaded; _ptLoaded = NULL;
+  delete _pLua; _pLua = NULL;
+}
+
+sol::state &SE_Lua(void)
+{
+  if (_pLua == NULL) SE_LuaInit();
+  return *_pLua;
+}
+
+const char *SE_LuaVmName(void) { return SE_LuaBackendName(); }
+
+void SE_LuaForgetModules(void)
+{
+  if (_ptLoaded != NULL) *_ptLoaded = SE_Lua().create_table();
+}
+
+bool SE_LuaRunFile(const char *path, sol::object &result)
+{
+  try {
+    sol::protected_function fn = load_script(path != NULL ? path : "");
+    sol::protected_function_result r = fn();
+    if (!r.valid()) {
+      sol::error e = r;
+      SE_LuaReport(path, e.what());
+      return false;
+    }
+    result = r.get<sol::object>();
+    return true;
+  } catch (const std::exception &e) {
+    SE_LuaReport(path, e.what());
+    return false;
+  }
+}
+
+// --- self-check ------------------------------------------------------------
+
+static int _ctFailed = 0;
+
+static void check(const char *strCase, bool bOk)
+{
+  printf("%s lua: %s\n", bOk ? "PASS" : "FAIL", strCase);
+  if (!bOk) _ctFailed++;
+}
+
+// Runs `code` as a chunk and gives its first result as a string ("" on error,
+// with the error in `err`).
+static std::string run(const char *code, std::string *err = NULL)
+{
+  sol::state &L = SE_Lua();
+  sol::load_result lr = L.load_buffer(code, strlen(code), "@selftest.lua");
+  if (!lr.valid()) { sol::error e = lr; if (err) *err = e.what(); return ""; }
+  sol::protected_function fn = lr;
+  sol::environment env(L, sol::create, L.globals());
+  env.set_on(fn);
+  sol::protected_function_result r = fn();
+  if (!r.valid()) { sol::error e = r; if (err) *err = e.what(); return ""; }
+  sol::object o = r.get<sol::object>();
+  return o.is<std::string>() ? o.as<std::string>() : (o.is<bool>() ? (o.as<bool>() ? "true" : "false") : "");
+}
+
+static bool write_file(const std::string &path, const char *text)
+{
+  std::ofstream f(path.c_str(), std::ios::binary);
+  f << text;
+  return (bool)f;
+}
+
+int SE_LuaSelfTest(void)
+{
+  _ctFailed = 0;
+  printf("lua: %s\n", SE_LuaVmName());
+  check("io, os, debug, package and jit are nil",
+    run("return tostring(io == nil and os == nil and debug == nil and package == nil and jit == nil)") == "true");
+  check("loadstring, load, dofile, loadfile, setfenv, getfenv are nil",
+    run("return tostring(loadstring == nil and load == nil and dofile == nil and loadfile == nil"
+        " and setfenv == nil and getfenv == nil)") == "true");
+  check("string.dump is nil", run("return tostring(string.dump == nil)") == "true");
+  check("table.pack is nil (no 5.2 extensions)", run("return tostring(table.pack == nil)") == "true");
+  check("bit.band works", run("return tostring(bit.band(0xF0, 0x3C) == 0x30)") == "true");
+  check("cvar is se.cvar", run("return tostring(cvar == se.cvar and setcvar == se.setcvar and tr == se.tr)") == "true");
+  check("a script's globals are its own", run("cvar = 1; return 'x'") == "x" && run("return tostring(cvar == se.cvar)") == "true");
+  check("collectgarbage answers only \"count\"",
+    run("return tostring(type(collectgarbage('count')) == 'number' and not pcall(collectgarbage, 'collect'))") == "true");
+  {
+    std::string err;
+    run("local x = nil\nreturn x.y", &err);
+    check("errors name file:line", err.find("selftest.lua:2:") != std::string::npos);
+  }
+  check("require refuses paths outside the script path",
+    run("return tostring(not pcall(require, '../etc/passwd') and not pcall(require, '/etc/passwd'))") == "true");
+
+  // a shipped module, then the same path from a mod folder, which must win
+  check("require finds a shipped script",
+    run("return require('scripts.selftest')") == "shipped");
+  char achDir[] = "/tmp/se1-lua-selftest-XXXXXX";
+  if (mkdtemp(achDir) != NULL) {
+    const std::string strDir = achDir;
+    mkdir((strDir + "/scripts").c_str(), 0755);
+    write_file(strDir + "/scripts/selftest.lua", "return 'mod'\n");
+    SE_VfsAddDir(strDir.c_str());
+    SE_LuaForgetModules();
+    check("a mod folder overrides a shipped script", run("return require('scripts.selftest')") == "mod");
+    write_file(strDir + "/scripts/compiled.lua", "\x1bLuaQ precompiled");
+    SE_VfsClear();
+    SE_VfsAddDir(strDir.c_str());
+    std::string err;
+    run("return require('scripts.compiled')", &err);
+    check("precompiled chunks are refused", err.find("precompiled") != std::string::npos);
+    unlink((strDir + "/scripts/compiled.lua").c_str());
+    unlink((strDir + "/scripts/selftest.lua").c_str());
+    rmdir((strDir + "/scripts").c_str());
+    rmdir(strDir.c_str());
+  } else {
+    check("a mod folder overrides a shipped script (temp dir)", false);
+  }
+  printf("%s lua selftest (%d failed)\n", _ctFailed == 0 ? "PASS" : "FAIL", _ctFailed);
+  return _ctFailed;
+}

@@ -15,22 +15,20 @@ plan. Ordered roughly by the recommended implementation sequence.
   - SE2's Macro
   - Revolution's BromScript: closed source, so study only its observable behaviour,
     never its code or assets
-- **Still to choose: which VM.**
-  - **LuaJIT**: fastest, and sol2 supports it. It implements the Lua 5.1 API (plus
-    some 5.2), and it doesn't support every architecture upstream builds (riscv64,
-    loongarch64, ppc64le, s390x). So it needs a plain Lua build as the fallback, and
-    scripts must stick to the shared subset.
-  - **Luau**: sandboxing built in, plus gradual types. It is its own VM, not
-    LuaJIT-compatible, and sol2 doesn't officially support it.
-  - So the pick is LuaJIT + plain Lua (sandboxed by hand) or Luau (sandboxed by
-    design). Record the decision before implementation.
-- **Sandboxing, whichever VM.** Mods get content + scripts only, with no native reach:
-  - a whitelisted environment (`_ENV`, or Luau's sandbox)
-  - an instruction budget (`lua_sethook` / Luau interrupts)
-  - an allocator with a memory cap
-  - no `io`, `os`, `package`/`require` from disk, or `debug`
-  Only built-in game modules are native, and legacy native mod loading stays
-  untouched and deprecated.
+- **Runtime (delivered).** `Sources/Engine/Script/Se1Lua.*`:
+  - **VMs:** LuaJIT, or the vendored PUC Lua 5.1.5 where LuaJIT is missing
+    (`SE1_LUA=auto|luajit|lua51`). Both run exactly the Lua 5.1 language: no 5.2
+    compat, and `bit` on both (LuaBitOp on PUC). `Se1LuaBackend.cpp` is the only
+    code that knows which VM is built.
+  - **Sandbox, the only protection:** no `io`, `os`, `debug`, `package` or `jit`,
+    no code loading except `require`, and no precompiled chunks. There is no
+    instruction budget or memory cap, since both would need the JIT off.
+  - **Mods ship Lua:** scripts resolve through the content VFS first, then the
+    game's shipped `games/` directories.
+  - `--lua-selftest` checks all of this on whichever VM is built.
+- **Next: UI layouts in Lua** - the HUD, then the menus, then the settings
+  screens. C++ keeps the primitives and the big special screens; Lua does layout
+  and composite widgets.
 - **API surface.** Expose the Classics Patch API shape (the SE1 precedent) plus a
   BromScript-style `RegisterHook` entry point, with a minimal library set: Core,
   Shell, Timer, Message, World, Entities.

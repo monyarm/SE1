@@ -671,7 +671,49 @@ include_directories(
     .
     ${SERIOUS_TREE_ROOT}/Sources/External
     ${SERIOUS_TREE_ROOT}/Sources/External/libogg/include
+    ${SERIOUS_TREE_ROOT}/Sources/External/sol2
 )
+
+# Lua: LuaJIT when it is available for this target, else the vendored PUC Lua
+# 5.1.5. Both run the same Lua 5.1 language; only Engine/Script/Se1LuaBackend.cpp
+# knows which one is built.
+set(SE1_LUA "auto" CACHE STRING "Lua VM: auto (LuaJIT if found), luajit, lua51")
+set(SE1_LUA_VM "")
+set(SE1_LUA_LIBS "")
+if(NOT SE1_LUA STREQUAL "lua51")
+  find_package(PkgConfig QUIET)
+  if(PKG_CONFIG_FOUND)
+    pkg_check_modules(LUAJIT QUIET luajit)
+  endif()
+  if(LUAJIT_FOUND)
+    set(SE1_LUA_VM "luajit")
+    include_directories(${LUAJIT_INCLUDE_DIRS})
+    set(SE1_LUA_LIBS ${LUAJIT_LINK_LIBRARIES})
+    add_definitions(-DSE1_LUA_LUAJIT=1 -DSOL_LUAJIT=1)
+  elseif(SE1_LUA STREQUAL "luajit")
+    message(FATAL_ERROR "SE1_LUA=luajit but pkg-config finds no luajit")
+  endif()
+endif()
+if(SE1_LUA_VM STREQUAL "")
+  set(SE1_LUA_VM "lua51")
+  set(_lua51 ${SERIOUS_TREE_ROOT}/Sources/External/lua51)
+  add_library(se1lua51 SHARED
+    ${_lua51}/lapi.c ${_lua51}/lcode.c ${_lua51}/ldebug.c ${_lua51}/ldo.c ${_lua51}/ldump.c
+    ${_lua51}/lfunc.c ${_lua51}/lgc.c ${_lua51}/llex.c ${_lua51}/lmem.c ${_lua51}/lobject.c
+    ${_lua51}/lopcodes.c ${_lua51}/lparser.c ${_lua51}/lstate.c ${_lua51}/lstring.c
+    ${_lua51}/ltable.c ${_lua51}/ltm.c ${_lua51}/lundump.c ${_lua51}/lvm.c ${_lua51}/lzio.c
+    ${_lua51}/lauxlib.c ${_lua51}/lbaselib.c ${_lua51}/ldblib.c ${_lua51}/liolib.c
+    ${_lua51}/lmathlib.c ${_lua51}/loslib.c ${_lua51}/ltablib.c ${_lua51}/lstrlib.c
+    ${_lua51}/loadlib.c ${_lua51}/linit.c ${_lua51}/bit.c
+  )
+  set_target_properties(se1lua51 PROPERTIES LINKER_LANGUAGE C)
+  target_compile_definitions(se1lua51 PRIVATE LUA_USE_POSIX)
+  target_link_libraries(se1lua51 m)
+  include_directories(BEFORE ${_lua51})
+  set(SE1_LUA_LIBS se1lua51)
+  add_definitions(-DSE1_LUA_PUC=1)
+endif()
+message(STATUS "SE1 Lua VM: ${SE1_LUA_VM}")
 if(USE_TREMOR)
 if(PANDORA)
     include_directories(/mnt/utmp/codeblocks/usr/include/tremor)
@@ -1055,6 +1097,8 @@ set(ENGINE_SRCS
     Engine/Game/Se1GameInfo.cpp
     Engine/Game/Se1Vfs.cpp
     Engine/Game/Se1Config.cpp
+    Engine/Script/Se1Lua.cpp
+    Engine/Script/Se1LuaBackend.cpp
     Engine/Base/Anim.cpp
     Engine/Base/CRC.cpp
     Engine/Base/CRCTable.cpp
@@ -1227,7 +1271,7 @@ if(MACOSX)
     target_link_libraries(${ENGINELIB} "-undefined dynamic_lookup")
 endif()
 add_dependencies(${ENGINELIB} ParseEntities${MP})
-target_link_libraries(${ENGINELIB} engine_safemath)
+target_link_libraries(${ENGINELIB} engine_safemath ${SE1_LUA_LIBS})
 if(FREEBSD)
 target_link_libraries(${ENGINELIB} ${SDL2_LIBRARY})
 target_link_libraries(${ENGINELIB} ${ZLIB_LIBRARIES})
