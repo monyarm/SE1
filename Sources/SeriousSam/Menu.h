@@ -239,12 +239,6 @@ public:
   void EndMenu(void);
 };
 
-class CVideoOptionsMenu : public CGameMenu {
-public:
-  void StartMenu(void);
-  void Initialize_t(void);
-};
-
 // How many presets a single screen can list. Presets come from the game's data, so
 // this is a cap, not a count.
 #define UI_MAX_PRESETS_PER_SCREEN 8

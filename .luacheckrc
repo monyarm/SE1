@@ -15,5 +15,6 @@ read_globals = {
   "running_single_player", "host_address", "join_address", "connection_name",
   "refresh", "sound_format", "set_sound_format", "audio_auto_adjust",
   "game_types", "custom_level", "level_title", "validate_level",
+  "video_adapters", "video_aspects", "video_resolutions", "video_current", "video_apply",
 }
 max_line_length = 110

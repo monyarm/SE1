@@ -463,44 +463,7 @@ CMGTrigger mgAxisSmoothTrigger;
 CLuaMenu gmOptionsMenu("options");
 
 // -------- Video options menu
-CVideoOptionsMenu gmVideoOptionsMenu;
-CMGTitle mgVideoOptionsTitle;
-CMGTrigger mgDisplayAPITrigger;
-CTString astrDisplayAPIRadioTexts[] = {
-  RADIOTRANS( "OpenGL"),
-
-};
-CMGTrigger mgDisplayAdaptersTrigger;
-CMGTrigger mgFullScreenTrigger;
-CMGTrigger mgAspectRatiosTrigger;
-CMGTrigger mgBorderLessTrigger;
-CMGTrigger mgResolutionsTrigger;
-CMGTrigger mgDisplayPrefsTrigger;
-CTString astrDisplayPrefsRadioTexts[] = {
-  RADIOTRANS( "Speed"),
-  RADIOTRANS( "Normal"),
-  RADIOTRANS( "Quality"),
-  RADIOTRANS( "Custom"),
-};
-INDEX         _ctResolutions = 0;
-CTString     * _astrResolutionTexts = NULL;
-CDisplayMode *_admResolutionModes  = NULL;
-
-INDEX         _ctAspectRatios = 0;
-CTString     * _astrAspectRatioTexts = NULL;
-CDisplayMode *_admAspectRatioModes  = NULL;
-
-INDEX         _ctAdapters = 0;
-CTString     * _astrAdapterTexts = NULL;
-CMGButton mgVideoRendering;
-CMGTrigger mgBitsPerPixelTrigger;
-CTString astrBitsPerPixelRadioTexts[] = {
-  RADIOTRANS( "Desktop"),
-  RADIOTRANS( "16 BPP"),
-  RADIOTRANS( "32 BPP"),
-};
-
-CMGButton mgVideoOptionsApply;
+CLuaMenu gmVideoOptionsMenu("video_options");
 
 // -------- UI appearance menu
 CUIOptionsMenu gmUIOptionsMenu;
@@ -590,43 +553,10 @@ void TranslateRadioTexts(CTString astr[], INDEX ct)
 }
 
 // make description for a given resolution
-CTString GetResolutionDescription(CDisplayMode &dm)
-{
-  CTString str;
-  // if dual head
-  if (dm.IsDualHead()) {
-    str.PrintF(TRANSV("%dx%d double"), dm.dm_pixSizeI/2, dm.dm_pixSizeJ);
-  // if widescreen
-  } else if (dm.IsWideScreen()) {
-    str.PrintF(TRANSV("%dx%d wide"), dm.dm_pixSizeI, dm.dm_pixSizeJ);
-  // otherwise it is normal
-  } else {
-    str.PrintF("%dx%d", dm.dm_pixSizeI, dm.dm_pixSizeJ);
-  }
-  return str;
-}
 
 // make description for a given resolution
-void SetResolutionInList(INDEX iRes, PIX pixSizeI, PIX pixSizeJ)
-{
-  ASSERT(iRes>=0 && iRes<_ctResolutions);
-
-  CTString &str    = _astrResolutionTexts[iRes];
-  CDisplayMode &dm = _admResolutionModes[iRes];
-  dm.dm_pixSizeI = pixSizeI;
-  dm.dm_pixSizeJ = pixSizeJ;
-  str = GetResolutionDescription(dm);
-}
 
 // make description for a given aspect ratio
-void SetAspectRatioInList(INDEX iAsp, PIX aspSizeI, PIX aspSizeJ)
-{
-  CTString &str    = _astrAspectRatioTexts[iAsp];
-  CDisplayMode &dm = _admAspectRatioModes[iAsp];
-  dm.dm_pixSizeI = aspSizeI;
-  dm.dm_pixSizeJ = aspSizeJ;
-  str.PrintF("%d:%d", aspSizeI, aspSizeJ);
-}
 
 // set new thumbnail
 void SetThumbnail(CTFileName fn)
@@ -1768,92 +1698,12 @@ void StopRecordingDemo(void)
   _pNetwork->StopDemoRec();
   gmInGameMenu.Update();   // the button reads RECORD DEMO again
 }
-static void ResolutionToSize(INDEX iRes, PIX &pixSizeI, PIX &pixSizeJ)
-{
-    //ASSERT(iRes>=0 && iRes<_ctResolutions);
-	if (iRes < 0 || iRes >= _ctResolutions) iRes=0;
-    CDisplayMode &dm = _admResolutionModes[iRes];
-    pixSizeI = dm.dm_pixSizeI;
-    pixSizeJ = dm.dm_pixSizeJ;
-}
-
-static void AspectRatioToSize(INDEX iAsp, PIX &aspSizeI, PIX &aspSizeJ)
-{
-	if (iAsp < 0 || iAsp >= _ctAspectRatios) iAsp = 0;
-	CDisplayMode &dm = _admAspectRatioModes[iAsp];
-	aspSizeI = dm.dm_pixSizeI;
-	aspSizeJ = dm.dm_pixSizeJ;
-}
-
-static void SizeToResolution(PIX pixSizeI, PIX pixSizeJ, PIX aspSizeI, PIX aspSizeJ, INDEX &iRes, INDEX &iAsp)
-{
-	long found=0;
-	for(iAsp=0; iAsp<_ctAspectRatios; iAsp++)
-	{
-	    CDisplayMode &dm = _admAspectRatioModes[iAsp];
-		if (dm.dm_pixSizeI==aspSizeI && dm.dm_pixSizeJ==aspSizeJ)
-		{
-			found=1;
-	      	break;
-	    }
-	}
-	if (!found)
-	{
-		iAsp=0;
-	};
-
-	for(iRes=0; iRes<_ctResolutions; iRes++)
-	{
-		CDisplayMode &dm = _admResolutionModes[iRes];
-		if (dm.dm_pixSizeI==pixSizeI)
-		{
-      		return;
-    	}
-	}
-
-  	// if still none found
-  	ASSERT(FALSE);  // this should never happen
-  	// return first one
-  	iRes = 0;
-}
 
 
-static INDEX APIToSwitch(enum GfxAPIType gat)
-{
-  switch(gat) {
-  case GAT_OGL: return 0;
-  default: ASSERT(FALSE); return 0;
-  }
-}
-static enum GfxAPIType SwitchToAPI(INDEX i)
-{
-  switch(i) {
-  case 0: return GAT_OGL;
-  default: ASSERT(FALSE); return GAT_OGL;
-  }
-}
 
-static INDEX DepthToSwitch(enum DisplayDepth dd)
-{
-  switch(dd) {
-  case DD_DEFAULT: return 0;
-  case DD_16BIT  : return 1;
-  case DD_32BIT  : return 2;
-  default: ASSERT(FALSE); return 0;
-  }
-}
-static enum DisplayDepth SwitchToDepth(INDEX i)
-{
-  switch(i) {
-  case 0: return DD_DEFAULT;
-  case 1: return DD_16BIT;
-  case 2: return DD_32BIT;
-  default: ASSERT(FALSE); return DD_DEFAULT;
-  }
-}
 
-static void InitVideoOptionsButtons(void);
-static void UpdateVideoOptionsButtons(INDEX i);
+
+
 
 void RevertVideoSettings(void)
 {
@@ -1869,67 +1719,11 @@ void RevertVideoSettings(void)
   sam_iGfxAPI           = sam_old_iGfxAPI;
   sam_iVideoSetup       = sam_old_iVideoSetup;
 
-  // update the video mode
+  // update the video mode; the menu reads it again when the confirmation closes
   extern void ApplyVideoMode(void);
   ApplyVideoMode();
-
-  // refresh buttons
-  InitVideoOptionsButtons();
-  UpdateVideoOptionsButtons(-1);
 }
 
-void ApplyVideoOptions(void)
-{
-  sam_old_bBorderLessActive = sam_bBorderLessActive;
-  sam_old_bFullScreenActive = sam_bFullScreenActive;
-  sam_old_iScreenSizeI      = sam_iScreenSizeI;
-  sam_old_iScreenSizeJ      = sam_iScreenSizeJ;
-  sam_old_iAspectSizeI      = sam_iAspectSizeI;
-  sam_old_iAspectSizeJ      = sam_iAspectSizeJ;
-  sam_old_iDisplayDepth     = sam_iDisplayDepth;
-  sam_old_iDisplayAdapter   = sam_iDisplayAdapter;
-  sam_old_iGfxAPI           = sam_iGfxAPI;
-  sam_old_iVideoSetup       = sam_iVideoSetup;
-
-  BOOL bBorderLessMode = mgBorderLessTrigger.mg_iSelected; // == 1;
-  BOOL bFullScreenMode = mgFullScreenTrigger.mg_iSelected; // == 1;
-  PIX pixWindowSizeI, pixWindowSizeJ;
-  PIX aspWindowSizeI, aspWindowSizeJ;
-
-  ResolutionToSize(mgResolutionsTrigger.mg_iSelected, pixWindowSizeI, pixWindowSizeJ);
-  AspectRatioToSize(mgAspectRatiosTrigger.mg_iSelected, aspWindowSizeI, aspWindowSizeJ);
-  enum GfxAPIType gat  = SwitchToAPI(mgDisplayAPITrigger.mg_iSelected);
-  enum DisplayDepth dd = SwitchToDepth(mgBitsPerPixelTrigger.mg_iSelected);
-  const INDEX iAdapter = mgDisplayAdaptersTrigger.mg_iSelected;
-
-  // setup preferences
-  extern INDEX _iLastPreferences;
-  if( sam_iVideoSetup==3) _iLastPreferences = 3;
-  sam_iVideoSetup = mgDisplayPrefsTrigger.mg_iSelected;
-
-  // force fullscreen mode if needed
-  CDisplayAdapter &da = _pGfx->gl_gaAPI[gat].ga_adaAdapter[iAdapter];
-  if( da.da_ulFlags & DAF_FULLSCREENONLY) { bFullScreenMode = TRUE; bBorderLessMode = FALSE;}
-  if( da.da_ulFlags & DAF_16BITONLY) dd = DD_16BIT;
-  if( bBorderLessMode ) { bFullScreenMode = FALSE;}
-  // force window to always be in default colors
-  if( !bFullScreenMode) dd = DD_DEFAULT;
-
-  //CPrintF(TRANS(" bFullScreenMode,  bFullScreenMode mode could not be set!\n"), bFullScreenMode,);
-
-  // (try to) set mode
-  sam_bBorderLessActive = bBorderLessMode;
-  StartNewMode(gat, iAdapter, pixWindowSizeI, pixWindowSizeJ, aspWindowSizeI, aspWindowSizeJ, dd, bFullScreenMode, bBorderLessMode);
-
-  //_fBigSizeJ = (2 - ((float)pixWindowSizeI / (float)pixWindowSizeJ))/10.0;
-
-  // refresh buttons
-  InitVideoOptionsButtons();
-  UpdateVideoOptionsButtons(-1);
-  
-  // ask user to keep or restore
-  if( bFullScreenMode) VideoConfirm();
-}
 
 #define VOLUME_STEPS  50
 
@@ -2091,9 +1885,6 @@ void InitializeMenus(void)
   {
     TRANSLATERADIOARRAY(astrNoYes);
     TRANSLATERADIOARRAY(astrComputerInvoke);
-    TRANSLATERADIOARRAY(astrDisplayAPIRadioTexts);
-    TRANSLATERADIOARRAY(astrDisplayPrefsRadioTexts);
-    TRANSLATERADIOARRAY(astrBitsPerPixelRadioTexts);
     TRANSLATERADIOARRAY(astrMaxPlayersRadioTexts);
     TRANSLATERADIOARRAY(astrWeapon);
     TRANSLATERADIOARRAY(astrSplitScreenRadioTexts);
@@ -2158,8 +1949,6 @@ void InitializeMenus(void)
     gmOptionsMenu.gm_pgmParentMenu = &gmMainMenu;
 
     gmVideoOptionsMenu.Initialize_t();
-    gmVideoOptionsMenu.gm_strName="VideoOptions";
-    gmVideoOptionsMenu.gm_pmgSelectedByDefault = &mgDisplayAPITrigger;
     gmVideoOptionsMenu.gm_pgmParentMenu = &gmOptionsMenu;
 
     gmAudioOptionsMenu.Initialize_t();
@@ -3317,6 +3106,7 @@ static void LuaMenuBindings(void)
     { "select_level_split",     &StartSelectLevelFromSplit },
     { "game_options_split",     &StartGameOptionsFromSplitScreen },
     { "start_split_game",       &StartSelectPlayersMenuFromSplit },
+    { "rendering_options",      &StartRenderingOptionsMenu },
   };
   for (size_t i = 0; i < sizeof(aActions)/sizeof(aActions[0]); i++) actions[aActions[i].strName] = aActions[i].pFunction;
 
@@ -3396,6 +3186,101 @@ static void LuaMenuBindings(void)
   // swaps the chosen level for one the game type can be played on, if it can't
   L["validate_level"] = [](int iGameType) {
     ValidateLevelForFlags(_pGame->gam_strCustomLevel, SpawnFlagsForGameType(iGameType));
+  };
+  // video: the adapters, aspect ratios and window sizes on offer, the current
+  // mode, and setting one (OpenGL is the only API)
+  L["video_adapters"] = [](sol::this_state ts) {
+    sol::state_view LV(ts);
+    sol::table t = LV.create_table();
+    const CGfxAPI &ga = _pGfx->gl_gaAPI[GAT_OGL];
+    for (INDEX i = 0; i < ga.ga_ctAdapters; i++) {
+      const CDisplayAdapter &da = ga.ga_adaAdapter[i];
+      sol::table a = LV.create_table();
+      a["name"] = std::string((const char *)da.da_strRenderer);
+      a["fullscreen_only"] = (da.da_ulFlags & DAF_FULLSCREENONLY) != 0;
+      a["only_16bit"] = (da.da_ulFlags & DAF_16BITONLY) != 0;
+      t[i+1] = a;
+    }
+    return t;
+  };
+  L["video_aspects"] = [](sol::this_state ts) {
+    sol::state_view LV(ts);
+    sol::table t = LV.create_table();
+    for (INDEX i = 0; i < (INDEX)ARRAYCOUNT(apixAspectRatios); i++) {
+      sol::table a = LV.create_table();
+      a["w"] = apixAspectRatios[i][0];
+      a["h"] = apixAspectRatios[i][1];
+      t[i+1] = a;
+    }
+    return t;
+  };
+  // the window sizes for an aspect ratio, up to the desktop's width
+  L["video_resolutions"] = [](sol::this_state ts, int iAspectW, int iAspectH) {
+    sol::state_view LV(ts);
+    sol::table t = LV.create_table();
+    extern PIX _pixDesktopWidth;
+    const float fRatio = (float)iAspectW / (float)iAspectH;
+    for (INDEX i = 0, n = 1; i < (INDEX)ARRAYCOUNT(apixWidths); i++) {
+      const PIX pixW = apixWidths[i][0];
+      if (pixW > _pixDesktopWidth) break;
+      PIX pixH = (PIX)ceil(pixW / fRatio);
+      if (pixH == 1098) pixH = 1080;
+      if (pixH == 769) pixH = 768;
+      sol::table r = LV.create_table();
+      r["w"] = pixW;
+      r["h"] = pixH;
+      t[n++] = r;
+    }
+    return t;
+  };
+  L["video_current"] = [](sol::this_state ts) {
+    sol::state_view LV(ts);
+    sol::table t = LV.create_table();
+    const bool bBorderLess = sam_bBorderLessActive != 0;   // it wins over full screen
+    t["fullscreen"] = !bBorderLess && sam_bFullScreenActive != 0;
+    t["borderless"] = bBorderLess;
+    t["adapter"] = (int)sam_iDisplayAdapter;
+    t["depth"] = sam_iDisplayDepth == DD_16BIT ? 1 : sam_iDisplayDepth == DD_32BIT ? 2 : 0;
+    t["setup"] = (int)Clamp(int(sam_iVideoSetup), 0, 3);   // speed, normal, quality, custom
+    t["width"] = (int)sam_iScreenSizeI;
+    t["height"] = (int)sam_iScreenSizeJ;
+    t["aspect_w"] = (int)sam_iAspectSizeI;
+    t["aspect_h"] = (int)sam_iAspectSizeJ;
+    return t;
+  };
+  // sets the mode; a full screen one asks to be kept, and No goes back
+  L["video_apply"] = [](sol::table v) {
+    sam_old_bBorderLessActive = sam_bBorderLessActive;
+    sam_old_bFullScreenActive = sam_bFullScreenActive;
+    sam_old_iScreenSizeI      = sam_iScreenSizeI;
+    sam_old_iScreenSizeJ      = sam_iScreenSizeJ;
+    sam_old_iAspectSizeI      = sam_iAspectSizeI;
+    sam_old_iAspectSizeJ      = sam_iAspectSizeJ;
+    sam_old_iDisplayDepth     = sam_iDisplayDepth;
+    sam_old_iDisplayAdapter   = sam_iDisplayAdapter;
+    sam_old_iGfxAPI           = sam_iGfxAPI;
+    sam_old_iVideoSetup       = sam_iVideoSetup;
+
+    BOOL bBorderLess = v.get_or("borderless", false);
+    BOOL bFullScreen = v.get_or("fullscreen", false);
+    const INDEX iAdapter = v.get_or("adapter", 0);
+    static const DisplayDepth aDepths[] = { DD_DEFAULT, DD_16BIT, DD_32BIT };
+    DisplayDepth dd = aDepths[Clamp(v.get_or("depth", 0), 0, 2)];
+
+    extern INDEX _iLastPreferences;
+    if (sam_iVideoSetup == 3) _iLastPreferences = 3;
+    sam_iVideoSetup = v.get_or("setup", 1);
+
+    const CDisplayAdapter &da = _pGfx->gl_gaAPI[GAT_OGL].ga_adaAdapter[iAdapter];
+    if (da.da_ulFlags & DAF_FULLSCREENONLY) { bFullScreen = TRUE; bBorderLess = FALSE; }
+    if (da.da_ulFlags & DAF_16BITONLY) dd = DD_16BIT;
+    if (bBorderLess) bFullScreen = FALSE;
+    if (!bFullScreen) dd = DD_DEFAULT;   // a window takes the desktop's colours
+
+    sam_bBorderLessActive = bBorderLess;
+    StartNewMode(GAT_OGL, iAdapter, v.get_or("width", 640), v.get_or("height", 480),
+                 v.get_or("aspect_w", 4), v.get_or("aspect_h", 3), dd, bFullScreen, bBorderLess);
+    if (bFullScreen) VideoConfirm();
   };
   L["is_server"] = []() { return _pNetwork->IsServer() != FALSE; };
   L["is_recording_demo"] = []() { return _pNetwork->IsRecordingDemo() != FALSE; };
@@ -3520,7 +3405,24 @@ void CLuaMenu::Destroy(void)
 
 void CLuaMenu::Initialize_t(void)
 {
-  Destroy();   // a re-initialisation (new resolution) builds everything again
+  // A re-initialisation (a new resolution, often from inside one of this menu's
+  // own actions) keeps the gadgets: deleting the one being activated would leave
+  // the menu system pointing at it. They are linked and laid out again instead.
+  if (lm_pState != NULL) {
+    // the caller emptied the list with Clear(), which leaves the nodes believing
+    // they are still in it; make them unlinked again before linking them anew
+    for (size_t i = 0; i < lm_pState->aItems.size(); i++) {
+      lm_pState->aItems[i].pmg->mg_lnNode.ln_Succ = NULL;
+      lm_pState->aItems[i].pmg->mg_lnNode.ln_Pred = NULL;
+    }
+    if (lm_pState->pmgTitle != NULL) {
+      lm_pState->pmgTitle->mg_lnNode.ln_Succ = NULL;
+      lm_pState->pmgTitle->mg_lnNode.ln_Pred = NULL;
+      gm_lhGadgets.AddTail(lm_pState->pmgTitle->mg_lnNode);
+    }
+    Update();
+    return;
+  }
   static CTString strError;
   const std::string strPath = std::string("ui/menus/") + lm_strScript + ".lua";
   sol::object result;
@@ -5042,312 +4944,15 @@ void CUIOptionsMenu::Think(void)
 }
 
 // ------------------------ CVideoOptionsMenu implementation
-static void FillAspectRatiosList(void)
-{
-	if (_astrAspectRatioTexts!=NULL)
-	{
-		delete [] _astrAspectRatioTexts;
-	}
-	if (_admAspectRatioModes!=NULL)
-	{
-		delete [] _admAspectRatioModes;
-	}
-
-	// if window
-    long acount = ARRAYCOUNT(apixAspectRatios);
-    _astrAspectRatioTexts = new CTString    [acount];
-    _admAspectRatioModes  = new CDisplayMode[acount];
-	if( mgFullScreenTrigger.mg_iSelected==0)
-	{
-	    for(_ctAspectRatios = 0 ; _ctAspectRatios < acount; _ctAspectRatios++)
-	    {
-			SetAspectRatioInList(_ctAspectRatios, apixAspectRatios[_ctAspectRatios][0], apixAspectRatios[_ctAspectRatios][1]);
-	    }
-	}else
-	{
-	    // get resolutions list from engine
-	    INDEX rcount;
-  		_ctAspectRatios = 0;
-    	CDisplayMode *pdm = _pGfx->EnumDisplayModes(rcount, SwitchToAPI(mgDisplayAPITrigger.mg_iSelected), mgDisplayAdaptersTrigger.mg_iSelected);
-
-	    _ctAspectRatios = acount;
-        INDEX iAsp;
-	    for( iAsp=0 ; iAsp<_ctAspectRatios; iAsp++)
-	    {
-			SetAspectRatioInList( iAsp, apixAspectRatios[iAsp][0], apixAspectRatios[iAsp][1]);
-	    }
-	    _ctAspectRatios = iAsp;
-	}
-	mgAspectRatiosTrigger.mg_astrTexts = _astrAspectRatioTexts;
-	mgAspectRatiosTrigger.mg_ctTexts = _ctAspectRatios;
-
-}
-
-static void FillResolutionsList()
-{
-  // free resolutions
-  if (_astrResolutionTexts!=NULL)
-  {
-    delete [] _astrResolutionTexts;
-  }
-  if (_admResolutionModes!=NULL)
-  {
-    delete [] _admResolutionModes;
-  }
-  _ctResolutions = 0;
-
-  // if window
-  	if(1==1 || mgFullScreenTrigger.mg_iSelected==0) {
-    // always has fixed resolutions, but not greater than desktop
-
-	PIX aspSizeI, aspSizeJ;
- 	AspectRatioToSize(mgAspectRatiosTrigger.mg_iSelected, aspSizeI, aspSizeJ);
-    float ratio=(float)aspSizeI / (float)aspSizeJ;
-
-    _ctResolutions = ARRAYCOUNT(apixWidths);
-    _astrResolutionTexts = new CTString    [_ctResolutions];
-    _admResolutionModes  = new CDisplayMode[_ctResolutions];
-    extern PIX _pixDesktopWidth;
-    INDEX iRes=0;
-    for( ; iRes<_ctResolutions; iRes++)
-    {
-      if( apixWidths[iRes][0]>_pixDesktopWidth) break;
-      apixWidths[iRes][1] = (int)ceil( apixWidths[iRes][0] / ratio);
-      if (apixWidths[iRes][1] == 1098) apixWidths[iRes][1] = 1080;
-      if (apixWidths[iRes][1] == 769) apixWidths[iRes][1] = 768;
-      SetResolutionInList( iRes, apixWidths[iRes][0], apixWidths[iRes][1]);
-    }
-    _ctResolutions = iRes;
-
-  // if fullscreen
-  } else
-  {
-	PIX aspSizeI, aspSizeJ;
- 	AspectRatioToSize(mgAspectRatiosTrigger.mg_iSelected, aspSizeI, aspSizeJ);
-    float ratio=(float)aspSizeI / (float)aspSizeJ;
-
-    // get resolutions list from engine
-    CDisplayMode *pdm = _pGfx->EnumDisplayModes(_ctResolutions, SwitchToAPI(mgDisplayAPITrigger.mg_iSelected), mgDisplayAdaptersTrigger.mg_iSelected);
-    // allocate that much
-    _astrResolutionTexts = new CTString    [_ctResolutions];
-    _admResolutionModes  = new CDisplayMode[_ctResolutions];
-    // for each resolution
-    for( INDEX iRes=0; iRes<_ctResolutions; iRes++)
-    {
-      	// add it to list
-   		//allow only resolutions that match selected aspact ratio
-   		float sar = (float)pdm[iRes].dm_pixSizeI / (float)pdm[iRes].dm_pixSizeJ;
-
-   		if (sar == ratio)
-  		{
-   			SetResolutionInList( iRes, pdm[iRes].dm_pixSizeI, pdm[iRes].dm_pixSizeJ);
-   		}
-    }
-  }
-  mgResolutionsTrigger.mg_astrTexts = _astrResolutionTexts;
-  mgResolutionsTrigger.mg_ctTexts = _ctResolutions;
-}
 
 
-static void FillAdaptersList(void)
-{
-  if (_astrAdapterTexts!=NULL) {
-    delete [] _astrAdapterTexts;
-  }
-  _ctAdapters = 0;
-
-  INDEX iApi = SwitchToAPI(mgDisplayAPITrigger.mg_iSelected);
-  _ctAdapters = _pGfx->gl_gaAPI[iApi].ga_ctAdapters;
-  _astrAdapterTexts = new CTString[_ctAdapters];
-  for(INDEX iAdapter = 0; iAdapter<_ctAdapters; iAdapter++) {
-    _astrAdapterTexts[iAdapter] = _pGfx->gl_gaAPI[iApi].ga_adaAdapter[iAdapter].da_strRenderer;
-  }
-  mgDisplayAdaptersTrigger.mg_astrTexts = _astrAdapterTexts;
-  mgDisplayAdaptersTrigger.mg_ctTexts = _ctAdapters;
-}
 
 
-static void UpdateVideoOptionsButtons(INDEX iSelected)
-{
-  const BOOL _bVideoOptionsChanged = (iSelected != -1);
-
-  const BOOL bOGLEnabled = _pGfx->HasAPI(GAT_OGL);
-  ASSERT( bOGLEnabled );
-  CDisplayAdapter &da = _pGfx->gl_gaAPI[SwitchToAPI(mgDisplayAPITrigger.mg_iSelected)]
-                                .ga_adaAdapter[mgDisplayAdaptersTrigger.mg_iSelected];
-
-  // number of available preferences is higher if video setup is custom
-  mgDisplayPrefsTrigger.mg_ctTexts = 3;
-  if( sam_iVideoSetup==3) mgDisplayPrefsTrigger.mg_ctTexts++;
-
-  // enumerate adapters
-  FillAdaptersList();
-
-  // show or hide buttons
-  mgDisplayAPITrigger.mg_bEnabled = bOGLEnabled;
-  mgDisplayAdaptersTrigger.mg_bEnabled = _ctAdapters>1;
-  mgVideoOptionsApply.mg_bEnabled = _bVideoOptionsChanged;
-  // determine which should be visible
-  mgBorderLessTrigger.mg_bEnabled = TRUE;
-  mgFullScreenTrigger.mg_bEnabled = TRUE;
-  if( da.da_ulFlags&DAF_FULLSCREENONLY) {
-    mgFullScreenTrigger.mg_bEnabled  = FALSE;
-    mgBorderLessTrigger.mg_bEnabled  = FALSE;
-    mgFullScreenTrigger.mg_iSelected = 1;
-    mgBorderLessTrigger.mg_iSelected = 0;
-    mgFullScreenTrigger.ApplyCurrentSelection();
-    mgBorderLessTrigger.ApplyCurrentSelection();
-  }
-
-  if( mgFullScreenTrigger.mg_iSelected==1) {
-    mgBorderLessTrigger.mg_iSelected = 0;
-    mgBorderLessTrigger.ApplyCurrentSelection();
-  }
-  if( mgBorderLessTrigger.mg_iSelected==1) {
-    mgFullScreenTrigger.mg_iSelected = 0;
-    mgFullScreenTrigger.ApplyCurrentSelection();
-  }
-#ifdef PLATFORM_UNIX
-  mgBitsPerPixelTrigger.mg_bEnabled = FALSE;
-#else
-  mgBitsPerPixelTrigger.mg_bEnabled = TRUE;
-#endif
-  if( mgFullScreenTrigger.mg_iSelected==0) {
-    mgBitsPerPixelTrigger.mg_bEnabled = FALSE;
-    mgBitsPerPixelTrigger.mg_iSelected = DepthToSwitch(DD_DEFAULT);
-    mgBitsPerPixelTrigger.ApplyCurrentSelection();
-  } else if( da.da_ulFlags&DAF_16BITONLY) {
-    mgBitsPerPixelTrigger.mg_bEnabled = FALSE;
-    mgBitsPerPixelTrigger.mg_iSelected = DepthToSwitch(DD_16BIT);
-    mgBitsPerPixelTrigger.ApplyCurrentSelection();
-  }
-
-  // remember current selected resolution
-  PIX pixSizeI, pixSizeJ;
-  PIX aspSizeI, aspSizeJ;
-  ResolutionToSize(mgResolutionsTrigger.mg_iSelected, pixSizeI, pixSizeJ);
-  AspectRatioToSize(mgAspectRatiosTrigger.mg_iSelected, aspSizeI, aspSizeJ);
-
-  // select same resolution again if possible
-  FillAspectRatiosList();
-  FillResolutionsList();
-  SizeToResolution(pixSizeI, pixSizeJ, aspSizeI, aspSizeJ, mgResolutionsTrigger.mg_iSelected, mgAspectRatiosTrigger.mg_iSelected);
-
-  // apply adapter and resolutions
-  mgDisplayAdaptersTrigger.ApplyCurrentSelection();
-  mgAspectRatiosTrigger.ApplyCurrentSelection();
-  mgResolutionsTrigger.ApplyCurrentSelection();
-}
 
 
-static void InitVideoOptionsButtons(void)
-{
-  if( sam_bBorderLessActive) {
-    sam_bFullScreenActive = FALSE;
-  } else  if (sam_bFullScreenActive) {
-      sam_bBorderLessActive = FALSE;
-  }
-
-  if( sam_bFullScreenActive) {
-    mgFullScreenTrigger.mg_iSelected = 1;
-    mgBorderLessTrigger.mg_iSelected = 0;
-  } else if ( sam_bBorderLessActive ) {
-    mgFullScreenTrigger.mg_iSelected = 0;
-    mgBorderLessTrigger.mg_iSelected = 1;
-  } else {
-    mgFullScreenTrigger.mg_iSelected = 0;
-    mgBorderLessTrigger.mg_iSelected = 0;
-  }
-
-  mgDisplayAPITrigger.mg_iSelected = APIToSwitch((GfxAPIType)(INDEX)sam_iGfxAPI);
-  mgDisplayAdaptersTrigger.mg_iSelected = sam_iDisplayAdapter;
-  mgBitsPerPixelTrigger.mg_iSelected = DepthToSwitch((enum DisplayDepth)(INDEX)sam_iDisplayDepth);
-
-  FillAspectRatiosList();
-  FillResolutionsList();
-  SizeToResolution( sam_iScreenSizeI, sam_iScreenSizeJ, sam_iAspectSizeI, sam_iAspectSizeJ, mgResolutionsTrigger.mg_iSelected, mgAspectRatiosTrigger.mg_iSelected);
-  mgDisplayPrefsTrigger.mg_iSelected = Clamp(int(sam_iVideoSetup), 0,3);
-
-  mgFullScreenTrigger.ApplyCurrentSelection();
-  mgBorderLessTrigger.ApplyCurrentSelection();
-  mgDisplayPrefsTrigger.ApplyCurrentSelection();
-  mgDisplayAPITrigger.ApplyCurrentSelection();
-  mgDisplayAdaptersTrigger.ApplyCurrentSelection();
-  mgAspectRatiosTrigger.ApplyCurrentSelection();
-  mgResolutionsTrigger.ApplyCurrentSelection();
-  mgBitsPerPixelTrigger.ApplyCurrentSelection();
-}
 
 
-void CVideoOptionsMenu::Initialize_t(void)
-{
-  // intialize video options menu
-  mgVideoOptionsTitle.mg_boxOnScreen = BoxTitle();
-  mgVideoOptionsTitle.mg_strText = TRANS("VIDEO");
-  gm_lhGadgets.AddTail( mgVideoOptionsTitle.mg_lnNode);
 
-  TRIGGER_MG(mgDisplayAPITrigger, 		0, mgVideoOptionsApply, mgDisplayAdaptersTrigger, TRANS("GRAPHICS API"), astrDisplayAPIRadioTexts);
-  mgDisplayAPITrigger.mg_strTip 		= TRANS("choose graphics API to be used");
-
-  TRIGGER_MG(mgDisplayAdaptersTrigger, 	1, mgDisplayAPITrigger, mgDisplayPrefsTrigger, TRANS("DISPLAY ADAPTER"), astrNoYes);
-  mgDisplayAdaptersTrigger.mg_strTip 	= TRANS("choose display adapter to be used");
-
-  TRIGGER_MG(mgDisplayPrefsTrigger, 	2, mgDisplayAdaptersTrigger, mgAspectRatiosTrigger, TRANS("PREFERENCES"), astrDisplayPrefsRadioTexts);
-  mgDisplayPrefsTrigger.mg_strTip 		= TRANS("balance between speed and rendering quality, depending on your system");
-
-  TRIGGER_MG(mgAspectRatiosTrigger, 	3, mgDisplayPrefsTrigger, mgResolutionsTrigger, TRANS("ASPECT RATIO"), astrNoYes);
-  mgAspectRatiosTrigger.mg_strTip 		= TRANS("select video aspect ratio");
-
-  TRIGGER_MG(mgResolutionsTrigger, 		4, mgAspectRatiosTrigger, mgFullScreenTrigger, TRANS("RESOLUTION"), astrNoYes);
-  mgResolutionsTrigger.mg_strTip 		= TRANS("select video mode resolution");
-
-  TRIGGER_MG(mgFullScreenTrigger, 		5, mgResolutionsTrigger, mgBorderLessTrigger, TRANS("FULL SCREEN"), astrNoYes);
-  mgFullScreenTrigger.mg_strTip 		= TRANS("make game run in a window or in full screen");
-
-  TRIGGER_MG(mgBorderLessTrigger, 		6, mgFullScreenTrigger, mgBitsPerPixelTrigger, TRANS("BORDERLESS MODE"), astrNoYes);
-  mgBorderLessTrigger.mg_strTip 		= TRANS("make game run in a borderless window");
-
-  TRIGGER_MG(mgBitsPerPixelTrigger, 	7, mgBorderLessTrigger, mgVideoRendering, TRANS("BITS PER PIXEL"), astrBitsPerPixelRadioTexts);
-  mgBitsPerPixelTrigger.mg_strTip 		= TRANS("select number of colors used for display");
-
-  mgDisplayPrefsTrigger.mg_pOnTriggerChange = &UpdateVideoOptionsButtons;
-  mgDisplayAPITrigger.mg_pOnTriggerChange = &UpdateVideoOptionsButtons;
-  mgDisplayAdaptersTrigger.mg_pOnTriggerChange = &UpdateVideoOptionsButtons;
-  mgFullScreenTrigger.mg_pOnTriggerChange = &UpdateVideoOptionsButtons;
-  mgBorderLessTrigger.mg_pOnTriggerChange = &UpdateVideoOptionsButtons;
-  mgAspectRatiosTrigger.mg_pOnTriggerChange = &UpdateVideoOptionsButtons;
-  mgResolutionsTrigger.mg_pOnTriggerChange = &UpdateVideoOptionsButtons;
-  mgBitsPerPixelTrigger.mg_pOnTriggerChange = &UpdateVideoOptionsButtons;
-  
-
-  mgVideoRendering.mg_bfsFontSize = BFS_MEDIUM;
-  mgVideoRendering.mg_boxOnScreen = BoxMediumRow(8.5f, _fGlobalModAdjuster);
-  mgVideoRendering.mg_pmgUp = &mgBitsPerPixelTrigger;
-  mgVideoRendering.mg_pmgDown = &mgVideoOptionsApply;
-  mgVideoRendering.mg_strText = TRANS("RENDERING OPTIONS");
-  mgVideoRendering.mg_strTip = TRANS("manually adjust rendering settings");
-  gm_lhGadgets.AddTail( mgVideoRendering.mg_lnNode);
-  mgVideoRendering.mg_pActivatedFunction = &StartRenderingOptionsMenu;
-
-  mgVideoOptionsApply.mg_bfsFontSize = BFS_LARGE;
-  mgVideoOptionsApply.mg_boxOnScreen = BoxBigRow(7.0f, _fGlobalButtonAdjuster);
-  mgVideoOptionsApply.mg_pmgUp = &mgVideoRendering;
-  mgVideoOptionsApply.mg_pmgDown = &mgDisplayAPITrigger;
-  mgVideoOptionsApply.mg_strText = TRANS("APPLY");
-  mgVideoOptionsApply.mg_strTip = TRANS("apply selected options");
-  gm_lhGadgets.AddTail( mgVideoOptionsApply.mg_lnNode);
-  mgVideoOptionsApply.mg_pActivatedFunction = &ApplyVideoOptions;
-}
-
-
-void CVideoOptionsMenu::StartMenu(void)
-{
-  InitVideoOptionsButtons();
-
-  CGameMenu::StartMenu();
-
-  UpdateVideoOptionsButtons(-1);
-}
 
 // ------------------------ CAudioOptionsMenu implementation
 
