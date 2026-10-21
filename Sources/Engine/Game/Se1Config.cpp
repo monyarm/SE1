@@ -364,6 +364,14 @@ std::string SE_ConfigGetString(const char *key) {
   return _merged.at_path(key).value_or(std::string());
 }
 
+std::vector<std::string> SE_ConfigGameIds(void) {
+  std::vector<std::string> ids;
+  if (const toml::table *gt = _merged["game"].as_table()) {
+    for (auto &&[k, v] : *gt) if (v.is_table()) ids.push_back(std::string(k.str()));
+  }
+  return ids;
+}
+
 bool SE_ConfigResolveGame(const char *name, Se1GameProfile &out) {
   if (name == NULL || name[0] == 0) return false;
   toml::node *g = _merged.get("game");
@@ -383,6 +391,7 @@ bool SE_ConfigResolveGame(const char *name, Se1GameProfile &out) {
   out.id = t.at_path("id").value_or(std::string(name));
   out.moduleSuffix = t.at_path("module_suffix").value_or(std::string());
   out.dataTestFile = t.at_path("data_test_file").value_or(std::string());
+  out.modext = t.at_path("modext").value_or(std::string());
   out.gameName = t.at_path("game_name").value_or(std::string());
   out.firstLevel = t.at_path("first_level").value_or(std::string());
   out.introLevel = t.at_path("intro_level").value_or(std::string());

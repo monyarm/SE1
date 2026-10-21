@@ -44,8 +44,9 @@ merged into one `Sources/` and deleted — do not reintroduce them.
 
 ## The `SE1` binary / game model
 - Selection: positional token or `--game <name>` → resolves a `[game.<name>]` config table
-  (case-insensitive); else detection (`ModEXT.txt` == `MP` → TSE, then a `.gro` sniff — note
-  `MP` is the retail TSE marker, not our module suffix, which is `TSE`).
+  (case-insensitive); else detection, which scores every profile's `modext` (the
+  `ModEXT.txt` marker, `MP` for retail TSE, not our module suffix `TSE`) and
+  `data_test_file`. No match or a tie stops and asks for `--game`.
   **No game name is special-cased in code** — `tfe`/`tse` are ordinary shipped config.
 - Content: ordered **last-wins** VFS — `--folder <dir>` (recursive, includes `*.gro`, then
   the folder's loose files) and `--gro <file>`; default root = detected install else the

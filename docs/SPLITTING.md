@@ -26,9 +26,6 @@ for both games), the legacy `Sources/EntitiesMP/` tree, and the
 
 ## 2. Runtime identity still hardcoded
 
-- `_se1Games[]` (`Sources/Engine/Game/Se1GameInfo.cpp`) repeats `id`,
-  `moduleSuffix` and the data-test `.gro` that also live in `games/**/game.toml` —
-  a second source of truth used for detection fallback only.
 - `Sources/Engine/Base/Stream.cpp` falls back to the retail `TSE` module suffix;
   startup overwrites it from the resolved profile (`SeriousSam.cpp`,
   `SE_UpdateModExt()`).
@@ -52,12 +49,6 @@ now fails on any), level fixups
 
 Still in code, none of which needs a script interpreter (most valuable first):
 
-- **Game identity duplicated in code** (see §2): `_se1Games[]` repeats each game's
-  first, intro, tech-test and training levels as well as its id, suffix and
-  detection `.gro`. `SeriousSam.cpp` also defaults `sam_strFirstLevel` and
-  `sam_strTrainingLevel` itself, and `Menu.cpp` hardcodes the tooltip "start training
-  level - KarnakDemo". The detection rules (`ModEXT.txt` == `MP`, the `.gro` sniff)
-  could be a `[detect]` table in `game.toml`.
 - **Menu assets.** Menu sounds (`Sounds\Menu\Select.wav`, `Press.wav`), the chat
   sound (`Chat.wav`, `Game.cpp`), the menu logos (`sam_menulogo256a/b` and their
   `_demo` versions), the corner logos (`LogoCT`, `LogoEAX`, `GodGamesLogo`), the
@@ -133,6 +124,9 @@ have no build path at all now. They need a port (see "Game-aware tools" in
 - Compile-time `FIRST_ENCOUNTER` removed everywhere; `GameMP/` renamed to `Game/`.
 - Single `Sources/` tree; single `SE1` binary building **both** module sets.
 - Runtime game selection (config tokens, `--game`, detection).
+- Game identity only in TOML: detection scores each profile's `modext` and
+  `data_test_file`; the built-in `_se1Games[]` table and `Se1Game` enum are gone,
+  and the default level paths come from the profile.
 - Content VFS (`--folder`/`--gro`), TOML config, `autoexec`.
 - NETRICSA preview models and per-level fixups moved to `games/**` data.
 - UI colours, HUD asset paths, and the LCD cloud/grid moved to `games/**` presets.

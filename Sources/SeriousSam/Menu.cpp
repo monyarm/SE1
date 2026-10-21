@@ -3899,7 +3899,8 @@ void CSinglePlayerMenu::Initialize_t(void)
   mgSingleTraining.mg_strText = TRANS("TRAINING");
   mgSingleTraining.mg_bfsFontSize = BFS_LARGE;
   mgSingleTraining.mg_boxOnScreen = BoxBigRow(4.0f, _fGlobalButtonAdjuster);
-  mgSingleTraining.mg_strTip = TRANS("start training level - KarnakDemo");
+  extern CTString sam_strTrainingLevel;
+  mgSingleTraining.mg_strTip.PrintF(TRANS("start training level - %s"), (const char *)CTFileName(sam_strTrainingLevel).FileName());
   gm_lhGadgets.AddTail( mgSingleTraining.mg_lnNode);
   mgSingleTraining.mg_pmgUp = &mgSingleLoad;
   mgSingleTraining.mg_pmgDown = &mgSingleTechTest;

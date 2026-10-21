@@ -5,15 +5,11 @@
 #endif
 
 #include <Engine/Base/CTString.h>
+#include <string>
+#include <vector>
 
-// The built-in games that can be auto-detected. This enum is a
-// detection/fallback selector only: the active game's identity is the resolved
-// profile's `id` (config data), so no code special-cases a game by name.
-enum class Se1Game { TFE = 0, TSE = 1 };
-
-// The resolved game profile. `id`/`moduleSuffix`/`dataTestFile` are the single
-// source of truth for the active game (there is no separate enum field that can
-// drift); they come from detection or from a `[game.<name>]` config table. The
+// The resolved game profile, copied from its `[game.<name>]` config table (by
+// name or by detection); every game, shipped or not, is only config data. The
 // remaining fields are the game's startup data (engine game id and default
 // level paths) so shared C++ can branch on the profile instead of compile-time
 // `FIRST_ENCOUNTER` constants.
@@ -28,29 +24,28 @@ struct Se1GameInfo {
   const char *trainingLevel; // training level
 };
 
-// Returns the active game profile. Defaults to TFE.
+// Returns the active game profile; every field is "" until one is resolved.
 ENGINE_API const Se1GameInfo &SE_GetGameInfo(void);
 
-// True once detection/config has chosen a profile (SE_SetGame/SE_SetGameInfo).
+// True once a profile has been chosen (SE_SetGameInfo).
 // The engine applies the module suffix from the profile only when resolved, so
 // apps that never resolve a game keep the ModEXT.txt/default behaviour.
 ENGINE_API bool SE_GameInfoResolved(void);
 
-// Selects the built-in game by detection result (the fallback selector); config
-// can then override the profile via SE_SetGameInfo().
-ENGINE_API void SE_SetGame(Se1Game game);
-
-// Overrides the active profile from a resolved `[game.<name>]` (all fields).
+// Sets the active profile from a resolved `[game.<name>]` (all fields).
 ENGINE_API void SE_SetGameInfo(const char *id, const char *moduleSuffix,
                                const char *dataTestFile, const char *gameName,
                                const char *firstLevel, const char *introLevel,
                                const char *techTestLevel, const char *trainingLevel);
 
-// Detects the game installed in a data directory (ModEXT.txt + gro sniff).
-// Returns Se1Game::TFE as the fallback.
-ENGINE_API Se1Game SE_DetectGame(const char *dataDir);
+// The config games whose markers best match the install in `dataDir`: a profile
+// scores 2 when `ModEXT.txt` holds its `modext`, plus 1 when its
+// `data_test_file` exists. Returns the ids with the top score (none when nothing
+// matches; more than one is a tie the caller must not guess). Needs SE_ConfigLoad.
+ENGINE_API std::vector<std::string> SE_DetectGames(const char *dataDir);
 
-// True when the directory carries a detection marker (ModEXT.txt or a data .gro).
+// True when the directory carries a detection marker (ModEXT.txt or any
+// profile's `data_test_file`). Needs SE_ConfigLoad.
 ENGINE_API bool SE_IsGameDir(const char *dataDir);
 
 #endif

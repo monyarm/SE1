@@ -19,12 +19,12 @@ behaviour is selected at **runtime** from a `GameInfo` profile.
 - **One binary, both games.** Point `SE1` at a TFE or TSE install (or a mod folder)
   and it loads the right game, content, code modules and config. TSE is built from the
   same tree through an overlay (`Sources/Entities/Sam1/TSE/` etc.); the module suffix
-  (`""` for TFE, `"MP"` for TSE) is applied at runtime.
+  (`TFE` / `TSE`, from the profile's `module_suffix`) is applied at runtime.
 - **Runtime game selection + detection.** `--game <name>` (or a positional token) names
   a game **defined in config**: the selection path resolves it through the
   `[game.<name>]` table and special-cases no game name. With neither, the game is
-  detected from `ModEXT.txt` and the shipped `.gro` names (a built-in TFE/TSE fallback
-  table backs detection).
+  detected from each profile's markers (`modext`, `data_test_file`); there is no
+  built-in game table.
 - **Ordered content VFS.** `--folder <dir>` (recursive, repeatable) and `--gro <file>`
   (repeatable) build a last-wins content stack; when no `--folder`/`--gro` is given, the
   current directory is the content root. A folder serves its loose files too (ranked
@@ -55,9 +55,11 @@ SE1 [game] [--game <name>] [--folder <dir>] [--gro <file>] [--print-game-info]
 | `--list-content` | Print the resolved content stack in order and exit. |
 | `--dump-config` | Print the merged config as TOML and exit. |
 
-Detection order when no game is named: `--game`/config → `ModEXT.txt` (`MP` → TSE;
-empty/absent/other falls through) → `.gro` sniff (`1_00_music.gro` → TFE,
-`SE1_00_Levels.gro` → TSE) → TFE as the final fallback.
+Detection when no game is named: every `[game.<name>]` profile is scored against the
+install. `ModEXT.txt` holding the profile's `modext` scores 2 (TSE: `MP`), and its
+`data_test_file` existing scores 1 (`1_00_music.gro` for TFE, `SE1_00_Levels.gro` for
+TSE). The single best match wins. No match, or a tie, stops with a message asking for
+`--game`; nothing falls back to TFE.
 
 ## Layout
 
@@ -84,7 +86,7 @@ TOML at `~/.config/SE1/`, merged (later wins):
 
 1. the shipped `games/**/game.toml` profiles (the built-in `[game.tfe]` / `[game.tse]`
    tables are just default config — the game *selection* path special-cases no game
-   name; detection uses a built-in TFE/TSE fallback table);
+   name, and detection scores these profiles' markers);
 2. `config.toml` — `[general]` then the `[game.<name>]` tables;
 3. `<game>.toml` — runtime-saved settings for the active game.
 

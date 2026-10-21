@@ -175,15 +175,13 @@ __extern CTextureObject *_ptoLogoEAX = NULL;
 // (se1_apply_game_strings). Kept as the classic TFE values.
 CTString sam_strVersion = "1.10";
 CTString sam_strModName = TRANS("-   T H E  F I R S T  E N C O U N T E R   -");
-#if _SE_DEMO
-  CTString sam_strFirstLevel = "Levels\\KarnakDemo.wld";
-#else
-  CTString sam_strFirstLevel = "Levels\\01_Hatshepsut.wld";
-#endif
-CTString sam_strIntroLevel = "Levels\\Intro.wld";
-CTString sam_strGameName = "serioussam";
-CTString sam_strTechTestLevel = "Levels\\TechTest.wld";
-CTString sam_strTrainingLevel = "Levels\\KarnakDemo.wld";
+// The levels and engine game id come from the resolved profile
+// (se1_apply_game_strings); startup stops before here when none resolves.
+CTString sam_strFirstLevel = "";
+CTString sam_strIntroLevel = "";
+CTString sam_strGameName = "";
+CTString sam_strTechTestLevel = "";
+CTString sam_strTrainingLevel = "";
 
 ENGINE_API extern INDEX snd_iFormat;
 
@@ -1920,6 +1918,31 @@ static void se1_apply_game_strings(void) {
 }
 
 
+// Detects the installed game from the config profiles and applies it. The
+// install is the working directory, else the first --folder (the base content).
+// Returns false, after saying why on stderr, when no single profile matches:
+// guessing a game would load the wrong modules for the data.
+static bool se1_detect_profile(int argc, char **argv) {
+  const char *dir = SE_IsGameDir(".") ? "." : se1_first_folder(argc, argv);
+  const std::vector<std::string> ids = SE_DetectGames(dir);
+  Se1GameProfile g;
+  if (ids.size() == 1 && SE_ConfigResolveGame(ids[0].c_str(), g)) {
+    se1_apply_profile(g);
+    return true;
+  }
+  std::string known, matched;
+  for (const std::string &id : SE_ConfigGameIds()) known += (known.empty() ? "" : ", ") + id;
+  for (const std::string &id : ids) matched += (matched.empty() ? "" : ", ") + id;
+  if (known.empty()) {
+    fprintf(stderr, "no game profiles found (is the games/ directory missing? SE1_GAMES_DIR names it)\n");
+  } else if (ids.empty()) {
+    fprintf(stderr, "no known game installed in '%s'; pass --game <name> (one of: %s)\n", dir, known.c_str());
+  } else {
+    fprintf(stderr, "'%s' looks like more than one game (%s); pass --game <name>\n", dir, matched.c_str());
+  }
+  return false;
+}
+
 int main(int argc, char **argv)
 {
   #ifdef BETAEXPIRE
@@ -1955,7 +1978,7 @@ int main(int argc, char **argv)
                g.id.c_str(), g.moduleSuffix.c_str(), g.dataTestFile.c_str());
         return 0;
       }
-      SE_SetGame(SE_DetectGame(SE_IsGameDir(".") ? "." : se1_first_folder(argc, argv)));
+      if (!se1_detect_profile(argc, argv)) return 1;
       const Se1GameInfo &g = SE_GetGameInfo();
       printf("game=%s\nmoduleSuffix=%s\ndataTestFile=%s\n", g.id, g.moduleSuffix, g.dataTestFile);
       return 0;
@@ -2012,22 +2035,12 @@ int main(int argc, char **argv)
       }
     }
     if (token == NULL) {
-      // No (or unresolvable) token: detect the installed game, then apply the
-      // detected game's config overrides so config stays authoritative.
-      //
-      // Detection reads the install (the working directory), never the --folder
-      // overlay: that folder contributes content, and a mod folder carries neither
-      // ModEXT.txt nor a data .gro to identify a game with, so asking it made a TSE
-      // install resolve as TFE.
-      // A run from outside the install (`SE1 --folder <install>`) has nothing in the
-      // working directory to identify a game by; then the first folder - the base
-      // content - is the install.
-      SE_SetGame(SE_DetectGame(SE_IsGameDir(".") ? "." : se1_first_folder(argc, argv)));
-      const char *id = SE_GetGameInfo().id;
-      Se1GameProfile g;
-      if (id != NULL && SE_ConfigResolveGame(id, g)) {
-        se1_apply_profile(g);
-      }
+      // No (or unresolvable) token: detect the installed game. Detection reads
+      // the install (the working directory), never a --folder overlay: a mod folder
+      // carries no marker to identify a game by, so asking it made a TSE install
+      // resolve as TFE. A run from outside the install (`SE1 --folder <install>`)
+      // has nothing in the working directory; then the first folder is the install.
+      if (!se1_detect_profile(argc, argv)) return 1;
     }
     SE_ConfigLoad();  // reload so the active game's <id>.toml is merged
     se1_build_vfs(argc, argv, folder);

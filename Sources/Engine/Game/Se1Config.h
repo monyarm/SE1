@@ -15,6 +15,7 @@ struct Se1GameProfile {
   std::string id;
   std::string moduleSuffix;
   std::string dataTestFile;
+  std::string modext;         // `modext`: the ModEXT.txt marker an install of it carries
   std::string gameName;
   std::string firstLevel;
   std::string introLevel;
@@ -41,6 +42,9 @@ ENGINE_API std::string SE_ConfigGetString(const char *key);
 // Resolves a game name to its config, case-insensitively (exact key first, then
 // a case-insensitive scan of [game]). Returns false if the name is undefined.
 ENGINE_API bool SE_ConfigResolveGame(const char *name, Se1GameProfile &out);
+
+// The names of every `[game.<name>]` in config, as written.
+ENGINE_API std::vector<std::string> SE_ConfigGameIds(void);
 
 // Per-level illumination/texture fixups, shipped as data under games/ (see
 // games/Sam1/TFE/fixups.toml) and driven by a generic pass in the game code.

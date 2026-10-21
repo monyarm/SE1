@@ -6,6 +6,9 @@ id = "tse"
 name = "Serious Sam: The Second Encounter"
 module_suffix = "TSE"
 data_test_file = "SE1_00_Levels.gro"
+# Detection: an install whose ModEXT.txt holds this (the retail TSE marker) is
+# this game; `data_test_file` existing counts too, the marker counts more.
+modext = "MP"
 # The game's own archives: with the install's loose files they are the "Base
 # Game" row of the content menu, always first and not movable.
 base_gro = ["SE1_00.gro", "SE1_00_Levels.gro", "SE1_00_Music.gro", "SE1_00_Extra.gro", "SE1_00_ExtraTools.gro", "SE1_00_Logo.gro", "1_04_patch.gro", "1_07_tools.gro"]
