@@ -29,8 +29,10 @@ plan. Ordered roughly by the recommended implementation sequence.
 - **UI layouts in Lua.** Done for the HUD: each preset's `ui/hud/<preset>.lua`
   draws it with C++ primitives (`border`, `icon`, `text`, `bar`, value colours,
   shakes) and two C++ blocks (the enemies counter, the multiplayer list); there is
-  no C++ fallback. Next the menus, then the settings screens, each ported menu
-  losing its C++ code.
+  no C++ fallback. Done for the menus that are lists of buttons and option
+  forms (see FEATURES.md); left: UI Settings (its live preview stays a C++
+  widget), Select Players, the player profile and controls, and the special
+  screens, which stay C++ unless they turn out to be layouts.
 - **API surface.** Expose the Classics Patch API shape (the SE1 precedent) plus a
   BromScript-style `RegisterHook` entry point, with a minimal library set: Core,
   Shell, Timer, Message, World, Entities.
