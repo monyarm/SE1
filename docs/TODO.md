@@ -192,6 +192,35 @@ plan. Ordered roughly by the recommended implementation sequence.
 - Non-portable build-dir include alias for the `EntitiesMP/` prefix (Task 6) must be
   replaced for Windows.
 
+## Content VFS: extension-agnostic lookup
+
+- **References use the vanilla extension. The last source in load order wins,
+  whatever its actual extension, as long as it's in the same format group.** If a
+  level asks for `song1.ogg` and a later mod ships `song1.mp3`, the `.mp3` plays.
+- **Format groups are hardcoded** to what the engine can decode, not configurable.
+  Today: audio = `wav`, `ogg`, `mp3`. Textures and models get groups when a second
+  decoder exists (only `.tex` and `.mdl` load now). An extension in no group matches
+  exactly, as today.
+- **Lookup.** `ExpandFilePath_read` (`Engine/Base/Stream.cpp`) resolves through one
+  index keyed by the lower-case path without extension. The index holds
+  (rank, actual extension) from every archive and folder and is built when the VFS is
+  mounted. It also replaces `UNZIPGetFileIndex`, which scans every archive entry on
+  each lookup. Highest rank wins. If one source has two candidates, the requested
+  extension wins, then group order.
+- **Loaders read the resolved name.** `fnmExpanded` carries the real extension.
+  `CSoundDecoder` already checks it. `SoundData.cpp` tests the *requested* name to
+  choose streaming, so it has to switch to the resolved one (a `.wav` effect
+  replaced by a long `.ogg` must stream).
+- **What stays exact:**
+  - Writes (`EFP_WRITE`), savegames, screenshots.
+  - Every stored reference: levels, saves and network messages keep the vanilla
+    name, so a save made with a mod loads without it.
+  - `MakeDirList`, which reports the vanilla name so a file isn't listed twice.
+- **Content menu.** Conflicts compare by path without extension and show both names
+  ("`song1.mp3` overrides `song1.ogg`").
+- **Multiplayer file check.** It hashes the file actually used. That's correct as
+  long as every player runs the same mods, which is required already.
+
 ## Version handling
 
 - **TFE/TSE build/version attribute gating.** Parse the build/version (e.g. from the
