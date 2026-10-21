@@ -357,19 +357,7 @@ CMGButton mgConfirmNo;
 CLuaMenu gmMainMenu("main");
 
 // -------- InGame menu
-CInGameMenu gmInGameMenu;
-CMGTitle mgInGameTitle;
-CMGButton mgInGameLabel1;
-CMGButton mgInGameLabel2;
-CMGButton mgInGameQuickLoad;
-CMGButton mgInGameQuickSave;
-CMGButton mgInGameLoad;
-CMGButton mgInGameSave;
-CMGButton mgInGameDemoRec;
-CMGButton mgInGameHighScore;
-CMGButton mgInGameOptions;
-CMGButton mgInGameStop;
-CMGButton mgInGameQuit;
+CLuaMenu gmInGameMenu("in_game");
 
 // -------- Single player menu
 CLuaMenu gmSinglePlayerMenu("single_player");
@@ -853,10 +841,6 @@ BOOL IsMenusInRoot(void)
 }
 
 // ---------------------- When activated functions 
-void StartSinglePlayerMenu(void)
-{
-  ChangeToMenu( &gmSinglePlayerMenu);
-}
 
 void ExitGame(void)
 {
@@ -998,13 +982,6 @@ void StartSinglePlayerNewMenuCustom(void)
   gmSinglePlayerNewMenu.gm_pgmParentMenu = &gmLevelsMenu;
   ChangeToMenu( &gmSinglePlayerNewMenu);
 }
-void StartSinglePlayerNewMenu(void)
-{
-  gmSinglePlayerNewMenu.gm_pgmParentMenu = &gmSinglePlayerMenu;
-  extern CTString sam_strFirstLevel;
-  _pGame->gam_strCustomLevel = sam_strFirstLevel;
-  ChangeToMenu( &gmSinglePlayerNewMenu);
-}
 
 void StartSinglePlayerGame(void)
 {
@@ -1034,57 +1011,7 @@ void StartSinglePlayerGame(void)
   }
 }
 
-void StartSinglePlayerGame_Tourist(void)
-{
-  _pShell->SetINDEX("gam_iStartDifficulty", CSessionProperties::GD_TOURIST);
-  _pShell->SetINDEX("gam_iStartMode", CSessionProperties::GM_COOPERATIVE);
-  StartSinglePlayerGame();
-}
-void StartSinglePlayerGame_Easy(void)
-{
-  _pShell->SetINDEX("gam_iStartDifficulty", CSessionProperties::GD_EASY);
-  _pShell->SetINDEX("gam_iStartMode", CSessionProperties::GM_COOPERATIVE);
-  StartSinglePlayerGame();
-}
-void StartSinglePlayerGame_Normal(void)
-{
-  _pShell->SetINDEX("gam_iStartDifficulty", CSessionProperties::GD_NORMAL);
-  _pShell->SetINDEX("gam_iStartMode", CSessionProperties::GM_COOPERATIVE);
-  StartSinglePlayerGame();
-}
-void StartSinglePlayerGame_Hard(void)
-{
-  _pShell->SetINDEX("gam_iStartDifficulty", CSessionProperties::GD_HARD);
-  _pShell->SetINDEX("gam_iStartMode", CSessionProperties::GM_COOPERATIVE);
-  StartSinglePlayerGame();
-}
-void StartSinglePlayerGame_Serious(void)
-{
-  _pShell->SetINDEX("gam_iStartDifficulty", CSessionProperties::GD_EXTREME);
-  _pShell->SetINDEX("gam_iStartMode", CSessionProperties::GM_COOPERATIVE);
-  StartSinglePlayerGame();
-}
-void StartSinglePlayerGame_Mental(void)
-{
-  _pShell->SetINDEX("gam_iStartDifficulty", CSessionProperties::GD_EXTREME+1);
-  _pShell->SetINDEX("gam_iStartMode", CSessionProperties::GM_COOPERATIVE);
-  StartSinglePlayerGame();
-}
 
-void StartTraining(void)
-{
-  gmSinglePlayerNewMenu.gm_pgmParentMenu = &gmSinglePlayerMenu;
-  extern CTString sam_strTrainingLevel;
-  _pGame->gam_strCustomLevel = sam_strTrainingLevel;
-  ChangeToMenu( &gmSinglePlayerNewMenu);
-}
-void StartTechTest(void)
-{
-  gmSinglePlayerNewMenu.gm_pgmParentMenu = &gmSinglePlayerMenu;
-  extern CTString sam_strTechTestLevel; 
-  _pGame->gam_strCustomLevel = sam_strTechTestLevel;
-  StartSinglePlayerGame_Normal();
-}
 
 void StartChangePlayerMenuFromOptions(void)
 {
@@ -1228,11 +1155,6 @@ void JoinNetworkGame(void)
     }
     _gmRunningGameMode = GM_NONE;
   }
-}
-void StartHighScoreMenu(void)
-{
-  gmHighScoreMenu.gm_pgmParentMenu = pgmCurrentMenu;
-  ChangeToMenu( &gmHighScoreMenu);
 }
 CTFileName _fnGameToLoad;
 void StartNetworkLoadGame(void)
@@ -1573,7 +1495,6 @@ void StartAddonsLoadMenu(void)
   ChangeToMenu( &gmLoadSaveMenu);
 }
 
-void StartContentMenu(void);
 void StartPlayerModelMenu(void);
 void StartModsLoadMenu(void)
 {
@@ -1899,13 +1820,7 @@ void StartCustomizeAxisMenu(void)
 void StopRecordingDemo(void)
 {
   _pNetwork->StopDemoRec();
-  void SetDemoStartStopRecText(void);
-  SetDemoStartStopRecText();
-}
-void StartOptionsMenu(void)
-{
-  gmOptionsMenu.gm_pgmParentMenu = pgmCurrentMenu;
-  ChangeToMenu( &gmOptionsMenu);
+  gmInGameMenu.Update();   // the button reads RECORD DEMO again
 }
 static void ResolutionToSize(INDEX iRes, PIX &pixSizeI, PIX &pixSizeJ)
 {
@@ -2123,10 +2038,6 @@ void ApplyAudioOptions(void)
   snd_iFormat = _pSound->GetFormat();
 }
 
-void StartVideoOptionsMenu(void)
-{
-  ChangeToMenu( &gmVideoOptionsMenu);
-}
 
 // The persistent symbols that hold the player's picks live in the game and entity
 // modules, so the menu reads and writes them through the shell - the exe has no
@@ -2187,19 +2098,7 @@ static void UISetPick(const char *szScreen, const CTString &strName)
   _pShell->Execute(strCmd);
 }
 
-void StartAudioOptionsMenu(void)
-{
-  ChangeToMenu( &gmAudioOptionsMenu);
-}
 
-void StartNetworkMenu(void)
-{
-  ChangeToMenu( &gmNetworkMenu);
-}
-void StartNetworkJoinMenu(void)
-{
-  ChangeToMenu( &gmNetworkJoinMenu);
-}
 void StartNetworkStartMenu(void)
 {
   ChangeToMenu( &gmNetworkStartMenu);
@@ -2210,10 +2109,6 @@ void StartNetworkOpenMenu(void)
   ChangeToMenu( &gmNetworkOpenMenu);
 }
 
-void StartSplitScreenMenu(void)
-{
-  ChangeToMenu( &gmSplitScreenMenu);
-}
 void StartSplitStartMenu(void)
 {
   ChangeToMenu( &gmSplitStartMenu);
@@ -2249,6 +2144,8 @@ void InitGameTypes(void)
 
 
 // ------------------------ Global menu function implementation
+static void LuaMenuBindings(void);
+
 void InitializeMenus(void)
 {
   try {
@@ -2314,11 +2211,7 @@ void InitializeMenus(void)
     // initialize game type strings table
     InitGameTypes();
 
-    // what menu scripts can ask the game
-    SE_Lua()["menu_enabled"] = [](const std::string &strMenu) { return IsMenuEnabled(strMenu.c_str()) != FALSE; };
-    SE_Lua()["player_name"] = []() {   // the single player's profile name
-      return std::string((const char *)_pGame->gm_apcPlayers[_pGame->gm_iSinglePlayer].GetNameForPrinting());
-    };
+    LuaMenuBindings();   // what menu scripts can ask the game
 
     // ------------------- Initialize menus
     gmConfirmMenu.Initialize_t();
@@ -2330,8 +2223,6 @@ void InitializeMenus(void)
     gmMainMenu.gm_pgmParentMenu = NULL;
 
     gmInGameMenu.Initialize_t();
-    gmInGameMenu.gm_strName="InGame";
-    gmInGameMenu.gm_pmgSelectedByDefault = &mgInGameQuickLoad;
     gmInGameMenu.gm_pgmParentMenu = NULL;
 
     gmSinglePlayerMenu.Initialize_t();
@@ -3436,8 +3327,11 @@ BOOL CConfirmMenu::OnKeyDown(int iVKey)
 // ------------------------ CMainMenu implementation
 // ------------------------ CLuaMenu implementation
 //
-// A script returns { name = "<shell name>", title = "...", items = { ... } }. An
-// item is a button unless `label = true`; its fields:
+// A script returns { name = "<shell name>", title = "...", items = { ... } }.
+// `items` is keyed by name, so a game or mod changes an item by name
+// (m.items.hard.tip = ...) and adds one between others by its `order`. An item is
+// a button unless `label = true`; its fields:
+//   order    its place in the menu, lowest first (the shipped menus count in tens)
 //   text     string, or a function giving it each time the menu opens
 //   tip      the line shown at the bottom while it is focused
 //   font     "large" (default for buttons), "medium" or "small"
@@ -3445,7 +3339,8 @@ BOOL CConfirmMenu::OnKeyDown(int iVKey)
 //            item without `row` takes the row after the previous one
 //   offset   "button" (default) or "mod": which global row offset the box uses
 //   align    -1 left, 0 centre (default), +1 right
-//   action   the name of a C++ action (see _mapMenuActions), or a function
+//   action   a function: Lua (open_menu("options", "current"), ...) or a C++
+//            one from `actions` (actions.quit, ...)
 //   enabled  a boolean or a function, checked each time the menu opens
 //   visible  the same; a hidden item takes no row, so the ones below move up
 //   default  true on the item focused when the menu opens (else the first button)
@@ -3482,49 +3377,89 @@ public:
 
 void StartUIOptionsMenu(void);
 
-// What a script's `action = "<name>"` runs.
-static const std::map<std::string, void (*)(void)> _mapMenuActions = {
-  { "single_player", &StartSinglePlayerMenu },
-  { "network",       &StartNetworkMenu },
-  { "split_screen",  &StartSplitScreenMenu },
-  { "demo",          &StartDemoLoadMenu },
-  { "content",       &StartContentMenu },
-  { "high_scores",   &StartHighScoreMenu },
-  { "options",       &StartOptionsMenu },
-  { "quit",          &ExitConfirm },
-  // single player
-  { "new_game",          &StartSinglePlayerNewMenu },
-  { "custom_level",      &StartSelectLevelFromSingle },
-  { "quick_load",        &StartSinglePlayerQuickLoadMenu },
-  { "load",              &StartSinglePlayerLoadMenu },
-  { "training",          &StartTraining },
-  { "tech_test",         &StartTechTest },
-  { "players_controls",  &StartChangePlayerMenuFromSinglePlayer },
-  { "game_options",      &StartSinglePlayerGameOptions },
-  // network and split screen
-  { "join_game",         &StartNetworkJoinMenu },
-  { "start_server",      &StartNetworkStartMenu },
-  { "network_quick_load",&StartNetworkQuickLoadMenu },
-  { "network_load",      &StartNetworkLoadMenu },
-  { "split_new_game",    &StartSplitStartMenu },
-  { "split_quick_load",  &StartSplitScreenQuickLoadMenu },
-  { "split_load",        &StartSplitScreenLoadMenu },
-  // options
-  { "video_options",     &StartVideoOptionsMenu },
-  { "audio_options",     &StartAudioOptionsMenu },
-  { "players_controls_options", &StartChangePlayerMenuFromOptions },
-  { "ui_settings",       &StartUIOptionsMenu },
-  { "network_settings",  &StartNetworkSettingsMenu },
-  { "advanced_options",  &StartCustomLoadMenu },
-  { "addons",            &StartAddonsLoadMenu },
-  // new game difficulty
-  { "start_tourist",     &StartSinglePlayerGame_Tourist },
-  { "start_easy",        &StartSinglePlayerGame_Easy },
-  { "start_normal",      &StartSinglePlayerGame_Normal },
-  { "start_hard",        &StartSinglePlayerGame_Hard },
-  { "start_serious",     &StartSinglePlayerGame_Serious },
-  { "start_mental",      &StartSinglePlayerGame_Mental },
-};
+
+// What menu scripts can ask the game and run.
+static void LuaMenuBindings(void)
+{
+  sol::state &L = SE_Lua();
+  L["menu_enabled"] = [](const std::string &strMenu) { return IsMenuEnabled(strMenu.c_str()) != FALSE; };
+  // the C++ menu actions a script's item can run
+  sol::table actions = L.create_named_table("actions");
+  static const struct { const char *strName; void (*pFunction)(void); } aActions[] = {
+    { "quit",                   &ExitConfirm },
+    { "stop_game",              &StopConfirm },
+    { "demo_load",              &StartDemoLoadMenu },
+    { "custom_level",           &StartSelectLevelFromSingle },
+    { "quick_load",             &StartSinglePlayerQuickLoadMenu },
+    { "load",                   &StartSinglePlayerLoadMenu },
+    { "players_controls",       &StartChangePlayerMenuFromSinglePlayer },
+    { "players_controls_options", &StartChangePlayerMenuFromOptions },
+    { "game_options",           &StartSinglePlayerGameOptions },
+    { "network_quick_load",     &StartNetworkQuickLoadMenu },
+    { "network_load",           &StartNetworkLoadMenu },
+    { "split_quick_load",       &StartSplitScreenQuickLoadMenu },
+    { "split_load",             &StartSplitScreenLoadMenu },
+    { "network_settings",       &StartNetworkSettingsMenu },
+    { "advanced_options",       &StartCustomLoadMenu },
+    { "addons",                 &StartAddonsLoadMenu },
+    { "current_quick_load",     &StartCurrentQuickLoadMenu },
+    { "current_load",           &StartCurrentLoadMenu },
+    { "current_save",           &StartCurrentSaveMenu },
+    { "quick_save",             &QuickSaveFromMenu },
+    { "record_demo",            &StartDemoSaveMenu },
+    { "stop_recording",         &StopRecordingDemo },
+  };
+  for (size_t i = 0; i < sizeof(aActions)/sizeof(aActions[0]); i++) actions[aActions[i].strName] = aActions[i].pFunction;
+
+  // open_menu(name[, parent]): parent "current" returns to the menu it was opened
+  // from, a menu name to that one; none keeps the menu's own parent
+  static const std::map<std::string, CGameMenu *> mapMenus = {
+    { "main", &gmMainMenu }, { "in_game", &gmInGameMenu }, { "single_player", &gmSinglePlayerMenu },
+    { "new_game", &gmSinglePlayerNewMenu }, { "network", &gmNetworkMenu }, { "split_screen", &gmSplitScreenMenu },
+    { "options", &gmOptionsMenu }, { "content", &gmContentMenu }, { "high_scores", &gmHighScoreMenu },
+    { "video_options", &gmVideoOptionsMenu }, { "audio_options", &gmAudioOptionsMenu },
+    { "ui_settings", &gmUIOptionsMenu }, { "join_game", &gmNetworkJoinMenu },
+    { "start_server", &gmNetworkStartMenu }, { "split_start", &gmSplitStartMenu },
+  };
+  L["open_menu"] = [](const std::string &strMenu, sol::optional<std::string> strParent) {
+    std::map<std::string, CGameMenu *>::const_iterator it = mapMenus.find(strMenu);
+    if (it == mapMenus.end()) throw std::runtime_error("no menu '" + strMenu + "'");
+    if (strParent) {
+      if (*strParent == "current") {
+        it->second->gm_pgmParentMenu = pgmCurrentMenu;
+      } else {
+        std::map<std::string, CGameMenu *>::const_iterator itParent = mapMenus.find(*strParent);
+        if (itParent != mapMenus.end()) it->second->gm_pgmParentMenu = itParent->second;
+      }
+    }
+    ChangeToMenu(it->second);
+  };
+  // the level a new game starts on, and starting it
+  L["set_custom_level"] = [](const std::string &strLevel) { _pGame->gam_strCustomLevel = strLevel.c_str(); };
+  L["start_single_player_game"] = []() { StartSinglePlayerGame(); };
+  L["is_server"] = []() { return _pNetwork->IsServer() != FALSE; };
+  L["is_recording_demo"] = []() { return _pNetwork->IsRecordingDemo() != FALSE; };
+  L["running_single_player"] = []() { return _gmRunningGameMode == GM_SINGLE_PLAYER; };
+  // this server's host name and address ("" until it is started)
+  L["host_address"] = []() {
+    CTString strHost, strAddress;
+    _pNetwork->GetHostName(strHost, strAddress);
+    return std::make_tuple(std::string((const char *)strHost), std::string((const char *)strAddress));
+  };
+  L["join_address"] = []() { return std::string((const char *)_pGame->gam_strJoinAddress); };
+  // the chosen connection settings' description, "" when none is chosen
+  L["connection_name"] = []() {
+    CTString strConfig;
+    if (sam_strNetworkSettings != "") {
+      LoadStringVar(CTFileName(sam_strNetworkSettings).NoExt()+".des", strConfig);
+      strConfig.OnlyFirstLine();
+    }
+    return std::string((const char *)strConfig);
+  };
+  L["player_name"] = []() {   // the single player's profile name
+    return std::string((const char *)_pGame->gm_apcPlayers[_pGame->gm_iSinglePlayer].GetNameForPrinting());
+  };
+}
 
 // A script value that is a string, or a function giving one; "" otherwise.
 static CTString LuaMenuString(const sol::object &o, const char *strWhat)
@@ -3591,9 +3526,19 @@ void CLuaMenu::Initialize_t(void)
     gm_lhGadgets.AddTail(lm_pState->pmgTitle->mg_lnNode);
   }
 
+  // the items in their order (then by name, so equal orders stay stable)
+  std::vector<std::pair<std::pair<double, std::string>, sol::table> > aSorted;
   sol::table items = t.get_or("items", sol::table());
-  for (size_t i = 1; i <= items.size(); i++) {
-    sol::table it = items[i];
+  for (auto &&kv : items) {
+    if (!kv.second.is<sol::table>()) continue;
+    sol::table it = kv.second.as<sol::table>();
+    const std::string strKey = kv.first.is<std::string>() ? kv.first.as<std::string>() : std::string();
+    aSorted.push_back(std::make_pair(std::make_pair(it.get_or("order", 0.0), strKey), it));
+  }
+  std::sort(aSorted.begin(), aSorted.end(),
+    [](const auto &a, const auto &b) { return a.first < b.first; });
+  for (size_t i = 0; i < aSorted.size(); i++) {
+    sol::table it = aSorted[i].second;
     CMGLuaButton *pmg = new CMGLuaButton;
     LuaMenuItem item;
     item.pmg = pmg;
@@ -3616,16 +3561,7 @@ void CLuaMenu::Initialize_t(void)
       pmg->mg_bLabel = TRUE;
     } else {
       sol::object action = it["action"];
-      if (action.is<std::string>()) {
-        std::map<std::string, void (*)(void)>::const_iterator itAction = _mapMenuActions.find(action.as<std::string>());
-        if (itAction == _mapMenuActions.end()) {
-          strError.PrintF("%s: no menu action '%s'", strPath.c_str(), action.as<std::string>().c_str());
-          throw (const char *)strError;
-        }
-        pmg->mg_pActivatedFunction = itAction->second;
-      } else if (action.get_type() == sol::type::function) {
-        pmg->mg_fnActivate = action.as<sol::protected_function>();
-      }
+      if (action.get_type() == sol::type::function) pmg->mg_fnActivate = action.as<sol::protected_function>();
       if (it.get_or("default", false)) lm_pState->pmgDefault = pmg;
     }
     lm_pState->aItems.push_back(item);
@@ -3636,6 +3572,12 @@ void CLuaMenu::Initialize_t(void)
 // visible items are in the menu, rows follow them, and buttons link up and down
 // in their order, wrapping.
 void CLuaMenu::StartMenu(void)
+{
+  Update();
+  CGameMenu::StartMenu();
+}
+
+void CLuaMenu::Update(void)
 {
   if (lm_pState != NULL) {
     const char *strWhat = lm_strScript;
@@ -3666,180 +3608,9 @@ void CLuaMenu::StartMenu(void)
     gm_pmgSelectedByDefault = bDefaultShown ? lm_pState->pmgDefault
                             : !apmgButtons.empty() ? apmgButtons[0] : NULL;
   }
-  CGameMenu::StartMenu();
 }
 
 // ------------------------ CMainMenu implementation
-void CInGameMenu::Initialize_t(void)
-{
-  // intialize main menu
-  mgInGameTitle.mg_strText = TRANS("GAME");
-  mgInGameTitle.mg_boxOnScreen = BoxTitle();
-  gm_lhGadgets.AddTail( mgInGameTitle.mg_lnNode);
-
-  mgInGameLabel1.mg_strText = "";
-  //mgInGameLabel1.mg_boxOnScreen = BoxMediumRow(-2.0f, _fGlobalButtonAdjuster);
-  mgInGameLabel1.mg_boxOnScreen = BoxMediumRow(-9.0f, _fGlobalButtonAdjuster);
-  mgInGameLabel1.mg_bfsFontSize = BFS_MEDIUM;
-  mgInGameLabel1.mg_iCenterI = -1;
-  mgInGameLabel1.mg_bEnabled = FALSE;
-  mgInGameLabel1.mg_bLabel = TRUE;
-  gm_lhGadgets.AddTail( mgInGameLabel1.mg_lnNode);
-
-  mgInGameLabel2.mg_strText = "";
-  //mgInGameLabel2.mg_boxOnScreen = BoxMediumRow(-1.0f, _fGlobalButtonAdjuster);
-  mgInGameLabel2.mg_boxOnScreen = BoxMediumRow(-8.0f, _fGlobalButtonAdjuster);
-  mgInGameLabel2.mg_bfsFontSize = BFS_MEDIUM;
-  mgInGameLabel2.mg_iCenterI = -1;
-  mgInGameLabel2.mg_bEnabled = FALSE;
-  mgInGameLabel2.mg_bLabel = TRUE;
-  gm_lhGadgets.AddTail( mgInGameLabel2.mg_lnNode);
-
-  mgInGameQuickLoad.mg_strText = TRANS("QUICK LOAD");
-  mgInGameQuickLoad.mg_bfsFontSize = BFS_LARGE;
-  mgInGameQuickLoad.mg_boxOnScreen = BoxBigRow(-1.0f, _fGlobalButtonAdjuster);
-  mgInGameQuickLoad.mg_strTip = TRANS("load a quick-saved game (F9)");
-  gm_lhGadgets.AddTail( mgInGameQuickLoad.mg_lnNode);
-  mgInGameQuickLoad.mg_pmgUp = &mgInGameQuit;
-  mgInGameQuickLoad.mg_pmgDown = &mgInGameQuickSave;
-  mgInGameQuickLoad.mg_pActivatedFunction = &StartCurrentQuickLoadMenu;
-
-  mgInGameQuickSave.mg_strText = TRANS("QUICK SAVE");
-  mgInGameQuickSave.mg_bfsFontSize = BFS_LARGE;
-  mgInGameQuickSave.mg_boxOnScreen = BoxBigRow(0.0f, _fGlobalButtonAdjuster);
-  mgInGameQuickSave.mg_strTip = TRANS("quick-save current game (F6)");
-  gm_lhGadgets.AddTail( mgInGameQuickSave.mg_lnNode);
-  mgInGameQuickSave.mg_pmgUp = &mgInGameQuickLoad;
-  mgInGameQuickSave.mg_pmgDown = &mgInGameLoad;
-  mgInGameQuickSave.mg_pActivatedFunction = &QuickSaveFromMenu;
-
-  mgInGameLoad.mg_strText = TRANS("LOAD");
-  mgInGameLoad.mg_bfsFontSize = BFS_LARGE;
-  mgInGameLoad.mg_boxOnScreen = BoxBigRow(1.0f, _fGlobalButtonAdjuster);
-  mgInGameLoad.mg_strTip = TRANS("load a saved game");
-  gm_lhGadgets.AddTail( mgInGameLoad.mg_lnNode);
-  mgInGameLoad.mg_pmgUp = &mgInGameQuickSave;
-  mgInGameLoad.mg_pmgDown = &mgInGameSave;
-  mgInGameLoad.mg_pActivatedFunction = &StartCurrentLoadMenu;
-
-  mgInGameSave.mg_strText = TRANS("SAVE");
-  mgInGameSave.mg_bfsFontSize = BFS_LARGE;
-  mgInGameSave.mg_boxOnScreen = BoxBigRow(2.0f, _fGlobalButtonAdjuster);
-  mgInGameSave.mg_strTip = TRANS("save current game (each player has own slots!)");
-  gm_lhGadgets.AddTail( mgInGameSave.mg_lnNode);
-  mgInGameSave.mg_pmgUp = &mgInGameLoad;
-  mgInGameSave.mg_pmgDown = &mgInGameDemoRec;
-  mgInGameSave.mg_pActivatedFunction = &StartCurrentSaveMenu;
-
-  mgInGameDemoRec.mg_boxOnScreen = BoxBigRow(3.0f, _fGlobalButtonAdjuster);
-  mgInGameDemoRec.mg_bfsFontSize = BFS_LARGE;
-  mgInGameDemoRec.mg_pmgUp = &mgInGameSave;
-  mgInGameDemoRec.mg_pmgDown = &mgInGameHighScore;
-  mgInGameDemoRec.mg_strText = "Text not set";
-  gm_lhGadgets.AddTail( mgInGameDemoRec.mg_lnNode);
-  mgInGameDemoRec.mg_pActivatedFunction = NULL; // !!! must be set on start menu
-
-  mgInGameHighScore.mg_strText = TRANS("HIGH SCORES");
-  mgInGameHighScore.mg_bfsFontSize = BFS_LARGE;
-  mgInGameHighScore.mg_boxOnScreen = BoxBigRow(4.0f, _fGlobalButtonAdjuster);
-  mgInGameHighScore.mg_strTip = TRANS("view list of top ten best scores");
-  gm_lhGadgets.AddTail( mgInGameHighScore.mg_lnNode);
-  mgInGameHighScore.mg_pmgUp = &mgInGameDemoRec;
-  mgInGameHighScore.mg_pmgDown = &mgInGameOptions;
-  mgInGameHighScore.mg_pActivatedFunction = &StartHighScoreMenu;
-
-  mgInGameOptions.mg_strText = TRANS("OPTIONS");
-  mgInGameOptions.mg_bfsFontSize = BFS_LARGE;
-  mgInGameOptions.mg_boxOnScreen = BoxBigRow(5.0f, _fGlobalButtonAdjuster);
-  mgInGameOptions.mg_strTip = TRANS("adjust video, audio and input options");
-  gm_lhGadgets.AddTail( mgInGameOptions.mg_lnNode);
-  mgInGameOptions.mg_pmgUp = &mgInGameHighScore;
-  mgInGameOptions.mg_pmgDown = &mgInGameStop;
-  mgInGameOptions.mg_pActivatedFunction = &StartOptionsMenu;
-
-  mgInGameStop.mg_strText = TRANS("STOP GAME");
-  mgInGameStop.mg_bfsFontSize = BFS_LARGE;
-  mgInGameStop.mg_boxOnScreen = BoxBigRow(6.0f, _fGlobalButtonAdjuster);
-  mgInGameStop.mg_strTip = TRANS("stop currently running game");
-  gm_lhGadgets.AddTail( mgInGameStop.mg_lnNode);
-  mgInGameStop.mg_pmgUp = &mgInGameOptions;
-  mgInGameStop.mg_pmgDown = &mgInGameQuit;
-#if TECHTESTONLY
-  mgInGameStop.mg_pActivatedFunction = &ExitConfirm;
-#else
-  mgInGameStop.mg_pActivatedFunction = &StopConfirm;
-#endif
-
-  mgInGameQuit.mg_strText = TRANS("QUIT");
-  mgInGameQuit.mg_bfsFontSize = BFS_LARGE;
-  mgInGameQuit.mg_boxOnScreen = BoxBigRow(7.0f, _fGlobalButtonAdjuster);
-  mgInGameQuit.mg_strTip = TRANS("exit game immediately");
-  gm_lhGadgets.AddTail( mgInGameQuit.mg_lnNode);
-  mgInGameQuit.mg_pmgUp = &mgInGameStop;
-  mgInGameQuit.mg_pmgDown = &mgInGameQuickLoad;
-  mgInGameQuit.mg_pActivatedFunction = &ExitConfirm;
-}
-void SetDemoStartStopRecText(void)
-{
-  if( _pNetwork->IsRecordingDemo())
-  {
-    mgInGameDemoRec.SetText( TRANS("STOP RECORDING"));
-    mgInGameDemoRec.mg_strTip = TRANS("stop current recording");
-    mgInGameDemoRec.mg_pActivatedFunction = &StopRecordingDemo;
-  }
-  else
-  {
-    mgInGameDemoRec.SetText( TRANS("RECORD DEMO"));
-    mgInGameDemoRec.mg_strTip = TRANS("start recording current game");
-    mgInGameDemoRec.mg_pActivatedFunction = &StartDemoSaveMenu;
-  }
-}
-
-void CInGameMenu::StartMenu(void)
-{
-  mgInGameQuickLoad.mg_bEnabled = _pNetwork->IsServer();
-  mgInGameQuickSave.mg_bEnabled = _pNetwork->IsServer();
-  mgInGameLoad.mg_bEnabled      = _pNetwork->IsServer();
-  mgInGameSave.mg_bEnabled      = _pNetwork->IsServer();
-  mgInGameDemoRec.mg_bEnabled   = TRUE;//_pNetwork->IsServer();
-  SetDemoStartStopRecText();
-
-
-  if (_gmRunningGameMode==GM_SINGLE_PLAYER) {
-    CPlayerCharacter &pc = _pGame->gm_apcPlayers[ _pGame->gm_iSinglePlayer];
-    mgInGameLabel1.mg_strText.PrintF( TRANS("Player: %s"), (const char *) pc.GetNameForPrinting());
-    mgInGameLabel2.mg_strText = "";
-
-  } else {
-    if (_pNetwork->IsServer()) {
-
-      CTString strHost, strAddress;
-      CTString strHostName;
-      _pNetwork->GetHostName(strHost, strAddress);
-      if (strHost=="") {
-        strHostName = TRANS("<not started yet>");
-      } else {
-        strHostName = strHost + " ("+strAddress+")";
-      }
-
-      mgInGameLabel1.mg_strText = TRANS("Address: ")+strHostName;
-      mgInGameLabel2.mg_strText = "";
-    } else {
-
-      CTString strConfig;
-      strConfig = TRANS("<not adjusted>");
-      if (sam_strNetworkSettings!="") {
-        LoadStringVar(CTFileName(sam_strNetworkSettings).NoExt()+".des", strConfig);
-        strConfig.OnlyFirstLine();
-      }
-
-      mgInGameLabel1.mg_strText = TRANS("Connected to: ")+_pGame->gam_strJoinAddress;
-      mgInGameLabel2.mg_strText = TRANS("Connection: ")+strConfig;
-    }
-  }
-
-  CGameMenu::StartMenu();
-}
 
 // ------------------------ CSinglePlayerMenu implementation
 
@@ -6005,10 +5776,6 @@ static void ContentApply(void)
   _bRestartRequested = TRUE;
 }
 
-void StartContentMenu(void)
-{
-  ChangeToMenu(&gmContentMenu);
-}
 
 static void StartContentGuide(void)
 {

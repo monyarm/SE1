@@ -1,25 +1,24 @@
--- The main menu. Items are laid out as rows from the top (see CLuaMenu in
--- Sources/SeriousSam/Menu.cpp for the fields); a mod can ship its own
--- ui/menus/main.lua.
+-- The main menu. Items are keyed by name and laid out as rows in their `order`
+-- (see CLuaMenu in Sources/SeriousSam/Menu.cpp for the fields). A mod can ship
+-- its own ui/menus/main.lua.
 return {
   name = "Main",   -- what the shell's IsMenuEnabled calls it
   items = {
-    { label = true, box = "version", offset = "mod", align = 1,
+    version = { order = 10, label = true, box = "version", offset = "mod", align = 1,
       text = function() return cvar("sam_strVersion") end },
-    { label = true, box = "medium", row = -2, offset = "mod",
+    mod_name = { order = 20, label = true, box = "medium", row = -2, offset = "mod",
       text = function() return cvar("sam_strModName") end },
-
-    { text = "SINGLE PLAYER", row = 0, tip = "single player game menus", action = "single_player",
+    single_player = { order = 30, text = "SINGLE PLAYER", row = 0, tip = "single player game menus", action = function() open_menu("single_player") end,
       enabled = function() return menu_enabled("Single Player") end },
-    { text = "NETWORK", tip = "LAN/iNet multiplayer menus", action = "network",
+    network = { order = 40, text = "NETWORK", tip = "LAN/iNet multiplayer menus", action = function() open_menu("network") end,
       enabled = function() return menu_enabled("Network") end },
-    { text = "SPLIT SCREEN", tip = "play with multiple players on one computer", action = "split_screen",
+    split_screen = { order = 50, text = "SPLIT SCREEN", tip = "play with multiple players on one computer", action = function() open_menu("split_screen") end,
       enabled = function() return menu_enabled("Split Screen") end },
-    { text = "DEMO", tip = "play a game demo", action = "demo" },
-    { text = "MODS", tip = "order, enable and inspect the game's content and mods", action = "content" },
-    { text = "HIGH SCORES", tip = "view list of top ten best scores", action = "high_scores",
+    demo = { order = 60, text = "DEMO", tip = "play a game demo", action = actions.demo_load },
+    mods = { order = 70, text = "MODS", tip = "order, enable and inspect the game's content and mods", action = function() open_menu("content") end },
+    high_scores = { order = 80, text = "HIGH SCORES", tip = "view list of top ten best scores", action = function() open_menu("high_scores", "current") end,
       enabled = function() return menu_enabled("High Score") end },
-    { text = "OPTIONS", tip = "adjust video, audio and input options", action = "options" },
-    { text = "QUIT", tip = "exit game immediately", action = "quit" },
+    options = { order = 90, text = "OPTIONS", tip = "adjust video, audio and input options", action = function() open_menu("options", "current") end },
+    quit = { order = 100, text = "QUIT", tip = "exit game immediately", action = actions.quit },
   },
 }

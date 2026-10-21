@@ -3,8 +3,8 @@ return {
   name = "SplitScreen",
   title = "SPLIT SCREEN",
   items = {
-    { text = "NEW GAME", tip = "start new split-screen game", action = "split_new_game" },
-    { text = "QUICK LOAD", tip = "load a quick-saved game (F9)", action = "split_quick_load" },
-    { text = "LOAD", tip = "load a saved split-screen game", action = "split_load" },
+    new_game = { order = 10, text = "NEW GAME", tip = "start new split-screen game", action = function() open_menu("split_start") end },
+    quick_load = { order = 20, text = "QUICK LOAD", tip = "load a quick-saved game (F9)", action = actions.split_quick_load },
+    load = { order = 30, text = "LOAD", tip = "load a saved split-screen game", action = actions.split_load },
   },
 }

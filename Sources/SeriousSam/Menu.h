@@ -93,12 +93,8 @@ public:
   void Initialize_t(void);
   void Destroy(void);
   void StartMenu(void);
-};
-
-class CInGameMenu : public CGameMenu {
-public:
-  void Initialize_t(void);
-  void StartMenu(void);
+  // texts, visibility and layout again, keeping the focus (StartMenu does this too)
+  void Update(void);
 };
 
 
