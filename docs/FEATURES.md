@@ -63,6 +63,7 @@ listed as features. [`AGENTS.md`](../AGENTS.md) covers the build path, and
 | --- | --- | --- |
 | Network | GameSpy / GameAgent | The master-server heartbeat and the in-game server browser are gone. The server-enumeration toggle is still in the menu but does nothing. Multiplayer is direct-IP only; the network engine and session code are unchanged |
 | Platform | Direct3D backend | The `Gfx_Direct3D*` backends, the Windows DX adapter and the DX8/DX9 Windows build paths are gone. Graphics is SDL2 + OpenGL; Vulkan will be a separate backend |
+| Tooling | Visual Studio projects | The `.sln`, `.vcxproj` (with `.filters` and `.user`) and `.dsw` files are gone. They still named the deleted `SamTFE`/`SamTSE` trees, and CMake is the only build path |
 
 ## Planned from other forks
 

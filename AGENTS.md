@@ -81,8 +81,9 @@ merged into one `Sources/` and deleted — do not reintroduce them.
 - C++17 is required; `Sources/External/toml++/toml.hpp` is vendored (don't replace it).
 - `Sources/External/SDL2/` is upstream SDL — never edit.
 - Git signing is configured with no key: commit with `git commit --no-gpg-sign`.
-- Stale Windows/packaging files still reference the removed `Sam*` trees and
-  `FIRST_ENCOUNTER` (`.vcxproj`/`.sln`, `.github/workflows/cibuild.yml`,
+- Stale packaging files still reference the removed `Sam*` trees and
+  `FIRST_ENCOUNTER` (`.github/workflows/cibuild.yml`, whose msbuild jobs name the deleted
+  `.sln` files,
   `build-linux*demo.sh`, `appimage/`, `debian/`, `flatpak/`, `templates/`, `man/`,
   `run_*.sh`). They are not the build path and are slated for replacement — don't patch
   them piecemeal.
