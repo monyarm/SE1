@@ -112,12 +112,6 @@ public:
   void Initialize_t(void);
 };
 
-class CSinglePlayerNewMenu : public CGameMenu {
-public:
-  void Initialize_t(void);
-  void StartMenu(void);
-};
-
 class CLevelsMenu : public CGameMenu {
 public:
   void Initialize_t(void);

@@ -57,7 +57,8 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   plus `<game>.toml`); `autoexec` runs once.
 - Lua: `Sources/Engine/Script/Se1Lua.h` (LuaJIT or PUC Lua 5.1.5, one 5.1 dialect, sol2,
   sandbox only). Scripts are found by relative path in the content VFS, then the
-  game's `games/` dirs; keep them 5.1-only (no `goto`; `check.sh` fails on it).
+  game's `games/` dirs (its own, its `fallbacks`, the family folder such as `games/Sam1`,
+  then `games/base`: generic content in base, Sam-specific in Sam1 or the game); keep them 5.1-only (no `goto`; `check.sh` fails on it).
 - Scriptable self-checks (early-exit flags): `--print-game-info`, `--list-content`, `--lua-selftest`,
   `--dump-config`.
 

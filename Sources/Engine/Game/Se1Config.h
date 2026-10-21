@@ -44,7 +44,8 @@ ENGINE_API std::string SE_ConfigGetString(const char *key);
 ENGINE_API bool SE_ConfigResolveGame(const char *name, Se1GameProfile &out);
 
 // The shipped data directories of the active game, highest priority first: its
-// own (where its game.toml is), those of its `fallbacks` chain, then games/base.
+// own (where its game.toml is), those of its `fallbacks` chain, the folders those
+// sit in below games/ (games/Sam1), then games/base.
 ENGINE_API std::vector<std::string> SE_ConfigDataDirs(void);
 
 // The names of every `[game.<name>]` in config, as written.

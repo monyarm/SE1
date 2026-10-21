@@ -375,14 +375,7 @@ CMGButton mgInGameQuit;
 CLuaMenu gmSinglePlayerMenu("single_player");
 
 // -------- New single player menu
-CSinglePlayerNewMenu gmSinglePlayerNewMenu;
-CMGTitle mgSingleNewTitle;
-CMGButton mgSingleNewTourist;
-CMGButton mgSingleNewEasy;
-CMGButton mgSingleNewMedium;
-CMGButton mgSingleNewHard;
-CMGButton mgSingleNewSerious;
-CMGButton mgSingleNewMental;
+CLuaMenu gmSinglePlayerNewMenu("new_game");
 // -------- Disabled menu
 CDisabledMenu gmDisabledFunction;
 CMGTitle mgDisabledTitle;
@@ -2345,8 +2338,6 @@ void InitializeMenus(void)
     gmSinglePlayerMenu.gm_pgmParentMenu = &gmMainMenu;
 
     gmSinglePlayerNewMenu.Initialize_t();
-    gmSinglePlayerNewMenu.gm_strName="SinglePlayerNew";
-    gmSinglePlayerNewMenu.gm_pmgSelectedByDefault = &mgSingleNewMedium;
     gmSinglePlayerNewMenu.gm_pgmParentMenu = &gmSinglePlayerMenu;
 
     gmDisabledFunction.Initialize_t();
@@ -3458,6 +3449,7 @@ BOOL CConfirmMenu::OnKeyDown(int iVKey)
 //   enabled  a boolean or a function, checked each time the menu opens
 //   visible  the same; a hidden item takes no row, so the ones below move up
 //   default  true on the item focused when the menu opens (else the first button)
+//   flicker  true makes its text fade in and out (the MENTAL difficulty)
 // Texts and tips are translated. Buttons link up and down in their order, wrapping.
 
 struct LuaMenuItem {
@@ -3525,6 +3517,13 @@ static const std::map<std::string, void (*)(void)> _mapMenuActions = {
   { "network_settings",  &StartNetworkSettingsMenu },
   { "advanced_options",  &StartCustomLoadMenu },
   { "addons",            &StartAddonsLoadMenu },
+  // new game difficulty
+  { "start_tourist",     &StartSinglePlayerGame_Tourist },
+  { "start_easy",        &StartSinglePlayerGame_Easy },
+  { "start_normal",      &StartSinglePlayerGame_Normal },
+  { "start_hard",        &StartSinglePlayerGame_Hard },
+  { "start_serious",     &StartSinglePlayerGame_Serious },
+  { "start_mental",      &StartSinglePlayerGame_Mental },
 };
 
 // A script value that is a string, or a function giving one; "" otherwise.
@@ -3611,6 +3610,7 @@ void CLuaMenu::Initialize_t(void)
     item.fRow = item.bHasRow ? (FLOAT)row.as<double>() : 0;
     item.strBox = it.get_or("box", std::string("big"));
     pmg->mg_iCenterI = it.get_or("align", 0);
+    pmg->mg_bMental = it.get_or("flicker", false);
     if (bLabel) {
       pmg->mg_bEnabled = FALSE;
       pmg->mg_bLabel = TRUE;
@@ -3844,82 +3844,6 @@ void CInGameMenu::StartMenu(void)
 // ------------------------ CSinglePlayerMenu implementation
 
 // ------------------------ CSinglePlayerNewMenu implementation
-void CSinglePlayerNewMenu::Initialize_t(void)
-{
-  // intialize single player new menu
-  mgSingleNewTitle.mg_strText = TRANS("NEW GAME");
-  mgSingleNewTitle.mg_boxOnScreen = BoxTitle();
-  gm_lhGadgets.AddTail( mgSingleNewTitle.mg_lnNode);
-
-  mgSingleNewTourist.mg_strText = TRANS("TOURIST");
-  mgSingleNewTourist.mg_bfsFontSize = BFS_LARGE;
-  mgSingleNewTourist.mg_boxOnScreen = BoxBigRow(0.0f, _fGlobalButtonAdjuster);
-  mgSingleNewTourist.mg_strTip = TRANS("for non-FPS players");
-  gm_lhGadgets.AddTail( mgSingleNewTourist.mg_lnNode);
-  mgSingleNewTourist.mg_pmgUp = &mgSingleNewSerious;
-  mgSingleNewTourist.mg_pmgDown = &mgSingleNewEasy;
-  mgSingleNewTourist.mg_pActivatedFunction = &StartSinglePlayerGame_Tourist;
-
-  mgSingleNewEasy.mg_strText = TRANS("EASY");
-  mgSingleNewEasy.mg_bfsFontSize = BFS_LARGE;
-  mgSingleNewEasy.mg_boxOnScreen = BoxBigRow(1.0f, _fGlobalButtonAdjuster);
-  mgSingleNewEasy.mg_strTip = TRANS("for unexperienced FPS players");
-  gm_lhGadgets.AddTail( mgSingleNewEasy.mg_lnNode);
-  mgSingleNewEasy.mg_pmgUp = &mgSingleNewTourist;
-  mgSingleNewEasy.mg_pmgDown = &mgSingleNewMedium;
-  mgSingleNewEasy.mg_pActivatedFunction = &StartSinglePlayerGame_Easy;
-
-  mgSingleNewMedium.mg_strText = TRANS("NORMAL");
-  mgSingleNewMedium.mg_bfsFontSize = BFS_LARGE;
-  mgSingleNewMedium.mg_boxOnScreen = BoxBigRow(2.0f, _fGlobalButtonAdjuster);
-  mgSingleNewMedium.mg_strTip = TRANS("for experienced FPS players");
-  gm_lhGadgets.AddTail( mgSingleNewMedium.mg_lnNode);
-  mgSingleNewMedium.mg_pmgUp = &mgSingleNewEasy;
-  mgSingleNewMedium.mg_pmgDown = &mgSingleNewHard;
-  mgSingleNewMedium.mg_pActivatedFunction = &StartSinglePlayerGame_Normal;
-
-  mgSingleNewHard.mg_strText = TRANS("HARD");
-  mgSingleNewHard.mg_bfsFontSize = BFS_LARGE;
-  mgSingleNewHard.mg_boxOnScreen = BoxBigRow(3.0f, _fGlobalButtonAdjuster);
-  mgSingleNewHard.mg_strTip = TRANS("for experienced Serious Sam players");
-  gm_lhGadgets.AddTail( mgSingleNewHard.mg_lnNode);
-  mgSingleNewHard.mg_pmgUp = &mgSingleNewMedium;
-  mgSingleNewHard.mg_pmgDown = &mgSingleNewSerious;
-  mgSingleNewHard.mg_pActivatedFunction = &StartSinglePlayerGame_Hard;
-
-  mgSingleNewSerious.mg_strText = TRANS("SERIOUS");
-  mgSingleNewSerious.mg_bfsFontSize = BFS_LARGE;
-  mgSingleNewSerious.mg_boxOnScreen = BoxBigRow(4.0f, _fGlobalButtonAdjuster);
-  mgSingleNewSerious.mg_strTip = TRANS("are you serious?");
-  gm_lhGadgets.AddTail( mgSingleNewSerious.mg_lnNode);
-  mgSingleNewSerious.mg_pmgUp = &mgSingleNewHard;
-  mgSingleNewSerious.mg_pmgDown = &mgSingleNewTourist;
-  mgSingleNewSerious.mg_pActivatedFunction = &StartSinglePlayerGame_Serious;
-
-  mgSingleNewMental.mg_strText = TRANS("MENTAL");
-  mgSingleNewMental.mg_bfsFontSize = BFS_LARGE;
-  mgSingleNewMental.mg_boxOnScreen = BoxBigRow(5.0f, _fGlobalButtonAdjuster);
-  mgSingleNewMental.mg_strTip = TRANS("you are not serious!");
-  gm_lhGadgets.AddTail( mgSingleNewMental.mg_lnNode);
-  mgSingleNewMental.mg_pmgUp = &mgSingleNewSerious;
-  mgSingleNewMental.mg_pmgDown = &mgSingleNewTourist;
-  mgSingleNewMental.mg_pActivatedFunction = &StartSinglePlayerGame_Mental;
-  mgSingleNewMental.mg_bMental = TRUE;
-}
-void CSinglePlayerNewMenu::StartMenu(void)
-{
-  CGameMenu::StartMenu();
-  extern INDEX sam_bMentalActivated;
-  if (sam_bMentalActivated) {
-    mgSingleNewMental.Appear();
-    mgSingleNewSerious.mg_pmgDown = &mgSingleNewMental;
-    mgSingleNewTourist.mg_pmgUp = &mgSingleNewMental;
-  } else {
-    mgSingleNewMental.Disappear();
-    mgSingleNewSerious.mg_pmgDown = &mgSingleNewTourist;
-    mgSingleNewTourist.mg_pmgUp = &mgSingleNewSerious;
-  }
-}
 
 void CDisabledMenu::Initialize_t(void)
 {

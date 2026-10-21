@@ -384,6 +384,18 @@ std::vector<std::string> SE_ConfigDataDirs(void) {
     std::map<std::string, std::string>::const_iterator it = _gameDirs.find(chain[i]);
     if (it != _gameDirs.end()) dirs.push_back(it->second);
   }
+  // then the folders the games sit in (games/Sam1 for Sam1/TFE and Sam1/TSE), for
+  // what a family of games shares, then games/base
+  const size_t ctGames = dirs.size();
+  for (size_t i = 0; i < ctGames; i++) {
+    for (std::string d = dirs[i]; ; ) {
+      const size_t slash = d.find_last_of('/');
+      if (slash == std::string::npos) break;
+      d = d.substr(0, slash);
+      if (d.size() <= _gamesRoot.size()) break;
+      if (std::find(dirs.begin(), dirs.end(), d) == dirs.end()) dirs.push_back(d);
+    }
+  }
   if (!_gamesRoot.empty()) dirs.push_back(_gamesRoot + "/base");
   return dirs;
 }
