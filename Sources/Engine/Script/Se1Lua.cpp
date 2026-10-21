@@ -10,7 +10,8 @@
 #include <Engine/Game/Se1Config.h>
 #include <Engine/Game/Se1GameInfo.h>
 #include <Engine/Game/Se1Vfs.h>
-#include <Engine/Templates/DynamicStackArray.cpp>
+#include <Engine/Templates/AllocationArray.h>
+#include <Engine/Templates/AllocationArray.cpp>
 
 #include <sol/sol.hpp>
 #include <fstream>
@@ -21,7 +22,7 @@
 #include <unistd.h>
 #include <sys/stat.h>
 
-extern CDynamicStackArray<ShellType> _shell_ast;
+extern CAllocationArray<ShellType> _shell_ast;   // Engine/Base/ShellTypes.cpp
 
 static sol::state *_pLua = NULL;
 // require's cache: module name -> what the module returned.

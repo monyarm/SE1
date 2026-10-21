@@ -26,9 +26,11 @@ plan. Ordered roughly by the recommended implementation sequence.
   - **Mods ship Lua:** scripts resolve through the content VFS first, then the
     game's shipped `games/` directories.
   - `--lua-selftest` checks all of this on whichever VM is built.
-- **Next: UI layouts in Lua** - the HUD, then the menus, then the settings
-  screens. C++ keeps the primitives and the big special screens; Lua does layout
-  and composite widgets.
+- **UI layouts in Lua.** Done for the HUD: each preset's `ui/hud/<preset>.lua`
+  draws it with C++ primitives (`border`, `icon`, `text`, `bar`, value colours,
+  shakes) and two C++ blocks (the enemies counter, the multiplayer list); there is
+  no C++ fallback. Next the menus, then the settings screens, each ported menu
+  losing its C++ code.
 - **API surface.** Expose the Classics Patch API shape (the SE1 precedent) plus a
   BromScript-style `RegisterHook` entry point, with a minimal library set: Core,
   Shell, Timer, Message, World, Entities.

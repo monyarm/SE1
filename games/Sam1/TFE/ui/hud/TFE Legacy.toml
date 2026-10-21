@@ -1,34 +1,11 @@
 # The classic TFE HUD: same art, old sizing and spacing.
 #
-# Layout-only child of TFE, so the texture and colour lists live in one place.
+# Takes TFE's art and colours through `base`; the layout is in TFE Legacy.lua.
 
 description = "First Encounter HUD with the older sizing and spacing"
 base = "TFE"
 
 [layout.values]
-ammo_x = 235
-weapon_only_x = 235
-border_scale = 0.9
-players_row = 1
-messages_at_top = 1
-fps_at_top = 1
-armor_row_offset = 0.3
+fps_at_top = 1   # the frame-rate readout at the top (Game.cpp)
 
-[layout.health]
-scale = 0.9
-
-[layout.armor]
-scale = 0.9
-
-[layout.ammo]
-scale = 0.9
-col_adjust = 2.0
-
-[layout.ammo_list]
-scale = 0.9
-
-[layout.weapon_row]
-scale = 1.0
-
-[layout.kills]
-enabled = false
+# Everything else about the layout is in the preset's script, ui/hud/<preset>.lua.

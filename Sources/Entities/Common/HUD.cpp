@@ -14,6 +14,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #include <Engine/Game/Se1Config.h>
+#include <Engine/Script/Se1Lua.h>
+#include <sol/sol.hpp>
 #include <stdint.h>
 #include "Entities/StdH/StdH.h"
 #include "Game/SEColors.h"
@@ -47,35 +49,12 @@ extern INDEX hud_bShowKills;
 extern INDEX hud_bShowScore;
 // The drawn preset's [layout], read once per DrawHUD. Defaults are the current
 // (non-legacy) HUD, so a preset only names what it changes.
-static struct HudLayout {
-  FLOAT fUnit, fAdvance, fNext;     // icon box size and the steps between boxes
-  PIX   pixLeft, pixTop;            // screen margins
-  FLOAT fBorder;                    // border scale, shared by every widget
-  FLOAT fHealth, fArmor, fAmmo, fAmmoList;  // per-widget icon/text scale
-  FLOAT fWeaponRow;                 // weapon-change row icons; <0 = by hud_bWeaponsIconScale
-  FLOAT fWeaponEmptyBorder;         // border scale of a weapon with no ammo in that row
-  FLOAT fAmmoMedium, fAmmoLow;      // current-ammo value colour thresholds
-  FLOAT fAmmoX, fWeaponOnlyX;       // current weapon box, with and without ammo
-  FLOAT fColAdjust;                 // ammo value column shift at hud_fScaling 0.5
-  FLOAT fArmorRowOffset;            // added to the armor row's height factor
-  BOOL  bKills;                     // single-player enemies counter
-  BOOL  bPlayersRow;                // player list starts one row lower
-  BOOL  bMessagesAtTop;             // unread-messages box at the top, sliding down
-  BOOL  bMessagesAbovePowerups;     // bottom box sits over the powerup row, not on it
-  BOOL  bTintIcons;                 // icons take the HUD colour (TFE) instead of white
-  BOOL  bTintValues;                // value colours are the HUD colour, not a gradient
-  BOOL  bManaIcon;                  // deathmatch mana row shows its icon
+// The preset's colours the script and the snooping border use.
+static struct HudColors {
   COLOR colAmmoEmpty;               // ammo list icon with no ammo left
   COLOR colSnoop, colSnoopFlash;    // borders while watching another player
   COLOR colWeaponIcon, colWeaponSelected, colWeaponEmpty;   // weapon-change row
 } _hl;
-
-// White unless the preset tints icons, in which case the colour the old TFE HUD
-// passed (`colContext`) is used.
-static inline COLOR HUD_IconColor(COLOR colContext)
-{
-  return _hl.bTintIcons ? colContext : C_WHITE;
-}
 
 // cheats
 extern INDEX cht_bEnable;
@@ -117,12 +96,6 @@ INDEX hud_bMessagesAbovePowerups = FALSE;
 // 6-7 units left of the middle; they are centred now, and this puts them back.
 INDEX hud_bOldBarPositions = FALSE;
 
-// x of an icon at fCol whose box (width fBoxW) is centred at fCol+fAdv, chosen so
-// the icon and box together sit in the middle of the screen
-static inline FLOAT HUD_CenteredPairCol(FLOAT fAdv, FLOAT fBoxW, FLOAT fHalfUnit)
-{
-  return 320.0f - (fAdv + fBoxW/2 - fHalfUnit)/2;
-}
 extern FLOAT hud_fScaling;
 extern FLOAT hud_tmWeaponsOnScreen;
 extern INDEX hud_bWeaponsIconScale; // HUD weapons icons scale: 0 - small, 1 - big
@@ -490,43 +463,6 @@ static void HUD_EnsurePresetTextures(void)
   } catch (const char *strError) {
     CPrintF("[hud] preset '%s' could not be loaded: %s\n", (const char *)up.name.c_str(), strError);
   }
-}
-
-static FLOAT HUD_ElementScale(const Se1UiLayout &l, const char *strName, FLOAT fDefault)
-{
-  const Se1UiElement *pe = l.element(strName);
-  return (pe != NULL && pe->hasScale) ? pe->scale : fDefault;
-}
-
-static void HUD_ReadLayout(const Se1UiLayout &l)
-{
-  _hl.fUnit      = (FLOAT)l.value("unit", 32);
-  _hl.fAdvance   = (FLOAT)l.value("advance", 36);
-  _hl.fNext      = (FLOAT)l.value("next", 40);
-  _hl.pixLeft    = (PIX)l.value("left", 6);
-  _hl.pixTop     = (PIX)l.value("top", 6);
-  _hl.fBorder    = (FLOAT)l.value("border_scale", 0.7);
-  _hl.fHealth    = HUD_ElementScale(l, "health", 0.5f);
-  _hl.fArmor     = HUD_ElementScale(l, "armor", 0.5f);
-  _hl.fAmmo      = HUD_ElementScale(l, "ammo", 0.5f);
-  _hl.fAmmoList  = HUD_ElementScale(l, "ammo_list", 0.5f);
-  _hl.fWeaponRow = HUD_ElementScale(l, "weapon_row", -1.0f);
-  _hl.fWeaponEmptyBorder = (FLOAT)l.value("weapon_empty_border", 0.9);
-  _hl.fAmmoMedium = (FLOAT)l.value("ammo_medium", 0.30);
-  _hl.fAmmoLow    = (FLOAT)l.value("ammo_low", 0.15);
-  _hl.fAmmoX       = (FLOAT)l.value("ammo_x", 175);
-  _hl.fWeaponOnlyX = (FLOAT)l.value("weapon_only_x", 205);
-  _hl.fArmorRowOffset = (FLOAT)l.value("armor_row_offset", 0);
-  _hl.bPlayersRow    = l.value("players_row", 0) != 0;
-  _hl.bMessagesAtTop = l.value("messages_at_top", 0) != 0;
-  _hl.bMessagesAbovePowerups = hud_bMessagesAbovePowerups || l.value("messages_above_powerups", 0) != 0;
-  const Se1UiElement *peAmmo = l.element("ammo");
-  _hl.fColAdjust = (peAmmo != NULL && peAmmo->hasColAdjust) ? peAmmo->colAdjust : 0.0f;
-  const Se1UiElement *peKills = l.element("kills");
-  _hl.bKills = (peKills == NULL || !peKills->hasEnabled) ? TRUE : peKills->enabled;
-  _hl.bTintIcons  = l.value("tint_icons", 0) != 0;
-  _hl.bTintValues = l.value("tint_values", 0) != 0;
-  _hl.bManaIcon   = l.value("mana_icon", 0) != 0;
 }
 
 static void HUD_ReadColors(const Se1UiPreset &p)
@@ -968,308 +904,6 @@ static void HUD_DrawEntityStack()
 
 // render interface (frontend) to drawport
 // (units are in pixels for 640x480 resolution - for other res HUD will be scalled automatically)
-extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOOL bSnooping, const CPlayer *penPlayerOwner);
-
-// TFE's Player::DrawHUD passes no owner; the current player owns the view.
-extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOOL bSnooping)
-{
-  DrawHUD(penPlayerCurrent, pdpCurrent, bSnooping, penPlayerCurrent);
-}
-
-extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOOL bSnooping, const CPlayer *penPlayerOwner)
-{
-  // no player - no info, sorry
-  if( penPlayerCurrent==NULL || (penPlayerCurrent->GetFlags()&ENF_DELETED)) return;
-  
-  // if snooping and owner player ins NULL, return
-  if ( bSnooping && penPlayerOwner==NULL) return;
-  if ( penPlayerOwner==NULL) penPlayerOwner = penPlayerCurrent;
-
-  // find last values in case of predictor
-  CPlayer *penLast = (CPlayer*)penPlayerCurrent;
-  if( penPlayerCurrent->IsPredictor()) penLast = (CPlayer*)(((CPlayer*)penPlayerCurrent)->GetPredicted());
-  ASSERT( penLast!=NULL);
-  if( penLast==NULL) return; // !!!! just in case
-
-  // cache local variables
-  hud_fOpacity = Clamp( hud_fOpacity, 0.1f, 1.0f);
-  hud_fScaling = Clamp( hud_fScaling, 0.5f, 2.0f);
-  _penPlayer  = penPlayerCurrent;
-  _penWeapons = (CPlayerWeapons*)&*_penPlayer->m_penWeapons;
-  _pDP        = pdpCurrent;
-  _pixDPWidth   = _pDP->GetWidth();
-  _pixDPHeight  = _pDP->GetHeight();
-  _fCustomScaling     = hud_fScaling;
-  _fCustomScalingAdjustment = 1.0f;
-  _fResolutionScaling = (FLOAT)_pixDPWidth /640.0f;
-  _fResolutionScalingY = (FLOAT)_pixDPHeight /480.0f;
-  { Se1UiPreset uiPreset;
-    // Follow the preview like the textures do, or the preview of the other game's HUD
-    // keeps this game's colour.
-    const BOOL bUiPreset = HUD_ResolvePresetForDraw(uiPreset);
-    _colHUD = bUiPreset ? (COLOR)uiPreset.color("master", 0x4C80BB00) : (COLOR)0x4C80BB00;
-    _colHUDText = bUiPreset ? (COLOR)uiPreset.color("text", SE_COL_ORANGE_LIGHT)
-                            : (COLOR)SE_COL_ORANGE_LIGHT;
-    HUD_ReadLayout(bUiPreset ? uiPreset.layout : Se1UiLayout());
-    HUD_ReadColors(bUiPreset ? uiPreset : Se1UiPreset());
-    // 0 = no override; the preset's own colour stands.
-    if (ui_colHud != 0) _colHUD = (COLOR)ui_colHud;
-  }
-  _ulAlphaHUD = NormFloatToByte(hud_fOpacity);
-  _tmNow = HUD_Tick();
-
-  // determine hud colorization;
-  COLOR colMax = SE_COL_BLUEGREEN_LT;
-  COLOR colTop = SE_COL_ORANGE_LIGHT;
-  COLOR colMid = LerpColor(colTop, C_RED, 0.5f);
-  if (_hl.bTintValues) colMax = colTop = colMid = _colHUD;
-
-  // adjust borders color in case of spying mode
-  COLOR colBorder = _colHUD; 
-  
-  if( bSnooping) {
-    colBorder = _hl.colSnoop;
-    if( ((ULONG)(_tmNow*5))&1) {
-      colBorder = _hl.colSnoopFlash;
-      _fCustomScaling *= 0.933f;
-    }
-  }
-
-  // draw sniper mask (original mask even if snooping)
-  {
-    CPlayerWeapons *penOwnerWeapons = (CPlayerWeapons*)&*penPlayerOwner->m_penWeapons;
-    if (HUD_GAME_WEAPON_IS_SNIPER(penOwnerWeapons) && HUD_GAME_WEAPON_SNIPING(penOwnerWeapons)) {
-      HUD_DrawSniperMask();
-    }
-  }
-   
-  // prepare font and text dimensions
-  CTString strValue;
-  PIX pixCharWidth;
-  FLOAT fValue, fNormValue, fCol, fRow;
-  _pDP->SetFont( &_fdNumbersFont);
-  pixCharWidth = _fdNumbersFont.GetWidth() + _fdNumbersFont.GetCharSpacing() +1;
-  FLOAT fChrUnit = pixCharWidth * _fCustomScaling;
-
-  const PIX pixTopBound    = _hl.pixTop;
-  const PIX pixLeftBound   = _hl.pixLeft;
-  const PIX pixBottomBound = (PIX) ((480 * _pDP->dp_fWideAdjustment) -pixTopBound);
-  const PIX pixRightBound  = 640-pixLeftBound;
-  FLOAT fOneUnit  = _hl.fUnit    * _fCustomScaling;  // unit size
-  FLOAT fAdvUnit  = _hl.fAdvance * _fCustomScaling;  // unit advancer
-  FLOAT fNextUnit = _hl.fNext    * _fCustomScaling;  // unit advancer
-  FLOAT fHalfUnit = fOneUnit * 0.5f;
-  FLOAT fMoverX, fMoverY;
-  COLOR colDefault;
-  
-  // prepare and draw health info
-  fValue = ClampDn( _penPlayer->GetHealth(), 0.0f);  // never show negative health
-  fNormValue = fValue/TOP_HEALTH;
-  //####
-	if (fValue > 300.0f)
-	{
-		fValue=999.0f;
-	}
-	strValue.PrintF("%d", (SLONG)ceil(fValue));
-  //####
-  _fCustomScalingAdjustment = _hl.fHealth;
-  PrepareColorTransitions( colMax, colTop, colMid, C_RED, 0.5f, 0.25f, FALSE);
-  fRow = pixBottomBound-fHalfUnit;
-  fCol = pixLeftBound+fHalfUnit;
-  colDefault = AddShaker( 5, (INDEX) fValue, penLast->m_iLastHealth, penLast->m_tmHealthChanged, fMoverX, fMoverY);
-  _fCustomScalingAdjustment = _hl.fBorder;
-  HUD_DrawBorder( fCol+fMoverX, fRow+fMoverY, fOneUnit, fOneUnit, colBorder);
-  fCol += fAdvUnit+fChrUnit*3/2 -fHalfUnit;
-  HUD_DrawBorder( fCol, fRow, fChrUnit*3, fOneUnit, colBorder);
-  _fCustomScalingAdjustment = _hl.fHealth;
-  HUD_DrawText( fCol, fRow, strValue, colDefault, fNormValue);
-  fCol -= fAdvUnit+fChrUnit*3/2 -fHalfUnit;
-  HUD_DrawIcon( fCol+fMoverX, fRow+fMoverY, _toHealth, HUD_IconColor(_colHUD), fNormValue, TRUE);
-
-  // prepare and draw armor info (eventually)
-  fValue = _penPlayer->m_fArmor;
-  if( fValue > 0.0f) {
-    fNormValue = fValue/TOP_ARMOR;
-    strValue.PrintF( "%d", (SLONG)ceil(fValue));
-    PrepareColorTransitions( colMax, colTop, colMid, C_lGRAY, 0.5f, 0.25f, FALSE);
-    //fRow = pixBottomBound- (fNextUnit+fHalfUnit);//*_pDP->dp_fWideAdjustment;
-    fRow = pixBottomBound - (fNextUnit+fHalfUnit) * (_fArmorHeightAdjuster + _hl.fArmorRowOffset);
-    fCol = pixLeftBound+    fHalfUnit;
-    colDefault = AddShaker( 3, (INDEX) fValue, penLast->m_iLastArmor, penLast->m_tmArmorChanged, fMoverX, fMoverY);
-    _fCustomScalingAdjustment = _hl.fBorder;
-    HUD_DrawBorder( fCol+fMoverX, fRow+fMoverY, fOneUnit, fOneUnit, colBorder);
-    fCol += fAdvUnit+fChrUnit*3/2 -fHalfUnit;
-    HUD_DrawBorder( fCol, fRow, fChrUnit*3, fOneUnit, colBorder);
-    _fCustomScalingAdjustment = _hl.fArmor;
-    HUD_DrawText( fCol, fRow, strValue, NONE, fNormValue);
-    fCol -= fAdvUnit+fChrUnit*3/2 -fHalfUnit;
-    INDEX iArmorIcon = 0;
-    while (iArmorIcon+1<_iArmorIconCount && iArmorIcon<(INDEX)_afArmorCuts.size()
-        && fValue>_afArmorCuts[iArmorIcon]+0.5f) iArmorIcon++;
-    HUD_DrawIcon( fCol+fMoverX, fRow+fMoverY, _atoArmor[iArmorIcon], HUD_IconColor(_colHUD), fNormValue, FALSE);
-  }
-
-  // prepare and draw ammo and weapon info
-  CTextureObject *ptoCurrentAmmo=NULL, *ptoCurrentWeapon=NULL, *ptoWantedWeapon=NULL;
-  INDEX iCurrentWeapon = _penWeapons->m_iCurrentWeapon;
-  INDEX iWantedWeapon  = _penWeapons->m_iWantedWeapon;
-  // determine corresponding ammo and weapon texture component
-  ptoCurrentWeapon = _awiWeapons[iCurrentWeapon].wi_ptoWeapon;
-  ptoWantedWeapon  = _awiWeapons[iWantedWeapon].wi_ptoWeapon;
-
-  AmmoInfo *paiCurrent = _awiWeapons[iCurrentWeapon].wi_paiAmmo;
-  if( paiCurrent!=NULL) ptoCurrentAmmo = paiCurrent->ai_ptoAmmo;
-
-  // draw complete weapon info if knife isn't current weapon
-  if( ptoCurrentAmmo!=NULL && !GetSP()->sp_bInfiniteAmmo) {
-    // determine ammo quantities
-    FLOAT fMaxValue = _penWeapons->GetMaxAmmo();
-    fValue = _penWeapons->GetAmmo();
-    fNormValue = fValue / fMaxValue;
-    strValue.PrintF( "%d", (SLONG)ceil(fValue));
-    PrepareColorTransitions( colMax, colTop, colMid, C_RED, _hl.fAmmoMedium, _hl.fAmmoLow, FALSE);
-    BOOL bDrawAmmoIcon = _fCustomScaling<=1.0f;
-    // draw ammo, value and weapon
-    fRow = pixBottomBound-fHalfUnit;
-    // the legacy HUD shifted the value half again further once scaled up (2 -> 3)
-    const FLOAT fColAdjustment = _hl.fColAdjust * (hud_fScaling > 0.5f ? 1.5f : 1.0f);
-    fCol = _hl.fAmmoX + fHalfUnit;
-    colDefault = AddShaker( 4, fValue, penLast->m_iLastAmmo, penLast->m_tmAmmoChanged, fMoverX, fMoverY);
-  	_fCustomScalingAdjustment = _hl.fBorder;
-    HUD_DrawBorder( fCol+fMoverX, fRow+fMoverY, fOneUnit*1.5, fOneUnit, colBorder);
-    fCol += fAdvUnit+fChrUnit*3/2 -fHalfUnit;
-    fCol += fColAdjustment;
-    HUD_DrawBorder( fCol, fRow, fChrUnit*3, fOneUnit, colBorder);
-    fCol -= fColAdjustment;
-    if( bDrawAmmoIcon) {
-      fCol += fAdvUnit+fChrUnit*3/2 -fHalfUnit;
-      HUD_DrawBorder( fCol, fRow, fOneUnit, fOneUnit, colBorder);
-      _fCustomScalingAdjustment = _hl.fAmmo;
-      HUD_DrawIcon( fCol, fRow, *ptoCurrentAmmo, HUD_IconColor(_colHUD), fNormValue, TRUE);
-      fCol -= fAdvUnit+fChrUnit*3/2 -fHalfUnit;
-    }
-    _fCustomScalingAdjustment = _hl.fAmmo;
-    fCol += fColAdjustment;
-    HUD_DrawText( fCol, fRow, strValue, NONE, fNormValue);
-    fCol -= fColAdjustment;
-    fCol -= fAdvUnit+fChrUnit*3/2 -fHalfUnit;
-    HUD_DrawIcon( fCol+fMoverX, fRow+fMoverY, *ptoCurrentWeapon, HUD_IconColor(_colHUD), fNormValue, !bDrawAmmoIcon);
-  } else if( ptoCurrentWeapon!=NULL) {
-    // draw only knife or colt icons (ammo is irrelevant)
-    fRow = pixBottomBound-fHalfUnit;
-    fCol = _hl.fWeaponOnlyX + fHalfUnit;
-    _fCustomScalingAdjustment = _hl.fBorder;
-    HUD_DrawBorder( fCol, fRow, fOneUnit* 1.5, fOneUnit, colBorder);
-    _fCustomScalingAdjustment = _hl.fAmmo;
-    HUD_DrawIcon(   fCol, fRow, *ptoCurrentWeapon, HUD_IconColor(_colHUD), fNormValue, FALSE);
-  }
-
-
-  // display all ammo infos
-  INDEX i;
-  FLOAT fAdv;
-  COLOR colIcon, colBar;
-  PrepareColorTransitions( colMax, colTop, colMid, C_RED, 0.5f, 0.25f, FALSE);
-  // reduce the size of icon slightly
-  _fCustomScaling = ClampDn( _fCustomScaling*0.8f, 0.5f);
-  const FLOAT fOneUnitS  = fOneUnit  *0.8f;
-  const FLOAT fAdvUnitS  = fAdvUnit  *0.8f;
-  //const FLOAT fNextUnitS = fNextUnit *0.8f;
-  const FLOAT fHalfUnitS = fHalfUnit *0.8f;
-
-  // prepare postition and ammo quantities
-  fRow = pixBottomBound-fHalfUnitS;
-  fCol = pixRightBound -fHalfUnitS;
-  const FLOAT fBarPos = fHalfUnitS*0.7f;
-  FillWeaponAmmoTables();
-
-  FLOAT fBombCount = HUD_GamePlayerBombCount(penPlayerCurrent);
-  const TIME tmBombFired = HUD_GamePlayerBombFired(penPlayerCurrent);
-  BOOL  bBombFiring = FALSE;
-  // draw serious bomb
-#define BOMB_FIRE_TIME 1.5f
-  if (tmBombFired+BOMB_FIRE_TIME>HUD_LerpedTick()) {
-    fBombCount++;
-    if (fBombCount>3) { fBombCount = 3; }
-    bBombFiring = TRUE;
-  }
-  if (fBombCount>0) {
-    fNormValue = (FLOAT) fBombCount / 3.0f;
-    COLOR colBombBorder = _colHUD;
-    COLOR colBombIcon = C_WHITE;
-    COLOR colBombBar = _colHUDText; if (fBombCount==1) { colBombBar = C_RED; }
-    if (bBombFiring) { 
-      FLOAT fFactor = (HUD_LerpedTick() - tmBombFired)/BOMB_FIRE_TIME;
-      colBombBorder = LerpColor(colBombBorder, C_RED, fFactor);
-      colBombIcon = LerpColor(colBombIcon, C_RED, fFactor);
-      colBombBar = LerpColor(colBombBar, C_RED, fFactor);
-    }
-    _fCustomScalingAdjustment = _hl.fBorder;
-    HUD_DrawBorder( fCol,         fRow, fOneUnitS, fOneUnitS, colBombBorder);
-    _fCustomScalingAdjustment = _hl.fAmmoList;
-    HUD_DrawIcon(   fCol,         fRow, _toASeriousBomb, colBombIcon, fNormValue, FALSE);
-    HUD_DrawBar(    fCol+fBarPos, fRow, (INDEX) (fOneUnitS/5), (INDEX) (fOneUnitS-2), BO_DOWN, colBombBar, fNormValue);
-    // make space for serious bomb
-    fCol -= fAdvUnitS;
-  }
-
-  // loop thru all ammo types
-  if (!GetSP()->sp_bInfiniteAmmo) {
-    for( INDEX ii=7; ii>=0; ii--) {
-      i = aiAmmoRemap[ii];
-      // if no ammo and hasn't got that weapon - just skip this ammo
-      AmmoInfo &ai = _aaiAmmo[i];
-      ASSERT( ai.ai_iAmmoAmmount>=0);
-      if( ai.ai_iAmmoAmmount==0 && !ai.ai_bHasWeapon) continue;
-      // display ammo info
-      colIcon = HUD_IconColor(_colHUD);
-      if( ai.ai_iAmmoAmmount==0) colIcon = _hl.colAmmoEmpty;
-      if( ptoCurrentAmmo == ai.ai_ptoAmmo) colIcon = C_WHITE; 
-      fNormValue = (FLOAT)ai.ai_iAmmoAmmount / ai.ai_iMaxAmmoAmmount;
-      colBar = AddShaker( 4, ai.ai_iAmmoAmmount, ai.ai_iLastAmmoAmmount, ai.ai_tmAmmoChanged, fMoverX, fMoverY);
-      _fCustomScalingAdjustment = _hl.fBorder;
-      HUD_DrawBorder( fCol,         fRow+fMoverY, fOneUnitS, fOneUnitS, colBorder);
-      _fCustomScalingAdjustment = _hl.fAmmoList;
-      HUD_DrawIcon(   fCol,         fRow+fMoverY, *_aaiAmmo[i].ai_ptoAmmo, colIcon, fNormValue, FALSE);
-      HUD_DrawBar(    fCol+fBarPos, fRow+fMoverY, (INDEX) (fOneUnitS/5), (INDEX) (fOneUnitS-2), BO_DOWN, colBar, fNormValue);
-      // advance to next position
-      fCol -= fAdvUnitS;  
-    }
-  }
-
-  // draw powerup(s) if needed
-  PrepareColorTransitions( colMax, colTop, colMid, C_RED, 0.66f, 0.33f, FALSE);
-  const TIME *ptmPowerups = HUD_GamePlayerPowerupTimes(_penPlayer);
-  const TIME *ptmPowerupsMax = HUD_GamePlayerPowerupMaxTimes(_penPlayer);
-  fRow = pixBottomBound-fOneUnitS-fAdvUnitS;
-  const FLOAT fRowPowerupsTop = fRow-fHalfUnitS;   // top edge of the powerup row
-  fCol = pixRightBound -fHalfUnitS;
-  if (ptmPowerups!=NULL && ptmPowerupsMax!=NULL)
-  for( i=0; i<MAX_POWERUPS; i++)
-  {
-    // skip if not active
-    const TIME tmDelta = ptmPowerups[i] - _tmNow;
-    if( tmDelta<=0) continue;
-    fNormValue = tmDelta / ptmPowerupsMax[i];
-    // draw icon and a little bar
-    _fCustomScalingAdjustment = _hl.fBorder;
-    HUD_DrawBorder( fCol,         fRow, fOneUnitS, fOneUnitS, colBorder);
-    _fCustomScalingAdjustment = _hl.fAmmoList;
-    HUD_DrawIcon(   fCol,         fRow, _atoPowerups[i], HUD_IconColor(_colHUD), fNormValue, TRUE);
-    HUD_DrawBar(    fCol+fBarPos, fRow, (INDEX) (fOneUnitS/5), (INDEX) (fOneUnitS-2), BO_DOWN, NONE, fNormValue);
-    // play sound if icon is flashing
-    if(fNormValue<=(_cttHUD.ctt_fLowMedium/2)) {
-      // activate blinking only if value is <= half the low edge
-      INDEX iLastTime = (INDEX)(_tmLast*4);
-      INDEX iCurrentTime = (INDEX)(_tmNow*4);
-      if(iCurrentTime&1 & !(iLastTime&1)) {
-        HUD_GAME_PLAY_POWERUP_SOUND((CPlayer *)penPlayerCurrent);
-      }
-    }
-    // advance to next position
-    fCol -= fAdvUnitS;
-  }
-
 #define TXT_WIDTH_SCORE		5
 #define TXT_WIDTH_ARMOR		4
 #define TXT_WIDTH_HEALTH	4
@@ -1279,12 +913,12 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
 #define TXT_WIDTH_PING		3
 #define TXT_WIDTH_KILLS		4
 
+
+// The single-player enemies counter ("Enemies: 12/40") in the top right corner.
+static void HUD_DrawEnemies(FLOAT fOneUnit)
+{
   const FLOAT fTextScale  = (_fResolutionScaling+1) *0.5f;
-  const BOOL bSinglePlay  =  GetSP()->sp_bSinglePlayer;
-  COLOR colScore  = _colHUD;
-  if(bSinglePlay) {
-    if (hud_bShowKills && _hl.bKills)
-	{
+  const COLOR colScore  = _colHUD;
     // set font and prepare font parameters
     _pfdDisplayFont->SetVariableWidth();
     _pDP->SetFont( _pfdDisplayFont);
@@ -1305,129 +939,27 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
 	_pDP->PutText("/",					_pixDPWidth - textoffset * fCharWidth, fCharHeight*i+fOneUnit / 2, colScore |_ulAlphaHUD);	textoffset += 2;
 	_pDP->PutTextC(strKillsC,			_pixDPWidth - textoffset * fCharWidth, fCharHeight*i+fOneUnit / 2, colScore |_ulAlphaHUD);	textoffset += (TXT_WIDTH_KILLS/2);
     _pDP->PutTextR("Enemies:",	            _pixDPWidth - textoffset * fCharWidth, fCharHeight*i+fOneUnit / 2, colScore |_ulAlphaHUD);
-	}
-  }
+}
 
-  // if weapon change is in progress
-  _fCustomScaling = hud_fScaling;
-  hud_tmWeaponsOnScreen = Clamp( hud_tmWeaponsOnScreen, 0.0f, 10.0f);   
-  if( (_tmNow - _penWeapons->m_tmWeaponChangeRequired) < hud_tmWeaponsOnScreen) {
-    // determine number of weapons that player has
-    INDEX ctWeapons = 0;
-    for( i=WEAPON_NONE+1; i<WEAPON_LAST; i++) {
-      if( _awiWeapons[i].wi_wtWeapon!=WEAPON_NONE && _awiWeapons[i].wi_wtWeapon!=WEAPON_DOUBLECOLT &&
-          _awiWeapons[i].wi_bHasWeapon) ctWeapons++;
-    }
-    // display all available weapons
-    fRow = pixBottomBound - fHalfUnit - 3*fNextUnit;
-    fCol = 320.0f - (ctWeapons*fAdvUnit-fHalfUnit)/2.0f;
-    const FLOAT fRowIconScale = (_hl.fWeaponRow >= 0.0f) ? _hl.fWeaponRow
-                              : (hud_bWeaponsIconScale ? 0.75f : 0.5f);
-    // display all available weapons
-    for( INDEX ii=WEAPON_NONE+1; ii<WEAPON_LAST; ii++) {
-      i = aiWeaponsRemap[ii];
-      // skip if hasn't got this weapon
-      if( _awiWeapons[i].wi_wtWeapon==WEAPON_NONE || _awiWeapons[i].wi_wtWeapon==WEAPON_DOUBLECOLT
-         || !_awiWeapons[i].wi_bHasWeapon) continue;
-      // display weapon icon
-      COLOR colBorder = _colHUD;
-      colIcon = _hl.bTintIcons ? _colHUD : _hl.colWeaponIcon;
-      // weapon that is currently selected has different colors
-      if( ptoWantedWeapon == _awiWeapons[i].wi_ptoWeapon) {
-        colIcon = _hl.colWeaponSelected;
-        colBorder = _hl.colWeaponSelected;
-      }
-      // no ammo
-      if( _awiWeapons[i].wi_paiAmmo!=NULL && _awiWeapons[i].wi_paiAmmo->ai_iAmmoAmmount==0) {
-        _fCustomScalingAdjustment = _hl.fWeaponEmptyBorder;
-        HUD_DrawBorder( fCol, fRow, fOneUnit, fOneUnit, _hl.colWeaponEmpty);
-        _fCustomScalingAdjustment = fRowIconScale;
+// What the multiplayer list leaves for the score and mana boxes after it.
+struct HudPlayerList {
+  INDEX iScoreSum;                                  // the squad's score (coop)
+  COLOR colScore, colMana, colFrags, colDeaths;     // white when this player leads
+};
 
-        HUD_DrawIcon(   fCol, fRow, *_awiWeapons[i].wi_ptoWeapon, _hl.colWeaponEmpty, 1.0f, FALSE);
-      // yes ammo
-      } else {
-        _fCustomScalingAdjustment = 1.0f; //#### 0.7f - 1.0f
-        HUD_DrawBorder( fCol, fRow, fOneUnit, fOneUnit, colBorder);
-        _fCustomScalingAdjustment = fRowIconScale;
-
-        HUD_DrawIcon(   fCol, fRow, *_awiWeapons[i].wi_ptoWeapon, colIcon, 1.0f, FALSE);
-      }
-      // advance to next position
-      fCol += fAdvUnit;
-    }
-  }
-  _fCustomScalingAdjustment = 1.0f;
-
-  // reduce icon sizes a bit
-  const FLOAT fUpperSize = ClampDn(_fCustomScaling*0.5f, 0.5f)/_fCustomScaling;
-  _fCustomScaling*=fUpperSize;
-  ASSERT( _fCustomScaling>=0.5f);
-  fChrUnit  *= fUpperSize;
-  fOneUnit  *= fUpperSize;
-  fHalfUnit *= fUpperSize;
-  fAdvUnit  *= fUpperSize;
-  fNextUnit *= fUpperSize;
-
-  // draw oxygen info if needed
-  BOOL bOxygenOnScreen = FALSE;
-  fValue = _penPlayer->en_tmMaxHoldBreath - (HUD_Tick() - _penPlayer->en_tmLastBreathed);
-  if( _penPlayer->IsConnected() && (_penPlayer->GetFlags()&ENF_ALIVE) && fValue<30.0f) { 
-    // prepare and draw oxygen info
-    fRow = pixTopBound + fOneUnit + fNextUnit;
-    fAdv = fAdvUnit + fOneUnit*4/2 - fHalfUnit;
-    fCol = hud_bOldBarPositions ? 280.0f : HUD_CenteredPairCol(fAdv, fOneUnit*4, fHalfUnit);
-    PrepareColorTransitions( colMax, colTop, colMid, C_RED, 0.5f, 0.25f, FALSE);
-    fNormValue = fValue/30.0f;
-    fNormValue = ClampDn(fNormValue, 0.0f);
-    HUD_DrawBorder( fCol,      fRow, fOneUnit,         fOneUnit, colBorder);
-    HUD_DrawBorder( fCol+fAdv, fRow, fOneUnit*4,       fOneUnit, colBorder);
-    HUD_DrawBar(    fCol+fAdv, fRow, (INDEX) (fOneUnit*4*0.975), (INDEX) (fOneUnit*0.9375), BO_LEFT, NONE, fNormValue);
-    HUD_DrawIcon(   fCol,      fRow, _toOxygen, HUD_IconColor(_colHUD), fNormValue, TRUE);
-    bOxygenOnScreen = TRUE;
-  }
-
-  // draw boss energy if needed
-  if( _penPlayer->m_penMainMusicHolder!=NULL) {
-    CMusicHolder &mh = (CMusicHolder&)*_penPlayer->m_penMainMusicHolder;
-    fNormValue = 0;
-
-    if( mh.m_penBoss!=NULL && (mh.m_penBoss->en_ulFlags&ENF_ALIVE)) {
-      CEnemyBase &eb = (CEnemyBase&)*mh.m_penBoss;
-      ASSERT( eb.m_fMaxHealth>0);
-      fValue = eb.GetHealth();
-      fNormValue = fValue/eb.m_fMaxHealth;
-    }
-    if( mh.m_penCounter!=NULL) {
-      CEnemyCounter &ec = (CEnemyCounter&)*mh.m_penCounter;
-      if (ec.m_iCount>0) {
-        fValue = ec.m_iCount;
-        fNormValue = fValue/ec.m_iCountFrom;
-      }
-    }
-    if( fNormValue>0) {
-      // prepare and draw boss energy info
-      //PrepareColorTransitions( colMax, colTop, colMid, C_RED, 0.5f, 0.25f, FALSE);
-      PrepareColorTransitions( colMax, colMax, colTop, C_RED, 0.5f, 0.25f, FALSE);
-      
-      fRow = pixTopBound + fOneUnit + fNextUnit;
-      fAdv = fAdvUnit+ fOneUnit*16/2 -fHalfUnit;
-      fCol = hud_bOldBarPositions ? 184.0f : HUD_CenteredPairCol(fAdv, fOneUnit*16, fHalfUnit);
-      if( bOxygenOnScreen) fRow += fNextUnit;
-      HUD_DrawBorder( fCol,      fRow, fOneUnit,          fOneUnit, colBorder);
-      HUD_DrawBorder( fCol+fAdv, fRow, fOneUnit*16,       fOneUnit, colBorder);
-      HUD_DrawBar(    fCol+fAdv, fRow, (INDEX) (fOneUnit*16*0.995), (INDEX) (fOneUnit*0.9375), BO_LEFT, NONE, fNormValue);
-      HUD_DrawIcon(   fCol,      fRow, _toHealth, HUD_IconColor(_colHUD), fNormValue, FALSE);
-    }
-  }
-
-
+// The multiplayer list in the top right corner (and the latency readout), drawn in
+// the display font; the numbers font is current again afterwards.
+static void HUD_DrawPlayerList(FLOAT fOneUnit, BOOL bPlayersRow, HudPlayerList &r)
+{
   // determine scaling of normal text and play mode
-  //const FLOAT fTextScale  = (_fResolutionScaling+1) *0.5f;
-  //const BOOL bSinglePlay  =  GetSP()->sp_bSinglePlayer;
+  const FLOAT fTextScale  = (_fResolutionScaling+1) *0.5f;
+  const BOOL bSinglePlay  =  GetSP()->sp_bSinglePlayer;
   const BOOL bCooperative =  GetSP()->sp_bCooperative && !bSinglePlay;
   const BOOL bScoreMatch  = !GetSP()->sp_bCooperative && !GetSP()->sp_bUseFrags;
   const BOOL bFragMatch   = !GetSP()->sp_bCooperative &&  GetSP()->sp_bUseFrags;
-  COLOR colMana, colFrags, colDeaths, colHealth, colArmor;
+  COLOR colScore = _colHUD;
+  COLOR colMana = C_lGRAY, colFrags = C_lGRAY, colDeaths = C_lGRAY, colHealth, colArmor;
+  FLOAT fValue;
   //COLOR colScore  = _colHUD;
   INDEX iScoreSum = 0;
 
@@ -1507,7 +1039,7 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
 //####
 	    long textoffset = 1;
         INDEX j=i;
-        if (_hl.bPlayersRow) { j++;}
+        if (bPlayersRow) { j++;}
         
         if( bCooperative)
 	    {
@@ -1576,100 +1108,358 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
   _pDP->SetFont( &_fdNumbersFont);
   _pDP->SetTextCharSpacing(1);
 
-  // prepare output strings and formats depending on game type
-  FLOAT fWidthAdj = 8;
-  INDEX iScore = _penPlayer->m_psGameStats.ps_iScore;
-  INDEX iMana  = _penPlayer->m_iMana;
-  if( bFragMatch) {
-    if (!HUD_GAME_SHOW_MATCH_INFO) { fWidthAdj = 4; }
-    iScore = _penPlayer->m_psGameStats.ps_iKills;
-    iMana  = _penPlayer->m_psGameStats.ps_iDeaths;
-  } else if( bCooperative) {
-    // in case of coop play, show squad (common) score
-    iScore = iScoreSum;
+  r.iScoreSum = iScoreSum;
+  r.colScore = colScore;
+  r.colMana = colMana;
+  r.colFrags = colFrags;
+  r.colDeaths = colDeaths;
+}
+
+// ----------------------- the HUD's Lua side
+// The preset's script (ui/hud/<preset>.lua) lays the HUD out and builds its
+// blocks from the primitives below; the player's state comes in as a table each
+// frame. A preset whose script is missing or fails draws no HUD (the error is in
+// the console).
+
+static sol::table *_ptHudLua = NULL;            // the `hud` table passed to draw
+static sol::protected_function *_pfnHudDraw = NULL;
+static std::string _strHudScriptPreset;          // preset the script was loaded for
+static BOOL _bHudScriptFailed = FALSE;           // report a failing draw only once
+
+static COLOR HUD_LuaColor(const sol::object &o)
+{
+  return o.is<double>() ? (COLOR)(ULONG)(int64_t)o.as<double>() : (COLOR)NONE;
+}
+static CTextureObject *HUD_LuaTexture(const sol::object &o)
+{
+  return o.is<sol::lightuserdata_value>() ? (CTextureObject *)o.as<sol::lightuserdata_value>().value : NULL;
+}
+static sol::object HUD_LuaTex(sol::state_view L, CTextureObject *pto)
+{
+  if (pto == NULL || pto->GetData() == NULL) return sol::make_object(L, sol::lua_nil);
+  return sol::make_object(L, sol::lightuserdata_value(pto));
+}
+
+static void HUD_LuaBuildApi(sol::state &L)
+{
+  sol::table hud = L.create_table();
+  hud["border"] = [](double x, double y, double w, double h, sol::object col) {
+    HUD_DrawBorder((FLOAT)x, (FLOAT)y, (FLOAT)w, (FLOAT)h, HUD_LuaColor(col));
+  };
+  hud["icon"] = [](double x, double y, sol::object tex, sol::object col, double norm, sol::optional<bool> blink) {
+    CTextureObject *pto = HUD_LuaTexture(tex);
+    if (pto != NULL) HUD_DrawIcon((FLOAT)x, (FLOAT)y, *pto, HUD_LuaColor(col), (FLOAT)norm, blink.value_or(false));
+  };
+  hud["text"] = [](double x, double y, const std::string &str, sol::object col, double norm) {
+    HUD_DrawText((FLOAT)x, (FLOAT)y, str.c_str(), HUD_LuaColor(col), (FLOAT)norm);
+  };
+  hud["bar"] = [](double x, double y, double w, double h, const std::string &dir, sol::object col, double norm) {
+    const BarOrientations eDir = dir == "up" ? BO_UP : dir == "down" ? BO_DOWN : dir == "left" ? BO_LEFT : BO_RIGHT;
+    HUD_DrawBar((FLOAT)x, (FLOAT)y, (PIX)(INDEX)w, (PIX)(INDEX)h, eDir, HUD_LuaColor(col), (FLOAT)norm);
+  };
+  // value colours: fine/high/medium/low and their thresholds, for icons, texts and
+  // bars drawn without a colour of their own
+  hud["transitions"] = [](double fine, double high, double medium, double low, double medHigh, double lowMed) {
+    PrepareColorTransitions((COLOR)(ULONG)(int64_t)fine, (COLOR)(ULONG)(int64_t)high, (COLOR)(ULONG)(int64_t)medium,
+                            (COLOR)(ULONG)(int64_t)low, (FLOAT)medHigh, (FLOAT)lowMed, FALSE);
+  };
+  // the size factor of what is drawn next, and the HUD's overall scale
+  hud["adjust"] = [](double f) { _fCustomScalingAdjustment = (FLOAT)f; };
+  hud["scaling"] = [](sol::optional<double> f) -> double {
+    if (f) _fCustomScaling = (FLOAT)*f;
+    return _fCustomScaling;
+  };
+  // A value that changed shakes for a moment: the colour to draw it in (nil = the
+  // value colour) and the offset. `slot` is "health", "armor", "ammo" or an ammo
+  // list entry's slot.
+  hud["shaker"] = [](sol::this_state ts, double amount, double value, sol::object slot) {
+    sol::state_view L(ts);
+    CPlayer *penLast = (CPlayer *)_penPlayer;
+    if (_penPlayer->IsPredictor()) penLast = (CPlayer *)(((CPlayer *)_penPlayer)->GetPredicted());
+    INDEX *piLast = NULL;
+    TIME *ptmChanged = NULL;
+    if (slot.is<std::string>()) {
+      const std::string str = slot.as<std::string>();
+      if (str == "health")     { piLast = &penLast->m_iLastHealth; ptmChanged = &penLast->m_tmHealthChanged; }
+      else if (str == "armor") { piLast = &penLast->m_iLastArmor;  ptmChanged = &penLast->m_tmArmorChanged; }
+      else if (str == "ammo")  { piLast = &penLast->m_iLastAmmo;   ptmChanged = &penLast->m_tmAmmoChanged; }
+    } else if (slot.is<double>()) {
+      const INDEX i = (INDEX)slot.as<double>();
+      if (i >= 0 && i < 8) { piLast = &_aaiAmmo[i].ai_iLastAmmoAmmount; ptmChanged = &_aaiAmmo[i].ai_tmAmmoChanged; }
+    }
+    FLOAT fMoverX = 0, fMoverY = 0;
+    COLOR col = NONE;
+    if (piLast != NULL) col = AddShaker((PIX)amount, (INDEX)value, *piLast, *ptmChanged, fMoverX, fMoverY);
+    return std::make_tuple(col == NONE ? sol::make_object(L, sol::lua_nil) : sol::make_object(L, (double)col),
+                           (double)fMoverX, (double)fMoverY);
+  };
+  hud["lerp_color"] = [](double a, double b, double f) {
+    return (double)LerpColor((COLOR)(ULONG)(int64_t)a, (COLOR)(ULONG)(int64_t)b, (FLOAT)f);
+  };
+  // a powerup icon blinking out plays its warning sound, once per blink
+  hud["powerup_sound"] = [](double norm) {
+    if (norm <= _cttHUD.ctt_fLowMedium/2) {
+      const INDEX iLastTime = (INDEX)(_tmLast*4);
+      const INDEX iCurrentTime = (INDEX)(_tmNow*4);
+      if (iCurrentTime&1 & !(iLastTime&1)) HUD_GAME_PLAY_POWERUP_SOUND((CPlayer *)_penPlayer);
+    }
+  };
+  // whole blocks drawn in C++: the enemies counter and the multiplayer list
+  hud["enemies"] = [](double fOneUnit) { HUD_DrawEnemies((FLOAT)fOneUnit); };
+  hud["players"] = [](sol::this_state ts, double fOneUnit, sol::optional<bool> bPlayersRow) {
+    sol::state_view L(ts);
+    HudPlayerList pl;
+    HUD_DrawPlayerList((FLOAT)fOneUnit, bPlayersRow.value_or(false), pl);
+    sol::table t = L.create_table();
+    t["score_sum"] = pl.iScoreSum;
+    t["score"] = (double)pl.colScore;  t["mana"] = (double)pl.colMana;
+    t["frags"] = (double)pl.colFrags;  t["deaths"] = (double)pl.colDeaths;
+    return t;
+  };
+  sol::table c = L.create_table();
+  c["white"] = (double)C_WHITE;  c["red"] = (double)C_RED;  c["lgray"] = (double)C_lGRAY;
+  c["orange_light"] = (double)SE_COL_ORANGE_LIGHT;  c["bluegreen_light"] = (double)SE_COL_BLUEGREEN_LT;
+  hud["colors"] = c;
+  _ptHudLua = new sol::table(hud);
+}
+
+// Loads the preset's script when the preset changes.
+static void HUD_LuaEnsureScript(const Se1UiPreset &up)
+{
+  if (_ptHudLua != NULL && up.name == _strHudScriptPreset) return;
+  sol::state &L = SE_Lua();
+  if (_ptHudLua == NULL) HUD_LuaBuildApi(L);
+  delete _pfnHudDraw; _pfnHudDraw = NULL;
+  _strHudScriptPreset = up.name;
+  _bHudScriptFailed = FALSE;
+  sol::object result;
+  if (!SE_LuaRunFile(("ui/hud/" + up.name + ".lua").c_str(), result)) return;
+  sol::object draw = result.is<sol::table>() ? result.as<sol::table>()["draw"] : sol::object();
+  if (draw.get_type() != sol::type::function) {
+    SE_LuaReport(("ui/hud/" + up.name + ".lua").c_str(), "does not return a table with draw(hud, player)");
+    return;
   }
+  _pfnHudDraw = new sol::protected_function(draw);
+}
 
-  if( hud_bShowScore ) {
-    // prepare and draw score or frags info 
-    strValue.PrintF( "%d", iScore);
-    fRow = pixTopBound  +fHalfUnit;
-    fCol = pixLeftBound +fHalfUnit;
-    fAdv = fAdvUnit+ fChrUnit*fWidthAdj/2 -fHalfUnit;
-    HUD_DrawBorder( fCol,      fRow, fOneUnit,           fOneUnit, colBorder);
-    HUD_DrawBorder( fCol+fAdv, fRow, fChrUnit*fWidthAdj, fOneUnit, colBorder);
-    HUD_DrawText(   fCol+fAdv, fRow, strValue, colScore, 1.0f);
-    HUD_DrawIcon(   fCol,      fRow, _toFrags, HUD_IconColor(colScore), 1.0f, FALSE);
+// The player's state for this frame, as the script sees it.
+static sol::table HUD_LuaPlayer(sol::state_view L, const CPlayer *penOwner)
+{
+  sol::table p = L.create_table();
+  p["health"] = (double)_penPlayer->GetHealth();
+  p["armor"] = (double)_penPlayer->m_fArmor;
+  p["top_health"] = TOP_HEALTH;
+  p["top_armor"] = TOP_ARMOR;
+
+  const INDEX iCurrent = _penWeapons->m_iCurrentWeapon;
+  const INDEX iWanted = _penWeapons->m_iWantedWeapon;
+  CTextureObject *ptoAmmo = _awiWeapons[iCurrent].wi_paiAmmo != NULL ? _awiWeapons[iCurrent].wi_paiAmmo->ai_ptoAmmo : NULL;
+  p["weapon_tex"] = HUD_LuaTex(L, _awiWeapons[iCurrent].wi_ptoWeapon);
+  p["wanted_tex"] = HUD_LuaTex(L, _awiWeapons[iWanted].wi_ptoWeapon);
+  p["ammo_tex"] = HUD_LuaTex(L, ptoAmmo);
+  p["has_ammo_weapon"] = ptoAmmo != NULL;
+  p["has_weapon"] = _awiWeapons[iCurrent].wi_ptoWeapon != NULL;
+  p["ammo"] = (double)_penWeapons->GetAmmo();
+  p["max_ammo"] = (double)_penWeapons->GetMaxAmmo();
+  p["infinite_ammo"] = GetSP()->sp_bInfiniteAmmo != 0;
+
+  // the ammo list, in the order it is drawn from the right
+  sol::table ammo = L.create_table();
+  for (INDEX ii = 7, n = 1; ii >= 0; ii--) {
+    const INDEX i = aiAmmoRemap[ii];
+    const AmmoInfo &ai = _aaiAmmo[i];
+    sol::table a = L.create_table();
+    a["slot"] = i;
+    a["tex"] = HUD_LuaTex(L, ai.ai_ptoAmmo);
+    a["amount"] = ai.ai_iAmmoAmmount;
+    a["max"] = ai.ai_iMaxAmmoAmmount;
+    a["has_weapon"] = ai.ai_bHasWeapon != 0;
+    a["current"] = ptoAmmo == ai.ai_ptoAmmo;
+    ammo[n++] = a;
   }
+  p["ammo_list"] = ammo;
 
-  // eventually draw mana info 
-  if( bScoreMatch || bFragMatch) {
-    strValue.PrintF( "%d", iMana);
-    fRow = pixTopBound  + fNextUnit+fHalfUnit *_fFragScorerHeightAdjuster;// 0.75f; //1.5f;// 1.17f;// 2.35f;
-    fCol = pixLeftBound + fHalfUnit;
-    fAdv = fAdvUnit+ fChrUnit*fWidthAdj/2 -fHalfUnit;
-    HUD_DrawBorder( fCol,      fRow, fOneUnit,           fOneUnit, colBorder);
-    HUD_DrawBorder( fCol+fAdv, fRow, fChrUnit*fWidthAdj, fOneUnit, colBorder);
-    HUD_DrawText(   fCol+fAdv, fRow, strValue,  colMana, 1.0f);
-    if (_hl.bManaIcon) HUD_DrawIcon( fCol, fRow, _toDeaths, HUD_IconColor(colMana), 1.0f, FALSE);
+  // the weapons the player has, in the weapon-change row's order
+  sol::table weapons = L.create_table();
+  for (INDEX ii = WEAPON_NONE+1, n = 1; ii < WEAPON_LAST; ii++) {
+    const WeaponInfo &wi = _awiWeapons[aiWeaponsRemap[ii]];
+    if (wi.wi_wtWeapon == WEAPON_NONE || wi.wi_wtWeapon == WEAPON_DOUBLECOLT || !wi.wi_bHasWeapon) continue;
+    sol::table w = L.create_table();
+    w["tex"] = HUD_LuaTex(L, wi.wi_ptoWeapon);
+    w["wanted"] = wi.wi_ptoWeapon == _awiWeapons[iWanted].wi_ptoWeapon;
+    w["empty"] = wi.wi_paiAmmo != NULL && wi.wi_paiAmmo->ai_iAmmoAmmount == 0;
+    weapons[n++] = w;
   }
+  p["weapons"] = weapons;
+  p["weapon_change"] = (double)_penWeapons->m_tmWeaponChangeRequired;
 
-  // if single player or cooperative mode
-  if( (bSinglePlay || bCooperative) && hud_bShowScore)
-  {
-    // prepare and draw hiscore info 
-    strValue.PrintF( "%d", Max(_penPlayer->m_iHighScore, _penPlayer->m_psGameStats.ps_iScore));
-    BOOL bBeating = _penPlayer->m_psGameStats.ps_iScore>_penPlayer->m_iHighScore;
-    fRow = pixTopBound+fHalfUnit;
-    fCol = 320.0f-fOneUnit-fChrUnit*8/2;
-    fAdv = fAdvUnit+ fChrUnit*8/2 -fHalfUnit;
-    HUD_DrawBorder( fCol,      fRow, fOneUnit,   fOneUnit, colBorder);
-    HUD_DrawBorder( fCol+fAdv, fRow, fChrUnit*8, fOneUnit, colBorder);
-    HUD_DrawText(   fCol+fAdv, fRow, strValue, NONE, bBeating ? 0.0f : 1.0f);
-    HUD_DrawIcon(   fCol,      fRow, _toHiScore, HUD_IconColor(_colHUD), 1.0f, FALSE);
-
-    // prepare and draw unread messages
-    if( hud_bShowMessages && _penPlayer->m_ctUnreadMessages>0) {
-      strValue.PrintF( "%d", _penPlayer->m_ctUnreadMessages);
-      //fRow = pixTopBound+fHalfUnit;
-      if (_hl.bMessagesAtTop) {
-        fRow = pixTopBound+fHalfUnit;
-      } else if (_hl.bMessagesAbovePowerups) {
-        fRow = fRowPowerupsTop-fHalfUnit-2;
-      } else {
-        fRow = pixBottomBound- (fNextUnit+fHalfUnit) * _fArmorHeightAdjuster - 21.0f; 
-      }
-      fCol = pixRightBound-fHalfUnit-fAdvUnit-fChrUnit*4;
-      const FLOAT tmIn = 0.5f;
-      const FLOAT tmOut = 0.5f;
-      const FLOAT tmStay = 2.0f;
-      FLOAT tmDelta = HUD_LerpedTick()-_penPlayer->m_tmAnimateInbox;
-      COLOR col = _colHUD;
-      if (tmDelta>0 && tmDelta<(tmIn+tmStay+tmOut) && bSinglePlay) {
-        FLOAT fRatio = 0.0f;
-        if (tmDelta<tmIn) {
-          fRatio = tmDelta/tmIn;
-        } else if (tmDelta>tmIn+tmStay) {
-          fRatio = (tmIn+tmStay+tmOut-tmDelta)/tmOut;
-        } else {
-          fRatio = 1.0f;
-        }
-        if (_hl.bMessagesAtTop) {
-          fRow+=fAdvUnit*5*fRatio;
-        } else {
-          fRow-=fAdvUnit*5*fRatio;
-        }
-        // slide into the middle of the screen; upstream moved a fixed 15 steps,
-        // which only reached the middle at 100% HUD size
-        fCol = Lerp(fCol, HUD_CenteredPairCol(fAdvUnit+fChrUnit*4/2-fHalfUnit, fChrUnit*4, fHalfUnit), fRatio);
-        col = LerpColor(_colHUD, C_WHITE|0xFF, fRatio);
-      }
-      fAdv = fAdvUnit+ fChrUnit*4/2 -fHalfUnit;
-      HUD_DrawBorder( fCol,      fRow, fOneUnit,   fOneUnit, col);
-      HUD_DrawBorder( fCol+fAdv, fRow, fChrUnit*4, fOneUnit, col);
-      HUD_DrawText(   fCol+fAdv, fRow, strValue,   col, 1.0f);
-      HUD_DrawIcon(   fCol,      fRow, _toMessage, HUD_IconColor(col), 0.0f, TRUE);
+  p["bombs"] = (double)HUD_GamePlayerBombCount(_penPlayer);
+  p["bomb_fired"] = (double)HUD_GamePlayerBombFired(_penPlayer);
+  sol::table powerups = L.create_table();
+  const TIME *ptm = HUD_GamePlayerPowerupTimes(_penPlayer);
+  const TIME *ptmMax = HUD_GamePlayerPowerupMaxTimes(_penPlayer);
+  if (ptm != NULL && ptmMax != NULL) {
+    for (INDEX i = 0; i < MAX_POWERUPS; i++) {
+      sol::table u = L.create_table();
+      u["tex"] = HUD_LuaTex(L, &_atoPowerups[i]);
+      u["until"] = (double)ptm[i];
+      u["max"] = (double)ptmMax[i];
+      powerups[i+1] = u;
     }
   }
+  p["powerups"] = powerups;
+
+  p["breathing"] = _penPlayer->IsConnected() && (_penPlayer->GetFlags()&ENF_ALIVE);
+  p["oxygen"] = (double)(_penPlayer->en_tmMaxHoldBreath - (HUD_Tick() - _penPlayer->en_tmLastBreathed));
+
+  // the boss's health, else the level's enemy counter, as a fraction; 0 = no bar
+  FLOAT fBoss = 0;
+  if (_penPlayer->m_penMainMusicHolder != NULL) {
+    CMusicHolder &mh = (CMusicHolder&)*_penPlayer->m_penMainMusicHolder;
+    if (mh.m_penBoss != NULL && (mh.m_penBoss->en_ulFlags&ENF_ALIVE)) {
+      CEnemyBase &eb = (CEnemyBase&)*mh.m_penBoss;
+      fBoss = eb.GetHealth()/eb.m_fMaxHealth;
+    }
+    if (mh.m_penCounter != NULL) {
+      CEnemyCounter &ec = (CEnemyCounter&)*mh.m_penCounter;
+      if (ec.m_iCount > 0) fBoss = (FLOAT)ec.m_iCount/ec.m_iCountFrom;
+    }
+  }
+  p["boss"] = (double)fBoss;
+
+  const BOOL bSinglePlay = GetSP()->sp_bSinglePlayer;
+  p["single_player"] = bSinglePlay != 0;
+  p["cooperative"] = GetSP()->sp_bCooperative && !bSinglePlay;
+  p["score_match"] = !GetSP()->sp_bCooperative && !GetSP()->sp_bUseFrags;
+  p["frag_match"] = !GetSP()->sp_bCooperative && GetSP()->sp_bUseFrags;
+  p["show_match_info"] = HUD_GAME_SHOW_MATCH_INFO != 0;
+  p["score"] = _penPlayer->m_psGameStats.ps_iScore;
+  p["kills"] = _penPlayer->m_psGameStats.ps_iKills;
+  p["deaths"] = _penPlayer->m_psGameStats.ps_iDeaths;
+  p["mana"] = _penPlayer->m_iMana;
+  p["high_score"] = _penPlayer->m_iHighScore;
+  p["unread"] = _penPlayer->m_ctUnreadMessages;
+  p["inbox_time"] = (double)_penPlayer->m_tmAnimateInbox;
+  return p;
+}
+
+// Calls the preset's draw; FALSE when there is none or it fails.
+static BOOL HUD_LuaDraw(const Se1UiPreset &up, COLOR colBorder, const CPlayer *penOwner)
+{
+  HUD_LuaEnsureScript(up);
+  if (_pfnHudDraw == NULL) return FALSE;
+  sol::state &L = SE_Lua();
+  sol::table &hud = *_ptHudLua;
+  hud["now"] = (double)_tmNow;
+  hud["lerped_now"] = (double)HUD_LerpedTick();
+  hud["wide"] = (double)_pDP->dp_fWideAdjustment;
+  hud["char_width"] = (double)(_fdNumbersFont.GetWidth() + _fdNumbersFont.GetCharSpacing() + 1);
+  hud["armor_height"] = (double)_fArmorHeightAdjuster;
+  hud["frag_height"] = (double)_fFragScorerHeightAdjuster;
+  hud["master"] = (double)_colHUD;
+  hud["text_color"] = (double)_colHUDText;
+  hud["border_color"] = (double)colBorder;
+  hud["ammo_empty"] = (double)_hl.colAmmoEmpty;
+  hud["weapon_icon"] = (double)_hl.colWeaponIcon;
+  hud["weapon_selected"] = (double)_hl.colWeaponSelected;
+  hud["weapon_empty"] = (double)_hl.colWeaponEmpty;
+  sol::table tex = L.create_table();
+  tex["health"] = HUD_LuaTex(L, &_toHealth);    tex["oxygen"] = HUD_LuaTex(L, &_toOxygen);
+  tex["frags"] = HUD_LuaTex(L, &_toFrags);      tex["deaths"] = HUD_LuaTex(L, &_toDeaths);
+  tex["hiscore"] = HUD_LuaTex(L, &_toHiScore);  tex["message"] = HUD_LuaTex(L, &_toMessage);
+  tex["serious_bomb"] = HUD_LuaTex(L, &_toASeriousBomb);
+  sol::table armor = L.create_table();
+  for (INDEX i = 0; i < _iArmorIconCount; i++) armor[i+1] = HUD_LuaTex(L, &_atoArmor[i]);
+  tex["armor"] = armor;
+  sol::table cuts = L.create_table();
+  for (size_t i = 0; i < _afArmorCuts.size(); i++) cuts[i+1] = (double)_afArmorCuts[i];
+  tex["armor_cuts"] = cuts;
+  hud["tex"] = tex;
+
+  sol::protected_function_result r = (*_pfnHudDraw)(hud, HUD_LuaPlayer(L, penOwner));
+  if (!r.valid()) {
+    if (!_bHudScriptFailed) {
+      sol::error e = r;
+      SE_LuaReport(("ui/hud/" + up.name + ".lua").c_str(), e.what());
+      _bHudScriptFailed = TRUE;
+    }
+    return FALSE;
+  }
+  return TRUE;
+}
+
+extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOOL bSnooping, const CPlayer *penPlayerOwner);
+
+// TFE's Player::DrawHUD passes no owner; the current player owns the view.
+extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOOL bSnooping)
+{
+  DrawHUD(penPlayerCurrent, pdpCurrent, bSnooping, penPlayerCurrent);
+}
+
+extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOOL bSnooping, const CPlayer *penPlayerOwner)
+{
+  // no player - no info, sorry
+  if( penPlayerCurrent==NULL || (penPlayerCurrent->GetFlags()&ENF_DELETED)) return;
+  
+  // if snooping and owner player ins NULL, return
+  if ( bSnooping && penPlayerOwner==NULL) return;
+  if ( penPlayerOwner==NULL) penPlayerOwner = penPlayerCurrent;
+
+  // find last values in case of predictor
+  CPlayer *penLast = (CPlayer*)penPlayerCurrent;
+  if( penPlayerCurrent->IsPredictor()) penLast = (CPlayer*)(((CPlayer*)penPlayerCurrent)->GetPredicted());
+  ASSERT( penLast!=NULL);
+  if( penLast==NULL) return; // !!!! just in case
+
+  // cache local variables
+  hud_fOpacity = Clamp( hud_fOpacity, 0.1f, 1.0f);
+  hud_fScaling = Clamp( hud_fScaling, 0.5f, 2.0f);
+  _penPlayer  = penPlayerCurrent;
+  _penWeapons = (CPlayerWeapons*)&*_penPlayer->m_penWeapons;
+  _pDP        = pdpCurrent;
+  _pixDPWidth   = _pDP->GetWidth();
+  _pixDPHeight  = _pDP->GetHeight();
+  _fCustomScaling     = hud_fScaling;
+  _fCustomScalingAdjustment = 1.0f;
+  _fResolutionScaling = (FLOAT)_pixDPWidth /640.0f;
+  _fResolutionScalingY = (FLOAT)_pixDPHeight /480.0f;
+  Se1UiPreset uiPreset;
+  { // Follow the preview like the textures do, or the preview of the other game's HUD
+    // keeps this game's colour.
+    const BOOL bUiPreset = HUD_ResolvePresetForDraw(uiPreset);
+    _colHUD = bUiPreset ? (COLOR)uiPreset.color("master", 0x4C80BB00) : (COLOR)0x4C80BB00;
+    _colHUDText = bUiPreset ? (COLOR)uiPreset.color("text", SE_COL_ORANGE_LIGHT)
+                            : (COLOR)SE_COL_ORANGE_LIGHT;
+    HUD_ReadColors(bUiPreset ? uiPreset : Se1UiPreset());
+    // 0 = no override; the preset's own colour stands.
+    if (ui_colHud != 0) _colHUD = (COLOR)ui_colHud;
+  }
+  _ulAlphaHUD = NormFloatToByte(hud_fOpacity);
+  _tmNow = HUD_Tick();
+
+  // adjust borders color in case of spying mode
+  COLOR colBorder = _colHUD; 
+  
+  if( bSnooping) {
+    colBorder = _hl.colSnoop;
+    if( ((ULONG)(_tmNow*5))&1) {
+      colBorder = _hl.colSnoopFlash;
+      _fCustomScaling *= 0.933f;
+    }
+  }
+
+  // draw sniper mask (original mask even if snooping)
+  {
+    CPlayerWeapons *penOwnerWeapons = (CPlayerWeapons*)&*penPlayerOwner->m_penWeapons;
+    if (HUD_GAME_WEAPON_IS_SNIPER(penOwnerWeapons) && HUD_GAME_WEAPON_SNIPING(penOwnerWeapons)) {
+      HUD_DrawSniperMask();
+    }
+  }
+   
+  // the preset's script draws the rest, in the numbers font
+  _pDP->SetFont( &_fdNumbersFont);
+  FillWeaponAmmoTables();
+  HUD_LuaDraw(uiPreset, colBorder, penPlayerOwner);
 
   #ifdef ENTITY_DEBUG
   // if entity debug is on, draw entity stack

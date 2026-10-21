@@ -38,7 +38,8 @@ unified; the tools were not.
 
 ## 4. Data-driven work still in code
 
-Done already: HUD (colours, art, `[layout]`, `base =`; four presets of one renderer),
+Done already: HUD (colours, art and `base =` in TOML; the layout and the blocks it is
+built from in each preset's Lua script, over `games/base/ui/hud/classic.lua`),
 NETRICSA / console / loading colours, the loading map (`ui/map`), clouds and grid, the
 menu artwork (`ui/menu` background layers, `pointer` texture), the menu and HUD
 text/box colours (`[colors]`, which ended the last game-name checks; `tools/check.sh`

@@ -37,29 +37,12 @@ score              = 'IScore'
 tile               = 'Textures\Interface\Tile.tex'
 wironcannon        = 'WCannon'
 
-[layout.values]
-unit = 32
-advance = 36
-next = 40
-left = 6
-top = 6
-ammo_x = 175
-armor_row_offset = 0.0
-
-[layout.health]
-scale = 0.5
-
+# The armor icons by size: `cuts` are the values that move to the next one.
 [layout.armor]
-scale = 0.5
 icons = ["armorsmall", "armormedium", "armorlarge"]
 cuts = [50, 100]
 
-[layout.ammo]
-scale = 0.5
-col_adjust = 0.0
-
-[layout.ammo_list]
-scale = 0.5
+# Everything else about the layout is in the preset's script, ui/hud/<preset>.lua.
 
 [files]
 chat_sound = 'Sounds\Menu\Chat.wav'   # a chat message arrives

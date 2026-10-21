@@ -1,8 +1,7 @@
 # HUD master colour: TFE's green.
 #
 # Only shared values, so this lives under TFE/ and TSE can select it too. The
-# layout below is what the shared renderer reads; TFE Legacy inherits this file
-# through `base` and overrides only what the old HUD did differently.
+# layout is in TFE.lua; TFE Legacy takes this file's art through `base`.
 
 description = "First Encounter HUD: green, with the TFE icons"
 
@@ -37,34 +36,11 @@ oxygen             = 'Oxygen-2'
 score              = 'IScore'
 wironcannon        = 'WCannon'
 
-[layout.values]
-tint_icons = 1     # icons and values in the HUD colour, as TFE drew them
-tint_values = 1
-mana_icon = 1
-unit = 32
-advance = 36
-next = 40
-left = 6
-top = 6
-ammo_x = 175
-ammo_medium = 0.5          # TFE warned on the current ammo at the same levels as the rest
-ammo_low = 0.25
-weapon_empty_border = 1.0  # weapons out of ammo keep a full-size border in the weapon row
-armor_row_offset = 0.0
-
-[layout.health]
-scale = 0.5
-
+# The armor icons by size: `cuts` are the values that move to the next one.
 [layout.armor]
-scale = 0.5
 icons = ["armor"]
 
-[layout.ammo]
-scale = 0.5
-col_adjust = 0.0
-
-[layout.ammo_list]
-scale = 0.5
+# Everything else about the layout is in the preset's script, ui/hud/<preset>.lua.
 
 [files]
 chat_sound = 'Sounds\Menu\Chat.wav'   # a chat message arrives

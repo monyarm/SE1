@@ -134,6 +134,12 @@ if bad:
     print("FAIL map paths:\n  " + "\n  ".join(bad)); sys.exit(1)
 PYEOF
 
+# A HUD preset's layout is its script; one without it draws no HUD.
+for f in "$ROOT"/games/Sam1/*/ui/hud/*.toml; do
+  [ -f "${f%.toml}.lua" ] || { echo "FAIL $f has no ${f%.toml}.lua"; exit 1; }
+done
+echo "PASS every HUD preset has its script"
+
 # The HUD asks its preset for textures by key. A key the preset lacks, or a path
 # with a doubled backslash (TOML literal strings do not unescape), silently leaves
 # HUD widgets unloaded - so assert the key sets match instead of finding out in
@@ -152,7 +158,8 @@ presets = ("games/Sam1/TFE/ui/hud/TFE.toml", "games/Sam1/TSE/ui/hud/TSE.toml")
 fail = False
 for preset in presets:
     toml = open(os.path.join(root, preset)).read()
-    have = dict(re.findall(r"^(\w+)\s*=\s*'([^']*)'", toml, re.M))
+    m = re.search(r"^\[textures\]\n(.*?)(?=^\[|\Z)", toml, re.M | re.S)
+    have = dict(re.findall(r"^(\w+)\s*=\s*'([^']*)'", m.group(1) if m else "", re.M))
     # `pattern` derives every key the preset does not list, so only a preset
     # without one can be missing a key; the derived files are checked in game.
     derived = have.pop("pattern", None) is not None
