@@ -15,7 +15,9 @@
 // so mods add or override scripts like any other file, then the shipped data
 // directories of the active game (SE_ConfigDataDirs). `require "a.b"` loads
 // "a/b.lua" the same way. Each script runs in its own environment over the shared
-// globals, so a global it sets is its own.
+// globals, so a global it sets is its own, and gets `base_script()`: what the same
+// path returns from the shipped layers under it (a mod's or Sam1's script extends
+// base's that way).
 //
 // The sandbox is the only protection: no io, os, debug or package, no loading of
 // code except through require, and no precompiled chunks.

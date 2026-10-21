@@ -64,6 +64,17 @@ run "list-content tse"    --game tse --list-content
 run "dump-config"         --dump-config
 run "lua-selftest"        --lua-selftest
 
+# Shipped scripts are formatted (stylua.toml) and lint-clean (.luacheckrc).
+for tool in stylua luacheck; do
+  command -v "$tool" >/dev/null 2>&1 \
+    || die "$tool not found (nix profile add nixpkgs#stylua nixpkgs#lua51Packages.luacheck)"
+done
+stylua --check "$ROOT/games" >/tmp/se1_stylua.out 2>&1 \
+  || { echo "FAIL Lua formatting (run: stylua games)"; sed -n '1,40p' /tmp/se1_stylua.out; exit 1; }
+luacheck --no-color -q "$ROOT/games" >/tmp/se1_luacheck.out 2>&1 \
+  || { echo "FAIL luacheck"; sed -n '1,40p' /tmp/se1_luacheck.out; exit 1; }
+echo "PASS Lua scripts formatted and lint-clean"
+
 # Shipped scripts run on LuaJIT and PUC Lua 5.1; LuaJIT accepts `goto <label>`,
 # 5.1 doesn't. Only a goto statement counts: comments and names containing goto pass.
 python3 - "$ROOT/games" <<'PYEOF' || exit 1

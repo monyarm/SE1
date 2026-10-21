@@ -59,6 +59,10 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   sandbox only). Scripts are found by relative path in the content VFS, then the
   game's `games/` dirs (its own, its `fallbacks`, the family folder such as `games/Sam1`,
   then `games/base`: generic content in base, Sam-specific in Sam1 or the game); keep them 5.1-only (no `goto`; `check.sh` fails on it).
+  Format with `stylua games` and lint with `luacheck games` (`stylua.toml`, `.luacheckrc`;
+  `nix profile add nixpkgs#stylua nixpkgs#lua51Packages.luacheck`); `check.sh` runs both. Lua has
+  no lambda syntax: inline actions are `function() ... end`. A script extends the shipped one
+  below it with `base_script()`.
 - Scriptable self-checks (early-exit flags): `--print-game-info`, `--list-content`, `--lua-selftest`,
   `--dump-config`.
 

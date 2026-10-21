@@ -3434,9 +3434,19 @@ static void LuaMenuBindings(void)
     }
     ChangeToMenu(it->second);
   };
-  // the level a new game starts on, and starting it
+  // the level a new game starts on, and starting it at a difficulty
   L["set_custom_level"] = [](const std::string &strLevel) { _pGame->gam_strCustomLevel = strLevel.c_str(); };
-  L["start_single_player_game"] = []() { StartSinglePlayerGame(); };
+  sol::table difficulty = L.create_named_table("difficulty");   // the engine's levels
+  difficulty["tourist"] = (int)CSessionProperties::GD_TOURIST;
+  difficulty["easy"]    = (int)CSessionProperties::GD_EASY;
+  difficulty["normal"]  = (int)CSessionProperties::GD_NORMAL;
+  difficulty["hard"]    = (int)CSessionProperties::GD_HARD;
+  difficulty["extreme"] = (int)CSessionProperties::GD_EXTREME;   // +1 is a game's mode above it
+  L["start_single_player_game"] = [](int iDifficulty) {
+    _pShell->SetINDEX("gam_iStartDifficulty", iDifficulty);
+    _pShell->SetINDEX("gam_iStartMode", CSessionProperties::GM_COOPERATIVE);
+    StartSinglePlayerGame();
+  };
   L["is_server"] = []() { return _pNetwork->IsServer() != FALSE; };
   L["is_recording_demo"] = []() { return _pNetwork->IsRecordingDemo() != FALSE; };
   L["running_single_player"] = []() { return _gmRunningGameMode == GM_SINGLE_PLAYER; };

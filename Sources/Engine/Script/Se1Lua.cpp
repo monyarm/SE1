@@ -50,11 +50,19 @@ static bool read_file(const std::string &path, std::string &out)
   return true;
 }
 
+// Where a script was found: the content VFS, or one of SE_ConfigDataDirs().
+static const int LAYER_VFS = -1;
+static const int LAYER_TOP = -2;   // search from the top
+
 // Finds `rel` ('/'-separated, relative): the content VFS first (archives and
-// folders, last-wins, as for any file), then the game's shipped data directories.
-static bool find_script(const std::string &rel, std::string &code)
+// folders, last-wins, as for any file), then the game's shipped data directories,
+// highest first. With `iBelow` it looks only in the layers under that one.
+static bool find_script(const std::string &rel, std::string &code, int iBelow, int &iLayer)
 {
-  if (_fnmApplicationPath != "") {
+  iLayer = LAYER_VFS;
+  if (iBelow != LAYER_TOP) {
+    // below a layer: only the shipped directories under it
+  } else if (_fnmApplicationPath != "") {
     // the engine is up: the stream layer resolves archives and folders together
     std::string strEngine = rel;
     for (char &c : strEngine) if (c == '/') c = '\\';
@@ -73,18 +81,23 @@ static bool find_script(const std::string &rel, std::string &code)
     if (SE_VfsFindLoose(rel.c_str(), 0, strFull) >= 0 && read_file(strFull, code)) return true;
   }
   const std::vector<std::string> dirs = SE_ConfigDataDirs();
-  for (size_t i = 0; i < dirs.size(); i++) {
-    if (read_file(dirs[i] + "/" + rel, code)) return true;
+  for (int i = iBelow == LAYER_TOP ? 0 : iBelow + 1; i < (int)dirs.size(); i++) {
+    if (read_file(dirs[i] + "/" + rel, code)) { iLayer = i; return true; }
   }
   return false;
 }
 
+static int lua_base_script(lua_State *L);
+
 // Loads `rel` as a function with its own environment over the globals. Throws on
 // failure, which sol turns into a Lua error when called from a script.
-static sol::protected_function load_script(const std::string &rel)
+static sol::protected_function load_script(const std::string &rel, int iBelow = LAYER_TOP)
 {
   std::string code;
-  if (!find_script(rel, code)) throw std::runtime_error("no script '" + rel + "'");
+  int iLayer;
+  if (!find_script(rel, code, iBelow, iLayer)) {
+    throw std::runtime_error(iBelow == LAYER_TOP ? "no script '" + rel + "'" : "no script '" + rel + "' below this one");
+  }
   // precompiled chunks can break out of any sandbox, so only source is loaded
   if (!code.empty() && code[0] == '\x1b') throw std::runtime_error(rel + ": precompiled chunks are not loaded");
   sol::state &L = SE_Lua();
@@ -95,8 +108,46 @@ static sol::protected_function load_script(const std::string &rel)
   }
   sol::protected_function fn = lr;
   sol::environment env(L, sol::create, L.globals());
+  // base_script(): what the same script one layer down returns, so a game or mod
+  // changes the shipped version instead of copying it
+  lua_State *LS = L.lua_state();
+  env.push();
+  lua_pushstring(LS, rel.c_str());
+  lua_pushinteger(LS, iLayer);
+  lua_pushcclosure(LS, &lua_base_script, 2);
+  lua_setfield(LS, -2, "base_script");
+  lua_pop(LS, 1);
   env.set_on(fn);
   return fn;
+}
+
+// Runs the script `rel` from the layers under `iLayer` and pushes its result.
+static bool run_below(lua_State *L, const std::string &rel, int iLayer, std::string &err)
+{
+  try {
+    sol::protected_function fn = load_script(rel, iLayer);
+    sol::protected_function_result r = fn();
+    if (!r.valid()) { sol::error e = r; err = e.what(); return false; }
+    sol::object result = r.get<sol::object>();
+    result.push(L);
+    return true;
+  } catch (const std::exception &e) {
+    err = e.what();
+    return false;
+  }
+}
+
+// Raised only after the C++ objects are gone (see lua_require).
+static int lua_base_script(lua_State *L)
+{
+  bool bOk;
+  {
+    std::string err;
+    bOk = run_below(L, lua_tostring(L, lua_upvalueindex(1)), (int)lua_tointeger(L, lua_upvalueindex(2)), err);
+    if (!bOk) lua_pushstring(L, err.c_str());
+  }
+  if (!bOk) return lua_error(L);
+  return 1;
 }
 
 // A module name is dotted words: "ui.hud.common" -> "ui/hud/common.lua".
@@ -397,6 +448,9 @@ int SE_LuaSelfTest(void)
     SE_VfsAddDir(strDir.c_str());
     SE_LuaForgetModules();
     check("a mod folder overrides a shipped script", run("return require('scripts.selftest')") == "mod");
+    write_file(strDir + "/scripts/selftest.lua", "return base_script() .. '+mod'\n");
+    SE_LuaForgetModules();
+    check("base_script() gives the shipped version under a mod's", run("return require('scripts.selftest')") == "shipped+mod");
     write_file(strDir + "/scripts/compiled.lua", "\x1bLuaQ precompiled");
     SE_VfsClear();
     SE_VfsAddDir(strDir.c_str());
