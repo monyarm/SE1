@@ -6,7 +6,7 @@ difficulty.items = {
   { text = "TOURIST", tip = "for non-FPS players", action = "start_tourist" },
   { text = "EASY", tip = "for unexperienced FPS players", action = "start_easy" },
   { text = "NORMAL", tip = "for experienced FPS players", action = "start_normal", default = true },
-  { text = "HARD", tip = "for experienced Serious Sam players", action = "start_hard" },
+  { text = "HARD", tip = "for players who know the game", action = "start_hard" },
 }
 
 -- The menu for `items` (difficulty.items plus a game's own).
