@@ -239,12 +239,6 @@ public:
   void StartMenu(void);
 };
 
-class CNetworkMenu : public CGameMenu {
-public:
-  void Initialize_t(void);
-  void StartMenu(void);
-};
-
 class CNetworkStartMenu : public CGameMenu {
 public:
   void Initialize_t(void);
@@ -264,12 +258,6 @@ public:
   void Initialize_t(void);
 };
 
-class CSplitScreenMenu: public CGameMenu {
-public:
-  void Initialize_t(void);
-  void StartMenu(void);
-};
-
 class CSplitStartMenu: public CGameMenu {
 public:
   void Initialize_t(void);
@@ -284,11 +272,6 @@ public:
   void Initialize_t(void);
   void StartMenu(void);
   void EndMenu(void);
-};
-
-class COptionsMenu : public CGameMenu {
-public:
-  void Initialize_t(void);
 };
 
 class CVideoOptionsMenu : public CGameMenu {

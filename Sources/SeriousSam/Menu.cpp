@@ -487,15 +487,7 @@ CMGTrigger mgAxisRelativeTrigger;
 CMGTrigger mgAxisSmoothTrigger;
 
 // -------- Options menu
-COptionsMenu gmOptionsMenu;
-CMGTitle mgOptionsTitle;
-CMGButton mgVideoOptions;
-CMGButton mgUIOptions;
-CMGButton mgAudioOptions;
-CMGButton mgPlayerProfileOptions;
-CMGButton mgNetworkOptions;
-CMGButton mgCustomOptions;
-CMGButton mgAddonOptions;
+CLuaMenu gmOptionsMenu("options");
 
 // -------- Video options menu
 CVideoOptionsMenu gmVideoOptionsMenu;
@@ -597,12 +589,7 @@ CMGSlider mgMPEGVolume;
 CMGButton mgAudioOptionsApply;
 
 // -------- Network menu
-CNetworkMenu gmNetworkMenu;
-CMGTitle  mgNetworkTitle;
-CMGButton mgNetworkJoin;
-CMGButton mgNetworkStart;
-CMGButton mgNetworkQuickLoad;
-CMGButton mgNetworkLoad;
+CLuaMenu gmNetworkMenu("network");
 
 // -------- Network join menu
 CNetworkJoinMenu gmNetworkJoinMenu;
@@ -632,11 +619,7 @@ CMGEdit mgNetworkOpenPort;
 CMGButton mgNetworkOpenJoin;
 
 // -------- Split screen menu
-CSplitScreenMenu gmSplitScreenMenu;
-CMGTitle mgSplitScreenTitle;
-CMGButton mgSplitScreenStart;
-CMGButton mgSplitScreenQuickLoad;
-CMGButton mgSplitScreenLoad;
+CLuaMenu gmSplitScreenMenu("split_screen");
 
 // -------- Split screen start menu
 CSplitStartMenu gmSplitStartMenu;
@@ -2400,8 +2383,6 @@ void InitializeMenus(void)
     gmCustomizeAxisMenu.gm_pgmParentMenu = &gmControls;
 
     gmOptionsMenu.Initialize_t();
-    gmOptionsMenu.gm_strName="Options";
-    gmOptionsMenu.gm_pmgSelectedByDefault = &mgVideoOptions;
     gmOptionsMenu.gm_pgmParentMenu = &gmMainMenu;
 
     gmVideoOptionsMenu.Initialize_t();
@@ -2450,8 +2431,6 @@ void InitializeMenus(void)
     gmContentGuideMenu.gm_pgmParentMenu = &gmContentMenu;
 
     gmNetworkMenu.Initialize_t();
-    gmNetworkMenu.gm_strName="Network";
-    gmNetworkMenu.gm_pmgSelectedByDefault = &mgNetworkJoin;
     gmNetworkMenu.gm_pgmParentMenu = &gmMainMenu;
 
     gmNetworkStartMenu.Initialize_t();
@@ -2476,8 +2455,6 @@ void InitializeMenus(void)
     gmNetworkOpenMenu.gm_pgmParentMenu = &gmNetworkJoinMenu;
 
     gmSplitScreenMenu.Initialize_t();
-    gmSplitScreenMenu.gm_strName="SplitScreen";
-    gmSplitScreenMenu.gm_pmgSelectedByDefault = &mgSplitScreenStart;
     gmSplitScreenMenu.gm_pgmParentMenu = &gmMainMenu;
 
     gmSplitStartMenu.Initialize_t();
@@ -3511,6 +3488,8 @@ public:
   }
 };
 
+void StartUIOptionsMenu(void);
+
 // What a script's `action = "<name>"` runs.
 static const std::map<std::string, void (*)(void)> _mapMenuActions = {
   { "single_player", &StartSinglePlayerMenu },
@@ -3530,6 +3509,22 @@ static const std::map<std::string, void (*)(void)> _mapMenuActions = {
   { "tech_test",         &StartTechTest },
   { "players_controls",  &StartChangePlayerMenuFromSinglePlayer },
   { "game_options",      &StartSinglePlayerGameOptions },
+  // network and split screen
+  { "join_game",         &StartNetworkJoinMenu },
+  { "start_server",      &StartNetworkStartMenu },
+  { "network_quick_load",&StartNetworkQuickLoadMenu },
+  { "network_load",      &StartNetworkLoadMenu },
+  { "split_new_game",    &StartSplitStartMenu },
+  { "split_quick_load",  &StartSplitScreenQuickLoadMenu },
+  { "split_load",        &StartSplitScreenLoadMenu },
+  // options
+  { "video_options",     &StartVideoOptionsMenu },
+  { "audio_options",     &StartAudioOptionsMenu },
+  { "players_controls_options", &StartChangePlayerMenuFromOptions },
+  { "ui_settings",       &StartUIOptionsMenu },
+  { "network_settings",  &StartNetworkSettingsMenu },
+  { "advanced_options",  &StartCustomLoadMenu },
+  { "addons",            &StartAddonsLoadMenu },
 };
 
 // A script value that is a string, or a function giving one; "" otherwise.
@@ -4927,78 +4922,6 @@ void CCustomizeAxisMenu::EndMenu(void)
 }
 
 // ------------------------ COptionsMenu implementation
-void COptionsMenu::Initialize_t(void)
-{
-  // intialize options menu
-  mgOptionsTitle.mg_boxOnScreen = BoxTitle();
-  mgOptionsTitle.mg_strText = TRANS("OPTIONS");
-  gm_lhGadgets.AddTail( mgOptionsTitle.mg_lnNode);
-
-  mgVideoOptions.mg_bfsFontSize = BFS_LARGE;
-  mgVideoOptions.mg_boxOnScreen = BoxBigRow(0.0f, _fGlobalButtonAdjuster);
-  mgVideoOptions.mg_pmgUp = &mgAddonOptions;
-  mgVideoOptions.mg_pmgDown = &mgAudioOptions;
-  mgVideoOptions.mg_strText = TRANS("VIDEO OPTIONS");
-  mgVideoOptions.mg_strTip = TRANS("set video mode and driver");
-  gm_lhGadgets.AddTail( mgVideoOptions.mg_lnNode);
-  mgVideoOptions.mg_pActivatedFunction = &StartVideoOptionsMenu;
-
-  mgAudioOptions.mg_bfsFontSize = BFS_LARGE;
-  mgAudioOptions.mg_boxOnScreen = BoxBigRow(1.0f, _fGlobalButtonAdjuster);
-  mgAudioOptions.mg_pmgUp = &mgVideoOptions;
-  mgAudioOptions.mg_pmgDown = &mgPlayerProfileOptions;
-  mgAudioOptions.mg_strText = TRANS("AUDIO OPTIONS");
-  mgAudioOptions.mg_strTip = TRANS("set audio quality and volume");
-  gm_lhGadgets.AddTail( mgAudioOptions.mg_lnNode);
-  mgAudioOptions.mg_pActivatedFunction = &StartAudioOptionsMenu;
-
-  mgPlayerProfileOptions.mg_bfsFontSize = BFS_LARGE;
-  mgPlayerProfileOptions.mg_boxOnScreen = BoxBigRow(2.0f, _fGlobalButtonAdjuster);
-  mgPlayerProfileOptions.mg_pmgUp = &mgAudioOptions;
-  mgPlayerProfileOptions.mg_pmgDown = &mgUIOptions;
-  mgPlayerProfileOptions.mg_strText = TRANS("PLAYERS AND CONTROLS");
-  mgPlayerProfileOptions.mg_strTip = TRANS("change currently active player or adjust controls");
-  gm_lhGadgets.AddTail( mgPlayerProfileOptions.mg_lnNode);
-  mgPlayerProfileOptions.mg_pActivatedFunction = &StartChangePlayerMenuFromOptions;
-
-  mgNetworkOptions.mg_bfsFontSize = BFS_LARGE;
-  mgUIOptions.mg_bfsFontSize = BFS_LARGE;
-  mgUIOptions.mg_boxOnScreen = BoxBigRow(3, _fGlobalButtonAdjuster);
-  mgUIOptions.mg_pmgUp = &mgPlayerProfileOptions;
-  mgUIOptions.mg_pmgDown = &mgNetworkOptions;
-  mgUIOptions.mg_strText = TRANS("UI SETTINGS");
-  mgUIOptions.mg_strTip = TRANS("appearance presets for the HUD, console and NETRICSA");
-  gm_lhGadgets.AddTail( mgUIOptions.mg_lnNode);
-  mgUIOptions.mg_pActivatedFunction = &StartUIOptionsMenu;
-
-  mgNetworkOptions.mg_boxOnScreen = BoxBigRow(4, _fGlobalButtonAdjuster);
-  mgNetworkOptions.mg_pmgUp = &mgUIOptions;
-  mgNetworkOptions.mg_pmgDown = &mgCustomOptions;
-  mgNetworkOptions.mg_strText = TRANS("NETWORK CONNECTION");
-  mgNetworkOptions.mg_strTip = TRANS("choose your connection parameters");
-  gm_lhGadgets.AddTail( mgNetworkOptions.mg_lnNode);
-  mgNetworkOptions.mg_pActivatedFunction = &StartNetworkSettingsMenu;
-
-  mgCustomOptions.mg_bfsFontSize = BFS_LARGE;
-  mgCustomOptions.mg_boxOnScreen = BoxBigRow(5, _fGlobalButtonAdjuster);
-  mgCustomOptions.mg_pmgUp = &mgNetworkOptions;
-  mgCustomOptions.mg_pmgDown = &mgAddonOptions;
-  mgCustomOptions.mg_strText = TRANS("ADVANCED OPTIONS");
-  mgCustomOptions.mg_strTip = TRANS("for advanced users only");
-  gm_lhGadgets.AddTail( mgCustomOptions.mg_lnNode);
-  mgCustomOptions.mg_pActivatedFunction = &StartCustomLoadMenu;
-
-  mgAddonOptions.mg_bfsFontSize = BFS_LARGE;
-  mgAddonOptions.mg_boxOnScreen = BoxBigRow(6, _fGlobalButtonAdjuster);
-  mgAddonOptions.mg_pmgUp = &mgCustomOptions;
-  mgAddonOptions.mg_pmgDown = &mgVideoOptions;
-  mgAddonOptions.mg_strText = TRANS("EXECUTE ADDON");
-  mgAddonOptions.mg_strTip = TRANS("choose from list of addons to execute");
-  gm_lhGadgets.AddTail( mgAddonOptions.mg_lnNode);
-  mgAddonOptions.mg_pActivatedFunction = &StartAddonsLoadMenu;
-}
-
-
 // Rows in the UI Settings menu are placed from a cursor rather than hand-numbered,
 // so no two rows can be given the same row by mistake: the index *is* the position.
 static FLOATaabbox2D UIOptionsRowBox( INDEX iRow )
@@ -6833,55 +6756,6 @@ void CPlayerModelMenu::StartMenu(void)
 }
 
 // ------------------------ CNetworkMenu implementation
-void CNetworkMenu::Initialize_t(void)
-{
-  // intialize network menu
-  mgNetworkTitle.mg_boxOnScreen = BoxTitle();
-  mgNetworkTitle.mg_strText = TRANS("NETWORK");
-  gm_lhGadgets.AddTail( mgNetworkTitle.mg_lnNode);
-
-  mgNetworkJoin.mg_bfsFontSize = BFS_LARGE;
-  mgNetworkJoin.mg_boxOnScreen = BoxBigRow(1.0f, _fGlobalButtonAdjuster);
-  mgNetworkJoin.mg_pmgUp = &mgNetworkLoad;
-  mgNetworkJoin.mg_pmgDown = &mgNetworkStart;
-  mgNetworkJoin.mg_strText = TRANS("JOIN GAME");
-  mgNetworkJoin.mg_strTip = TRANS("join a network game");
-  gm_lhGadgets.AddTail( mgNetworkJoin.mg_lnNode);
-  mgNetworkJoin.mg_pActivatedFunction = &StartNetworkJoinMenu;
-
-  mgNetworkStart.mg_bfsFontSize = BFS_LARGE;
-  mgNetworkStart.mg_boxOnScreen = BoxBigRow(2.0f, _fGlobalButtonAdjuster);
-  mgNetworkStart.mg_pmgUp = &mgNetworkJoin;
-  mgNetworkStart.mg_pmgDown = &mgNetworkQuickLoad;
-  mgNetworkStart.mg_strText = TRANS("START SERVER");
-  mgNetworkStart.mg_strTip = TRANS("start a network game server");
-  gm_lhGadgets.AddTail( mgNetworkStart.mg_lnNode);
-  mgNetworkStart.mg_pActivatedFunction = &StartNetworkStartMenu;
-
-  mgNetworkQuickLoad.mg_bfsFontSize = BFS_LARGE;
-  mgNetworkQuickLoad.mg_boxOnScreen = BoxBigRow(3.0f, _fGlobalButtonAdjuster);
-  mgNetworkQuickLoad.mg_pmgUp = &mgNetworkStart;
-  mgNetworkQuickLoad.mg_pmgDown = &mgNetworkLoad;
-  mgNetworkQuickLoad.mg_strText = TRANS("QUICK LOAD");
-  mgNetworkQuickLoad.mg_strTip = TRANS("load a quick-saved game (F9)");
-  gm_lhGadgets.AddTail( mgNetworkQuickLoad.mg_lnNode);
-  mgNetworkQuickLoad.mg_pActivatedFunction = &StartNetworkQuickLoadMenu;
-
-  mgNetworkLoad.mg_bfsFontSize = BFS_LARGE;
-  mgNetworkLoad.mg_boxOnScreen = BoxBigRow(4.0f, _fGlobalButtonAdjuster);
-  mgNetworkLoad.mg_pmgUp = &mgNetworkQuickLoad;
-  mgNetworkLoad.mg_pmgDown = &mgNetworkJoin;
-  mgNetworkLoad.mg_strText = TRANS("LOAD");
-  mgNetworkLoad.mg_strTip = TRANS("start server and load a network game (server only)");
-  gm_lhGadgets.AddTail( mgNetworkLoad.mg_lnNode);
-  mgNetworkLoad.mg_pActivatedFunction = &StartNetworkLoadMenu;
-
-}
-void CNetworkMenu::StartMenu(void)
-{
-  CGameMenu::StartMenu();
-}
-
 void UpdateNetworkLevel(INDEX iDummy)
 {
   ValidateLevelForFlags(_pGame->gam_strCustomLevel, 
@@ -7360,47 +7234,6 @@ void CNetworkOpenMenu::EndMenu(void)
 }
 
 // ------------------------ CSplitScreenMenu implementation
-void CSplitScreenMenu::Initialize_t(void)
-{
-  // intialize split screen menu
-  mgSplitScreenTitle.mg_boxOnScreen = BoxTitle();
-  mgSplitScreenTitle.mg_strText = TRANS("SPLIT SCREEN");
-  gm_lhGadgets.AddTail( mgSplitScreenTitle.mg_lnNode);
-
-  mgSplitScreenStart.mg_bfsFontSize = BFS_LARGE;
-  mgSplitScreenStart.mg_boxOnScreen = BoxBigRow(0, _fGlobalButtonAdjuster);
-  mgSplitScreenStart.mg_pmgUp = &mgSplitScreenLoad;
-  mgSplitScreenStart.mg_pmgDown = &mgSplitScreenQuickLoad;
-  mgSplitScreenStart.mg_strText = TRANS("NEW GAME");
-  mgSplitScreenStart.mg_strTip = TRANS("start new split-screen game");
-  gm_lhGadgets.AddTail( mgSplitScreenStart.mg_lnNode);
-  mgSplitScreenStart.mg_pActivatedFunction = &StartSplitStartMenu;
-
-  mgSplitScreenQuickLoad.mg_bfsFontSize = BFS_LARGE;
-  mgSplitScreenQuickLoad.mg_boxOnScreen = BoxBigRow(1, _fGlobalButtonAdjuster);
-  mgSplitScreenQuickLoad.mg_pmgUp = &mgSplitScreenStart;
-  mgSplitScreenQuickLoad.mg_pmgDown = &mgSplitScreenLoad;
-  mgSplitScreenQuickLoad.mg_strText = TRANS("QUICK LOAD");
-  mgSplitScreenQuickLoad.mg_strTip = TRANS("load a quick-saved game (F9)");
-  gm_lhGadgets.AddTail( mgSplitScreenQuickLoad.mg_lnNode);
-  mgSplitScreenQuickLoad.mg_pActivatedFunction = &StartSplitScreenQuickLoadMenu;
-
-  mgSplitScreenLoad.mg_bfsFontSize = BFS_LARGE;
-  mgSplitScreenLoad.mg_boxOnScreen = BoxBigRow(2, _fGlobalButtonAdjuster);
-  mgSplitScreenLoad.mg_pmgUp = &mgSplitScreenQuickLoad;
-  mgSplitScreenLoad.mg_pmgDown = &mgSplitScreenStart;
-  mgSplitScreenLoad.mg_strText = TRANS("LOAD");
-  mgSplitScreenLoad.mg_strTip = TRANS("load a saved split-screen game");
-  gm_lhGadgets.AddTail( mgSplitScreenLoad.mg_lnNode);
-  mgSplitScreenLoad.mg_pActivatedFunction = &StartSplitScreenLoadMenu;
-}
-
-
-void CSplitScreenMenu::StartMenu(void)
-{
-  CGameMenu::StartMenu();
-}
-
 void UpdateSplitLevel(INDEX iDummy)
 {
   ValidateLevelForFlags(_pGame->gam_strCustomLevel, 
