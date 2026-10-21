@@ -253,7 +253,12 @@ static void build_state(sol::state &L)
   sol::table se = L.create_named_table("se");
   sol::table game = L.create_table();
   game["id"] = std::string(SE_GetGameInfo().id != NULL ? SE_GetGameInfo().id : "");
-  game["name"] = std::string(SE_GetGameInfo().gameName != NULL ? SE_GetGameInfo().gameName : "");
+  const Se1GameInfo &gi = SE_GetGameInfo();
+  game["name"] = std::string(gi.gameName != NULL ? gi.gameName : "");
+  game["first_level"] = std::string(gi.firstLevel != NULL ? gi.firstLevel : "");
+  game["intro_level"] = std::string(gi.introLevel != NULL ? gi.introLevel : "");
+  game["tech_test_level"] = std::string(gi.techTestLevel != NULL ? gi.techTestLevel : "");
+  game["training_level"] = std::string(gi.trainingLevel != NULL ? gi.trainingLevel : "");
   se["game"] = game;
   se["cvar"] = &lua_cvar;
   se["setcvar"] = &lua_setcvar;

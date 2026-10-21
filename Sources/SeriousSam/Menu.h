@@ -101,11 +101,6 @@ public:
   void StartMenu(void);
 };
 
-class CSinglePlayerMenu : public CGameMenu {
-public:
-  void Initialize_t(void);
-  void StartMenu(void);
-};
 
 class CCreditsMenu : public CGameMenu {
 public:
