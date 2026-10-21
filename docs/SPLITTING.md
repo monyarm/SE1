@@ -43,46 +43,93 @@ unified; the tools were not.
 
 ## 4. Data-driven work still in code
 
-- **HUD** — done as data: colours, art (a `pattern` plus the names that do not fit
-  it), layout (`[layout]` per-widget scales, positions, legacy toggles) and preset
-  inheritance (`base =`). TFE, TFE Legacy, TSE and TSE Legacy are four presets of
-  one renderer. Still code: the widget set itself and the weapon/ammo tables.
-- **NETRICSA / console / loading** — colours are data
-  (`games/Sam1/<GAME>/ui/<screen>/*.toml`, inherited through the `fallbacks` list so
-  TSE offers both schemes); no game-name branches are left in those renderers.
-- **Loading map** — done: `ui/map/<GAME>.toml` holds the art, icon positions, paths
-  and text/progress placement; one `RenderMap` draws both games. The level-name to
-  map-bit rule stays in code (`LevelIndexFromName`, one parser for both filename
-  schemes) until scripting lands.
-- **`Game.cpp` id checks** — the menu/LCD (`LCDInit`, `LCDPrepare`,
-  `LCDSetDrawport`, `LCDRenderMenuArt`, `LCDDrawPointer`, `LCDGetColor`) and
-  `PrintStats`/`GameRedrawView` still branch on the game id.
-- **Clouds and grid** — done: one `_LCDRenderClouds()` driven by the preset's
-  `[clouds]` type (`none|parallax2|computer|comp|single|light`), with box outlines
-  taking the screen's own colour. What is left is TSE's *menu artwork* —
-  `LCDRenderMenuArt()` (MenuBack plus four character portraits at hardcoded pixel
-  offsets) and `LCDDrawPointer`'s Win32 cursor handling, both still branched on the
-  game id. A `ui/menu` preset would replace the menu's composition the same way.
-- **Level fixups** — done: `games/Sam1/<GAME>/fixups.toml`, applied by
-  `SE_ConfigGetLevelFixups()`.
-- **Version handling** — TFE (1.00–1.05) / TSE (1.05–1.10) build differences are not
-  gated by a version attribute.
-- **Scripting** — no runtime VM; all logic is compiled C++. Planned: Squirrel, so
-  mods/HUD/etc. can be data. Native mod code stays disallowed.
+Done already: HUD (colours, art, `[layout]`, `base =`; four presets of one renderer),
+NETRICSA / console / loading colours, the loading map (`ui/map`), clouds and grid, the
+menu artwork (`ui/menu` background layers, `pointer` texture), level fixups
+(`fixups.toml`) and credits (`ui/credits`).
+
+Still in code, none of which needs a script interpreter (most valuable first):
+
+- **Three game-name checks left in `Game.cpp`.** `PrintStats`, `GameRedrawView` and
+  `CGame::LCDGetColor` test `SE_GetGameInfo().id == "tse"` to pick hardcoded colours:
+  the stats box, chat box, thumbnail and popup borders, tooltips, and the selected,
+  unselected and disabled menu text. They should be `[colors]` keys in the `ui/menu`
+  and `ui/hud` presets. This is the last place that breaks "no game name in C++".
+- **Game identity duplicated in code** (see §2): `_se1Games[]` repeats each game's
+  first, intro, tech-test and training levels as well as its id, suffix and
+  detection `.gro`. `SeriousSam.cpp` also defaults `sam_strFirstLevel` and
+  `sam_strTrainingLevel` itself, and `Menu.cpp` hardcodes the tooltip "start training
+  level - KarnakDemo". The detection rules (`ModEXT.txt` == `MP`, the `.gro` sniff)
+  could be a `[detect]` table in `game.toml`.
+- **Menu assets.** Menu sounds (`Sounds\Menu\Select.wav`, `Press.wav`), the chat
+  sound (`Chat.wav`, `Game.cpp`), the menu logos (`sam_menulogo256a/b` and their
+  `_demo` versions), the corner logos (`LogoCT`, `LogoEAX`, `GodGamesLogo`), the
+  crosshair list (`astrCrosshair[]`, `Menu.cpp`) and the console/display fonts
+  (`Console1.fnt`, `Display3-narrow.fnt`). All fit the `ui/menu` and `ui/console`
+  presets.
+- **The default player model is built by hand** in `Menu.cpp` (SeriousSam's body,
+  head and a MiniGun attachment). It could come from the profile or preset, or reuse
+  the `.amc` files the model picker reads.
+- **Choice lists.** Difficulty names, game modes (`SessionProperties.cpp`),
+  max-player counts and the other `RADIOTRANS` arrays in `Menu.cpp` are plain lists
+  for `game.toml`.
+- **Menu structure.** Apart from the options screens (already data,
+  `Scripts/Menu/*.cfg`), every menu is built by hand in `Menu.cpp`, which is over
+  6000 lines. A TOML menu description, like GZDoom's MENUDEF, would cover the main,
+  single-player, network and profile menus. This is the biggest item.
+- **HUD weapon and ammo tables.** `HUD_InitWeaponTable` and `aiWeaponsRemap`
+  (`Entities/Common/HUD.cpp`) are pure tables (order, icon key, ammo type), so they
+  can move to the HUD preset before weapons themselves become data. The widget set
+  stays code.
+- **Install discovery.** There is no Steam/GOG auto-detect. A per-game list of
+  candidate install paths in `game.toml`, plus reading Steam's
+  `libraryfolders.vdf`.
+- **Version handling.** TFE (1.00-1.05) and TSE (1.05-1.10) build differences are
+  not gated by a version attribute. They should be named feature flags in
+  `game.toml` (the toggle item in `TODO.md`).
+- **Session defaults** in `SessionProperties.cpp` (spawn invulnerability, credits
+  and similar) can be a `[session]` table.
+
+Waiting for scripting, by decision: level structure rules (`LevelIndexFromName`, the
+level-name to map-bit mapping), the `_FixTextures*` / `MusicHolder` hacks in the
+entity code, and the asset paths written into the `.es` files (about 5,900).
+Scripting itself is planned in `TODO.md`. Native mod code stays disallowed.
 
 ## 5. Deferred minors
 
 - `tools/check.sh` can `SKIP` a missing implemented flag; the required three should
   hard-fail.
-- `SE_VfsAddDir` should `lstat` and skip symlinked dirs plus a depth guard (mirror
-  `Se1Config`).
 - `Se1GameInfo.h` includes `CTString.h` where `Base.h` suffices.
 - Strict system-install metadata names when `USE_SYSTEM_INSTALL` is used.
 - Legacy packaging/CI (`cibuild.yml`, `build-linux*demo.sh`, `appimage/`,
   `templates/`, `debian/`, `flatpak/`, `man/`) still reference the removed `Sam*`
-  trees and DirectX/GameAgent — replace with Nix rather than repair.
+  trees and DirectX/GameAgent. Replace them with Nix rather than repairing them.
 - Generators and readers in `Sources/Engine/Game/Se1Config.cpp` share a schema with
   no round-trip test; see the note in `TODO.md`.
+
+## 6. Windows-only code
+
+There is no Windows build path today. CMake never compiles `Engine/Base/Win32/*`, its
+threaded build uses `UnixSynchronization.cpp` only (marked `#!! TODO Win32/Linux
+case`), and its MSVC branch is untested ("I don't know if this will build with
+MSVC"). The Visual Studio projects are gone. If Windows comes back, it should come
+back through SDL2 like every other platform, which makes the following redundant:
+
+| Item | Where | Replacement |
+| --- | --- | --- |
+| Native input, timer, threading | `Engine/Base/Win32/Win32{Input,Timer,Synchronization}.cpp` | The `Engine/Base/SDL/` versions that already exist |
+| File system and module loading | `Win32FileSystem.cpp`, `Win32DynamicLoader.cpp` (plus the `Unix/` pair) | One portable version (`std::filesystem` + `SDL_LoadObject`) for every platform |
+| DirectSound, EAX, `waveOut` | `Engine/Sound/SoundLibrary.cpp` (17 Windows-only sections), `Engine/Sound/eax.h` | SDL audio |
+| IFeel force feedback | `Engine/Base/IFeel.*`; calls in `Engine.cpp`, `SoundLibrary.cpp`, `SeriousSam.cpp`, `Menu.cpp`, `MenuGadgets.cpp` and 18 `.es` files (the items, `Player`, `PlayerWeapons` and their TSE copies) | Nothing; it loads `Bin/ImmWrapper.dll` for Immersion's force-feedback mouse from around 2001 and can't load off Windows. SDL haptics if rumble is wanted. Removing the calls from `.es` code leaves class and property IDs alone |
+| Multi-monitor workaround | `Engine/Graphics/MultiMonitor.cpp` | SDL display handling |
+| `wgl` code, splash window, message boxes | `Gfx_OpenGL.cpp`, `SeriousSam/SplashScreen.cpp`, `Engine/Base/ErrorReporting.cpp` | SDL GL contexts, `SDL_ShowSimpleMessageBox` |
+| `_MSC_VER` (120 files), `PLATFORM_WIN32` (60 files) | throughout | Mostly `#pragma` warnings and MSVC inline asm. Clean up once it's decided whether MSVC stays a compiler (MinGW or clang-cl avoid most of it) |
+| `.rc`, `.rc2`, `.ico`, `.def` (62 files) | mostly the editors | Stay or go with the editors |
+
+The MFC editors (`WorldEditor`, `Modeler`, `SeriousSkaStudio`, `EngineGui`,
+`GameGUIMP`, `RCon`, `DecodeReport`, `LWSkaExporter`) are Windows-only by nature and
+have no build path at all now. They need a port (see "Game-aware tools" in
+`TODO.md`) before they run on anything we build.
 
 ## Done (out of the split set)
 
@@ -96,3 +143,5 @@ unified; the tools were not.
 - The loading-screen map is drawn from `ui/map` data.
 - GameSpy/GameAgent removed — multiplayer is direct-IP only.
 - Direct3D/DirectX removed — graphics is SDL2 + OpenGL.
+- Visual Studio project files removed — CMake is the only build path.
+- `SE_VfsAddDir` skips symlinked directories and has a depth guard.

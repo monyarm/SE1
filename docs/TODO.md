@@ -6,16 +6,59 @@ plan. Ordered roughly by the recommended implementation sequence.
 
 ## Scripting
 
-- **Embed Squirrel (v1 runtime scripting).** Bring logic out of C++ into a VM so mods
-  can extend the shipped games via scripts only. Expose the Classics Patch API surface
-  (the SE1 precedent) plus a BromScript-style `RegisterHook` entry point and a minimal
-  library set: Core, Shell, Timer, Message, World, Entities.
-- **Evaluate Squirrel vs Lua.** Squirrel has SE1 (Classics Patch) and SE4 / Serious
-  Sam Fusion precedent; weigh binding/embedding cost, sandboxing and existing SE1 mod
-  ecosystem. Record the decision before implementation.
-- **Trust model.** No arbitrary native mod code: mods ship **content + scripts only**;
-  only built-in game modules are native. The VM must run untrusted scripts without
-  giving them native reach. Legacy native mod loading stays untouched/deprecated.
+- **Base language: Lua, through sol2 (MIT, C++17).** It runs our own features and the
+  de-hardcoding work. Lua is also what Serious Engine 3, 4 and the Fusion games use, so
+  it's needed for compatibility anyway. Every language any SE game or fork used is
+  meant to be supported eventually, as a compatibility layer on top:
+  - SE1's console shell language, which stays as it is
+  - Squirrel 3, from the Classics Patch
+  - SE2's Macro
+  - Revolution's BromScript: closed source, so study only its observable behaviour,
+    never its code or assets
+- **Still to choose: which VM.**
+  - **LuaJIT**: fastest, and sol2 supports it. It implements the Lua 5.1 API (plus
+    some 5.2), and it doesn't support every architecture upstream builds (riscv64,
+    loongarch64, ppc64le, s390x). So it needs a plain Lua build as the fallback, and
+    scripts must stick to the shared subset.
+  - **Luau**: sandboxing built in, plus gradual types. It is its own VM, not
+    LuaJIT-compatible, and sol2 doesn't officially support it.
+  - So the pick is LuaJIT + plain Lua (sandboxed by hand) or Luau (sandboxed by
+    design). Record the decision before implementation.
+- **Sandboxing, whichever VM.** Mods get content + scripts only, with no native reach:
+  - a whitelisted environment (`_ENV`, or Luau's sandbox)
+  - an instruction budget (`lua_sethook` / Luau interrupts)
+  - an allocator with a memory cap
+  - no `io`, `os`, `package`/`require` from disk, or `debug`
+  Only built-in game modules are native, and legacy native mod loading stays
+  untouched and deprecated.
+- **API surface.** Expose the Classics Patch API shape (the SE1 precedent) plus a
+  BromScript-style `RegisterHook` entry point, with a minimal library set: Core,
+  Shell, Timer, Message, World, Entities.
+
+## Music
+
+- **ZMusic Lite** (LGPL-2.1, GPLv2-compatible) for MIDI, tracker and game-music
+  formats.
+  - **Lite vs full:** ZMusic's `source/CMakeLists.txt` builds two libraries from the
+    same `zmusic-obj` sources. `zmusiclite` links only `fluidsynth` and compiles
+    with `ZMUSIC_LITE=1`. That leaves out the `HAVE_*` synths listed in
+    `source/zmusic/zmusic_internal.h`, with their licences:
+    - `HAVE_GUS` (the internal TiMidity GUS player): "legally viable but not really
+      useful"
+    - `HAVE_TIMIDITY` (TiMidity++): GPL v2.0
+    - `HAVE_OPL`, `HAVE_ADL`, `HAVE_OPN`: GPL v3.0
+    - `HAVE_WILDMIDI`: LGPL v3.0
+
+    So in Lite, MIDI plays through FluidSynth only and raw OPL formats are
+    disabled. The streamed formats (DUMB, game_music_emu, libxmp, libsndfile,
+    mpg123) are in both. For a GPLv2 engine, GUS and TiMidity++ could be switched
+    back on above Lite. First check whether TiMidity++ is GPLv2-only or "or later".
+  - **Roland SC-55 emulation:** ZMusic issue #94 asks to integrate jcmoyer's
+    Nuked-SC55 fork, which has been GPL-2.0-or-later since commit `062ea49`. That's
+    GPLv2-compatible for us even though it isn't LGPL, so it could be added next to
+    Lite. It needs the user's own SC-55 ROMs.
+  - The full build's GPLv3 and LGPLv3 parts can't be linked into this GPLv2-only
+    engine.
 
 ## Revolution support
 
