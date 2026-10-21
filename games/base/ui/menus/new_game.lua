@@ -1,39 +1,22 @@
--- The new game menu: the engine's difficulty levels (see main.lua for the fields).
--- A game adds its own on top with base_script() (games/Sam1/ui/menus/new_game.lua).
-local function start(level)
-  return function()
-    start_single_player_game(level)
-  end
+-- The new game menu: one button per difficulty (games/*/difficulties.lua), see
+-- main.lua for the fields.
+local difficulties = require("difficulties")
+
+local items = {}
+for id, d in pairs(difficulties.levels) do
+  items[id] = {
+    order = d.order,
+    text = string.upper(d.name),
+    tip = d.tip,
+    default = d.default,
+    flicker = d.flicker,
+    action = function()
+      start_single_player_game(d.level)
+    end,
+    visible = function()
+      return not d.unlock or cvar(d.unlock) ~= 0
+    end,
+  }
 end
 
-return {
-  name = "SinglePlayerNew",
-  title = "NEW GAME",
-  items = {
-    tourist = {
-      order = 10,
-      text = "TOURIST",
-      tip = "for non-FPS players",
-      action = start(difficulty.tourist),
-    },
-    easy = {
-      order = 20,
-      text = "EASY",
-      tip = "for unexperienced FPS players",
-      action = start(difficulty.easy),
-    },
-    normal = {
-      order = 30,
-      text = "NORMAL",
-      tip = "for experienced FPS players",
-      action = start(difficulty.normal),
-      default = true,
-    },
-    hard = {
-      order = 40,
-      text = "HARD",
-      tip = "for players who know the game",
-      action = start(difficulty.hard),
-    },
-  },
-}
+return { name = "SinglePlayerNew", title = "NEW GAME", items = items }

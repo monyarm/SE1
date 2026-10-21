@@ -551,31 +551,13 @@ CLuaMenu gmAudioOptionsMenu("audio_options");
 CLuaMenu gmNetworkMenu("network");
 
 // -------- Network join menu
-CNetworkJoinMenu gmNetworkJoinMenu;
-CMGTitle  mgNetworkJoinTitle;
-CMGButton mgNetworkJoinOpen;
+CLuaMenu gmNetworkJoinMenu("join_game");
 
 // -------- Network start menu
-CNetworkStartMenu gmNetworkStartMenu;
-CMGTitle mgNetworkStartTitle;
-CMGEdit mgNetworkSessionName;
-CMGTrigger mgNetworkGameType;
-CMGTrigger mgNetworkDifficulty;
-CMGButton mgNetworkLevel;
-CMGTrigger mgNetworkMaxPlayers;
-CMGTrigger mgNetworkWaitAllPlayers;
-CMGTrigger mgNetworkVisible;
-CMGButton mgNetworkGameOptions;
-CMGButton mgNetworkStartStart;
+CLuaMenu gmNetworkStartMenu("start_server");
 
 // -------- Network open menu
-CNetworkOpenMenu gmNetworkOpenMenu;
-CMGTitle mgNetworkOpenTitle;
-CMGButton mgNetworkOpenAddressLabel;
-CMGEdit mgNetworkOpenAddress;
-CMGButton mgNetworkOpenPortLabel;
-CMGEdit mgNetworkOpenPort;
-CMGButton mgNetworkOpenJoin;
+CLuaMenu gmNetworkOpenMenu("network_open");
 
 // -------- Split screen menu
 CLuaMenu gmSplitScreenMenu("split_screen");
@@ -1244,7 +1226,7 @@ void StartSelectLevelFromSplit(void)
 }
 void StartSelectLevelFromNetwork(void)
 {
-  FilterLevels(SpawnFlagsForGameType(mgNetworkGameType.mg_iSelected));
+  FilterLevels(SpawnFlagsForGameType(_pShell->GetINDEX("gam_iStartMode")));
   void StartNetworkStartMenu(void);
   _pAfterLevelChosen = StartNetworkStartMenu;
   ChangeToMenu( &gmLevelsMenu);
@@ -2033,10 +2015,6 @@ void StartNetworkStartMenu(void)
   ChangeToMenu( &gmNetworkStartMenu);
 }
 
-void StartNetworkOpenMenu(void)
-{
-  ChangeToMenu( &gmNetworkOpenMenu);
-}
 
 void StartSplitStartMenu(void)
 {
@@ -2241,13 +2219,9 @@ void InitializeMenus(void)
     gmNetworkMenu.gm_pgmParentMenu = &gmMainMenu;
 
     gmNetworkStartMenu.Initialize_t();
-    gmNetworkStartMenu.gm_strName="NetworkStart";
-    gmNetworkStartMenu.gm_pmgSelectedByDefault = &mgNetworkStartStart;
     gmNetworkStartMenu.gm_pgmParentMenu = &gmNetworkMenu;
     
     gmNetworkJoinMenu.Initialize_t();
-    gmNetworkJoinMenu.gm_strName="NetworkJoin";
-    gmNetworkJoinMenu.gm_pmgSelectedByDefault = &mgNetworkJoinOpen;
     gmNetworkJoinMenu.gm_pgmParentMenu = &gmNetworkMenu;
 
     gmSelectPlayersMenu.gm_bAllowDedicated = FALSE;
@@ -2257,8 +2231,6 @@ void InitializeMenus(void)
     gmSelectPlayersMenu.gm_pmgSelectedByDefault = &mgSelectPlayersStart;
 
     gmNetworkOpenMenu.Initialize_t();
-    gmNetworkOpenMenu.gm_strName="NetworkOpen";
-    gmNetworkOpenMenu.gm_pmgSelectedByDefault = &mgNetworkOpenJoin;
     gmNetworkOpenMenu.gm_pgmParentMenu = &gmNetworkJoinMenu;
 
     gmSplitScreenMenu.Initialize_t();
@@ -3253,7 +3225,7 @@ BOOL CConfirmMenu::OnKeyDown(int iVKey)
 // ------------------------ CLuaMenu implementation
 //
 // A script returns { name = "<shell name>", title = "...", items = { ... } } and
-// may give on_open, a function run each time the menu opens.
+// may give on_open and on_close, run each time the menu opens and closes.
 // `items` is keyed by name, so a game or mod changes an item by name
 // (m.items.hard.tip = ...) and adds one between others by its `order`. An item is
 // a button unless `label = true`; its fields:
@@ -3271,7 +3243,13 @@ BOOL CConfirmMenu::OnKeyDown(int iVKey)
 //   visible  the same; a hidden item takes no row, so the ones below move up
 //   default  true on the item focused when the menu opens (else the first button)
 //   flicker  true makes its text fade in and out (the MENTAL difficulty)
-//   kind     "button" (default), "label" (or label = true), "choice" or "slider"
+//   kind     "button" (default), "label" (or label = true), "text" (drawn like a
+//            button but never focused: a field's name), "choice", "slider" or
+//            "edit" (a text field: get() and on_change(text), `max_length`)
+//   caption  a label drawn left of a button's or edit's text ("Level:")
+//   same_row true keeps the next item on this item's row
+//   values   a choice's values: a list, or a function giving one
+// Boxes are also "medium_left" and "medium_middle", offsets also "profile".
 // A choice (a trigger) shows `text` as its label and one of `values`; a slider
 // runs from `min` to `max` (0-50), a click moving it by `step` (5). Both read
 // get() whenever the menu updates (a choice's value is 1-based) and call
@@ -3285,9 +3263,11 @@ struct LuaMenuItem {
   CMGButton *pmgButton = NULL;      // buttons, labels and sliders
   CMGTrigger *pmgTrigger = NULL;    // choices
   CMGSlider *pmgSlider = NULL;
-  sol::object text, tip, enabled, visible, get;
+  class CMGLuaEdit *pmgEdit = NULL; // edits
+  sol::object text, tip, enabled, visible, get, values, caption;
   std::vector<CTString> astrValues; // a choice's values, translated
   BOOL bHasRow = FALSE;      // placed at `row`, else after the previous item
+  BOOL bSameRow = FALSE;     // the next item shares its row
   FLOAT fRow = 0;
   std::string strBox;
   FLOAT *pfOffset = NULL;    // the global row offset its box uses
@@ -3297,6 +3277,7 @@ struct LuaMenuState {
   CMGTitle *pmgTitle = NULL;
   CMenuGadget *pmgDefault = NULL;   // the item marked `default`
   sol::object onOpen;               // the menu's on_open, run before each opening
+  sol::object onClose;              // ... and on_close, as it closes
   std::string strName;
 };
 
@@ -3346,6 +3327,10 @@ static void LuaMenuBindings(void)
     { "quick_save",             &QuickSaveFromMenu },
     { "record_demo",            &StartDemoSaveMenu },
     { "stop_recording",         &StopRecordingDemo },
+    { "select_level_network",   &StartSelectLevelFromNetwork },
+    { "game_options_network",   &StartGameOptionsFromNetwork },
+    { "start_network_game",     &StartSelectPlayersMenuFromNetwork },
+    { "join_network_game",      &StartSelectPlayersMenuFromOpen },
   };
   for (size_t i = 0; i < sizeof(aActions)/sizeof(aActions[0]); i++) actions[aActions[i].strName] = aActions[i].pFunction;
 
@@ -3358,6 +3343,7 @@ static void LuaMenuBindings(void)
     { "video_options", &gmVideoOptionsMenu }, { "audio_options", &gmAudioOptionsMenu },
     { "ui_settings", &gmUIOptionsMenu }, { "join_game", &gmNetworkJoinMenu },
     { "start_server", &gmNetworkStartMenu }, { "split_start", &gmSplitStartMenu },
+    { "network_open", &gmNetworkOpenMenu },
   };
   L["open_menu"] = [](const std::string &strMenu, sol::optional<std::string> strParent) {
     std::map<std::string, CGameMenu *>::const_iterator it = mapMenus.find(strMenu);
@@ -3410,6 +3396,21 @@ static void LuaMenuBindings(void)
     _pShell->Execute("include \"Scripts\\Addons\\SFX-AutoAdjust.ini\"");
     snd_iFormat = _pSound->GetFormat();
   };
+  // multiplayer game types (index = gam_iStartMode) and the level to start
+  L["game_types"] = [](sol::this_state ts) {
+    sol::state_view LV(ts);
+    sol::table t = LV.create_table();
+    for (INDEX i = 0; i < ctGameTypeRadioTexts; i++) t[i+1] = std::string((const char *)astrGameTypeRadioTexts[i]);
+    return t;
+  };
+  L["custom_level"] = []() { return std::string((const char *)_pGame->gam_strCustomLevel); };
+  L["level_title"] = [](const std::string &strFile) {
+    return std::string((const char *)FindLevelByFileName(CTFileName(CTString(strFile.c_str()))).li_strName);
+  };
+  // swaps the chosen level for one the game type can be played on, if it can't
+  L["validate_level"] = [](int iGameType) {
+    ValidateLevelForFlags(_pGame->gam_strCustomLevel, SpawnFlagsForGameType(iGameType));
+  };
   L["is_server"] = []() { return _pNetwork->IsServer() != FALSE; };
   L["is_recording_demo"] = []() { return _pNetwork->IsRecordingDemo() != FALSE; };
   L["running_single_player"] = []() { return _gmRunningGameMode == GM_SINGLE_PLAYER; };
@@ -3457,6 +3458,19 @@ public:
 
 // A slider whose changes go to a script; a click moves it by `step`, right
 // button up and left button down, as the audio sliders always did.
+// A text field whose accepted text goes to a script (on_change gets the string).
+class CMGLuaEdit : public CMGEdit {
+public:
+  sol::protected_function mg_fnChange;
+  CTString mg_strAccepted;   // what Enter last accepted, which Escape goes back to
+  CMGLuaEdit(void) { mg_pstrToChange = &mg_strAccepted; }
+  void OnStringChanged(void) {
+    if (!mg_fnChange.valid()) return;
+    sol::protected_function_result r = mg_fnChange(std::string((const char *)mg_strAccepted));
+    if (!r.valid()) { sol::error e = r; SE_LuaReport("menu on_change", e.what()); }
+  }
+};
+
 class CMGLuaSlider : public CMGSlider {
 public:
   sol::protected_function mg_fnChange;
@@ -3533,6 +3547,7 @@ void CLuaMenu::Initialize_t(void)
   lm_pState->strName = t.get_or("name", std::string(lm_strScript));
   gm_strName = lm_pState->strName.c_str();
   lm_pState->onOpen = t["on_open"];
+  lm_pState->onClose = t["on_close"];
 
   const std::string strTitle = t.get_or("title", std::string());
   if (strTitle != "") {
@@ -3561,29 +3576,32 @@ void CLuaMenu::Initialize_t(void)
     item.enabled = it["enabled"];
     item.visible = it["visible"];
     item.get = it["get"];
+    item.values = it["values"];
+    item.caption = it["caption"];
     item.strKind = it.get_or("kind", std::string(it.get_or("label", false) ? "label" : "button"));
-    const BOOL bForm = item.strKind == "choice" || item.strKind == "slider";
+    const BOOL bForm = item.strKind == "choice" || item.strKind == "slider" || item.strKind == "edit";
     // form rows sit in medium rows on the mod offset, as the option menus did
-    item.pfOffset = it.get_or("offset", std::string(bForm ? "mod" : "button")) == "mod"
-                  ? &_fGlobalModAdjuster : &_fGlobalButtonAdjuster;
+    const std::string strOffset = it.get_or("offset", std::string(bForm ? "mod" : "button"));
+    item.pfOffset = strOffset == "mod" ? &_fGlobalModAdjuster
+                  : strOffset == "profile" ? &_fGlobalProfileAdjuster : &_fGlobalButtonAdjuster;
     item.strBox = it.get_or("box", std::string(bForm || item.strKind == "label" ? "medium" : "big"));
     sol::object row = it["row"];
     item.bHasRow = row.is<double>();
     item.fRow = item.bHasRow ? (FLOAT)row.as<double>() : 0;
+    item.bSameRow = it.get_or("same_row", false);
     sol::object change = it["on_change"];
 
     if (item.strKind == "choice") {
-      CMGLuaTrigger *pmg = new CMGLuaTrigger;
-      sol::table values = it.get_or("values", sol::table());
-      for (size_t v = 1; v <= values.size(); v++) {
-        sol::object o = values[v];
-        item.astrValues.push_back(o.is<std::string>() ? CTString(TRANSV(o.as<std::string>().c_str())) : CTString(""));
-      }
-      if (item.astrValues.empty()) item.astrValues.push_back("");
-      pmg->mg_astrTexts = &item.astrValues[0];   // re-pointed once the items are in place
-      pmg->mg_ctTexts = (INDEX)item.astrValues.size();
+      CMGLuaTrigger *pmg = new CMGLuaTrigger;   // its values are read in Update
       if (change.get_type() == sol::type::function) pmg->mg_fnChange = change.as<sol::protected_function>();
       item.pmg = item.pmgTrigger = pmg;
+    } else if (item.strKind == "edit") {
+      CMGLuaEdit *pmg = new CMGLuaEdit;
+      pmg->mg_ctMaxStringLen = it.get_or("max_length", 25);
+      pmg->mg_bfsFontSize = BFS_MEDIUM;
+      pmg->mg_iCenterI = it.get_or("align", -1);
+      if (change.get_type() == sol::type::function) pmg->mg_fnChange = change.as<sol::protected_function>();
+      item.pmg = item.pmgButton = item.pmgEdit = pmg;
     } else if (item.strKind == "slider") {
       CMGLuaSlider *pmg = new CMGLuaSlider;
       pmg->mg_iMinPos = it.get_or("min", 0);
@@ -3593,7 +3611,7 @@ void CLuaMenu::Initialize_t(void)
       item.pmg = item.pmgButton = item.pmgSlider = pmg;
     } else {
       CMGLuaButton *pmg = new CMGLuaButton;
-      const std::string strFont = it.get_or("font", std::string(item.strKind == "label" ? "medium" : "large"));
+      const std::string strFont = it.get_or("font", std::string(item.strKind == "button" ? "large" : "medium"));
       pmg->mg_bfsFontSize = strFont == "small" ? BFS_SMALL : strFont == "medium" ? BFS_MEDIUM : BFS_LARGE;
       pmg->mg_iCenterI = it.get_or("align", 0);
       pmg->mg_bMental = it.get_or("flicker", false);
@@ -3608,11 +3626,6 @@ void CLuaMenu::Initialize_t(void)
     }
     if (item.strKind != "label" && it.get_or("default", false)) lm_pState->pmgDefault = item.pmg;
     lm_pState->aItems.push_back(item);
-  }
-  // a choice's texts live in its item; point at them where they ended up
-  for (size_t i = 0; i < lm_pState->aItems.size(); i++) {
-    LuaMenuItem &item = lm_pState->aItems[i];
-    if (item.pmgTrigger != NULL) item.pmgTrigger->mg_astrTexts = &item.astrValues[0];
   }
 }
 
@@ -3641,6 +3654,15 @@ static double LuaMenuNumber(const sol::object &o, double fDefault, const char *s
   return fDefault;
 }
 
+void CLuaMenu::EndMenu(void)
+{
+  if (lm_pState != NULL && lm_pState->onClose.get_type() == sol::type::function) {
+    sol::protected_function_result r = lm_pState->onClose.as<sol::protected_function>()();
+    if (!r.valid()) { sol::error e = r; SE_LuaReport(lm_strScript, e.what()); }
+  }
+  CGameMenu::EndMenu();
+}
+
 void CLuaMenu::Update(void)
 {
   if (lm_pState != NULL) {
@@ -3658,9 +3680,30 @@ void CLuaMenu::Update(void)
       if (item.bHasRow) fRow = item.fRow;
       const FLOAT fOffset = *item.pfOffset;
       pmg->mg_boxOnScreen = item.strBox == "version" ? BoxVersion(fOffset)
-                          : item.strBox == "medium" ? BoxMediumRow(fRow, fOffset) : BoxBigRow(fRow, fOffset);
-      fRow += 1;
+                          : item.strBox == "medium" ? BoxMediumRow(fRow, fOffset)
+                          : item.strBox == "medium_left" ? BoxMediumLeft(fRow, fOffset)
+                          : item.strBox == "medium_middle" ? BoxMediumMiddle(fRow, fOffset) : BoxBigRow(fRow, fOffset);
+      // `same_row` keeps the next item on this row (a label and its field)
+      if (!item.bSameRow) fRow += 1;
       if (item.pmgTrigger != NULL) {
+        // a list of values, or a function giving one
+        sol::object values = item.values;
+        if (values.get_type() == sol::type::function) {
+          sol::protected_function_result r = values.as<sol::protected_function>()();
+          if (r.valid()) values = r.get<sol::object>();
+          else { sol::error e = r; SE_LuaReport(strWhat, e.what()); }
+        }
+        item.astrValues.clear();
+        if (values.is<sol::table>()) {
+          sol::table t = values.as<sol::table>();
+          for (size_t v = 1; v <= t.size(); v++) {
+            sol::object o = t[v];
+            item.astrValues.push_back(o.is<std::string>() ? CTString(TRANSV(o.as<std::string>().c_str())) : CTString(""));
+          }
+        }
+        if (item.astrValues.empty()) item.astrValues.push_back("");
+        item.pmgTrigger->mg_astrTexts = &item.astrValues[0];
+        item.pmgTrigger->mg_ctTexts = (INDEX)item.astrValues.size();
         item.pmgTrigger->mg_strLabel = strText;
         item.pmgTrigger->mg_iSelected = (INDEX)LuaMenuNumber(item.get, 1, strWhat) - 1;
         item.pmgTrigger->ApplyCurrentSelection();
@@ -3668,11 +3711,24 @@ void CLuaMenu::Update(void)
         item.pmgSlider->mg_strText = strText;
         item.pmgSlider->mg_iCurPos = (INDEX)LuaMenuNumber(item.get, item.pmgSlider->mg_iMinPos, strWhat);
         item.pmgSlider->ApplyCurrentPosition();
+      } else if (item.pmgEdit != NULL) {
+        item.pmgEdit->mg_strLabel = LuaMenuString(item.caption, strWhat);
+        if (!item.pmgEdit->mg_bEditing) {   // what the player types is never translated
+          sol::object value = item.get;
+          if (value.get_type() == sol::type::function) {
+            sol::protected_function_result r = value.as<sol::protected_function>()();
+            value = r.valid() ? r.get<sol::object>() : sol::object();
+          }
+          item.pmgEdit->mg_strAccepted = value.is<std::string>() ? value.as<std::string>().c_str() : "";
+          item.pmgEdit->mg_strText = item.pmgEdit->mg_strAccepted;
+        }
       } else {
         item.pmgButton->mg_strText = strText;
+        item.pmgButton->mg_strLabel = LuaMenuString(item.caption, strWhat);
       }
       if (item.strKind == "label") continue;
       pmg->mg_bEnabled = LuaMenuBool(item.enabled, TRUE, strWhat);
+      if (item.strKind == "text") continue;   // drawn like a button, never focused
       apmgFocusable.push_back(pmg);
     }
     for (size_t i = 0; i < apmgFocusable.size(); i++) {
@@ -6435,155 +6491,9 @@ void CPlayerModelMenu::StartMenu(void)
 }
 
 // ------------------------ CNetworkMenu implementation
-void UpdateNetworkLevel(INDEX iDummy)
-{
-  ValidateLevelForFlags(_pGame->gam_strCustomLevel, 
-    SpawnFlagsForGameType(mgNetworkGameType.mg_iSelected));
-  mgNetworkLevel.mg_strText = FindLevelByFileName(_pGame->gam_strCustomLevel).li_strName;
-}
 
 // ------------------------ CNetworkJoinMenu implementation
-void CNetworkJoinMenu::Initialize_t(void)
-{
-  // title
-  mgNetworkJoinTitle.mg_boxOnScreen = BoxTitle();
-  mgNetworkJoinTitle.mg_strText = TRANS("JOIN GAME");
-  gm_lhGadgets.AddTail( mgNetworkJoinTitle.mg_lnNode);
-
-  // Multiplayer is direct-IP only: join by typing the server address.
-  mgNetworkJoinOpen.mg_bfsFontSize = BFS_LARGE;
-  mgNetworkJoinOpen.mg_boxOnScreen = BoxBigRow(1.0f, _fGlobalButtonAdjuster);
-  mgNetworkJoinOpen.mg_pmgUp = &mgNetworkJoinOpen;
-  mgNetworkJoinOpen.mg_pmgDown = &mgNetworkJoinOpen;
-  mgNetworkJoinOpen.mg_strText = TRANS("SPECIFY SERVER");
-  mgNetworkJoinOpen.mg_strTip = TRANS("type in server address to connect to");
-  gm_lhGadgets.AddTail( mgNetworkJoinOpen.mg_lnNode);
-  mgNetworkJoinOpen.mg_pActivatedFunction = &StartNetworkOpenMenu;
-}
-
 // ------------------------ CNetworkStartMenu implementation
-void CNetworkStartMenu::Initialize_t(void)
-{
-  // title
-  mgNetworkStartTitle.mg_boxOnScreen = BoxTitle();
-  mgNetworkStartTitle.mg_strText = TRANS("START SERVER");
-  gm_lhGadgets.AddTail( mgNetworkStartTitle.mg_lnNode);
-
-  // session name edit box
-  mgNetworkSessionName.mg_strText = _pGame->gam_strSessionName;
-  mgNetworkSessionName.mg_strLabel = TRANS("Session name:");
-  mgNetworkSessionName.mg_ctMaxStringLen = 25;
-  mgNetworkSessionName.mg_pstrToChange = &_pGame->gam_strSessionName;
-  mgNetworkSessionName.mg_boxOnScreen = BoxMediumRow(1, _fGlobalModAdjuster);
-  mgNetworkSessionName.mg_bfsFontSize = BFS_MEDIUM;
-  mgNetworkSessionName.mg_iCenterI = -1;
-  mgNetworkSessionName.mg_pmgUp = &mgNetworkStartStart;
-  mgNetworkSessionName.mg_pmgDown = &mgNetworkGameType;
-  mgNetworkSessionName.mg_strTip = TRANS("name the session to start");
-  gm_lhGadgets.AddTail( mgNetworkSessionName.mg_lnNode);
-
-  // game type trigger
-  TRIGGER_MG(mgNetworkGameType, 2,
-       mgNetworkSessionName, mgNetworkDifficulty, TRANS("Game type:"), astrGameTypeRadioTexts);
-  mgNetworkGameType.mg_ctTexts = ctGameTypeRadioTexts;
-  mgNetworkGameType.mg_strTip = TRANS("choose type of multiplayer game");
-  mgNetworkGameType.mg_pOnTriggerChange = &UpdateNetworkLevel;
-  // difficulty trigger
-  TRIGGER_MG(mgNetworkDifficulty, 3,
-       mgNetworkGameType, mgNetworkLevel, TRANS("Difficulty:"), astrDifficultyRadioTexts);
-  mgNetworkDifficulty.mg_strTip = TRANS("choose difficulty level");
-
-  // level name
-  mgNetworkLevel.mg_strText = "";
-  mgNetworkLevel.mg_strLabel = TRANS("Level:");
-  mgNetworkLevel.mg_boxOnScreen = BoxMediumRow(4, _fGlobalModAdjuster);
-  mgNetworkLevel.mg_bfsFontSize = BFS_MEDIUM;
-  mgNetworkLevel.mg_iCenterI = -1;
-  mgNetworkLevel.mg_pmgUp = &mgNetworkDifficulty;
-  mgNetworkLevel.mg_pmgDown = &mgNetworkMaxPlayers;
-  mgNetworkLevel.mg_strTip = TRANS("choose the level to start");
-  mgNetworkLevel.mg_pActivatedFunction = &StartSelectLevelFromNetwork;
-  gm_lhGadgets.AddTail( mgNetworkLevel.mg_lnNode);
-
-  // max players trigger
-  TRIGGER_MG(mgNetworkMaxPlayers, 5,
-       mgNetworkLevel, mgNetworkWaitAllPlayers, TRANS("Max players:"), astrMaxPlayersRadioTexts);
-  mgNetworkMaxPlayers.mg_strTip = TRANS("choose maximum allowed number of players");
-
-  // wait all players trigger
-  TRIGGER_MG(mgNetworkWaitAllPlayers, 6,
-       mgNetworkMaxPlayers, mgNetworkVisible, TRANS("Wait for all players:"), astrNoYes);
-  mgNetworkWaitAllPlayers.mg_strTip = TRANS("if on, game won't start until all players have joined");
-
-  // server visible trigger
-  TRIGGER_MG(mgNetworkVisible, 7,
-       mgNetworkMaxPlayers, mgNetworkGameOptions, TRANS("Server visible:"), astrNoYes);
-  mgNetworkVisible.mg_strTip = TRANS("invisible servers are not listed, cleints have to join manually");
-
-  // options button
-  mgNetworkGameOptions.mg_strText = TRANS("Game options");
-  mgNetworkGameOptions.mg_boxOnScreen = BoxMediumRow(8, _fGlobalModAdjuster);
-  mgNetworkGameOptions.mg_bfsFontSize = BFS_MEDIUM;
-  mgNetworkGameOptions.mg_iCenterI = 0;
-  mgNetworkGameOptions.mg_pmgUp = &mgNetworkVisible;
-  mgNetworkGameOptions.mg_pmgDown = &mgNetworkStartStart;
-  mgNetworkGameOptions.mg_strTip = TRANS("adjust game rules");
-  mgNetworkGameOptions.mg_pActivatedFunction = &StartGameOptionsFromNetwork;
-  gm_lhGadgets.AddTail( mgNetworkGameOptions.mg_lnNode);
-
-  // start button
-  mgNetworkStartStart.mg_bfsFontSize = BFS_LARGE;
-  mgNetworkStartStart.mg_boxOnScreen = BoxBigRow(7, _fGlobalButtonAdjuster);
-  mgNetworkStartStart.mg_pmgUp = &mgNetworkGameOptions;
-  mgNetworkStartStart.mg_pmgDown = &mgNetworkSessionName;
-  mgNetworkStartStart.mg_strText = TRANS("START");
-  gm_lhGadgets.AddTail( mgNetworkStartStart.mg_lnNode);
-  mgNetworkStartStart.mg_pActivatedFunction = &StartSelectPlayersMenuFromNetwork;
-}
-
-void CNetworkStartMenu::StartMenu(void)
-{
-  extern INDEX sam_bMentalActivated;
-  mgNetworkDifficulty.mg_ctTexts = sam_bMentalActivated?6:5;
-
-  mgNetworkGameType.mg_iSelected = Clamp(_pShell->GetINDEX("gam_iStartMode"), (INDEX)0, ctGameTypeRadioTexts-1);
-  mgNetworkGameType.ApplyCurrentSelection();
-  mgNetworkDifficulty.mg_iSelected = _pShell->GetINDEX("gam_iStartDifficulty")+1;
-  mgNetworkDifficulty.ApplyCurrentSelection();
-
-  _pShell->SetINDEX("gam_iStartMode", CSessionProperties::GM_COOPERATIVE);
-
-  INDEX ctMaxPlayers = _pShell->GetINDEX("gam_ctMaxPlayers");
-  if (ctMaxPlayers<2 || ctMaxPlayers>16) {
-    ctMaxPlayers = 2;
-    _pShell->SetINDEX("gam_ctMaxPlayers", ctMaxPlayers);
-  }
-
-  mgNetworkMaxPlayers.mg_iSelected = ctMaxPlayers-2;
-  mgNetworkMaxPlayers.ApplyCurrentSelection();
-
-  mgNetworkWaitAllPlayers.mg_iSelected = Clamp(_pShell->GetINDEX("gam_bWaitAllPlayers"), (INDEX)0, (INDEX)1);
-  mgNetworkWaitAllPlayers.ApplyCurrentSelection();
-
-  mgNetworkVisible.mg_iSelected = _pShell->GetINDEX("ser_bEnumeration");
-  mgNetworkVisible.ApplyCurrentSelection();
-
-  UpdateNetworkLevel(0);
-
-  CGameMenu::StartMenu();
-}
-
-void CNetworkStartMenu::EndMenu(void)
-{
-  _pShell->SetINDEX("gam_iStartDifficulty", mgNetworkDifficulty.mg_iSelected-1);
-  _pShell->SetINDEX("gam_iStartMode", mgNetworkGameType.mg_iSelected);
-  _pShell->SetINDEX("gam_bWaitAllPlayers", mgNetworkWaitAllPlayers.mg_iSelected);
-  _pShell->SetINDEX("gam_ctMaxPlayers", mgNetworkMaxPlayers.mg_iSelected+2);
-  _pShell->SetINDEX("ser_bEnumeration", mgNetworkVisible.mg_iSelected);
-
-  CGameMenu::EndMenu();
-}
-
 #define ADD_GADGET( gd, box, up, dn, lf, rt, txt) \
   gd.mg_boxOnScreen = box;\
   gd.mg_pmgUp = up;\
@@ -6854,64 +6764,6 @@ void CSelectPlayersMenu::EndMenu(void)
 
 CTString _strPort;
 // ------------------------ CNetworkOpenMenu implementation
-void CNetworkOpenMenu::Initialize_t(void)
-{
-  // intialize network join menu
-  mgNetworkOpenTitle.mg_boxOnScreen = BoxTitle();
-  mgNetworkOpenTitle.mg_strText = TRANS("JOIN");
-  gm_lhGadgets.AddTail( mgNetworkOpenTitle.mg_lnNode);
-
-  mgNetworkOpenAddressLabel.mg_strText = TRANS("Address:");
-  mgNetworkOpenAddressLabel.mg_boxOnScreen = BoxMediumLeft(1, _fGlobalProfileAdjuster);
-  mgNetworkOpenAddressLabel.mg_iCenterI = -1;
-  gm_lhGadgets.AddTail( mgNetworkOpenAddressLabel.mg_lnNode);
-
-  mgNetworkOpenAddress.mg_strText = _pGame->gam_strJoinAddress;
-  mgNetworkOpenAddress.mg_ctMaxStringLen = 20;
-  mgNetworkOpenAddress.mg_pstrToChange = &_pGame->gam_strJoinAddress;
-  mgNetworkOpenAddress.mg_boxOnScreen = BoxMediumMiddle(1, _fGlobalProfileAdjuster);
-  mgNetworkOpenAddress.mg_bfsFontSize = BFS_MEDIUM;
-  mgNetworkOpenAddress.mg_iCenterI = -1;
-  mgNetworkOpenAddress.mg_pmgUp = &mgNetworkOpenJoin;
-  mgNetworkOpenAddress.mg_pmgDown = &mgNetworkOpenPort;
-  mgNetworkOpenAddress.mg_strTip = TRANS("specify server address");
-  gm_lhGadgets.AddTail( mgNetworkOpenAddress.mg_lnNode);
-
-  mgNetworkOpenPortLabel.mg_strText = TRANS("Port:");
-  mgNetworkOpenPortLabel.mg_boxOnScreen = BoxMediumLeft(2, _fGlobalProfileAdjuster);
-  mgNetworkOpenPortLabel.mg_iCenterI = -1;
-  gm_lhGadgets.AddTail( mgNetworkOpenPortLabel.mg_lnNode);
-
-  mgNetworkOpenPort.mg_strText = "";
-  mgNetworkOpenPort.mg_ctMaxStringLen = 10;
-  mgNetworkOpenPort.mg_pstrToChange = &_strPort;
-  mgNetworkOpenPort.mg_boxOnScreen = BoxMediumMiddle(2, _fGlobalProfileAdjuster);
-  mgNetworkOpenPort.mg_bfsFontSize = BFS_MEDIUM;
-  mgNetworkOpenPort.mg_iCenterI = -1;
-  mgNetworkOpenPort.mg_pmgUp = &mgNetworkOpenAddress;
-  mgNetworkOpenPort.mg_pmgDown = &mgNetworkOpenJoin;
-  mgNetworkOpenPort.mg_strTip = TRANS("specify server address");
-  gm_lhGadgets.AddTail( mgNetworkOpenPort.mg_lnNode);
-
-  mgNetworkOpenJoin.mg_boxOnScreen = BoxMediumMiddle(3, _fGlobalProfileAdjuster);
-  mgNetworkOpenJoin.mg_pmgUp = &mgNetworkOpenPort;
-  mgNetworkOpenJoin.mg_pmgDown = &mgNetworkOpenAddress;
-  mgNetworkOpenJoin.mg_strText = TRANS("Join");
-  gm_lhGadgets.AddTail( mgNetworkOpenJoin.mg_lnNode);
-  mgNetworkOpenJoin.mg_pActivatedFunction = &StartSelectPlayersMenuFromOpen;
-}
-
-void CNetworkOpenMenu::StartMenu(void)
-{
-  _strPort = _pShell->GetValue("net_iPort");
-  mgNetworkOpenPort.mg_strText = _strPort;
-}
-
-void CNetworkOpenMenu::EndMenu(void)
-{
-  _pShell->SetValue("net_iPort", _strPort);
-}
-
 // ------------------------ CSplitScreenMenu implementation
 void UpdateSplitLevel(INDEX iDummy)
 {

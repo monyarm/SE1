@@ -19,6 +19,8 @@
 // path returns from the shipped layers under it (a mod's or Sam1's script extends
 // base's that way).
 //
+// setcvar writes only `user` shell symbols, the ones the console offers players.
+//
 // The sandbox is the only protection: no io, os, debug or package, no loading of
 // code except through require, and no precompiled chunks.
 

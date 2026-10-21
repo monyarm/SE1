@@ -93,6 +93,7 @@ public:
   void Initialize_t(void);
   void Destroy(void);
   void StartMenu(void);
+  void EndMenu(void);
   // texts, visibility and layout again, keeping the focus (StartMenu does this too)
   void Update(void);
 };
@@ -227,25 +228,6 @@ class CHighScoreMenu : public CGameMenu {
 public:
   void Initialize_t(void);
   void StartMenu(void);
-};
-
-class CNetworkStartMenu : public CGameMenu {
-public:
-  void Initialize_t(void);
-  void StartMenu(void);
-  void EndMenu(void);
-};
-
-class CNetworkOpenMenu : public CGameMenu {
-public:
-  void Initialize_t(void);
-  void StartMenu(void);
-  void EndMenu(void);
-};
-
-class CNetworkJoinMenu : public CGameMenu {
-public:
-  void Initialize_t(void);
 };
 
 class CSplitStartMenu: public CGameMenu {

@@ -245,13 +245,13 @@ static sol::object lua_cvar(sol::this_state ts, const std::string &name)
   }
 }
 
-// Sets a `persistent user` shell symbol (the menu options); anything else is
-// refused, so a script can't change the engine's internals.
+// Sets a `user` shell symbol: what a player can already set from the console
+// (the menu options and their like). Internal and constant ones are refused.
 static bool lua_setcvar(const std::string &name, sol::object value)
 {
   CShellSymbol *pss = (_pShell != NULL) ? _pShell->GetSymbol(name.c_str(), TRUE) : NULL;
   if (pss == NULL || pss->ss_pvValue == NULL) return false;
-  if ((pss->ss_ulFlags & (SSF_PERSISTENT|SSF_USER)) != (SSF_PERSISTENT|SSF_USER)) return false;
+  if (!(pss->ss_ulFlags & SSF_USER)) return false;
   if (pss->ss_ulFlags & SSF_CONSTANT) return false;
   switch (symbol_type(pss)) {
   case STT_INDEX:
