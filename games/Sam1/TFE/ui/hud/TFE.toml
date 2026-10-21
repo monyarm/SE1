@@ -65,3 +65,6 @@ col_adjust = 0.0
 
 [layout.ammo_list]
 scale = 0.5
+
+[files]
+chat_sound = 'Sounds\Menu\Chat.wav'   # a chat message arrives

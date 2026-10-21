@@ -184,6 +184,16 @@ struct Se1UiMapPath {
   int to = -1;                                  // its index, resolved on load
   std::vector<std::pair<float,float> > dots;
 };
+// A logo a menu draws in one corner (`[[logos]]`): `size` is its width in
+// 640x480 units (the height keeps the texture's aspect), `margin` its distance
+// from the corner's two edges, `menu` the menu it is on ("main", "audio").
+struct Se1UiLogo {
+  std::string menu = "main";
+  std::string texture;
+  std::string corner = "bottom_right";   // top_left, top_right, bottom_left, bottom_right
+  float size = 50.0f;
+  float margin[2] = { 16.0f, 16.0f };
+};
 struct Se1UiLocation {
   std::string name;
   std::string texture;
@@ -236,6 +246,7 @@ struct Se1UiPreset {
   }
   Se1UiLayout layout;
   std::vector<Se1UiLocation> locations;   // [[locations]] (map screens)
+  std::vector<Se1UiLogo> logos;           // [[logos]] (menu screens)
   // Backgrounds by name, each a list of layers drawn bottom-up
   // (`[[background.screen]]`, `[[background.panel]]`, ...). A list a preset names
   // replaces its parent's; a name it lacks falls back to "screen".

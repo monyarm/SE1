@@ -31,7 +31,13 @@ display_mode        = 0x66FF66FF
 bcg_fill            = 0x006600FF
 no_game_fill        = 0x007F00FF
 
+[files]
+select_sound = 'Sounds\Menu\Select.wav'   # focus moves to another item
+press_sound  = 'Sounds\Menu\Press.wav'    # an item is chosen
+
 [textures]
+logo_a  = 'Textures\Logo\sam_menulogo256a.tex'   # main menu title, left half
+logo_b  = 'Textures\Logo\sam_menulogo256b.tex'   # ...and right half
 clouds  = 'Textures\General\Background6.tex'
 grid    = 'Textures\General\Grid16x16-dot.tex'
 pointer = 'Textures\General\Pointer.tex'
@@ -108,3 +114,22 @@ stretch  = 0.5
 offset   = [2, 10]
 tint     = 0x000000
 alpha    = 0.5
+
+# Corner logos, in 640x480 units: `size` is the width (the height keeps the
+# texture's aspect), `margin` the distance from the corner's two edges, `menu`
+# the menu that shows it ("main" or "audio").
+[[logos]]
+texture = 'Textures\Logo\LogoCT.tex'
+corner  = "bottom_left"
+margin  = [12, 16]
+
+[[logos]]
+texture = 'Textures\Logo\GodGamesLogo.tex'
+corner  = "bottom_right"
+
+[[logos]]
+menu    = "audio"
+texture = 'Textures\Logo\LogoEAX.tex'
+corner  = "bottom_right"
+size    = 95
+margin  = [35, 7]

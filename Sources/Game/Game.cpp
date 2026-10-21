@@ -2035,6 +2035,14 @@ static COLOR HudColor(const char *key, COLOR colDefault)
   return (COLOR)preset.color(key, colDefault);
 }
 
+// The selected HUD preset's file `key` (`[files]`), else `strDefault`.
+static CTFileName HudFile(const char *key, const char *strDefault)
+{
+  Se1UiPreset preset;
+  SE_ConfigGetUiSelected("hud", _pShell->GetString("ui_strPresetHud"), preset);
+  return CTFileName(preset.file(key, strDefault).c_str(), 0);
+}
+
 // The menu preset, read once: the menu has no per-run pick to follow.
 // ponytail: cached for the run; re-read it if the menu preset becomes selectable.
 static const Se1UiPreset &MenuPreset(void)
@@ -2694,7 +2702,7 @@ void CGame::GameRedrawView( CDrawPort *pdpDrawPort, ULONG ulFlags)
   INDEX ctNewChatMessages = _pShell->GetINDEX("net_ctChatMessages");
   if (ctNewChatMessages!=ctChatMessages) {
     ctChatMessages=ctNewChatMessages;
-    PlayScriptSound(MAX_SCRIPTSOUNDS-1, CTFILENAME("Sounds\\Menu\\Chat.wav"), 4.0f*gam_fChatSoundVolume, 1.0f, FALSE);
+    PlayScriptSound(MAX_SCRIPTSOUNDS-1, HudFile("chat_sound", "Sounds\\Menu\\Chat.wav"), 4.0f*gam_fChatSoundVolume, 1.0f, FALSE);
   }
 
   // update sounds and forbid probing

@@ -45,19 +45,17 @@ NETRICSA / console / loading colours, the loading map (`ui/map`), clouds and gri
 menu artwork (`ui/menu` background layers, `pointer` texture), the menu and HUD
 text/box colours (`[colors]`, which ended the last game-name checks; `tools/check.sh`
 now fails on any), level fixups
-(`fixups.toml`) and credits (`ui/credits`).
+(`fixups.toml`), credits (`ui/credits`), and the menu sounds, title logo and
+corner logos (`ui/menu` `[files]`, `[textures]`, `[[logos]]`) plus the chat sound
+(`ui/hud` `[files]`).
 
 Still in code, none of which needs a script interpreter (most valuable first):
 
-- **Menu assets.** Menu sounds (`Sounds\Menu\Select.wav`, `Press.wav`), the chat
-  sound (`Chat.wav`, `Game.cpp`), the menu logos (`sam_menulogo256a/b` and their
-  `_demo` versions), the corner logos (`LogoCT`, `LogoEAX`, `GodGamesLogo`), the
-  crosshair list (`astrCrosshair[]`, `Menu.cpp`) and the console/display fonts
-  (`Console1.fnt`, `Display3-narrow.fnt`). All fit the `ui/menu` and `ui/console`
-  presets.
-- **The default player model is built by hand** in `Menu.cpp` (SeriousSam's body,
-  head and a MiniGun attachment). It could come from the profile or preset, or reuse
-  the `.amc` files the model picker reads.
+- **Crosshairs.** `astrCrosshair[]` (`Menu.cpp`) lists the crosshair textures, but
+  `PlayerWeapons.es` builds the same paths from the index (`Crosshair%d.tex`), so
+  both have to move to data together (with the weapons-as-data work).
+- **Fonts.** The console and display fonts (`Console1.fnt`, `Display3-narrow.fnt`)
+  are still fixed in code.
 - **Choice lists.** Difficulty names, game modes (`SessionProperties.cpp`),
   max-player counts and the other `RADIOTRANS` arrays in `Menu.cpp` are plain lists
   for `game.toml`.

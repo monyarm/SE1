@@ -744,6 +744,24 @@ static void read_ui_preset(const toml::table &t, const char *name, Se1UiPreset &
     if (const toml::table *lt = ln->as_table()) read_ui_layout(*lt, out.layout);
   }
 
+  // Like locations, a child that lists logos replaces its parent's list.
+  if (const toml::array *la = t.get("logos") ? t.get("logos")->as_array() : NULL) {
+    out.logos.clear();
+    for (const toml::node &n : *la) {
+      const toml::table *lt = n.as_table();
+      if (lt == NULL) continue;
+      Se1UiLogo logo;
+      logo.menu = lt->at_path("menu").value_or(logo.menu);
+      logo.texture = lt->at_path("texture").value_or(std::string());
+      logo.corner = lt->at_path("corner").value_or(logo.corner);
+      node_to_float(lt->get("size"), logo.size);
+      if (const toml::array *m = lt->get_as<toml::array>("margin")) {
+        if (m->size() >= 2) { node_to_float(m->get(0), logo.margin[0]); node_to_float(m->get(1), logo.margin[1]); }
+      }
+      if (!logo.texture.empty()) out.logos.push_back(logo);
+    }
+  }
+
   // The list replaces the parent's wholesale: a child that names it owns the map.
   if (const toml::array *la = t.get("locations") ? t.get("locations")->as_array() : NULL) {
     out.locations.clear();

@@ -35,9 +35,7 @@
 extern CMenuGadget *_pmgLastActivatedGadget;
 extern BOOL bMenuActive;
 extern BOOL bMenuRendering;
-extern CTextureObject *_ptoLogoCT;
-extern CTextureObject *_ptoLogoODI;
-extern CTextureObject *_ptoLogoEAX;
+extern void LoadAndForceTexture(CTextureObject &to, CTextureObject *&pto, const CTFileName &fnm);
 //##############################################################################################################################3
 __extern FLOAT _fMenuPlayerProfileAdjuster = 0.35f;
 
@@ -208,6 +206,9 @@ CSoundObject *_psoMenuSound = NULL;
 static CTextureObject _toPointer;
 static CTextureObject _toLogoMenuA;
 static CTextureObject _toLogoMenuB;
+// The menu preset's corner logos, with their textures (NULL when one won't load).
+static std::vector<Se1UiLogo> _aMenuLogos;
+static std::vector<CTextureObject *> _aptoMenuLogos;
 
 // -------------- All possible menu entities
 #define BIG_BUTTONS_CT 6
@@ -687,65 +688,6 @@ extern void PlayMenuSound(CSoundData *psd)
   if (_psoMenuSound!=NULL && !_psoMenuSound->IsPlaying()) {
     _psoMenuSound->Play(psd, SOF_NONGAME);
   }
-}
-
-CModelObject *AddAttachment_t(CModelObject *pmoParent, INDEX iPosition,
-   const CTFileName &fnmModel, INDEX iAnim,
-   const CTFileName &fnmTexture,
-   const CTFileName &fnmReflection,
-   const CTFileName &fnmSpecular)
-{
-  CAttachmentModelObject *pamo = pmoParent->AddAttachmentModel(iPosition);
-  ASSERT(pamo!=NULL);
-  pamo->amo_moModelObject.SetData_t(fnmModel);
-  pamo->amo_moModelObject.PlayAnim(iAnim, AOF_LOOPING);
-  pamo->amo_moModelObject.mo_toTexture.SetData_t(fnmTexture);
-  pamo->amo_moModelObject.mo_toReflection.SetData_t(fnmReflection);
-  pamo->amo_moModelObject.mo_toSpecular.SetData_t(fnmSpecular);
-  return &pamo->amo_moModelObject;
-}
-
-void SetPlayerModel(CModelObject *pmoPlayer)
-{
-/*  try {
-    pmoPlayer->SetData_t( CTFILENAME( "Models\\Player\\SeriousSam\\Player.mdl"));
-    pmoPlayer->mo_toTexture.SetData_t( CTFILENAME( "Models\\Player\\SeriousSam\\Player.tex"));
-    pmoPlayer->PlayAnim(PLAYER_ANIM_WALK, AOF_LOOPING);
-    CModelObject *pmoBody = AddAttachment_t(pmoPlayer, PLAYER_ATTACHMENT_TORSO,
-      CTFILENAME("Models\\Player\\SeriousSam\\Body.mdl"), BODY_ANIM_MINIGUN_STAND,
-      CTFILENAME("Models\\Player\\SeriousSam\\Body.tex"),
-      CTFILENAME(""), 
-      CTFILENAME(""));
-    CModelObject *pmoHead = AddAttachment_t(pmoBody, BODY_ATTACHMENT_HEAD,
-      CTFILENAME("Models\\Player\\SeriousSam\\Head.mdl"), 0,
-      CTFILENAME("Models\\Player\\SeriousSam\\Head.tex"),
-      CTFILENAME(""), 
-      CTFILENAME(""));
-    CModelObject *pmoMiniGun = AddAttachment_t(pmoBody, BODY_ATTACHMENT_MINIGUN,
-      CTFILENAME("Models\\Weapons\\MiniGun\\MiniGunItem.mdl"), 0,
-      CTFILENAME("Models\\Weapons\\MiniGun\\MiniGun.tex"),
-      CTFILENAME(""), 
-      CTFILENAME(""));
-    AddAttachment_t(pmoMiniGun, MINIGUNITEM_ATTACHMENT_BARRELS,
-      CTFILENAME("Models\\Weapons\\MiniGun\\Barrels.mdl"), 0,
-      CTFILENAME("Models\\Weapons\\MiniGun\\MiniGun.tex"),
-      CTFILENAME("Models\\ReflectionTextures\\LightBlueMetal01.tex"), 
-      CTFILENAME("Models\\SpecularTextures\\Medium.tex"));
-    AddAttachment_t(pmoMiniGun, MINIGUNITEM_ATTACHMENT_BODY,
-      CTFILENAME("Models\\Weapons\\MiniGun\\Body.mdl"), 0,
-      CTFILENAME("Models\\Weapons\\MiniGun\\MiniGun.tex"),
-      CTFILENAME("Models\\ReflectionTextures\\LightBlueMetal01.tex"), 
-      CTFILENAME("Models\\SpecularTextures\\Medium.tex"));
-    AddAttachment_t(pmoMiniGun, MINIGUNITEM_ATTACHMENT_ENGINE,
-      CTFILENAME("Models\\Weapons\\MiniGun\\Engine.mdl"), 0,
-      CTFILENAME("Models\\Weapons\\MiniGun\\MiniGun.tex"),
-      CTFILENAME("Models\\ReflectionTextures\\LightBlueMetal01.tex"), 
-      CTFILENAME("Models\\SpecularTextures\\Medium.tex"));
-
-  } catch (const char *strError) { 
-    FatalError( strError);
-  }     
-  */
 }
 
 // translate all texts in array for one radio button
@@ -2369,20 +2311,24 @@ void InitializeMenus(void)
     _fdTitle.SetCharSpacing(+1);
     _fdTitle.SetLineSpacing( 0);
 
-    // load menu sounds
-    _psdSelect = _pSoundStock->Obtain_t( CTFILENAME("Sounds\\Menu\\Select.wav"));
-    _psdPress  = _pSoundStock->Obtain_t( CTFILENAME("Sounds\\Menu\\Press.wav"));
+    // menu sounds and logos come from the menu preset; these are the retail names
+    Se1UiPreset preset;
+    SE_ConfigGetUiSelected("menu", NULL, preset);
+    _psdSelect = _pSoundStock->Obtain_t( CTFileName(preset.file("select_sound", "Sounds\\Menu\\Select.wav").c_str(), 0));
+    _psdPress  = _pSoundStock->Obtain_t( CTFileName(preset.file("press_sound", "Sounds\\Menu\\Press.wav").c_str(), 0));
     _psoMenuSound = new CSoundObject;
 
     // initialize and load menu textures
     _toPointer.SetData_t( CTFILENAME( "Textures\\General\\Pointer.tex"));
-#if _SE_DEMO || TECHTESTONLY
-    _toLogoMenuA.SetData_t(  CTFILENAME( "Textures\\Logo\\sam_menulogo256a_demo.tex"));
-    _toLogoMenuB.SetData_t(  CTFILENAME( "Textures\\Logo\\sam_menulogo256b_demo.tex"));
-#else
-    _toLogoMenuA.SetData_t(  CTFILENAME( "Textures\\Logo\\sam_menulogo256a.tex"));
-    _toLogoMenuB.SetData_t(  CTFILENAME( "Textures\\Logo\\sam_menulogo256b.tex"));
-#endif
+    _toLogoMenuA.SetData_t( CTFileName(preset.texture("logo_a", "Textures\\Logo\\sam_menulogo256a.tex").c_str(), 0));
+    _toLogoMenuB.SetData_t( CTFileName(preset.texture("logo_b", "Textures\\Logo\\sam_menulogo256b.tex").c_str(), 0));
+    _aMenuLogos = preset.logos;
+    for (size_t i = 0; i < _aMenuLogos.size(); i++) {
+      CTextureObject *ptoNew = new CTextureObject, *pto = NULL;
+      LoadAndForceTexture(*ptoNew, pto, CTFileName(_aMenuLogos[i].texture.c_str(), 0));
+      if (pto == NULL) delete ptoNew;
+      _aptoMenuLogos.push_back(pto);
+    }
   }
   catch (const char *strError) {
     FatalError( strError);
@@ -2884,34 +2830,28 @@ BOOL DoMenu( CDrawPort *pdp)
     FLOAT fScaleW = (FLOAT)pixW / 640.0f;
     FLOAT fScaleH = (FLOAT)pixH / 480.0f;
     PIX   pixI0, pixJ0, pixI1, pixJ1;
-    // put logo(s) to main menu (if logos exist)
+    // the menu preset's corner logos, sized in 640x480 units
+    const char *strLogoMenu = pgmCurrentMenu==&gmMainMenu ? "main"
+                            : pgmCurrentMenu==&gmAudioOptionsMenu ? "audio" : NULL;
+    for (size_t iLogo = 0; strLogoMenu != NULL && iLogo < _aMenuLogos.size(); iLogo++) {
+      const Se1UiLogo &logo = _aMenuLogos[iLogo];
+      CTextureObject *pto = _aptoMenuLogos[iLogo];
+      if (pto == NULL || logo.menu != strLogoMenu) continue;
+      CTextureData &td = (CTextureData&)*pto->GetData();
+      const PIX pixLogoWidth  = (PIX) (logo.size * dpMenu.dp_fWideAdjustment);
+      const PIX pixLogoHeight = (PIX) (logo.size * td.GetHeight() / td.GetWidth());
+      const BOOL bLeft = logo.corner.find("left") != std::string::npos;
+      const BOOL bTop  = logo.corner.find("top")  != std::string::npos;
+      pixI0 = (PIX) ((bLeft ? logo.margin[0] : 640-pixLogoWidth -logo.margin[0])*fScaleW);
+      pixJ0 = (PIX) ((bTop  ? logo.margin[1] : 480-pixLogoHeight-logo.margin[1])*fScaleH);
+      pixI1 = (PIX) (pixI0+ pixLogoWidth *fScaleW);
+      pixJ1 = (PIX) (pixJ0+ pixLogoHeight*fScaleH);
+      dpMenu.PutTexture( pto, PIXaabbox2D( PIX2D( pixI0, pixJ0),PIX2D( pixI1, pixJ1)));
+    }
+
+    // put the game logo to main menu
     if( pgmCurrentMenu==&gmMainMenu)
     {
-      if( _ptoLogoODI!=NULL) {
-        CTextureData &td = (CTextureData&)*_ptoLogoODI->GetData();
-        #define LOGOSIZE 50
-        const PIX pixLogoWidth  = (PIX) (LOGOSIZE * dpMenu.dp_fWideAdjustment);
-        const PIX pixLogoHeight = (PIX) (LOGOSIZE* td.GetHeight() / td.GetWidth());
-        pixI0 = (PIX) ((640-pixLogoWidth -16)*fScaleW);
-        pixJ0 = (PIX) ((480-pixLogoHeight-16)*fScaleH);
-        pixI1 = (PIX) (pixI0+ pixLogoWidth *fScaleW);
-        pixJ1 = (PIX) (pixJ0+ pixLogoHeight*fScaleH);
-        dpMenu.PutTexture( _ptoLogoODI, PIXaabbox2D( PIX2D( pixI0, pixJ0),PIX2D( pixI1, pixJ1)));
-        #undef LOGOSIZE
-      }  
-      if( _ptoLogoCT!=NULL) {
-        CTextureData &td = (CTextureData&)*_ptoLogoCT->GetData();
-        #define LOGOSIZE 50
-        const PIX pixLogoWidth  = (PIX) (LOGOSIZE * dpMenu.dp_fWideAdjustment);
-        const PIX pixLogoHeight = (PIX) (LOGOSIZE* td.GetHeight() / td.GetWidth());
-        pixI0 = (PIX) (12*fScaleW);
-        pixJ0 = (PIX) ((480-pixLogoHeight-16)*fScaleH);
-        pixI1 = (PIX) (pixI0+ pixLogoWidth *fScaleW);
-        pixJ1 = (PIX) (pixJ0+ pixLogoHeight*fScaleH);
-        dpMenu.PutTexture( _ptoLogoCT, PIXaabbox2D( PIX2D( pixI0, pixJ0),PIX2D( pixI1, pixJ1)));
-        #undef LOGOSIZE
-      } 
-      
       {
         FLOAT fResize = Min(dpMenu.GetWidth()/640.0f, dpMenu.GetHeight()/480.0f);
         PIX pixSizeI = (PIX) (256*fResize);
@@ -2924,18 +2864,6 @@ BOOL DoMenu( CDrawPort *pdp)
           PIX2D( pixCenterI, pixHeightJ),PIX2D( pixCenterI+pixSizeI, pixHeightJ+pixSizeJ)));
       }
 
-    } else if (pgmCurrentMenu==&gmAudioOptionsMenu) {
-      if( _ptoLogoEAX!=NULL) {
-        CTextureData &td = (CTextureData&)*_ptoLogoEAX->GetData();
-        const INDEX iSize = 95;
-        const PIX pixLogoWidth  = (PIX) (iSize * dpMenu.dp_fWideAdjustment);
-        const PIX pixLogoHeight = (PIX) (iSize * td.GetHeight() / td.GetWidth());
-        pixI0 =  (PIX) ((640-pixLogoWidth - 35)*fScaleW);
-        pixJ0 = (PIX) ((480-pixLogoHeight - 7)*fScaleH);
-        pixI1 = (PIX) (pixI0+ pixLogoWidth *fScaleW);
-        pixJ1 = (PIX) (pixJ0+ pixLogoHeight*fScaleH);
-        dpMenu.PutTexture( _ptoLogoEAX, PIXaabbox2D( PIX2D( pixI0, pixJ0),PIX2D( pixI1, pixJ1)));
-      }
     }
 
 #define THUMBW 96

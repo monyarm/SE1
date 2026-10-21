@@ -164,12 +164,6 @@ __extern INDEX _iAddonExecState = 0;
 __extern CTFileName _fnmAddonToExec = CTString("");
 
 // logo textures
-static CTextureObject  _toLogoCT;
-static CTextureObject  _toLogoODI;
-static CTextureObject  _toLogoEAX;
-__extern CTextureObject *_ptoLogoCT  = NULL;
-__extern CTextureObject *_ptoLogoODI = NULL;
-__extern CTextureObject *_ptoLogoEAX = NULL;
 
 // Game-neutral defaults; the resolved profile overrides these at startup
 // (se1_apply_game_strings). Kept as the classic TFE values.
@@ -839,11 +833,6 @@ BOOL Init( HINSTANCE hInstance, int nCmdShow, CTString strCmdLine)
   	SetAdjusters();
 	//#################################################################33
 
-
-  // load logo textures
-  LoadAndForceTexture(_toLogoCT,   _ptoLogoCT,   CTFILENAME("Textures\\Logo\\LogoCT.tex"));
-  LoadAndForceTexture(_toLogoODI,  _ptoLogoODI,  CTFILENAME("Textures\\Logo\\GodGamesLogo.tex"));
-  LoadAndForceTexture(_toLogoEAX,  _ptoLogoEAX,  CTFILENAME("Textures\\Logo\\LogoEAX.tex"));
 
   LoadStringVar(CTString("Data\\Var\\Sam_Version.var"), sam_strVersion);
   LoadStringVar(CTString("Data\\Var\\ModName.var"), sam_strModName);
