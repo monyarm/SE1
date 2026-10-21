@@ -29,8 +29,6 @@ for both games), the legacy `Sources/EntitiesMP/` tree, and the
 - `Sources/Engine/Base/Stream.cpp` falls back to the retail `TSE` module suffix;
   startup overwrites it from the resolved profile (`SeriousSam.cpp`,
   `SE_UpdateModExt()`).
-- No Steam/GOG install auto-detect; the content root is `--folder`, else the
-  detected install, else the current directory.
 
 ## 3. Tools / editors are not game-aware
 
@@ -56,9 +54,6 @@ Still in code, none of which needs a script interpreter (most valuable first):
   both have to move to data together (with the weapons-as-data work).
 - **Fonts.** The console and display fonts (`Console1.fnt`, `Display3-narrow.fnt`)
   are still fixed in code.
-- **Choice lists.** Difficulty names, game modes (`SessionProperties.cpp`),
-  max-player counts and the other `RADIOTRANS` arrays in `Menu.cpp` are plain lists
-  for `game.toml`.
 - **Menu structure.** Apart from the options screens (already data,
   `Scripts/Menu/*.cfg`), every menu is built by hand in `Menu.cpp`, which is over
   6000 lines. A TOML menu description, like GZDoom's MENUDEF, would cover the main,
@@ -67,14 +62,15 @@ Still in code, none of which needs a script interpreter (most valuable first):
   (`Entities/Common/HUD.cpp`) are pure tables (order, icon key, ammo type), so they
   can move to the HUD preset before weapons themselves become data. The widget set
   stays code.
-- **Install discovery.** There is no Steam/GOG auto-detect. A per-game list of
-  candidate install paths in `game.toml`, plus reading Steam's
-  `libraryfolders.vdf`.
 - **Version handling.** TFE (1.00-1.05) and TSE (1.05-1.10) build differences are
   not gated by a version attribute. They should be named feature flags in
   `game.toml` (the toggle item in `TODO.md`).
 - **Session defaults** in `SessionProperties.cpp` (spawn invulnerability, credits
   and similar) can be a `[session]` table.
+
+Left as they are, by decision: difficulty names (they move with the difficulty logic
+when that becomes data), game mode names, and Steam/GOG install discovery (a new
+feature, not hardcoding; the engine takes explicit games and paths).
 
 Waiting for scripting, by decision: level structure rules (`LevelIndexFromName`, the
 level-name to map-bit mapping), the `_FixTextures*` / `MusicHolder` hacks in the
