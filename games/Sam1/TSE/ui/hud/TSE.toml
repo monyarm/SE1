@@ -5,6 +5,8 @@ description = "Second Encounter HUD: blue with orange text and the TSE icons"
 [colors]
 master = 0x4C80BB00
 text   = 0xFFD700FF   # SE_COL_ORANGE_LIGHT|255
+netgraph_fill   = 0x151C2340   # behind the net graph (hud_bShowNetGraph)
+view_indicator  = 0x6CFF6CC0   # "Paused", "Game finished", MOTD over the view
 
 [textures]
 pattern            = 'TexturesMP\Interface\{key}.tex'

@@ -45,16 +45,13 @@ unified; the tools were not.
 
 Done already: HUD (colours, art, `[layout]`, `base =`; four presets of one renderer),
 NETRICSA / console / loading colours, the loading map (`ui/map`), clouds and grid, the
-menu artwork (`ui/menu` background layers, `pointer` texture), level fixups
+menu artwork (`ui/menu` background layers, `pointer` texture), the menu and HUD
+text/box colours (`[colors]`, which ended the last game-name checks; `tools/check.sh`
+now fails on any), level fixups
 (`fixups.toml`) and credits (`ui/credits`).
 
 Still in code, none of which needs a script interpreter (most valuable first):
 
-- **Three game-name checks left in `Game.cpp`.** `PrintStats`, `GameRedrawView` and
-  `CGame::LCDGetColor` test `SE_GetGameInfo().id == "tse"` to pick hardcoded colours:
-  the stats box, chat box, thumbnail and popup borders, tooltips, and the selected,
-  unselected and disabled menu text. They should be `[colors]` keys in the `ui/menu`
-  and `ui/hud` presets. This is the last place that breaks "no game name in C++".
 - **Game identity duplicated in code** (see §2): `_se1Games[]` repeats each game's
   first, intro, tech-test and training levels as well as its id, suffix and
   detection `.gro`. `SeriousSam.cpp` also defaults `sam_strFirstLevel` and

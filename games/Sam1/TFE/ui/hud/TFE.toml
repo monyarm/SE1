@@ -14,6 +14,8 @@ snoop           = 0xFF000000   # TFE swapped the HUD colour's channels: green ->
 snoop_flash     = 0x7F000000   # ...and halved it on the flash
 weapon_selected = 0xFFFFFF00   # C_WHITE
 weapon_empty    = 0x3F3F3F00   # C_dGRAY
+netgraph_fill   = 0x003F0040   # behind the net graph (hud_bShowNetGraph)
+view_indicator  = 0x00FF00C0   # "Paused", "Game finished", MOTD over the view
 
 [textures]
 pattern            = 'Textures\Interface\{key}.tex'

@@ -4,6 +4,34 @@
 
 description = "TSE menu: the stone artwork under dark clouds"
 
+# Menu text and box colours (RRGGBBAA), by the name the menu asks for with
+# spaces written as `_`. A name left out keeps the menu's own default.
+[colors]
+thumbnail_border    = 0x5C7A99FF
+no_thumbnail        = 0xEE9C00FF
+popup_box           = 0x5C7A99FF
+tool_tip            = 0xFFD700FF
+unselected          = 0xEE9C00FF
+selected            = 0xFFD700FF
+disabled_selected   = 0xBC6A00FF
+disabled_unselected = 0x9B4B00FF
+label               = 0xFFFFFFFF
+title               = 0xFFFFFFFF
+editing             = 0xEE9C00FF
+hilited             = 0xFFD700FF
+hilited_rectangle   = 0xEE9C00FF
+edit_fill           = 0x43596F4B
+editing_cursor      = 0xEE9C00FF
+model_box           = 0xEE9C00FF
+hiscore_header      = 0xFFD700FF
+hiscore_data        = 0xEE9C00FF
+hiscore_last_set    = 0xEE9C00FF
+slider_box          = 0xEE9C00FF
+file_info           = 0xEE9C00FF
+display_mode        = 0xEE9C00FF
+bcg_fill            = 0x2A3846FF
+no_game_fill        = 0x2A3846FF
+
 [textures]
 clouds   = 'Textures\General\Background6.tex'
 pointer  = 'TexturesMP\General\Pointer.tex'

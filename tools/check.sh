@@ -73,6 +73,16 @@ else
   echo "PASS dump-config bogus rejected"
 fi
 
+# --- No game is special-cased in code ----------------------------------------
+# Per-game behaviour comes from game.toml and the presets; comparing the game id
+# with a literal brings back the branch the profiles replaced.
+echo "== no game-name checks =="
+if git -C "$ROOT" grep -n -i -E '(strcmp|stricmp|strcasecmp|==|!=)[^;]*"(tfe|tse)"|"(tfe|tse)"[^;]*(==|!=)' \
+     -- 'Sources/*.cpp' 'Sources/*.h' 'Sources/*.es' ':!Sources/External'; then
+  echo "FAIL code compares the game id with a game name (use game.toml or a preset)"; exit 1
+fi
+echo "PASS no game-name checks in Sources/"
+
 # --- UI appearance presets resolve ------------------------------------------
 # Every screen must resolve to a shipped preset, and TSE must inherit TFE's via
 # the fallbacks list (so it can offer both schemes).

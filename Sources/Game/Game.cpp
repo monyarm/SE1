@@ -36,6 +36,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Game/Se1Config.h>
 #include <Engine/Game/Se1GameInfo.h>
 #include <string.h>
+#include <algorithm>
+#include <string>
 #include "Camera.h"
 #include "LCDDrawing.h"
 
@@ -2025,10 +2027,30 @@ static BOOL HudFpsAtTop(void)
       && preset.layout.value("fps_at_top", 0) != 0;
 }
 
+// The selected HUD preset's colour `key`, else `colDefault`.
+static COLOR HudColor(const char *key, COLOR colDefault)
+{
+  Se1UiPreset preset;
+  if (!SE_ConfigGetUiSelected("hud", _pShell->GetString("ui_strPresetHud"), preset)) return colDefault;
+  return (COLOR)preset.color(key, colDefault);
+}
+
+// The menu preset, read once: the menu has no per-run pick to follow.
+// ponytail: cached for the run; re-read it if the menu preset becomes selectable.
+static const Se1UiPreset &MenuPreset(void)
+{
+  static Se1UiPreset preset;
+  static bool bRead = false;
+  if (!bRead) {
+    SE_ConfigGetUiSelected("menu", NULL, preset);
+    bRead = true;
+  }
+  return preset;
+}
+
 // print resolution, frame rate or extensive profiling, and elapsed time
 static void PrintStats( CDrawPort *pdpDrawPort)
 {
-  const bool bTSE = (strcmp(SE_GetGameInfo().id, "tse") == 0);
 
   // cache some general vars
   SLONG slDPWidth  = pdpDrawPort->GetWidth();
@@ -2094,7 +2116,7 @@ static void PrintStats( CDrawPort *pdpDrawPort)
     const FLOAT fMaxWidth = slDPWidth  *0.1f;
     const PIX pixJ = (PIX) (slDPHeight *0.9f);
     // draw canvas
-    pdpDrawPort->Fill(       slDPWidth-1-fMaxWidth, pixJ-ctLines+1, fMaxWidth,   ctLines,   (bTSE ? SE_COL_BLUE_DARK_HV : C_vdGREEN)|64);    
+    pdpDrawPort->Fill(       slDPWidth-1-fMaxWidth, pixJ-ctLines+1, fMaxWidth,   ctLines,   HudColor("netgraph_fill", C_vdGREEN|64));
     // pdpDrawPort->Fill(       slDPWidth-1-fMaxWidth, pixJ-ctLines+1, fMaxWidth,   ctLines,   SE_COL_BLUE_DARK_HV|64);
     pdpDrawPort->DrawBorder( slDPWidth-2-fMaxWidth, pixJ-ctLines,   fMaxWidth+2, ctLines+2, C_WHITE  |192);
     // draw graph
@@ -2385,8 +2407,6 @@ static BOOL _bPlayerViewRendered = FALSE;
 // redraw all game views (for case of split-screens and such)
 void CGame::GameRedrawView( CDrawPort *pdpDrawPort, ULONG ulFlags)
 {
-  const bool bTSE = (strcmp(SE_GetGameInfo().id, "tse") == 0);
-
   // if thumbnail saving has been required
   if( _fnmThumb!="")
   { // reset the need for saving thumbnail
@@ -2600,7 +2620,7 @@ void CGame::GameRedrawView( CDrawPort *pdpDrawPort, ULONG ulFlags)
         dpMsg.SetTextAspect( 1.0f);
         dpMsg.PutTextCXY( strIndicator, 
         dpMsg.GetWidth()*0.5f,
-        dpMsg.GetHeight()*0.4f, (bTSE ? SE_COL_BLUEGREEN_LT : C_GREEN)|192);    
+        dpMsg.GetHeight()*0.4f, HudColor("view_indicator", C_GREEN|192));    
       }
       // print recording indicator
       if (_pNetwork->IsRecordingDemo()) {
@@ -2663,7 +2683,7 @@ void CGame::GameRedrawView( CDrawPort *pdpDrawPort, ULONG ulFlags)
   {
     // clear background
     if( pdpDrawPort->Lock()) {
-  	    pdpDrawPort->Fill( (bTSE ? SE_COL_BLUE_DARK : C_dGREEN)|CT_OPAQUE);   
+  	    pdpDrawPort->Fill( (COLOR)MenuPreset().color("no_game_fill", C_dGREEN|CT_OPAQUE));   
       pdpDrawPort->FillZBuffer( ZBUF_BACK);
       pdpDrawPort->Unlock();
     }
@@ -3252,55 +3272,10 @@ void CGame::LCDDrawPointer(PIX pixI, PIX pixJ)
 }
 COLOR CGame::LCDGetColor(COLOR colDefault, const char *strName)
 {
-  const bool bTSE = (strcmp(SE_GetGameInfo().id, "tse") == 0);
-
-  if (!strcmp(strName, "thumbnail border")) {
-    colDefault = bTSE ? (SE_COL_BLUE_NEUTRAL|255) : (SE_COL_GREEN_LIGHT|255);
-  } else if (!strcmp(strName, "no thumbnail")) {
-    colDefault = bTSE ? (SE_COL_ORANGE_NEUTRAL|255) : (SE_COL_GREEN_LIGHT|255);
-  } else if (!strcmp(strName, "popup box")) {
-    colDefault = bTSE ? (SE_COL_BLUE_NEUTRAL|255) : (SE_COL_GREEN_LIGHT|255);
-  } else if (!strcmp(strName, "tool tip")) {
-    colDefault = bTSE ? (SE_COL_ORANGE_LIGHT|255) : (C_WHITE|255);
-  } else if (!strcmp(strName, "unselected")) {
-    colDefault = bTSE ? (SE_COL_ORANGE_NEUTRAL|255) : (SE_COL_GREEN_LIGHT|255);
-  } else if (!strcmp(strName, "selected")) {
-    colDefault = bTSE ? (SE_COL_ORANGE_LIGHT|255) : (C_WHITE|255);
-  } else if (!strcmp(strName, "disabled selected")) {
-    colDefault = bTSE ? (SE_COL_ORANGE_DARK_LT |255) : (SE_COL_GREEN_NEUTRAL |255);
-  } else if (!strcmp(strName, "disabled unselected")) {
-    colDefault = bTSE ? (SE_COL_ORANGE_DARK|255) : (SE_COL_GREEN_LIGHT|255);
-  } else if (!strcmp(strName, "label")) {
-    colDefault = C_WHITE|255;
-  } else if (!strcmp(strName, "title")) {
-    colDefault = C_WHITE|255;
-  } else if (!strcmp(strName, "editing")) {
-    colDefault = bTSE ? (SE_COL_ORANGE_NEUTRAL|255) : (SE_COL_GREEN_LIGHT|255);
-  } else if (!strcmp(strName, "hilited")) {
-    colDefault = bTSE ? (SE_COL_ORANGE_LIGHT|255) : (C_WHITE|255);
-  } else if (!strcmp(strName, "hilited rectangle")) {
-    colDefault = bTSE ? (SE_COL_ORANGE_NEUTRAL|255) : (SE_COL_GREEN_LIGHT|255);
-  } else if (!strcmp(strName, "edit fill")) {
-    colDefault = bTSE ? (SE_COL_BLUE_DARK_LT|75) : (SE_COL_GREEN_NEUTRAL|75);
-  } else if (!strcmp(strName, "editing cursor")) {
-    colDefault = bTSE ? (SE_COL_ORANGE_NEUTRAL|255) : (SE_COL_GREEN_LIGHT|255);
-  } else if (!strcmp(strName, "model box")) {
-    colDefault = bTSE ? (SE_COL_ORANGE_NEUTRAL|255) : (SE_COL_GREEN_LIGHT|255);
-  } else if (!strcmp(strName, "hiscore header")) {
-    colDefault = bTSE ? (SE_COL_ORANGE_LIGHT|255) : (C_WHITE|255);
-  } else if (!strcmp(strName, "hiscore data")) {
-    colDefault = bTSE ? (SE_COL_ORANGE_NEUTRAL|255) : (SE_COL_GREEN_LIGHT|255);
-  } else if (!strcmp(strName, "hiscore last set")) {
-    colDefault = bTSE ? (SE_COL_ORANGE_NEUTRAL|255) : (SE_COL_GREEN_LIGHT|255);
-  } else if (!strcmp(strName, "slider box")) {
-    colDefault = bTSE ? (SE_COL_ORANGE_NEUTRAL|255) : (SE_COL_GREEN_LIGHT|255);
-  } else if (!strcmp(strName, "file info")) {
-    colDefault = bTSE ? (SE_COL_ORANGE_NEUTRAL|255) : (SE_COL_GREEN_LIGHT|255);
-  } else if (!strcmp(strName, "display mode")) {
-    colDefault = bTSE ? (SE_COL_ORANGE_NEUTRAL|255) : (SE_COL_GREEN_LIGHT|255);
-  } else if (!strcmp(strName, "bcg fill")) {
-    colDefault = bTSE ? (SE_COL_BLUE_DARK|255) : (SE_COL_GREEN_DARK_LT|255);
-  }
+  // The menu preset's `[colors]` names these with '_' for each space.
+  std::string strKey = strName;
+  std::replace(strKey.begin(), strKey.end(), ' ', '_');
+  colDefault = (COLOR)MenuPreset().color(strKey, colDefault);
   return ::_LCDGetColor(colDefault, strName);
 }
 COLOR CGame::LCDFadedColor(COLOR col)
