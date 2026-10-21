@@ -545,29 +545,7 @@ static const CTString _astrUIScreenNames[UI_SCREEN_COUNT] = { CTString("HUD"), C
 extern void StartUIOptionsMenu(void);
 
 // -------- Audio options menu
-CAudioOptionsMenu gmAudioOptionsMenu;
-CMGTitle mgAudioOptionsTitle;
-CMGTrigger mgAudioAutoTrigger;
-CMGTrigger mgAudioAPITrigger;
-CMGTrigger mgFrequencyTrigger;
-CTString astrFrequencyRadioTexts[] = {
-  RADIOTRANS( "No sound"),
-  RADIOTRANS( "11kHz"),
-  RADIOTRANS( "22kHz"),
-  RADIOTRANS( "44kHz"),
-};
-CTString astrSoundAPIRadioTexts[] = {
-#ifdef PLATFORM_WIN32
-  RADIOTRANS( "WaveOut"),
-  RADIOTRANS( "DirectSound"),
-  RADIOTRANS( "EAX"),
-#else
-  RADIOTRANS( "Simple Directmedia Layer" ),
-#endif
-};
-CMGSlider mgWaveVolume;
-CMGSlider mgMPEGVolume;
-CMGButton mgAudioOptionsApply;
+CLuaMenu gmAudioOptionsMenu("audio_options");
 
 // -------- Network menu
 CLuaMenu gmNetworkMenu("network");
@@ -1987,56 +1965,7 @@ void ApplyVideoOptions(void)
 
 #define VOLUME_STEPS  50
 
-void RefreshSoundFormat( void)
-{
-  switch( _pSound->GetFormat())
-  {
-  case CSoundLibrary::SF_NONE:     {mgFrequencyTrigger.mg_iSelected = 0;break;}
-  case CSoundLibrary::SF_11025_16: {mgFrequencyTrigger.mg_iSelected = 1;break;}
-  case CSoundLibrary::SF_22050_16: {mgFrequencyTrigger.mg_iSelected = 2;break;}
-  case CSoundLibrary::SF_44100_16: {mgFrequencyTrigger.mg_iSelected = 3;break;}
-  default:                          mgFrequencyTrigger.mg_iSelected = 0;
-  }
 
-  mgAudioAutoTrigger.mg_iSelected = Clamp(sam_bAutoAdjustAudio, 0, 1);
-  mgAudioAPITrigger.mg_iSelected = Clamp(_pShell->GetINDEX("snd_iInterface"), (INDEX)0, (INDEX)2);
-
-  mgWaveVolume.mg_iMinPos = 0;
-  mgWaveVolume.mg_iMaxPos = VOLUME_STEPS;
-  mgWaveVolume.mg_iCurPos = (INDEX)(_pShell->GetFLOAT("snd_fSoundVolume")*VOLUME_STEPS +0.5f);
-  mgWaveVolume.ApplyCurrentPosition();
-
-  mgMPEGVolume.mg_iMinPos = 0;
-  mgMPEGVolume.mg_iMaxPos = VOLUME_STEPS;
-  mgMPEGVolume.mg_iCurPos = (INDEX)(_pShell->GetFLOAT("snd_fMusicVolume")*VOLUME_STEPS +0.5f);
-  mgMPEGVolume.ApplyCurrentPosition();
-
-  mgAudioAutoTrigger.ApplyCurrentSelection();
-  mgAudioAPITrigger.ApplyCurrentSelection();
-  mgFrequencyTrigger.ApplyCurrentSelection();
-}
-
-void ApplyAudioOptions(void)
-{
-  sam_bAutoAdjustAudio = mgAudioAutoTrigger.mg_iSelected;
-  if (sam_bAutoAdjustAudio) {
-    _pShell->Execute("include \"Scripts\\Addons\\SFX-AutoAdjust.ini\"");
-  } else {
-    _pShell->SetINDEX("snd_iInterface", mgAudioAPITrigger.mg_iSelected);
-
-    switch( mgFrequencyTrigger.mg_iSelected)
-    {
-    case 0: {_pSound->SetFormat(CSoundLibrary::SF_NONE)    ;break;}
-    case 1: {_pSound->SetFormat(CSoundLibrary::SF_11025_16);break;}
-    case 2: {_pSound->SetFormat(CSoundLibrary::SF_22050_16);break;}
-    case 3: {_pSound->SetFormat(CSoundLibrary::SF_44100_16);break;}
-    default: _pSound->SetFormat(CSoundLibrary::SF_NONE);
-    }
-  }
-
-  RefreshSoundFormat();
-  snd_iFormat = _pSound->GetFormat();
-}
 
 
 // The persistent symbols that hold the player's picks live in the game and entity
@@ -2201,8 +2130,6 @@ void InitializeMenus(void)
     TRANSLATERADIOARRAY(astrDisplayAPIRadioTexts);
     TRANSLATERADIOARRAY(astrDisplayPrefsRadioTexts);
     TRANSLATERADIOARRAY(astrBitsPerPixelRadioTexts);
-    TRANSLATERADIOARRAY(astrFrequencyRadioTexts);
-    TRANSLATERADIOARRAY(astrSoundAPIRadioTexts);
     TRANSLATERADIOARRAY(astrDifficultyRadioTexts);
     TRANSLATERADIOARRAY(astrMaxPlayersRadioTexts);
     TRANSLATERADIOARRAY(astrWeapon);
@@ -2273,8 +2200,6 @@ void InitializeMenus(void)
     gmVideoOptionsMenu.gm_pgmParentMenu = &gmOptionsMenu;
 
     gmAudioOptionsMenu.Initialize_t();
-    gmAudioOptionsMenu.gm_strName="AudioOptions";
-    gmAudioOptionsMenu.gm_pmgSelectedByDefault = &mgFrequencyTrigger;
     gmAudioOptionsMenu.gm_pgmParentMenu = &gmOptionsMenu;
 
     // Both menus have to be registered like any other: without Initialize_t() their
@@ -3327,7 +3252,8 @@ BOOL CConfirmMenu::OnKeyDown(int iVKey)
 // ------------------------ CMainMenu implementation
 // ------------------------ CLuaMenu implementation
 //
-// A script returns { name = "<shell name>", title = "...", items = { ... } }.
+// A script returns { name = "<shell name>", title = "...", items = { ... } } and
+// may give on_open, a function run each time the menu opens.
 // `items` is keyed by name, so a game or mod changes an item by name
 // (m.items.hard.tip = ...) and adds one between others by its `order`. An item is
 // a button unless `label = true`; its fields:
@@ -3345,11 +3271,22 @@ BOOL CConfirmMenu::OnKeyDown(int iVKey)
 //   visible  the same; a hidden item takes no row, so the ones below move up
 //   default  true on the item focused when the menu opens (else the first button)
 //   flicker  true makes its text fade in and out (the MENTAL difficulty)
+//   kind     "button" (default), "label" (or label = true), "choice" or "slider"
+// A choice (a trigger) shows `text` as its label and one of `values`; a slider
+// runs from `min` to `max` (0-50), a click moving it by `step` (5). Both read
+// get() whenever the menu updates (a choice's value is 1-based) and call
+// on_change(value). They sit in medium rows on the mod offset unless told
+// otherwise. refresh() updates the open menu from its get()s again.
 // Texts and tips are translated. Buttons link up and down in their order, wrapping.
 
 struct LuaMenuItem {
-  CMGButton *pmg;
-  sol::object text, tip, enabled, visible;
+  std::string strKind;        // "button", "label", "choice" or "slider"
+  CMenuGadget *pmg = NULL;
+  CMGButton *pmgButton = NULL;      // buttons, labels and sliders
+  CMGTrigger *pmgTrigger = NULL;    // choices
+  CMGSlider *pmgSlider = NULL;
+  sol::object text, tip, enabled, visible, get;
+  std::vector<CTString> astrValues; // a choice's values, translated
   BOOL bHasRow = FALSE;      // placed at `row`, else after the previous item
   FLOAT fRow = 0;
   std::string strBox;
@@ -3358,7 +3295,8 @@ struct LuaMenuItem {
 struct LuaMenuState {
   std::vector<LuaMenuItem> aItems;
   CMGTitle *pmgTitle = NULL;
-  CMGButton *pmgDefault = NULL;   // the item marked `default`
+  CMenuGadget *pmgDefault = NULL;   // the item marked `default`
+  sol::object onOpen;               // the menu's on_open, run before each opening
   std::string strName;
 };
 
@@ -3447,6 +3385,31 @@ static void LuaMenuBindings(void)
     _pShell->SetINDEX("gam_iStartMode", CSessionProperties::GM_COOPERATIVE);
     StartSinglePlayerGame();
   };
+  // the open Lua menu again: texts, values, visibility
+  L["refresh"] = []() {
+    CLuaMenu *pgm = dynamic_cast<CLuaMenu *>(pgmCurrentMenu);
+    if (pgm != NULL) pgm->Update();
+  };
+  // sound: the format as 0 none, 1 11kHz, 2 22kHz, 3 44kHz
+  L["sound_format"] = []() {
+    switch (_pSound->GetFormat()) {
+    case CSoundLibrary::SF_11025_16: return 1;
+    case CSoundLibrary::SF_22050_16: return 2;
+    case CSoundLibrary::SF_44100_16: return 3;
+    default: return 0;
+    }
+  };
+  L["set_sound_format"] = [](int iFormat) {
+    static const CSoundLibrary::SoundFormat aFormats[] = {
+      CSoundLibrary::SF_NONE, CSoundLibrary::SF_11025_16, CSoundLibrary::SF_22050_16, CSoundLibrary::SF_44100_16 };
+    _pSound->SetFormat(aFormats[Clamp(iFormat, 0, 3)]);
+    snd_iFormat = _pSound->GetFormat();
+  };
+  // the shipped script that picks the sound settings for this machine
+  L["audio_auto_adjust"] = []() {
+    _pShell->Execute("include \"Scripts\\Addons\\SFX-AutoAdjust.ini\"");
+    snd_iFormat = _pSound->GetFormat();
+  };
   L["is_server"] = []() { return _pNetwork->IsServer() != FALSE; };
   L["is_recording_demo"] = []() { return _pNetwork->IsRecordingDemo() != FALSE; };
   L["running_single_player"] = []() { return _gmRunningGameMode == GM_SINGLE_PLAYER; };
@@ -3470,6 +3433,48 @@ static void LuaMenuBindings(void)
     return std::string((const char *)_pGame->gm_apcPlayers[_pGame->gm_iSinglePlayer].GetNameForPrinting());
   };
 }
+
+
+// Calls a choice's or slider's on_change with its new value.
+static void LuaMenuChanged(sol::protected_function &fn, double fValue)
+{
+  if (!fn.valid()) return;
+  sol::protected_function_result r = fn(fValue);
+  if (!r.valid()) { sol::error e = r; SE_LuaReport("menu on_change", e.what()); }
+}
+
+// A trigger whose changes go to a script (on_change gets the 1-based value).
+class CMGLuaTrigger : public CMGTrigger {
+public:
+  sol::protected_function mg_fnChange;
+  BOOL OnKeyDown(int iVKey) {
+    const INDEX iOld = mg_iSelected;
+    const BOOL bHandled = CMGTrigger::OnKeyDown(iVKey);
+    if (mg_iSelected != iOld) LuaMenuChanged(mg_fnChange, mg_iSelected + 1);
+    return bHandled;
+  }
+};
+
+// A slider whose changes go to a script; a click moves it by `step`, right
+// button up and left button down, as the audio sliders always did.
+class CMGLuaSlider : public CMGSlider {
+public:
+  sol::protected_function mg_fnChange;
+  INDEX mg_iStep = 5;
+  BOOL OnKeyDown(int iVKey) {
+    const INDEX iOld = mg_iCurPos;
+    const BOOL bHandled = CMGSlider::OnKeyDown(iVKey);
+    if (mg_iCurPos != iOld) LuaMenuChanged(mg_fnChange, mg_iCurPos);
+    return bHandled;
+  }
+  void OnActivate(void) {
+    if (!mg_bEnabled) return;
+    const INDEX iOld = mg_iCurPos;
+    mg_iCurPos += _bMouseRight ? mg_iStep : -mg_iStep;
+    ApplyCurrentPosition();
+    if (mg_iCurPos != iOld) LuaMenuChanged(mg_fnChange, mg_iCurPos);
+  }
+};
 
 // A script value that is a string, or a function giving one; "" otherwise.
 static CTString LuaMenuString(const sol::object &o, const char *strWhat)
@@ -3498,11 +3503,11 @@ void CLuaMenu::Destroy(void)
 {
   if (lm_pState != NULL) {
     for (size_t i = 0; i < lm_pState->aItems.size(); i++) {
-      CMGButton *pmg = lm_pState->aItems[i].pmg;
+      CMenuGadget *pmg = lm_pState->aItems[i].pmg;
       if (pmg->mg_lnNode.IsLinked()) pmg->mg_lnNode.Remove();
       delete pmg;
     }
-    if (lm_pState->pmgTitle != NULL) {
+  if (lm_pState->pmgTitle != NULL) {
       if (lm_pState->pmgTitle->mg_lnNode.IsLinked()) lm_pState->pmgTitle->mg_lnNode.Remove();
       delete lm_pState->pmgTitle;
     }
@@ -3527,6 +3532,7 @@ void CLuaMenu::Initialize_t(void)
   lm_pState = new LuaMenuState;
   lm_pState->strName = t.get_or("name", std::string(lm_strScript));
   gm_strName = lm_pState->strName.c_str();
+  lm_pState->onOpen = t["on_open"];
 
   const std::string strTitle = t.get_or("title", std::string());
   if (strTitle != "") {
@@ -3549,32 +3555,64 @@ void CLuaMenu::Initialize_t(void)
     [](const auto &a, const auto &b) { return a.first < b.first; });
   for (size_t i = 0; i < aSorted.size(); i++) {
     sol::table it = aSorted[i].second;
-    CMGLuaButton *pmg = new CMGLuaButton;
     LuaMenuItem item;
-    item.pmg = pmg;
     item.text = it["text"];
     item.tip = it["tip"];
     item.enabled = it["enabled"];
     item.visible = it["visible"];
-    const BOOL bLabel = it.get_or("label", false);
-    const std::string strFont = it.get_or("font", std::string(bLabel ? "medium" : "large"));
-    pmg->mg_bfsFontSize = strFont == "small" ? BFS_SMALL : strFont == "medium" ? BFS_MEDIUM : BFS_LARGE;
-    item.pfOffset = it.get_or("offset", std::string("button")) == "mod" ? &_fGlobalModAdjuster : &_fGlobalButtonAdjuster;
+    item.get = it["get"];
+    item.strKind = it.get_or("kind", std::string(it.get_or("label", false) ? "label" : "button"));
+    const BOOL bForm = item.strKind == "choice" || item.strKind == "slider";
+    // form rows sit in medium rows on the mod offset, as the option menus did
+    item.pfOffset = it.get_or("offset", std::string(bForm ? "mod" : "button")) == "mod"
+                  ? &_fGlobalModAdjuster : &_fGlobalButtonAdjuster;
+    item.strBox = it.get_or("box", std::string(bForm || item.strKind == "label" ? "medium" : "big"));
     sol::object row = it["row"];
     item.bHasRow = row.is<double>();
     item.fRow = item.bHasRow ? (FLOAT)row.as<double>() : 0;
-    item.strBox = it.get_or("box", std::string("big"));
-    pmg->mg_iCenterI = it.get_or("align", 0);
-    pmg->mg_bMental = it.get_or("flicker", false);
-    if (bLabel) {
-      pmg->mg_bEnabled = FALSE;
-      pmg->mg_bLabel = TRUE;
+    sol::object change = it["on_change"];
+
+    if (item.strKind == "choice") {
+      CMGLuaTrigger *pmg = new CMGLuaTrigger;
+      sol::table values = it.get_or("values", sol::table());
+      for (size_t v = 1; v <= values.size(); v++) {
+        sol::object o = values[v];
+        item.astrValues.push_back(o.is<std::string>() ? CTString(TRANSV(o.as<std::string>().c_str())) : CTString(""));
+      }
+      if (item.astrValues.empty()) item.astrValues.push_back("");
+      pmg->mg_astrTexts = &item.astrValues[0];   // re-pointed once the items are in place
+      pmg->mg_ctTexts = (INDEX)item.astrValues.size();
+      if (change.get_type() == sol::type::function) pmg->mg_fnChange = change.as<sol::protected_function>();
+      item.pmg = item.pmgTrigger = pmg;
+    } else if (item.strKind == "slider") {
+      CMGLuaSlider *pmg = new CMGLuaSlider;
+      pmg->mg_iMinPos = it.get_or("min", 0);
+      pmg->mg_iMaxPos = it.get_or("max", 50);
+      pmg->mg_iStep = it.get_or("step", 5);
+      if (change.get_type() == sol::type::function) pmg->mg_fnChange = change.as<sol::protected_function>();
+      item.pmg = item.pmgButton = item.pmgSlider = pmg;
     } else {
-      sol::object action = it["action"];
-      if (action.get_type() == sol::type::function) pmg->mg_fnActivate = action.as<sol::protected_function>();
-      if (it.get_or("default", false)) lm_pState->pmgDefault = pmg;
+      CMGLuaButton *pmg = new CMGLuaButton;
+      const std::string strFont = it.get_or("font", std::string(item.strKind == "label" ? "medium" : "large"));
+      pmg->mg_bfsFontSize = strFont == "small" ? BFS_SMALL : strFont == "medium" ? BFS_MEDIUM : BFS_LARGE;
+      pmg->mg_iCenterI = it.get_or("align", 0);
+      pmg->mg_bMental = it.get_or("flicker", false);
+      if (item.strKind == "label") {
+        pmg->mg_bEnabled = FALSE;
+        pmg->mg_bLabel = TRUE;
+      } else {
+        sol::object action = it["action"];
+        if (action.get_type() == sol::type::function) pmg->mg_fnActivate = action.as<sol::protected_function>();
+      }
+      item.pmg = item.pmgButton = pmg;
     }
+    if (item.strKind != "label" && it.get_or("default", false)) lm_pState->pmgDefault = item.pmg;
     lm_pState->aItems.push_back(item);
+  }
+  // a choice's texts live in its item; point at them where they ended up
+  for (size_t i = 0; i < lm_pState->aItems.size(); i++) {
+    LuaMenuItem &item = lm_pState->aItems[i];
+    if (item.pmgTrigger != NULL) item.pmgTrigger->mg_astrTexts = &item.astrValues[0];
   }
 }
 
@@ -3583,40 +3621,67 @@ void CLuaMenu::Initialize_t(void)
 // in their order, wrapping.
 void CLuaMenu::StartMenu(void)
 {
+  if (lm_pState != NULL && lm_pState->onOpen.get_type() == sol::type::function) {
+    sol::protected_function_result r = lm_pState->onOpen.as<sol::protected_function>()();
+    if (!r.valid()) { sol::error e = r; SE_LuaReport(lm_strScript, e.what()); }
+  }
   Update();
   CGameMenu::StartMenu();
+}
+
+// A choice's get() (1-based) or a slider's, as a number; `fDefault` otherwise.
+static double LuaMenuNumber(const sol::object &o, double fDefault, const char *strWhat)
+{
+  if (o.is<double>()) return o.as<double>();
+  if (o.get_type() == sol::type::function) {
+    sol::protected_function_result r = o.as<sol::protected_function>()();
+    if (r.valid()) return r.get<sol::object>().is<double>() ? r.get<double>() : fDefault;
+    sol::error e = r; SE_LuaReport(strWhat, e.what());
+  }
+  return fDefault;
 }
 
 void CLuaMenu::Update(void)
 {
   if (lm_pState != NULL) {
     const char *strWhat = lm_strScript;
-    std::vector<CMGButton *> apmgButtons;
+    std::vector<CMenuGadget *> apmgFocusable;
     FLOAT fRow = 0;
     for (size_t i = 0; i < lm_pState->aItems.size(); i++) {
       LuaMenuItem &item = lm_pState->aItems[i];
-      CMGButton *pmg = item.pmg;
+      CMenuGadget *pmg = item.pmg;
       if (pmg->mg_lnNode.IsLinked()) pmg->mg_lnNode.Remove();
       if (!LuaMenuBool(item.visible, TRUE, strWhat)) continue;
       gm_lhGadgets.AddTail(pmg->mg_lnNode);
-      pmg->mg_strText = LuaMenuString(item.text, strWhat);
+      const CTString strText = LuaMenuString(item.text, strWhat);
       pmg->mg_strTip = LuaMenuString(item.tip, strWhat);
       if (item.bHasRow) fRow = item.fRow;
       const FLOAT fOffset = *item.pfOffset;
       pmg->mg_boxOnScreen = item.strBox == "version" ? BoxVersion(fOffset)
                           : item.strBox == "medium" ? BoxMediumRow(fRow, fOffset) : BoxBigRow(fRow, fOffset);
       fRow += 1;
-      if (pmg->mg_bLabel) continue;
+      if (item.pmgTrigger != NULL) {
+        item.pmgTrigger->mg_strLabel = strText;
+        item.pmgTrigger->mg_iSelected = (INDEX)LuaMenuNumber(item.get, 1, strWhat) - 1;
+        item.pmgTrigger->ApplyCurrentSelection();
+      } else if (item.pmgSlider != NULL) {
+        item.pmgSlider->mg_strText = strText;
+        item.pmgSlider->mg_iCurPos = (INDEX)LuaMenuNumber(item.get, item.pmgSlider->mg_iMinPos, strWhat);
+        item.pmgSlider->ApplyCurrentPosition();
+      } else {
+        item.pmgButton->mg_strText = strText;
+      }
+      if (item.strKind == "label") continue;
       pmg->mg_bEnabled = LuaMenuBool(item.enabled, TRUE, strWhat);
-      apmgButtons.push_back(pmg);
+      apmgFocusable.push_back(pmg);
     }
-    for (size_t i = 0; i < apmgButtons.size(); i++) {
-      apmgButtons[i]->mg_pmgUp = apmgButtons[(i + apmgButtons.size() - 1) % apmgButtons.size()];
-      apmgButtons[i]->mg_pmgDown = apmgButtons[(i + 1) % apmgButtons.size()];
+    for (size_t i = 0; i < apmgFocusable.size(); i++) {
+      apmgFocusable[i]->mg_pmgUp = apmgFocusable[(i + apmgFocusable.size() - 1) % apmgFocusable.size()];
+      apmgFocusable[i]->mg_pmgDown = apmgFocusable[(i + 1) % apmgFocusable.size()];
     }
     const BOOL bDefaultShown = lm_pState->pmgDefault != NULL && lm_pState->pmgDefault->mg_lnNode.IsLinked();
     gm_pmgSelectedByDefault = bDefaultShown ? lm_pState->pmgDefault
-                            : !apmgButtons.empty() ? apmgButtons[0] : NULL;
+                            : !apmgFocusable.empty() ? apmgFocusable[0] : NULL;
   }
 }
 
@@ -5243,97 +5308,10 @@ void CVideoOptionsMenu::StartMenu(void)
 }
 
 // ------------------------ CAudioOptionsMenu implementation
-static void OnWaveVolumeChange(INDEX iCurPos)
-{
-  _pShell->SetFLOAT("snd_fSoundVolume", iCurPos/FLOAT(VOLUME_STEPS));
-}
 
-void WaveSliderChange(void)
-{
-  if (_bMouseRight) {
-    mgWaveVolume.mg_iCurPos+=5;
-  } else {
-    mgWaveVolume.mg_iCurPos-=5;
-  }
-  mgWaveVolume.ApplyCurrentPosition();
-}
 
-void FrequencyTriggerChange(INDEX iDummy)
-{
-  sam_bAutoAdjustAudio = 0;
-  mgAudioAutoTrigger.mg_iSelected = 0;
-  mgAudioAutoTrigger.ApplyCurrentSelection();
-}
 
-void MPEGSliderChange(void)
-{
-  if (_bMouseRight) {
-    mgMPEGVolume.mg_iCurPos+=5;
-  } else {
-    mgMPEGVolume.mg_iCurPos-=5;
-  }
-  mgMPEGVolume.ApplyCurrentPosition();
-}
 
-static void OnMPEGVolumeChange(INDEX iCurPos)
-{
-  _pShell->SetFLOAT("snd_fMusicVolume", iCurPos/FLOAT(VOLUME_STEPS));
-}
-
-void CAudioOptionsMenu::Initialize_t(void)
-{
-  // intialize Audio options menu
-  mgAudioOptionsTitle.mg_boxOnScreen = BoxTitle();
-  mgAudioOptionsTitle.mg_strText = TRANS("AUDIO");
-  gm_lhGadgets.AddTail( mgAudioOptionsTitle.mg_lnNode);
-
-  TRIGGER_MG(mgAudioAutoTrigger, 0,
-          mgAudioOptionsApply, mgFrequencyTrigger, TRANS("AUTO-ADJUST"), astrNoYes);
-  mgAudioAutoTrigger.mg_strTip = TRANS("adjust quality to fit your system");
-  
-  TRIGGER_MG(mgFrequencyTrigger, 1,
-          mgAudioAutoTrigger, mgAudioAPITrigger, TRANS("FREQUENCY"), astrFrequencyRadioTexts);
-  mgFrequencyTrigger.mg_strTip = TRANS("select sound quality or turn sound off");
-  mgFrequencyTrigger.mg_pOnTriggerChange = FrequencyTriggerChange;
-
-  TRIGGER_MG(mgAudioAPITrigger, 2,
-          mgFrequencyTrigger, mgWaveVolume, TRANS("SOUND SYSTEM"), astrSoundAPIRadioTexts);
-  mgAudioAPITrigger.mg_strTip = TRANS("choose sound system (API) to use");
-  mgAudioAPITrigger.mg_pOnTriggerChange = FrequencyTriggerChange;
-
-  mgWaveVolume.mg_boxOnScreen = BoxMediumRow(3, _fGlobalModAdjuster);
-  mgWaveVolume.mg_strText = TRANS("SOUND EFFECTS VOLUME");
-  mgWaveVolume.mg_strTip = TRANS("adjust volume of in-game sound effects");
-  mgWaveVolume.mg_pmgUp = &mgAudioAPITrigger;
-  mgWaveVolume.mg_pmgDown = &mgMPEGVolume;
-  mgWaveVolume.mg_pOnSliderChange = &OnWaveVolumeChange;
-  mgWaveVolume.mg_pActivatedFunction = WaveSliderChange;
-  gm_lhGadgets.AddTail( mgWaveVolume.mg_lnNode);
-
-  mgMPEGVolume.mg_boxOnScreen = BoxMediumRow(4, _fGlobalModAdjuster);
-  mgMPEGVolume.mg_strText = TRANS("MUSIC VOLUME");
-  mgMPEGVolume.mg_strTip = TRANS("adjust volume of in-game music");
-  mgMPEGVolume.mg_pmgUp = &mgWaveVolume;
-  mgMPEGVolume.mg_pmgDown = &mgAudioOptionsApply;
-  mgMPEGVolume.mg_pOnSliderChange = &OnMPEGVolumeChange;
-  mgMPEGVolume.mg_pActivatedFunction = MPEGSliderChange;
-  gm_lhGadgets.AddTail( mgMPEGVolume.mg_lnNode);
-
-  mgAudioOptionsApply.mg_bfsFontSize = BFS_LARGE;
-  mgAudioOptionsApply.mg_boxOnScreen = BoxBigRow(4, _fGlobalButtonAdjuster);
-  mgAudioOptionsApply.mg_strText = TRANS("APPLY");
-  mgAudioOptionsApply.mg_strTip = TRANS("activate selected options");
-  gm_lhGadgets.AddTail( mgAudioOptionsApply.mg_lnNode);
-  mgAudioOptionsApply.mg_pmgUp = &mgMPEGVolume;
-  mgAudioOptionsApply.mg_pmgDown = &mgAudioAutoTrigger;
-  mgAudioOptionsApply.mg_pActivatedFunction = &ApplyAudioOptions;
-}
-
-void CAudioOptionsMenu::StartMenu(void)
-{
-  RefreshSoundFormat();
-  CGameMenu::StartMenu();
-}
 
 // ------------------------ CLevelsMenu implementation
 void CLevelsMenu::FillListItems(void)

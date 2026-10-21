@@ -13,5 +13,6 @@ read_globals = {
   "actions", "difficulty", "open_menu", "menu_enabled", "set_custom_level",
   "start_single_player_game", "player_name", "is_server", "is_recording_demo",
   "running_single_player", "host_address", "join_address", "connection_name",
+  "refresh", "sound_format", "set_sound_format", "audio_auto_adjust",
 }
 max_line_length = 110

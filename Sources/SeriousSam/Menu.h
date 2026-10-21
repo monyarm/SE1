@@ -294,12 +294,6 @@ public:
   void Initialize_t(void);
 };
 
-class CAudioOptionsMenu : public CGameMenu {
-public:
-  void StartMenu(void);
-  void Initialize_t(void);
-};
-
 class CCustomizeKeyboardMenu : public CGameMenu {
 public:
   void Initialize_t(void);

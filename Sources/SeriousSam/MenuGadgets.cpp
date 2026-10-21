@@ -944,6 +944,11 @@ INDEX GetNewLoopValue( int iVKey, INDEX iCurrent, INDEX ctMembers)
 
 CMGTrigger::CMGTrigger( void) 
 {
+  // a trigger made at run time gets no zero-filled statics' defaults
+  mg_pPreTriggerChange = NULL;
+  mg_astrTexts = NULL;
+  mg_ctTexts = 0;
+  mg_iSelected = 0;
   mg_pOnTriggerChange = NULL;
   mg_iCenterI = 0;
   mg_bVisual = FALSE;
