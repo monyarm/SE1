@@ -103,6 +103,13 @@ CTString ui_strPreviewHud;
 // stale pick from the other game must not silently override this game's default.
 CTString ui_strPresetGame;
 INDEX ui_colHud = 0;   // 0 = use the preset's colour
+// The settings preview can pin the HUD's clock, so it draws the same picture every
+// frame (blinking, the message slide, powerup timers) and can be compared.
+INDEX ui_bPreviewFreeze = 0;
+static BOOL _bHudClockPinned = FALSE;
+static TIME _tmHudPinned = 0.0f;
+static TIME HUD_Tick(void)       { return _bHudClockPinned ? _tmHudPinned : _pTimer->CurrentTick(); }
+static TIME HUD_LerpedTick(void) { return _bHudClockPinned ? _tmHudPinned : _pTimer->GetLerpedCurrentTick(); }
 // The bottom unread-messages box lands on the powerup row. Upstream (tx00100xt)
 // draws it that way too, so it stays the default; this moves it above the row.
 INDEX hud_bMessagesAbovePowerups = FALSE;
@@ -420,7 +427,7 @@ static COLOR AddShaker( PIX const pixAmmount, INDEX const iCurrentValue, INDEX &
 {
   // update shaking if needed
   fMoverX = fMoverY = 0.0f;
-  const TIME tmNow = _pTimer->GetLerpedCurrentTick();
+  const TIME tmNow = HUD_LerpedTick();
   if( iCurrentValue != iLastValue) {
     iLastValue = iCurrentValue;
     tmChanged  = tmNow;
@@ -1009,7 +1016,7 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
     if (ui_colHud != 0) _colHUD = (COLOR)ui_colHud;
   }
   _ulAlphaHUD = NormFloatToByte(hud_fOpacity);
-  _tmNow = _pTimer->CurrentTick();
+  _tmNow = HUD_Tick();
 
   // determine hud colorization;
   COLOR colMax = SE_COL_BLUEGREEN_LT;
@@ -1181,7 +1188,7 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
   BOOL  bBombFiring = FALSE;
   // draw serious bomb
 #define BOMB_FIRE_TIME 1.5f
-  if (tmBombFired+BOMB_FIRE_TIME>_pTimer->GetLerpedCurrentTick()) {
+  if (tmBombFired+BOMB_FIRE_TIME>HUD_LerpedTick()) {
     fBombCount++;
     if (fBombCount>3) { fBombCount = 3; }
     bBombFiring = TRUE;
@@ -1192,7 +1199,7 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
     COLOR colBombIcon = C_WHITE;
     COLOR colBombBar = _colHUDText; if (fBombCount==1) { colBombBar = C_RED; }
     if (bBombFiring) { 
-      FLOAT fFactor = (_pTimer->GetLerpedCurrentTick() - tmBombFired)/BOMB_FIRE_TIME;
+      FLOAT fFactor = (HUD_LerpedTick() - tmBombFired)/BOMB_FIRE_TIME;
       colBombBorder = LerpColor(colBombBorder, C_RED, fFactor);
       colBombIcon = LerpColor(colBombIcon, C_RED, fFactor);
       colBombBar = LerpColor(colBombBar, C_RED, fFactor);
@@ -1363,7 +1370,7 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
 
   // draw oxygen info if needed
   BOOL bOxygenOnScreen = FALSE;
-  fValue = _penPlayer->en_tmMaxHoldBreath - (_pTimer->CurrentTick() - _penPlayer->en_tmLastBreathed);
+  fValue = _penPlayer->en_tmMaxHoldBreath - (HUD_Tick() - _penPlayer->en_tmLastBreathed);
   if( _penPlayer->IsConnected() && (_penPlayer->GetFlags()&ENF_ALIVE) && fValue<30.0f) { 
     // prepare and draw oxygen info
     fRow = pixTopBound + fOneUnit + fNextUnit;
@@ -1635,7 +1642,7 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
       const FLOAT tmIn = 0.5f;
       const FLOAT tmOut = 0.5f;
       const FLOAT tmStay = 2.0f;
-      FLOAT tmDelta = _pTimer->GetLerpedCurrentTick()-_penPlayer->m_tmAnimateInbox;
+      FLOAT tmDelta = HUD_LerpedTick()-_penPlayer->m_tmAnimateInbox;
       COLOR col = _colHUD;
       if (tmDelta>0 && tmDelta<(tmIn+tmStay+tmOut) && bSinglePlay) {
         FLOAT fRatio = 0.0f;
@@ -1776,6 +1783,7 @@ extern void InitHUD(void)
     _pShell->DeclareSymbol("persistent user INDEX hud_bMessagesAbovePowerups;", (void *)&hud_bMessagesAbovePowerups);
     _pShell->DeclareSymbol("persistent user INDEX hud_bOldBarPositions;", (void *)&hud_bOldBarPositions);
     _pShell->DeclareSymbol("user CTString ui_strPreviewHud;", (void *)&ui_strPreviewHud);
+    _pShell->DeclareSymbol("user INDEX ui_bPreviewFreeze;", (void *)&ui_bPreviewFreeze);
     // The menu draws the HUD appearance through this; the exe cannot link the
     // entity module, so it comes in as a shell symbol (see CMGUIPreview::Render).
     _pShell->DeclareSymbol("void plr_PrepareHudPreset(void);", (void *)&HUD_PreparePreset);
@@ -2003,7 +2011,9 @@ DECL_DLL void HUD_RenderPreview( INDEX iDrawportLo, INDEX iDrawportHi )
 
   // Everything that only shows for a moment in play is on all the time here: the
   // weapon-change row, and the new-message box sliding in every few seconds.
-  const TIME tmNow = _pTimer->CurrentTick();
+  _bHudClockPinned = ui_bPreviewFreeze != 0;
+  _tmHudPinned = 2.0f;   // the message box at rest in the middle, nothing blinking
+  const TIME tmNow = HUD_Tick();
   sppenPreviewWeapons->m_tmWeaponChangeRequired = tmNow;
   sppenPreview->m_tmAnimateInbox = tmNow - fmod(tmNow, 8.0f);   // 3s slide, 5s at rest
   HUD_GamePreviewSample(sppenPreview, tmNow);
@@ -2022,4 +2032,5 @@ DECL_DLL void HUD_RenderPreview( INDEX iDrawportLo, INDEX iDrawportHi )
   // none, and the real call site passes the same player in single player.
   DrawHUD( sppenPreview, pdp, /*bSnooping=*/FALSE, sppenPreview);
   *psp = spSaved;
+  _bHudClockPinned = FALSE;
 }
