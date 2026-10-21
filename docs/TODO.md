@@ -221,6 +221,22 @@ plan. Ordered roughly by the recommended implementation sequence.
 - **Multiplayer file check.** It hashes the file actually used. That's correct as
   long as every player runs the same mods, which is required already.
 
+## Network consistency
+
+- **Retire the file CRC check.** A joining client sends CRCs of the files the
+  session uses, the entity and game modules included (`CRCT_AddFile_t`,
+  `CEntityClass::AddToCRCTable`). Module binaries differ per platform and compiler,
+  so co-op between Linux, the BSDs, macOS and later Windows builds would always
+  fail the check.
+- **Replace it with what actually has to match:**
+  - the hashes of the content in use: the archives (`.gro`) and loose assets of the
+    content VFS, in load order;
+  - the build's commit hash (the build-id version);
+  - the mod list: the content menu's enabled sources and their order.
+- Until then the module checksum reads the file the loader really opened
+  (`CDynamicLoader::GetPath`) under its logical name, so a run from the build tree
+  can host.
+
 ## Version handling
 
 - **TFE/TSE build/version attribute gating.** Parse the build/version (e.g. from the

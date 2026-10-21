@@ -22,6 +22,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Entities/Precaching.h>
 #include <Engine/Base/Translation.h>
 #include <Engine/Base/CRCTable.h>
+#include <Engine/Base/CRC.h>
 #include <Engine/Base/Shell.h>
 #include <Engine/Base/Console.h>
 
@@ -381,6 +382,24 @@ BOOL CEntityClass::IsAutoFreed(void)
   return FALSE;
 };
 // gather the CRC of the file
+// The CRC of the module file a loader opened; 0 (the CRC table then reads the
+// file by name) when the loader can't say which file that was.
+static ULONG ClassDLLCRC(CDynamicLoader *pdl)
+{
+  const char *strPath = pdl != NULL ? pdl->GetPath() : "";
+  if (strPath == NULL || strPath[0] == 0) return 0;
+  FILE *f = fopen(strPath, "rb");
+  if (f == NULL) return 0;
+  ULONG ulCRC;
+  CRC_Start(ulCRC);
+  UBYTE aub[64*1024];
+  size_t ct;
+  while ((ct = fread(aub, 1, sizeof(aub), f)) > 0) CRC_AddBlock(ulCRC, aub, (ULONG)ct);
+  fclose(f);
+  CRC_Finish(ulCRC);
+  return ulCRC;
+}
+
 void CEntityClass::AddToCRCTable(void)
 {
   const CTFileName &fnm = GetName();
@@ -392,8 +411,9 @@ void CEntityClass::AddToCRCTable(void)
 
   // add the file itself
   CRCT_AddFile_t(fnm);
-  // add its DLL
-  CRCT_AddFile_t(ec_fnmClassDLL);
+  // add its DLL, under the name every machine uses, but checked from the file
+  // that was really loaded (the loader may find it beside the executable instead)
+  CRCT_AddFile_t(ec_fnmClassDLL, ClassDLLCRC(ec_hiClassDLL));
 }
 
 /* Get pointer to entity property from its name. */

@@ -16,6 +16,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /* rcg10072001 Implemented. */
 
 #include <dlfcn.h>
+#ifndef PLATFORM_MACOSX
+#include <link.h>   // dlinfo's link_map
+#endif
 #include <locale.h>
 #include <dirent.h>
 #include <errno.h>
@@ -67,12 +70,14 @@ public:
     virtual ~CUnixDynamicLoader(void);
     virtual void *FindSymbol(const char *sym);
     virtual const char *GetError(void);
+    virtual const char *GetPath(void) { return (const char *)path; }
 
 protected:
     void DoOpen(const char *lib);
     void SetError(void);
     void *module;
     CTString *err;
+    CTString path;
 };
 
 
@@ -163,6 +168,12 @@ void CUnixDynamicLoader::DoOpen(const char *lib)
     if (module == NULL) {
         SetError();
     }
+    #ifndef PLATFORM_MACOSX
+    else {
+        struct link_map *plm = NULL;
+        if (::dlinfo(module, RTLD_DI_LINKMAP, &plm) == 0 && plm != NULL && plm->l_name != NULL) path = plm->l_name;
+    }
+    #endif
 }
 
 
