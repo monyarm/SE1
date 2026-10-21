@@ -287,14 +287,6 @@ CTString astrGameTypeRadioTexts[] = {
   "", "", "", "", "", 
 };
 INDEX ctGameTypeRadioTexts = 1;
-CTString astrDifficultyRadioTexts[] = {
-  RADIOTRANS("Tourist"),
-  RADIOTRANS("Easy"),
-  RADIOTRANS("Normal"),
-  RADIOTRANS("Hard"),
-  RADIOTRANS("Serious"),
-  RADIOTRANS("Mental"),
-};
 CTString astrSplitScreenRadioTexts[] = {
   RADIOTRANS( "1"),
   RADIOTRANS( "2 - split screen"),
@@ -563,13 +555,7 @@ CLuaMenu gmNetworkOpenMenu("network_open");
 CLuaMenu gmSplitScreenMenu("split_screen");
 
 // -------- Split screen start menu
-CSplitStartMenu gmSplitStartMenu;
-CMGTitle mgSplitStartTitle;
-CMGTrigger mgSplitGameType;
-CMGTrigger mgSplitDifficulty;
-CMGButton mgSplitLevel;
-CMGButton mgSplitOptions;
-CMGButton mgSplitStartStart;
+CLuaMenu gmSplitStartMenu("split_start");
 
 // -------- Select players menu
 CSelectPlayersMenu gmSelectPlayersMenu;
@@ -1218,7 +1204,7 @@ void StartSelectPlayersMenuFromOpen(void)
 }
 void StartSelectLevelFromSplit(void)
 {
-  FilterLevels(SpawnFlagsForGameType(mgSplitGameType.mg_iSelected));
+  FilterLevels(SpawnFlagsForGameType(_pShell->GetINDEX("gam_iStartMode")));
   void StartSplitStartMenu(void);
   _pAfterLevelChosen = StartSplitStartMenu;
   ChangeToMenu( &gmLevelsMenu);
@@ -2108,7 +2094,6 @@ void InitializeMenus(void)
     TRANSLATERADIOARRAY(astrDisplayAPIRadioTexts);
     TRANSLATERADIOARRAY(astrDisplayPrefsRadioTexts);
     TRANSLATERADIOARRAY(astrBitsPerPixelRadioTexts);
-    TRANSLATERADIOARRAY(astrDifficultyRadioTexts);
     TRANSLATERADIOARRAY(astrMaxPlayersRadioTexts);
     TRANSLATERADIOARRAY(astrWeapon);
     TRANSLATERADIOARRAY(astrSplitScreenRadioTexts);
@@ -2237,8 +2222,6 @@ void InitializeMenus(void)
     gmSplitScreenMenu.gm_pgmParentMenu = &gmMainMenu;
 
     gmSplitStartMenu.Initialize_t();
-    gmSplitStartMenu.gm_strName="SplitStart";
-    gmSplitStartMenu.gm_pmgSelectedByDefault = &mgSplitStartStart;
     gmSplitStartMenu.gm_pgmParentMenu = &gmSplitScreenMenu;
   }
   catch (const char *strError)
@@ -3331,6 +3314,9 @@ static void LuaMenuBindings(void)
     { "game_options_network",   &StartGameOptionsFromNetwork },
     { "start_network_game",     &StartSelectPlayersMenuFromNetwork },
     { "join_network_game",      &StartSelectPlayersMenuFromOpen },
+    { "select_level_split",     &StartSelectLevelFromSplit },
+    { "game_options_split",     &StartGameOptionsFromSplitScreen },
+    { "start_split_game",       &StartSelectPlayersMenuFromSplit },
   };
   for (size_t i = 0; i < sizeof(aActions)/sizeof(aActions[0]); i++) actions[aActions[i].strName] = aActions[i].pFunction;
 
@@ -6765,85 +6751,5 @@ void CSelectPlayersMenu::EndMenu(void)
 CTString _strPort;
 // ------------------------ CNetworkOpenMenu implementation
 // ------------------------ CSplitScreenMenu implementation
-void UpdateSplitLevel(INDEX iDummy)
-{
-  ValidateLevelForFlags(_pGame->gam_strCustomLevel, 
-    SpawnFlagsForGameType(mgSplitGameType.mg_iSelected));
-  mgSplitLevel.mg_strText = FindLevelByFileName(_pGame->gam_strCustomLevel).li_strName;
-}
 
 // ------------------------ CSplitStartMenu implementation
-void CSplitStartMenu::Initialize_t(void)
-{
-  // intialize split screen menu
-  mgSplitStartTitle.mg_boxOnScreen = BoxTitle();
-  mgSplitStartTitle.mg_strText = TRANS("START SPLIT SCREEN");
-  gm_lhGadgets.AddTail( mgSplitStartTitle.mg_lnNode);
-
-  // game type trigger
-  TRIGGER_MG(mgSplitGameType, 0,
-       mgSplitStartStart, mgSplitDifficulty, TRANS("Game type:"), astrGameTypeRadioTexts);
-  mgSplitGameType.mg_ctTexts = ctGameTypeRadioTexts;
-  mgSplitGameType.mg_strTip = TRANS("choose type of multiplayer game");
-  mgSplitGameType.mg_pOnTriggerChange = UpdateSplitLevel;
-  // difficulty trigger
-  TRIGGER_MG(mgSplitDifficulty, 1,
-       mgSplitGameType, mgSplitLevel, TRANS("Difficulty:"), astrDifficultyRadioTexts);
-  mgSplitDifficulty.mg_strTip = TRANS("choose difficulty level");
-
-  // level name
-  mgSplitLevel.mg_strText = "";
-  mgSplitLevel.mg_strLabel = TRANS("Level:");
-  mgSplitLevel.mg_boxOnScreen = BoxMediumRow(2, _fGlobalModAdjuster);
-  mgSplitLevel.mg_bfsFontSize = BFS_MEDIUM;
-  mgSplitLevel.mg_iCenterI = -1;
-  mgSplitLevel.mg_pmgUp = &mgSplitDifficulty;
-  mgSplitLevel.mg_pmgDown = &mgSplitOptions;
-  mgSplitLevel.mg_strTip = TRANS("choose the level to start");
-  mgSplitLevel.mg_pActivatedFunction = &StartSelectLevelFromSplit;
-  gm_lhGadgets.AddTail( mgSplitLevel.mg_lnNode);
-
-  // options button
-  mgSplitOptions.mg_strText = TRANS("Game options");
-  mgSplitOptions.mg_boxOnScreen = BoxMediumRow(3, _fGlobalModAdjuster);
-  mgSplitOptions.mg_bfsFontSize = BFS_MEDIUM;
-  mgSplitOptions.mg_iCenterI = 0;
-  mgSplitOptions.mg_pmgUp = &mgSplitLevel;
-  mgSplitOptions.mg_pmgDown = &mgSplitStartStart;
-  mgSplitOptions.mg_strTip = TRANS("adjust game rules");
-  mgSplitOptions.mg_pActivatedFunction = &StartGameOptionsFromSplitScreen;
-  gm_lhGadgets.AddTail( mgSplitOptions.mg_lnNode);
-
-  // start button
-  mgSplitStartStart.mg_bfsFontSize = BFS_LARGE;
-  mgSplitStartStart.mg_boxOnScreen = BoxBigRow(4, _fGlobalButtonAdjuster);
-  mgSplitStartStart.mg_pmgUp = &mgSplitOptions;
-  mgSplitStartStart.mg_pmgDown = &mgSplitGameType;
-  mgSplitStartStart.mg_strText = TRANS("START");
-  gm_lhGadgets.AddTail( mgSplitStartStart.mg_lnNode);
-  mgSplitStartStart.mg_pActivatedFunction = &StartSelectPlayersMenuFromSplit;
-}
-
-void CSplitStartMenu::StartMenu(void)
-{
-  extern INDEX sam_bMentalActivated;
-  mgSplitDifficulty.mg_ctTexts = sam_bMentalActivated?6:5;
-
-  mgSplitGameType.mg_iSelected = Clamp(_pShell->GetINDEX("gam_iStartMode"), (INDEX)0, ctGameTypeRadioTexts-1);
-  mgSplitGameType.ApplyCurrentSelection();
-  mgSplitDifficulty.mg_iSelected = _pShell->GetINDEX("gam_iStartDifficulty")+1;
-  mgSplitDifficulty.ApplyCurrentSelection();
-
-  // clamp maximum number of players to at least 4
-  _pShell->SetINDEX("gam_ctMaxPlayers", ClampDn(_pShell->GetINDEX("gam_ctMaxPlayers"), (INDEX)4));
-
-  UpdateSplitLevel(0);
-  CGameMenu::StartMenu();
-}
-void CSplitStartMenu::EndMenu(void)
-{
-  _pShell->SetINDEX("gam_iStartDifficulty", mgSplitDifficulty.mg_iSelected-1);
-  _pShell->SetINDEX("gam_iStartMode", mgSplitGameType.mg_iSelected);
-
-  CGameMenu::EndMenu();
-}

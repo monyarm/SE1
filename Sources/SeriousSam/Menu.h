@@ -230,13 +230,6 @@ public:
   void StartMenu(void);
 };
 
-class CSplitStartMenu: public CGameMenu {
-public:
-  void Initialize_t(void);
-  void StartMenu(void);
-  void EndMenu(void);
-};
-
 class CSelectPlayersMenu: public CGameMenu {
 public:
   BOOL gm_bAllowDedicated;

@@ -1,6 +1,6 @@
 -- Start a network game server (see main.lua for the fields). The settings are
 -- written as they change; START picks the local players next.
-local difficulties = require("difficulties")
+local session = require("ui.menus.session")
 local function choice(order, row, text, tip, values, cvar_name, from, to)
   return {
     order = order,
@@ -56,47 +56,9 @@ return {
         setcvar("gam_strSessionName", text)
       end,
     },
-    game_type = {
-      order = 20,
-      kind = "choice",
-      text = "Game type:",
-      tip = "choose type of multiplayer game",
-      values = game_types,
-      get = function()
-        return cvar("gam_iStartMode") + 1
-      end,
-      on_change = function(value)
-        setcvar("gam_iStartMode", value - 1)
-        validate_level(value - 1) -- a level the game type can be played on
-        refresh()
-      end,
-    },
-    difficulty = {
-      order = 30,
-      kind = "choice",
-      text = "Difficulty:",
-      tip = "choose difficulty level",
-      values = difficulties.names,
-      get = function()
-        return difficulties.index(cvar("gam_iStartDifficulty"))
-      end,
-      on_change = function(value)
-        setcvar("gam_iStartDifficulty", difficulties.level(value))
-      end,
-    },
-    level = {
-      order = 40,
-      box = "medium",
-      offset = "mod",
-      font = "medium",
-      align = -1,
-      caption = "Level:",
-      tip = "choose the level to start",
-      text = function()
-        return level_title(custom_level())
-      end,
-      action = actions.select_level_network,
-    },
+    game_type = session.game_type(20),
+    difficulty = session.difficulty(30),
+    level = session.level(40, actions.select_level_network),
     max_players = choice(
       50,
       nil,
@@ -131,15 +93,7 @@ return {
       from_zero,
       to_zero
     ),
-    game_options = {
-      order = 80,
-      box = "medium",
-      offset = "mod",
-      font = "medium",
-      text = "Game options",
-      tip = "adjust game rules",
-      action = actions.game_options_network,
-    },
+    game_options = session.game_options(80, actions.game_options_network),
     start = {
       order = 90,
       text = "START",
