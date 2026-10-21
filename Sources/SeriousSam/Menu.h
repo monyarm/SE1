@@ -83,9 +83,15 @@ public:
   void BeSmall(void);
 };
 
-class CMainMenu : public CGameMenu {
+// A menu built from a script, ui/menus/<name>.lua (see Menu.cpp, CLuaMenu): its
+// title and items, laid out as rows, with navigation following their order.
+class CLuaMenu : public CGameMenu {
 public:
+  const char *lm_strScript;
+  struct LuaMenuState *lm_pState;   // the gadgets and script values it owns
+  CLuaMenu(const char *strScript) : lm_strScript(strScript), lm_pState(NULL) {}
   void Initialize_t(void);
+  void Destroy(void);
   void StartMenu(void);
 };
 

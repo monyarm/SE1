@@ -165,6 +165,9 @@ CMGButton::CMGButton( void)
   mg_iCursorPos = -1;
   mg_bRectangle = FALSE;
   mg_bMental = FALSE;
+  // static buttons got these zeroed for free; a button made at run time does not
+  mg_bEditing = FALSE;
+  mg_bHighlighted = FALSE;
 }
 
 

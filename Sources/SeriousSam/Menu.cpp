@@ -27,6 +27,8 @@
 #include "MenuPrinting.h"
 #include "LevelInfo.h"
 #include "VarList.h"
+#include <Engine/Script/Se1Lua.h>
+#include <sol/sol.hpp>
 
 // macros for translating radio button text arrays
 #define RADIOTRANS(str) ("ETRS" str)
@@ -352,18 +354,7 @@ CMGButton mgConfirmYes;
 CMGButton mgConfirmNo;
 
 // -------- Main menu
-CMainMenu gmMainMenu;
-//CMGTitle mgMainTitle;
-CMGButton mgMainVersionLabel;
-CMGButton mgMainModLabel;
-CMGButton mgMainSingle;
-CMGButton mgMainNetwork;
-CMGButton mgMainSplitScreen;
-CMGButton mgMainDemo;
-CMGButton mgMainMods;
-CMGButton mgMainHighScore;
-CMGButton mgMainOptions;
-CMGButton mgMainQuit;
+CLuaMenu gmMainMenu("main");
 
 // -------- InGame menu
 CInGameMenu gmInGameMenu;
@@ -2357,6 +2348,9 @@ void InitializeMenus(void)
     // initialize game type strings table
     InitGameTypes();
 
+    // what menu scripts can ask the game
+    SE_Lua()["menu_enabled"] = [](const std::string &strMenu) { return IsMenuEnabled(strMenu.c_str()) != FALSE; };
+
     // ------------------- Initialize menus
     gmConfirmMenu.Initialize_t();
     gmConfirmMenu.gm_strName="Confirm";
@@ -2364,8 +2358,6 @@ void InitializeMenus(void)
     gmConfirmMenu.gm_pgmParentMenu = NULL;
 
     gmMainMenu.Initialize_t();
-    gmMainMenu.gm_strName="Main";
-    gmMainMenu.gm_pmgSelectedByDefault = &mgMainSingle;
     gmMainMenu.gm_pgmParentMenu = NULL;
 
     gmInGameMenu.Initialize_t();
@@ -3483,116 +3475,180 @@ BOOL CConfirmMenu::OnKeyDown(int iVKey)
 }
 
 // ------------------------ CMainMenu implementation
-void CMainMenu::Initialize_t(void)
+// ------------------------ CLuaMenu implementation
+//
+// A script returns { name = "<shell name>", title = "...", items = { ... } }. An
+// item is a button unless `label = true`; its fields:
+//   text     string, or a function giving it each time the menu opens
+//   tip      the line shown at the bottom while it is focused
+//   font     "large" (default for buttons), "medium" or "small"
+//   box      "big" (default), "medium" or "version"; rows count from 0, and an
+//            item without `row` takes the row after the previous one
+//   offset   "button" (default) or "mod": which global row offset the box uses
+//   align    -1 left, 0 centre (default), +1 right
+//   action   the name of a C++ action (see _mapMenuActions), or a function
+//   enabled  a boolean or a function, checked each time the menu opens
+//   default  true on the item focused when the menu opens (else the first button)
+// Texts and tips are translated. Buttons link up and down in their order, wrapping.
+
+struct LuaMenuItem {
+  CMGButton *pmg;
+  sol::object text, enabled;
+};
+struct LuaMenuState {
+  std::vector<LuaMenuItem> aItems;
+  CMGTitle *pmgTitle = NULL;
+  std::string strName;
+};
+
+// A button whose action is a script function.
+class CMGLuaButton : public CMGButton {
+public:
+  sol::protected_function mg_fnActivate;
+  void OnActivate(void) {
+    if (!mg_fnActivate.valid() || !mg_bEnabled) { CMGButton::OnActivate(); return; }
+    PlayMenuSound(_psdPress);
+    _pmgLastActivatedGadget = this;
+    sol::protected_function_result r = mg_fnActivate();
+    if (!r.valid()) { sol::error e = r; SE_LuaReport("menu action", e.what()); }
+  }
+};
+
+// What a script's `action = "<name>"` runs.
+static const std::map<std::string, void (*)(void)> _mapMenuActions = {
+  { "single_player", &StartSinglePlayerMenu },
+  { "network",       &StartNetworkMenu },
+  { "split_screen",  &StartSplitScreenMenu },
+  { "demo",          &StartDemoLoadMenu },
+  { "content",       &StartContentMenu },
+  { "high_scores",   &StartHighScoreMenu },
+  { "options",       &StartOptionsMenu },
+  { "quit",          &ExitConfirm },
+};
+
+// A script value that is a string, or a function giving one; "" otherwise.
+static CTString LuaMenuString(const sol::object &o, const char *strWhat)
 {
-  // intialize main menu
-/*
-  mgMainTitle.mg_strText = "SERIOUS SAM - BETA";  // nothing to see here, kazuya
-  mgMainTitle.mg_boxOnScreen = BoxTitle();
-  gm_lhGadgets.AddTail( mgMainTitle.mg_lnNode);
-  */
-
-  extern CTString sam_strVersion;
-  mgMainVersionLabel.mg_strText = sam_strVersion;
-  mgMainVersionLabel.mg_boxOnScreen = BoxVersion(_fGlobalModAdjuster);
-  mgMainVersionLabel.mg_bfsFontSize = BFS_MEDIUM;
-  mgMainVersionLabel.mg_iCenterI = +1;
-  mgMainVersionLabel.mg_bEnabled = FALSE;
-  mgMainVersionLabel.mg_bLabel = TRUE;
-  gm_lhGadgets.AddTail( mgMainVersionLabel.mg_lnNode);
-
-  extern CTString sam_strModName;
-  mgMainModLabel.mg_strText = sam_strModName;
-  mgMainModLabel.mg_boxOnScreen = BoxMediumRow(-2.0f, _fGlobalModAdjuster);
-  mgMainModLabel.mg_bfsFontSize = BFS_MEDIUM;
-  mgMainModLabel.mg_iCenterI = 0;
-  mgMainModLabel.mg_bEnabled = FALSE;
-  mgMainModLabel.mg_bLabel = TRUE;
-  gm_lhGadgets.AddTail( mgMainModLabel.mg_lnNode);
-
-  mgMainSingle.mg_strText = TRANS("SINGLE PLAYER");
-  mgMainSingle.mg_bfsFontSize = BFS_LARGE;
-  mgMainSingle.mg_boxOnScreen = BoxBigRow(0.0f, _fGlobalButtonAdjuster);
-  mgMainSingle.mg_strTip = TRANS("single player game menus");
-  gm_lhGadgets.AddTail( mgMainSingle.mg_lnNode);
-  mgMainSingle.mg_pmgUp = &mgMainQuit;
-  mgMainSingle.mg_pmgDown = &mgMainNetwork;
-  mgMainSingle.mg_pActivatedFunction = &StartSinglePlayerMenu;
-
-  mgMainNetwork.mg_strText = TRANS("NETWORK");
-  mgMainNetwork.mg_bfsFontSize = BFS_LARGE;
-  mgMainNetwork.mg_boxOnScreen = BoxBigRow(1.0f, _fGlobalButtonAdjuster);
-  mgMainNetwork.mg_strTip = TRANS("LAN/iNet multiplayer menus");
-  gm_lhGadgets.AddTail( mgMainNetwork.mg_lnNode);
-  mgMainNetwork.mg_pmgUp = &mgMainSingle;
-  mgMainNetwork.mg_pmgDown = &mgMainSplitScreen;
-  mgMainNetwork.mg_pActivatedFunction = StartNetworkMenu;
-
-  mgMainSplitScreen.mg_strText = TRANS("SPLIT SCREEN");
-  mgMainSplitScreen.mg_bfsFontSize = BFS_LARGE;
-  mgMainSplitScreen.mg_boxOnScreen = BoxBigRow(2.0f, _fGlobalButtonAdjuster);
-  mgMainSplitScreen.mg_strTip = TRANS("play with multiple players on one computer");
-  gm_lhGadgets.AddTail( mgMainSplitScreen.mg_lnNode);
-  mgMainSplitScreen.mg_pmgUp = &mgMainNetwork;
-  mgMainSplitScreen.mg_pmgDown = &mgMainDemo;
-  mgMainSplitScreen.mg_pActivatedFunction = &StartSplitScreenMenu;
-
-  mgMainDemo.mg_strText = TRANS("DEMO");
-  mgMainDemo.mg_bfsFontSize = BFS_LARGE;
-  mgMainDemo.mg_boxOnScreen = BoxBigRow(3.0f, _fGlobalButtonAdjuster);
-  mgMainDemo.mg_strTip = TRANS("play a game demo");
-  gm_lhGadgets.AddTail( mgMainDemo.mg_lnNode);
-  mgMainDemo.mg_pmgUp = &mgMainSplitScreen;
-  mgMainDemo.mg_pmgDown = &mgMainMods;
-  mgMainDemo.mg_pActivatedFunction = &StartDemoLoadMenu;
-
-  mgMainMods.mg_strText = TRANS("MODS");
-  mgMainMods.mg_bfsFontSize = BFS_LARGE;
-  mgMainMods.mg_boxOnScreen = BoxBigRow(4.0f, _fGlobalButtonAdjuster);
-  mgMainMods.mg_strTip = TRANS("order, enable and inspect the game's content and mods");
-  gm_lhGadgets.AddTail( mgMainMods.mg_lnNode);
-  mgMainMods.mg_pmgUp = &mgMainDemo;
-  mgMainMods.mg_pmgDown = &mgMainHighScore;
-
-  #if TECHTESTONLY
-    mgMainMods.mg_pActivatedFunction = &DisabledFunction;
-  #else
-    mgMainMods.mg_pActivatedFunction = &StartContentMenu;
-  #endif
-
-  mgMainHighScore.mg_strText = TRANS("HIGH SCORES");
-  mgMainHighScore.mg_bfsFontSize = BFS_LARGE;
-  mgMainHighScore.mg_boxOnScreen = BoxBigRow(5.0f, _fGlobalButtonAdjuster);
-  mgMainHighScore.mg_strTip = TRANS("view list of top ten best scores");
-  gm_lhGadgets.AddTail( mgMainHighScore.mg_lnNode);
-  mgMainHighScore.mg_pmgUp = &mgMainMods;
-  mgMainHighScore.mg_pmgDown = &mgMainOptions;
-  mgMainHighScore.mg_pActivatedFunction = &StartHighScoreMenu;
-
-  mgMainOptions.mg_strText = TRANS("OPTIONS");
-  mgMainOptions.mg_bfsFontSize = BFS_LARGE;
-  mgMainOptions.mg_boxOnScreen = BoxBigRow(6.0f, _fGlobalButtonAdjuster);
-  mgMainOptions.mg_strTip = TRANS("adjust video, audio and input options");
-  gm_lhGadgets.AddTail( mgMainOptions.mg_lnNode);
-  mgMainOptions.mg_pmgUp = &mgMainHighScore;
-  mgMainOptions.mg_pmgDown = &mgMainQuit;
-  mgMainOptions.mg_pActivatedFunction = &StartOptionsMenu;
-
-  mgMainQuit.mg_strText = TRANS("QUIT");
-  mgMainQuit.mg_bfsFontSize = BFS_LARGE;
-  mgMainQuit.mg_boxOnScreen = BoxBigRow(7.0f, _fGlobalButtonAdjuster);
-  mgMainQuit.mg_strTip = TRANS("exit game immediately");
-  gm_lhGadgets.AddTail( mgMainQuit.mg_lnNode);
-  mgMainQuit.mg_pmgUp = &mgMainOptions;
-  mgMainQuit.mg_pmgDown = &mgMainSingle;
-  mgMainQuit.mg_pActivatedFunction = &ExitConfirm;
+  if (o.is<std::string>()) return TRANSV(o.as<std::string>().c_str());
+  if (o.get_type() == sol::type::function) {
+    sol::protected_function_result r = o.as<sol::protected_function>()();
+    if (r.valid() && r.get<sol::object>().is<std::string>()) return TRANSV(r.get<std::string>().c_str());
+    if (!r.valid()) { sol::error e = r; SE_LuaReport(strWhat, e.what()); }
+  }
+  return "";
 }
-void CMainMenu::StartMenu(void)
+
+static BOOL LuaMenuBool(const sol::object &o, BOOL bDefault, const char *strWhat)
 {
-  mgMainSingle.mg_bEnabled      = IsMenuEnabled("Single Player");
-  mgMainNetwork.mg_bEnabled     = IsMenuEnabled("Network");
-  mgMainSplitScreen.mg_bEnabled = IsMenuEnabled("Split Screen");
-  mgMainHighScore.mg_bEnabled   = IsMenuEnabled("High Score");
+  if (o.is<bool>()) return o.as<bool>();
+  if (o.get_type() == sol::type::function) {
+    sol::protected_function_result r = o.as<sol::protected_function>()();
+    if (r.valid()) return r.get<sol::object>().is<bool>() ? r.get<bool>() : bDefault;
+    sol::error e = r; SE_LuaReport(strWhat, e.what());
+  }
+  return bDefault;
+}
+
+void CLuaMenu::Destroy(void)
+{
+  if (lm_pState != NULL) {
+    for (size_t i = 0; i < lm_pState->aItems.size(); i++) {
+      CMGButton *pmg = lm_pState->aItems[i].pmg;
+      if (pmg->mg_lnNode.IsLinked()) pmg->mg_lnNode.Remove();
+      delete pmg;
+    }
+    if (lm_pState->pmgTitle != NULL) {
+      if (lm_pState->pmgTitle->mg_lnNode.IsLinked()) lm_pState->pmgTitle->mg_lnNode.Remove();
+      delete lm_pState->pmgTitle;
+    }
+    delete lm_pState;
+    lm_pState = NULL;
+  }
+  gm_pmgSelectedByDefault = NULL;
+  CGameMenu::Destroy();
+}
+
+void CLuaMenu::Initialize_t(void)
+{
+  Destroy();   // a re-initialisation (new resolution) builds everything again
+  static CTString strError;
+  const std::string strPath = std::string("ui/menus/") + lm_strScript + ".lua";
+  sol::object result;
+  if (!SE_LuaRunFile(strPath.c_str(), result) || !result.is<sol::table>()) {
+    strError.PrintF("menu script %s failed (see the console)", strPath.c_str());
+    throw (const char *)strError;
+  }
+  sol::table t = result.as<sol::table>();
+  lm_pState = new LuaMenuState;
+  lm_pState->strName = t.get_or("name", std::string(lm_strScript));
+  gm_strName = lm_pState->strName.c_str();
+
+  const std::string strTitle = t.get_or("title", std::string());
+  if (strTitle != "") {
+    lm_pState->pmgTitle = new CMGTitle;
+    lm_pState->pmgTitle->mg_strText = TRANSV(strTitle.c_str());
+    lm_pState->pmgTitle->mg_boxOnScreen = BoxTitle();
+    gm_lhGadgets.AddTail(lm_pState->pmgTitle->mg_lnNode);
+  }
+
+  std::vector<CMGButton *> apmgButtons;
+  FLOAT fRow = 0;
+  sol::table items = t.get_or("items", sol::table());
+  for (size_t i = 1; i <= items.size(); i++) {
+    sol::table it = items[i];
+    CMGLuaButton *pmg = new CMGLuaButton;
+    LuaMenuItem item;
+    item.pmg = pmg;
+    item.text = it["text"];
+    item.enabled = it["enabled"];
+    const BOOL bLabel = it.get_or("label", false);
+    const std::string strFont = it.get_or("font", std::string(bLabel ? "medium" : "large"));
+    pmg->mg_bfsFontSize = strFont == "small" ? BFS_SMALL : strFont == "medium" ? BFS_MEDIUM : BFS_LARGE;
+    const FLOAT fOffset = it.get_or("offset", std::string("button")) == "mod" ? _fGlobalModAdjuster : _fGlobalButtonAdjuster;
+    fRow = it.get_or("row", fRow);
+    const std::string strBox = it.get_or("box", std::string("big"));
+    pmg->mg_boxOnScreen = strBox == "version" ? BoxVersion(fOffset)
+                        : strBox == "medium" ? BoxMediumRow(fRow, fOffset) : BoxBigRow(fRow, fOffset);
+    fRow += 1;
+    pmg->mg_iCenterI = it.get_or("align", 0);
+    pmg->mg_strTip = LuaMenuString(it["tip"], strPath.c_str());
+    if (bLabel) {
+      pmg->mg_bEnabled = FALSE;
+      pmg->mg_bLabel = TRUE;
+    } else {
+      sol::object action = it["action"];
+      if (action.is<std::string>()) {
+        std::map<std::string, void (*)(void)>::const_iterator itAction = _mapMenuActions.find(action.as<std::string>());
+        if (itAction == _mapMenuActions.end()) {
+          strError.PrintF("%s: no menu action '%s'", strPath.c_str(), action.as<std::string>().c_str());
+          throw (const char *)strError;
+        }
+        pmg->mg_pActivatedFunction = itAction->second;
+      } else if (action.get_type() == sol::type::function) {
+        pmg->mg_fnActivate = action.as<sol::protected_function>();
+      }
+      if (it.get_or("default", false) || gm_pmgSelectedByDefault == NULL) gm_pmgSelectedByDefault = pmg;
+      apmgButtons.push_back(pmg);
+    }
+    gm_lhGadgets.AddTail(pmg->mg_lnNode);
+    lm_pState->aItems.push_back(item);
+  }
+  for (size_t i = 0; i < apmgButtons.size(); i++) {
+    apmgButtons[i]->mg_pmgUp = apmgButtons[(i + apmgButtons.size() - 1) % apmgButtons.size()];
+    apmgButtons[i]->mg_pmgDown = apmgButtons[(i + 1) % apmgButtons.size()];
+  }
+}
+
+void CLuaMenu::StartMenu(void)
+{
+  if (lm_pState != NULL) {
+    const char *strWhat = lm_strScript;
+    for (size_t i = 0; i < lm_pState->aItems.size(); i++) {
+      LuaMenuItem &item = lm_pState->aItems[i];
+      item.pmg->mg_strText = LuaMenuString(item.text, strWhat);
+      if (!item.pmg->mg_bLabel) item.pmg->mg_bEnabled = LuaMenuBool(item.enabled, TRUE, strWhat);
+    }
+  }
   CGameMenu::StartMenu();
 }
 

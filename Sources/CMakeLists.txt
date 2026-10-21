@@ -1309,7 +1309,7 @@ add_executable(SeriousSam
     SeriousSam/MenuGadgets.cpp
     SeriousSam/MenuPrinting.cpp
 )
-target_link_libraries(SeriousSam ${ENGINELIB})
+target_link_libraries(SeriousSam ${ENGINELIB} ${SE1_LUA_LIBS})
 add_dependencies(SeriousSam ParseEntities${MP})
 # Make symbols in the main executable available to dynamic objects
 set_target_properties(SeriousSam PROPERTIES ENABLE_EXPORTS ON)
