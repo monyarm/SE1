@@ -16,7 +16,7 @@
 --   icon         the HUD preset's texture key; hud_row = false keeps it out of the
 --                weapon-change row (the double colt shares the colt's icon)
 --   out_of_ammo  the weapons tried, in order, when it runs dry
---   model, flare, anims, draw, barrels, change_after_stop, third_person, body, start_steps, fire_steps, stop_steps: a
+--   model, flare, anims, draw, barrels, single_shot, change_after_stop, third_person, body, start_steps, fire_steps, stop_steps: a
 --                weapon described in full, with no
 --                C++ of its own (see Sources/Entities/Common/WeaponData.h): its view
 --                model and attachments by path (attachment numbers are the model's;
@@ -864,7 +864,67 @@ weapons.types = {
     start_mana = 15,
   },
   iron_cannon = {
-    fire = { launch_power = 60, power_step = 4 },
+    model = {
+      model = "Models\\Weapons\\Cannon\\Cannon.mdl",
+      texture = "Models\\Weapons\\Cannon\\Body.tex",
+      attachments = {
+        {
+          at = 0,
+          model = "Models\\Weapons\\Cannon\\Body.mdl",
+          texture = "Models\\Weapons\\Cannon\\Body.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+      },
+    },
+    anims = {
+      idle = "WAIT01",
+      boring = { "WAIT02", "WAIT03", "WAIT04" },
+      bring_up = "ACTIVATE",
+      put_down = "DEACTIVATE",
+    },
+    -- held fire draws the cannon back (charge); the ball flies further the longer
+    draw = { push = 1, shake = 2 },
+    third_person = {
+      at = 7, -- the body's cannon attachment
+      model = "Models\\Weapons\\Cannon\\Cannon.mdl",
+      texture = "Models\\Weapons\\Cannon\\Body.tex",
+      attachments = {
+        {
+          at = 0,
+          model = "Models\\Weapons\\Cannon\\Body.mdl",
+          texture = "Models\\Weapons\\Cannon\\Body.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+      },
+    },
+    body = "minigun",
+    single_shot = true,
+    fire_steps = {
+      {
+        sound = "Models\\Weapons\\Cannon\\Sounds\\Prepare.wav",
+        channel = { odd = "weapon0", even = "weapon1" },
+        params = { 25, 1, 3, 1 },
+      },
+      { ifeel = "Canon_prepare" },
+      { charge = "charge_time", pull = 0.25, power_start = false },
+      { channel = { odd = "weapon0", even = "weapon1" }, params = { 25, 1, 0, 1 } }, -- the prepare sound off
+      { body_anim = "MINIGUN_FIRELONG" },
+      {
+        sound = "Models\\Weapons\\Cannon\\Sounds\\Fire.wav",
+        channel = { odd = "weapon2", even = "weapon3" },
+        params = { 100, 25, 2, 1 },
+        power_volume = 0.05,
+      },
+      { anim = "FIRE" },
+      { projectile = "cannonball" },
+      { ifeel = "Canon" },
+      { ammo = 1 },
+      { range_sound = 30 },
+      { release = true, speedup = 2, until_anim = "FIRE" },
+    },
+    fire = { launch_power = 60, power_step = 4, charge_time = 1 },
     view = {
       h = 2.5,
       p = 6,

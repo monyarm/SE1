@@ -34,6 +34,8 @@ int WeaponData_ListCount(CPlayerWeapons *pw, const char *strList);
 float WeaponData_RunListStep(CPlayerWeapons *pw, const char *strList, int iStep);
 // bring_up_steps / put_down_steps / ready_steps (once the weapon is up): run at once
 void WeaponData_RunInstant(CPlayerWeapons *pw, const char *strList);
+// single_shot: one shot per press (FireDataSingle), the iron cannon's way
+bool WeaponData_SingleShot(CPlayerWeapons *pw);
 // change_after_stop: running dry changes weapon after the stop_steps, not after the shot
 bool WeaponData_ChangeAfterStop(CPlayerWeapons *pw);
 // show again every attachment a `show` step may have hidden (a shot cut short)
@@ -53,6 +55,8 @@ int WeaponData_Stance(int iWeapon);
 // precache the assets of the available data-described weapons (bit id-1 of
 // ulAvailable): every model, texture and sound path their data names
 // and, through pPrecacheProjectile, the projectile classes their steps launch
+// (iType WD_CANNONBALL: the cannonball class)
+#define WD_CANNONBALL 1000
 void WeaponData_Precache(unsigned int ulAvailable, void (*pPrecacheProjectile)(int iType));
 
 // an animation of a model by name (case-insensitive), -1 if it has none

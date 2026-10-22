@@ -29,7 +29,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 //#include "Models/Weapons/Flamer/FlamerItem.h"
 //#include "Models/Weapons/GhostBuster/GhostBusterItem.h"
 //#include "Models/Weapons/GhostBuster/Effect01.h"
-#include "Models/Weapons/Cannon/Cannon.h"
 %}
 
 uses "Entities/Player";
@@ -154,14 +153,6 @@ void CPlayerAnimator_Precache(ULONG ulAvailable)
     pdec->PrecacheTexture(TEXTURE_GB_FLARE    );  
   }
 */
-  if ( ulAvailable&(1<<(WEAPON_IRONCANNON-1)) /*||
-       ulAvailable&(1<<(WEAPON_NUKECANNON-1)) */) {
-    pdec->PrecacheModel(MODEL_CANNON    );
-    pdec->PrecacheModel(MODEL_CN_BODY   );
-//    pdec->PrecacheModel(MODEL_CN_NUKEBOX);
-//    pdec->PrecacheModel(MODEL_CN_LIGHT);
-    pdec->PrecacheTexture(TEXTURE_CANNON);
-  }
 }
 %}
 
@@ -282,9 +273,6 @@ components:
 158 texture TEXTURE_GB_FLARE            "Models\\Weapons\\GhostBuster\\EffectFlare.tex",
 */
 // ************** CANNON **************
-170 model   MODEL_CANNON                "Models\\Weapons\\Cannon\\Cannon.mdl",
-171 model   MODEL_CN_BODY               "Models\\Weapons\\Cannon\\Body.mdl",
-173 texture TEXTURE_CANNON              "Models\\Weapons\\Cannon\\Body.tex",
 //174 model   MODEL_CN_NUKEBOX            "Models\\Weapons\\Cannon\\NukeBox.mdl",
 //175 model   MODEL_CN_LIGHT              "Models\\Weapons\\Cannon\\Light.mdl",
 
@@ -528,14 +516,6 @@ functions:
         break; }
 */
     // *********** CANNON ***********
-      case WEAPON_IRONCANNON:
-//      case WEAPON_NUKECANNON:
-        AddWeaponAttachment(BODY_ATTACHMENT_CANNON, MODEL_CANNON, TEXTURE_CANNON, 0, 0, 0);
-        SetAttachment(BODY_ATTACHMENT_CANNON);
-        AddWeaponAttachment(CANNON_ATTACHMENT_BODY, MODEL_CN_BODY, TEXTURE_CANNON, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-//        AddWeaponAttachment(CANNON_ATTACHMENT_NUKEBOX, MODEL_CN_NUKEBOX, TEXTURE_CANNON, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-//        AddWeaponAttachment(CANNON_ATTACHMENT_LIGHT, MODEL_CN_LIGHT, TEXTURE_CANNON, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        break;
       // a weapon weapons.lua describes in full
       default: {
         WeaponData_SetItem(iWeapon, pmoModel);
@@ -1044,7 +1024,6 @@ functions:
           iAnim += BODY_ANIM_COLT_SWIM_STAND-BODY_ANIM_COLT_STAND;
           break;
         case WEAPON_MINIGUN: 
-        case WEAPON_IRONCANNON: // case WEAPON_NUKECANNON:
           iAnim += BODY_ANIM_MINIGUN_SWIM_STAND-BODY_ANIM_MINIGUN_STAND;
           break;
         // a weapon weapons.lua describes in full
@@ -1088,7 +1067,6 @@ functions:
         SetBodyAnimation(iColt, ulFlags);
         break;
       case WEAPON_MINIGUN: 
-      case WEAPON_IRONCANNON: // case WEAPON_NUKECANNON:
         if (m_bSwim) { iMinigun+=BODY_ANIM_MINIGUN_SWIM_STAND-BODY_ANIM_MINIGUN_STAND; }
         SetBodyAnimation(iMinigun, ulFlags);
         break;
@@ -1169,10 +1147,6 @@ functions:
         pmoModel->RemoveAttachmentModel(BODY_ATTACHMENT_LASER);
         break;
         */
-      case WEAPON_IRONCANNON:
-//      case WEAPON_NUKECANNON:
-        pmoModel->RemoveAttachmentModel(BODY_ATTACHMENT_CANNON);
-        break;
       // a weapon weapons.lua describes in full
       default: {
         if (!WeaponData_RemoveItem(m_iWeaponLast, pmoModel)) { ASSERT(FALSE); }

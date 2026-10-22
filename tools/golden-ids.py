@@ -100,6 +100,7 @@ RETIRED_PROCEDURES = {
     ("CPlayerWeapons", "FlamerStop"),
     ("CPlayerWeapons", "ChainsawFire"),
     ("CPlayerWeapons", "ChainsawBringUp"),
+    ("CPlayerWeapons", "CannonFireStart"),
 }
 
 

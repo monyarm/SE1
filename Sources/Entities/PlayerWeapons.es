@@ -28,8 +28,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 //#include "Models/Weapons/Flamer/Flamer.h"
 //#include "Models/Weapons/GhostBuster/GhostBuster.h"
 //#include "Models/Weapons/GhostBuster/Effect01.h"
-#include "Models/Weapons/Cannon/Cannon.h"
-#include "Models/Weapons/Cannon/Body.h"
 //#include "Models/Weapons/Cannon/NukeBox.h"
 //#include "Models/Weapons/Cannon/Light.h"
 #include "Models/Player/SeriousSam/Body.h"
@@ -217,7 +215,11 @@ CTFileName fn7 = CTFILENAME("Textures\\Interface\\Crosshairs\\Crosshair7.tex");
 
 static void PrecacheProjectile(int iType)
 {
-  CPlayerWeapons_DLLClass.PrecacheClass(CLASS_PROJECTILE, iType);
+  if (iType == WD_CANNONBALL) {
+    CPlayerWeapons_DLLClass.PrecacheClass(CLASS_CANNONBALL);
+  } else {
+    CPlayerWeapons_DLLClass.PrecacheClass(CLASS_PROJECTILE, iType);
+  }
 }
 
 void CPlayerWeapons_Precache(ULONG ulAvailable)
@@ -322,16 +324,6 @@ void CPlayerWeapons_Precache(ULONG ulAvailable)
     pdec->PrecacheClass(CLASS_GHOSTBUSTERRAY);
   }
   */
-  if ( ulAvailable&(1<<(WEAPON_IRONCANNON-1)) /*||
-       ulAvailable&(1<<(WEAPON_NUKECANNON-1))*/ ) {
-    pdec->PrecacheModel(MODEL_CANNON    );
-    pdec->PrecacheModel(MODEL_CN_BODY   );
-//    pdec->PrecacheModel(MODEL_CN_NUKEBOX);
-    pdec->PrecacheTexture(TEXTURE_CANNON);
-    pdec->PrecacheSound(SOUND_CANNON    );
-    pdec->PrecacheSound(SOUND_CANNON_PREPARE);
-    pdec->PrecacheClass(CLASS_CANNONBALL);
-  }
 
   // precache animator too
   extern void CPlayerAnimator_Precache(ULONG ulAvailable);
@@ -586,12 +578,7 @@ components:
 159 sound   SOUND_GB_FIRE               "Models\\Weapons\\GhostBuster\\Sounds\\_Fire.wav",
 */
 // ************** CANNON **************
-170 model   MODEL_CANNON                "Models\\Weapons\\Cannon\\Cannon.mdl",
-171 model   MODEL_CN_BODY               "Models\\Weapons\\Cannon\\Body.mdl",
 //172 model   MODEL_CN_NUKEBOX            "Models\\Weapons\\Cannon\\NukeBox.mdl",
-173 texture TEXTURE_CANNON              "Models\\Weapons\\Cannon\\Body.tex",
-174 sound   SOUND_CANNON                "Models\\Weapons\\Cannon\\Sounds\\Fire.wav",
-175 sound   SOUND_CANNON_PREPARE        "Models\\Weapons\\Cannon\\Sounds\\Prepare.wav",
 //175 model   MODEL_CN_LIGHT              "Models\\Weapons\\Cannon\\Light.mdl",
 
 // ************** REFLECTIONS **************
@@ -787,21 +774,7 @@ functions:
     plPos(1) += fXOffset;
     plPos(2) += fYOffset;
     // a charged weapon's draw (`draw` in weapons.lua)
-    if (WeaponData_DrawOffset(this, plPos)) {
-    }
-    // apply cannon draw
-    else if( m_iCurrentWeapon == WEAPON_IRONCANNON /*||
-             (m_iCurrentWeapon == WEAPON_NUKECANNON) */)
-    {
-      FLOAT fLerpedMovement = Lerp(m_fWeaponDrawPowerOld, m_fWeaponDrawPower, _pTimer->GetLerpFactor());
-      plPos(3) += fLerpedMovement;
-      if( m_tmDrawStartTime != 0.0f)
-      {
-        FLOAT tmPassed = _pTimer->GetLerpedCurrentTick()-m_tmDrawStartTime;
-        plPos(1) += Sin(tmPassed*360.0f*10)*0.0125f*tmPassed/2.0f;
-        plPos(2) += Sin(tmPassed*270.0f*8)*0.01f*tmPassed/2.0f;
-      }
-    }
+    WeaponData_DrawOffset(this, plPos);
   };
 
   // check target for time prediction updating
@@ -1291,13 +1264,6 @@ functions:
         AddAttachmentToModel(this, *pmo, EFFECT01_ATTACHMENT_FLARE, MODEL_GB_EFFECT1FLARE, TEXTURE_GB_FLARE, 0, 0, 0);
         break;
         */
-      case WEAPON_IRONCANNON:
-//      case WEAPON_NUKECANNON:
-        SetComponents(this, m_moWeapon, MODEL_CANNON, TEXTURE_CANNON, 0, 0, 0);
-        AddAttachmentToModel(this, m_moWeapon, CANNON_ATTACHMENT_BODY, MODEL_CN_BODY, TEXTURE_CANNON, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-//        AddAttachmentToModel(this, m_moWeapon, CANNON_ATTACHMENT_NUKEBOX, MODEL_CN_NUKEBOX, TEXTURE_CANNON, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-//        AddAttachmentToModel(this, m_moWeapon, CANNON_ATTACHMENT_LIGHT, MODEL_CN_LIGHT, TEXTURE_CANNON, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        break;
       // a weapon weapons.lua describes in full
       default: {
         WeaponData_SetModel(this);
@@ -2186,9 +2152,6 @@ functions:
       case WEAPON_GHOSTBUSTER:
         m_moWeapon.PlayAnim(GHOSTBUSTER_ANIM_WAIT03, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
         */
-      case WEAPON_IRONCANNON:
-//      case WEAPON_NUKECANNON:
-        m_moWeapon.PlayAnim(CANNON_ANIM_WAIT01, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
       // a weapon weapons.lua describes in full
       default: {
         WeaponData_IdleAnim(this);
@@ -2307,17 +2270,6 @@ functions:
   };
   */
 
-  FLOAT CannonBoring(void) {
-    // play boring anim
-    INDEX iAnim;
-    switch (IRnd()%3) {
-      case 0: iAnim = CANNON_ANIM_WAIT02; break;
-      case 1: iAnim = CANNON_ANIM_WAIT03; break;
-      case 2: iAnim = CANNON_ANIM_WAIT04; break;
-    }
-    m_moWeapon.PlayAnim(iAnim, AOF_SMOOTHCHANGE);
-    return m_moWeapon.GetAnimLength(iAnim);
-  };
 
   
   /*
@@ -2528,10 +2480,6 @@ procedures:
         m_iAnim = GHOSTBUSTER_ANIM_DEACTIVATE;
         break;
         */
-      case WEAPON_IRONCANNON:
-//      case WEAPON_NUKECANNON:
-        m_iAnim = CANNON_ANIM_DEACTIVATE;
-        break;
       // a weapon weapons.lua describes in full
       default: { m_iAnim = WeaponData_Anim(this, "put_down"); ASSERT(m_iAnim>=0); WeaponData_RunInstant(this, "put_down_steps"); break; }
     }
@@ -2612,10 +2560,6 @@ procedures:
         m_iAnim = GHOSTBUSTER_ANIM_ACTIVATE;
         break;
         */
-      case WEAPON_IRONCANNON:
-//      case WEAPON_NUKECANNON:
-        m_iAnim = CANNON_ANIM_ACTIVATE;
-        break;
       case WEAPON_NONE:
         break;
       // a weapon weapons.lua describes in full
@@ -2717,8 +2661,9 @@ procedures:
     // a weapons.lua weapon's start_steps (the tommygun's)
     } else if (WeaponData_HasList(this, "start_steps")) {
       autocall FireDataStart() EEnd;
-    } else if (m_iCurrentWeapon==WEAPON_IRONCANNON /*|| (m_iCurrentWeapon==WEAPON_NUKECANNON)*/) {
-      jump CannonFireStart();
+    // a weapons.lua weapon that fires once per press (the iron cannon)
+    } else if (WeaponData_SingleShot(this)) {
+      jump FireDataSingle();
     }
 
     // clear last lerped bullet position
@@ -3346,109 +3291,8 @@ procedures:
 
   // ***************** FIRE CANNON *****************
 
-  CannonFireStart()
-  {
-    m_tmDrawStartTime = _pTimer->CurrentTick();
-    TM_START = _pTimer->CurrentTick();
-    F_OFFSET_CHG = 0.0f;
-    m_fWeaponDrawPower = 0.0f;
-    CPlayer &pl = (CPlayer&)*m_penPlayer;
-    if( (*AmmoOf(WEAPON_IRONCANNON))&1)
-    {
-      pl.m_soWeapon0.Set3DParameters(25.0f, 1.0f, 3.0f, 1.0f);
-      PlaySound(pl.m_soWeapon0, SOUND_CANNON_PREPARE, SOF_3D|SOF_VOLUMETRIC);
-    }
-    else
-    {
-      pl.m_soWeapon1.Set3DParameters(25.0f, 1.0f, 3.0f, 1.0f);
-      PlaySound(pl.m_soWeapon1, SOUND_CANNON_PREPARE, SOF_3D|SOF_VOLUMETRIC);
-    }
-    
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Canon_prepare");}
-    while (HoldingFire() && ((_pTimer->CurrentTick()-TM_START)<1.0f) )
-    {
-      autowait(_pTimer->TickQuantum);
-      INDEX iPower = INDEX((_pTimer->CurrentTick()-TM_START)/_pTimer->TickQuantum);
-      F_OFFSET_CHG = 0.25f/(iPower+2);
-      m_fWeaponDrawPowerOld = m_fWeaponDrawPower;
-      m_fWeaponDrawPower += F_OFFSET_CHG;
-    }
-    m_tmDrawStartTime = 0.0f;
-    CPlayer &pl = (CPlayer&)*m_penPlayer;
-    if( (*AmmoOf(WEAPON_IRONCANNON))&1)
-    {
-      // turn off the sound
-      pl.m_soWeapon0.Set3DParameters(25.0f, 1.0f, 0.0f, 1.0f);
-    }
-    else
-    {
-      // turn off the sound
-      pl.m_soWeapon1.Set3DParameters(25.0f, 1.0f, 0.0f, 1.0f);
-    }
-    
-    // fire one ball
-    if ( (((*AmmoOf(WEAPON_IRONCANNON))>0) && (m_iCurrentWeapon == WEAPON_IRONCANNON) ) /*||
-         ((m_iNukeBalls>0) && (m_iCurrentWeapon == WEAPON_NUKECANNON) ) */)
-    {
-      INDEX iPower = INDEX((_pTimer->CurrentTick()-TM_START)/_pTimer->TickQuantum);
-      GetAnimator()->FireAnimation(BODY_ANIM_MINIGUN_FIRELONG, 0);
-
-      // adjust volume of cannon fireing acording to launch power
-      if( (*AmmoOf(WEAPON_IRONCANNON))&1)
-      {
-        pl.m_soWeapon2.Set3DParameters(100.0f, 25.0f, 2.0f+iPower*0.05f, 1.0f);
-        PlaySound(pl.m_soWeapon2, SOUND_CANNON, SOF_3D|SOF_VOLUMETRIC);
-      }
-      else
-      {
-        pl.m_soWeapon3.Set3DParameters(100.0f, 25.0f, 2.0f+iPower*0.05f, 1.0f);
-        PlaySound(pl.m_soWeapon3, SOUND_CANNON, SOF_3D|SOF_VOLUMETRIC);
-      }
-
-      m_moWeapon.PlayAnim(CANNON_ANIM_FIRE, 0);
-      FireCannonBall( iPower);
-/*
-      if (m_iCurrentWeapon == WEAPON_NUKECANNON)
-      {
-        DecAmmo(m_iNukeBalls, 1);
-      }
-      else
-      {
-      */
-      if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Canon");}
-      DecAmmo((*AmmoOf(WEAPON_IRONCANNON)), 1);
-//      }
-      SpawnRangeSound(30.0f);
-
-      TM_START = _pTimer->CurrentTick();
-      m_fWeaponDrawPowerOld = m_fWeaponDrawPower;
-      while (m_fWeaponDrawPower>0.0f ||
-        ((_pTimer->CurrentTick()-TM_START)<m_moWeapon.GetAnimLength(CANNON_ANIM_FIRE)) )
-      {
-        autowait(_pTimer->TickQuantum);
-        m_fWeaponDrawPowerOld = m_fWeaponDrawPower;
-        m_fWeaponDrawPower -= F_OFFSET_CHG;
-        m_fWeaponDrawPower = ClampDn( m_fWeaponDrawPower, 0.0f);
-        F_OFFSET_CHG = F_OFFSET_CHG*2;
-      }
-
-      // reset moving part's offset
-      ResetWeaponMovingOffset();
-
-      // no cannon balls -> change weapon
-      if ( (((*AmmoOf(WEAPON_IRONCANNON))<=0) && (m_iCurrentWeapon == WEAPON_IRONCANNON) ) /*||
-           ((m_iNukeBalls<=0) && (m_iCurrentWeapon == WEAPON_NUKECANNON) ) */)
-      {
-        SelectNewWeapon();
-      }
-    }
-    else
-    {
-      ASSERTALWAYS("Cannon - Auto weapon change not working.");
-      m_bFireWeapon = m_bHasAmmo = FALSE;
-    }
-    jump Idle();
-  };
+  // CannonFireStart was here (the iron cannon is weapons.lua data); its states stay reserved
+  retired 11 FireDataSingle;
 
 
   /*
@@ -3538,7 +3382,6 @@ procedures:
 //      case WEAPON_PIPEBOMB: fWait = PipeBombBoring(); break;
 //      case WEAPON_FLAMER: fWait = FlamerBoring(); break;
 //      case WEAPON_GHOSTBUSTER: fWait = GhostBusterBoring(); break;
-      case WEAPON_IRONCANNON: /*case WEAPON_NUKECANNON:*/ fWait = CannonBoring(); break;
       // a weapon weapons.lua describes in full
       default: { fWait = WeaponData_Boring(this); ASSERT(fWait>=0.0f); break; }
     }
@@ -3721,6 +3564,20 @@ procedures:
       if (m_fFireWait > 0.0f) { autowait(m_fFireWait); }
     }
     if (WeaponData_ChangeAfterStop(this) && !HasAmmo(m_iCurrentWeapon)) { SelectNewWeapon(); }
+    jump Idle();
+  };
+
+  // a single_shot weapon's fire_steps, once per press
+  FireDataSingle() {
+    m_iFireStep = 0;
+    m_iFireRepeat = 0;
+    while (m_iFireStep < WeaponData_StepCount(this)) {
+      m_fFireWait = WeaponData_RunStep(this, m_iFireStep);
+      if (m_iFireRepeat == 0) { m_iFireStep++; }
+      if (m_fFireWait < 0.0f) { jump Idle(); }
+      if (m_fFireWait > 0.0f) { autowait(m_fFireWait); }
+    }
+    if (!HasAmmo(m_iCurrentWeapon)) { SelectNewWeapon(); }
     jump Idle();
   };
 };

@@ -253,6 +253,7 @@ static int ProjectileType(const std::string &str)
   if (str == "grenade") return PRT_GRENADE;
   if (str == "laser") return PRT_LASER_RAY;
   if (str == "flame") return PRT_FLAME;
+  if (str == "cannonball") return WD_CANNONBALL;
   return -1;
 }
 
@@ -283,12 +284,34 @@ static void Smoke(CPlayerWeapons *pw, const sol::table &step)
   }
 }
 
-// { falloff, hotspot, volume, pitch }, or { coop = {...}, dm = {...} }
-static void SetParams(CSoundObject &so, const sol::table &t)
+// { falloff, hotspot, volume, pitch }, or { coop = {...}, dm = {...} }; fVolume is added
+// to the volume
+static void SetParams(CSoundObject &so, const sol::table &t, FLOAT fVolume = 0.0f)
 {
   sol::optional<sol::table> mode = t[GetSP()->sp_bCooperative ? "coop" : "dm"];
   const sol::table &p = mode ? *mode : t;
-  so.Set3DParameters((FLOAT)p[1].get<double>(), (FLOAT)p[2].get<double>(), (FLOAT)p[3].get<double>(), (FLOAT)p[4].get<double>());
+  so.Set3DParameters((FLOAT)p[1].get<double>(), (FLOAT)p[2].get<double>(), (FLOAT)p[3].get<double>() + fVolume, (FLOAT)p[4].get<double>());
+}
+
+// the ticks since a charge step began (a charged shot's power)
+static INDEX ChargePower(CPlayerWeapons *pw)
+{
+  return INDEX((_pTimer->CurrentTick() - pw->m_aMiniGun)/_pTimer->TickQuantum);
+}
+
+static CSoundObject &Channel(CPlayer &pl, const std::string &str);
+
+// a step's `channel`: a name, or { odd = ..., even = ... } by the weapon's ammo count
+static CSoundObject &StepChannel(CPlayerWeapons *pw, const sol::table &step)
+{
+  CPlayer &pl = *pw->GetPlayer();
+  sol::optional<sol::table> parity = step["channel"];
+  if (parity) {
+    const WeaponDef *pwd = Weapon_ById(pw->m_iCurrentWeapon);
+    const bool bOdd = pwd != NULL && pwd->ammo >= 0 && (*pw->AmmoCount(pwd->ammo) & 1);
+    return Channel(pl, (*parity)[bOdd ? "odd" : "even"].get<std::string>());
+  }
+  return Channel(pl, step["channel"].get_or(std::string("weapon0")));
 }
 
 static CSoundObject &Channel(CPlayer &pl, const std::string &str)
@@ -395,9 +418,10 @@ static float RunListStep(CPlayerWeapons *pw, const char *strList, int iStep)
     mo.PlayAnim(AnimOrFail(mo, ModeString(step["anim"])), ulAnimFlags);
   } else if (step["sound"].valid()) {
     try {
-      CSoundObject &so = Channel(pl, step["channel"].get_or(std::string("weapon0")));
+      CSoundObject &so = StepChannel(pw, step);
       // params: the channel's 3D falloff, hotspot, volume and pitch before it plays
-      if (step["params"].valid()) SetParams(so, step["params"]);
+      // power_volume: louder by this much per tick of charge
+      if (step["params"].valid()) SetParams(so, step["params"], step["power_volume"].valid() ? ChargePower(pw)*(FLOAT)step["power_volume"].get<double>() : 0.0f);
       pw->PlaySound(so,
         CTFileName(CTString(step["sound"].get<std::string>().c_str())), SOF_3D|SOF_VOLUMETRIC|(step["loop"].get_or(false) ? SOF_LOOP : 0)|(step["smooth"].get_or(false) ? SOF_SMOOTHCHANGE : 0));
     } catch (const char *strError) {
@@ -405,7 +429,7 @@ static float RunListStep(CPlayerWeapons *pw, const char *strList, int iStep)
     }
   } else if (step["params"].valid()) {
     // a channel's 3D parameters alone (volume 0 mutes a looping sound)
-    SetParams(Channel(pl, step["channel"].get_or(std::string("weapon0"))), step["params"]);
+    SetParams(StepChannel(pw, step), step["params"]);
   } else if (step["count_shots"].valid()) {
     // remember the ammo, so smoke can tell how many shots a burst took
     if (pwd->ammo >= 0) pw->m_iBulletsOnFireStart = *pw->AmmoCount(pwd->ammo);
@@ -422,6 +446,7 @@ static float RunListStep(CPlayerWeapons *pw, const char *strList, int iStep)
     else if (str == "flame") { if (!WD_GameFlame(pw)) FatalError("weapons.lua: this game has no flames"); }
     // power: the ticks since a charge step began
     else if (str == "grenade") pw->FireGrenade(INDEX((tmNow - pw->m_aMiniGunSpeed)/tmTick));
+    else if (str == "cannonball") pw->FireCannonBall(ChargePower(pw));
   } else if (step["swing"].valid()) {
     // a random one of the swings: its animation (kept in m_iAnim), the time until it
     // cuts (m_fAnimWaitTime), its sound and force-feedback effect
@@ -504,14 +529,17 @@ static float RunListStep(CPlayerWeapons *pw, const char *strList, int iStep)
     if (pamo != NULL) pamo->amo_moModelObject.StretchModel(FLOAT3D(f, f, f));
   } else if (step["charge"].valid()) {
     // pull back while fire is held, at most `charge` seconds; one tick per run
+    // pull: the first tick's pull back, less each tick after; power_start = false leaves the
+    // stock grenade launcher's second copy of the start alone
     if (iRepeat == 0) {
-      pw->m_aMiniGun = pw->m_aMiniGunSpeed = tmNow;   // start (and the power's)
+      pw->m_aMiniGun = tmNow;
+      if (step["power_start"].get_or(true)) pw->m_aMiniGunSpeed = tmNow;
       pw->m_aMiniGunLast = 0.0f;                       // the pull per tick
       pw->m_fWeaponDrawPower = 0.0f;
       pw->m_tmDrawStartTime = tmNow;
     } else {
       const INDEX iPower = INDEX((tmNow - pw->m_aMiniGun)/tmTick);
-      pw->m_aMiniGunLast = 0.125f/(iPower + 2);
+      pw->m_aMiniGunLast = (FLOAT)step["pull"].get_or(0.125)/(iPower + 2);
       pw->m_fWeaponDrawPowerOld = pw->m_fWeaponDrawPower;
       pw->m_fWeaponDrawPower += pw->m_aMiniGunLast;
     }
@@ -526,9 +554,12 @@ static float RunListStep(CPlayerWeapons *pw, const char *strList, int iStep)
     pw->m_fWeaponDrawPowerOld = pw->m_fWeaponDrawPower;
     if (iRepeat > 0) {
       pw->m_fWeaponDrawPower = ClampDn(pw->m_fWeaponDrawPower - pw->m_aMiniGunLast, 0.0f);
-      pw->m_aMiniGunLast *= 10;
+      pw->m_aMiniGunLast *= (FLOAT)step["speedup"].get_or(10.0);
     }
-    if (pw->m_fWeaponDrawPower > 0.0f) {
+    // until_anim: and not before that animation has played
+    const bool bAnim = step["until_anim"].valid()
+      && tmNow - pw->m_aMiniGun < pw->m_moWeapon.GetAnimLength(AnimOrFail(pw->m_moWeapon, step["until_anim"].get<std::string>()));
+    if (pw->m_fWeaponDrawPower > 0.0f || bAnim) {
       pw->m_iFireRepeat = iRepeat + 1;
       return tmTick;
     }
@@ -615,6 +646,12 @@ void WeaponData_RunInstant(CPlayerWeapons *pw, const char *strList)
       FatalError("weapons.lua: weapon %d's %s step %d waits; it can't", pw->m_iCurrentWeapon, strList, i + 1);
     }
   }
+}
+
+bool WeaponData_SingleShot(CPlayerWeapons *pw)
+{
+  sol::table w;
+  return Weapon_Table(pw->m_iCurrentWeapon, w) && w["single_shot"].get_or(false);
 }
 
 bool WeaponData_ChangeAfterStop(CPlayerWeapons *pw)

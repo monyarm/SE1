@@ -355,12 +355,17 @@ t.sniper = {
   start_mana = 10,
 }
 
--- TSE's double shotgun and tommygun are heard further away
-for _, w in ipairs({ "double_shotgun", "tommygun" }) do
+-- TSE's double shotgun, tommygun and cannon are heard further away (the cannon's shot
+-- further still in deathmatch)
+for _, w in ipairs({ "double_shotgun", "tommygun", "iron_cannon" }) do
   for _, list in ipairs({ "start_steps", "fire_steps", "stop_steps" }) do
     for _, step in ipairs(t[w][list] or {}) do
       if step.params then
-        step.params[1], step.params[2] = 50, 5
+        if step.power_volume then
+          step.params = { coop = { 100, 25, 2, 1 }, dm = { 150, 30, 2, 1 } }
+        else
+          step.params[1], step.params[2] = 50, 5
+        end
       end
     end
   end
