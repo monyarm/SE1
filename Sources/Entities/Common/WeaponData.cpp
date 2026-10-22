@@ -252,6 +252,33 @@ static int ProjectileType(const std::string &str)
   return -1;
 }
 
+// smoke from the barrel after a burst: one puff per `per` shots since count_shots
+// (at most `max` shots), each a tick later and bigger the longer the burst (size + shots/grow)
+static void Smoke(CPlayerWeapons *pw, const sol::table &step)
+{
+  CPlayer &pl = *pw->GetPlayer();
+  const WeaponDef *pwd = Weapon_ById(pw->m_iCurrentWeapon);
+  if (pl.m_pstState == PST_DIVE || !hud_bShowWeapon || pwd == NULL || pwd->ammo < 0) return;
+  const INDEX ctFired = ClampUp(pw->m_iBulletsOnFireStart - *pw->AmmoCount(pwd->ammo), (INDEX)step["max"].get_or(100));
+  const double fPer = step["per"].get_or(1.0);
+  const FLOAT fSize = (FLOAT)step["size"].get_or(1.0), fGrow = (FLOAT)step["grow"].get_or(1.0);
+  const FLOAT3D vPos = Vec3(step, "pos"), vSpeed = Vec3(step, "speed");
+  for (INDEX iSmoke = 0; iSmoke < ctFired/fPer; iSmoke++) {
+    ShellLaunchData &sld = pl.m_asldData[pl.m_iFirstEmptySLD];
+    CPlacement3D plPipe;
+    pw->CalcWeaponPosition(vPos, plPipe, FALSE);
+    FLOATmatrix3D m;
+    MakeRotationMatrixFast(m, plPipe.pl_OrientationAngle);
+    sld.sld_vPos = plPipe.pl_PositionVector + pl.en_vCurrentTranslationAbsolute*iSmoke*_pTimer->TickQuantum;
+    sld.sld_vUp = FLOAT3D(m(1,2), m(2,2), m(3,2));
+    sld.sld_tmLaunch = _pTimer->CurrentTick() + iSmoke*_pTimer->TickQuantum;
+    sld.sld_estType = ESL_BULLET_SMOKE;
+    sld.sld_fSize = fSize + ctFired/fGrow;
+    sld.sld_vSpeed = vSpeed*m + pl.en_vCurrentTranslationAbsolute;
+    pl.m_iFirstEmptySLD = (pl.m_iFirstEmptySLD+1) % MAX_FLYING_SHELLS;
+  }
+}
+
 static CSoundObject &Channel(CPlayer &pl, const std::string &str)
 {
   // "free": the first weapon channel not playing (of 0 and 1)
@@ -262,10 +289,11 @@ static CSoundObject &Channel(CPlayer &pl, const std::string &str)
   return pl.m_soWeapon0;
 }
 
-float WeaponData_RunStep(CPlayerWeapons *pw, int iStep)
+static float RunListStep(CPlayerWeapons *pw, const char *strList, int iStep)
 {
   sol::table steps;
-  if (!Table(pw, "fire_steps", steps) || iStep < 0 || iStep >= (int)steps.size()) return -1.0f;
+  if (!Table(pw, strList, steps) || iStep < 0 || iStep >= (int)steps.size()) return -1.0f;
+  const bool bShot = strcmp(strList, "fire_steps") == 0;
   sol::table step = steps[iStep + 1];
   CPlayer &pl = *pw->GetPlayer();
   const WeaponDef *pwd = Weapon_ById(pw->m_iCurrentWeapon);
@@ -276,7 +304,7 @@ float WeaponData_RunStep(CPlayerWeapons *pw, int iStep)
   const FLOAT tmTick = _pTimer->TickQuantum;
 
   // the first step checks there is ammo for the shot
-  if (iStep == 0 && iRepeat == 0 && pwd != NULL && pwd->ammo >= 0 && *pw->AmmoCount(pwd->ammo) < pwd->min_ammo) {
+  if (bShot && iStep == 0 && iRepeat == 0 && pwd != NULL && pwd->ammo >= 0 && *pw->AmmoCount(pwd->ammo) < pwd->min_ammo) {
     pw->m_bFireWeapon = pw->m_bHasAmmo = FALSE;
     return -1.0f;
   }
@@ -284,9 +312,17 @@ float WeaponData_RunStep(CPlayerWeapons *pw, int iStep)
   // if_ammo: the step only runs while there is ammo for another shot
   if (step["if_ammo"].get_or(false) && !pw->HasAmmo((WeaponType)pw->m_iCurrentWeapon)) return 0.0f;
 
+  // loop / no_restart: the animation's flags (anim, body_anim, light) or a looping sound
+  const ULONG ulAnimFlags = (step["loop"].get_or(false) ? AOF_LOOPING : 0) | (step["no_restart"].get_or(false) ? AOF_NORESTART : 0);
+
   if (step["body_anim"].valid()) {
-    const int iAnim = Model_AnimByName(*pw->GetAnimator()->GetBody(), step["body_anim"].get<std::string>().c_str());
-    if (iAnim >= 0) pw->GetAnimator()->FireAnimation(iAnim, 0);
+    // false: back from the firing animation
+    if (step["body_anim"].get_type() == sol::type::boolean) {
+      pw->GetAnimator()->FireAnimationOff();
+    } else {
+      const int iAnim = Model_AnimByName(*pw->GetAnimator()->GetBody(), step["body_anim"].get<std::string>().c_str());
+      if (iAnim >= 0) pw->GetAnimator()->FireAnimation(iAnim, ulAnimFlags);
+    }
   } else if (step["bullets"].valid()) {
     const FLOAT fX = pwd->view[8], fY = pwd->view[9];
     const std::string strKind = step["bullets"].get<std::string>();
@@ -309,13 +345,13 @@ float WeaponData_RunStep(CPlayerWeapons *pw, int iStep)
   } else if (step["flare"].valid()) {
     pw->SetFlare(0, WD_FLARE_ADD);
   } else if (step["light"].valid()) {
-    pw->PlayLightAnim((INDEX)step["light"].get<int>(), 0);
+    pw->PlayLightAnim((INDEX)step["light"].get<int>(), ulAnimFlags);
   } else if (step["recoil"].valid()) {
     pw->DoRecoil();
   } else if (step["anim"].valid()) {
     // model = "second": the second view model
     CModelObject &mo = step["model"].get_or(std::string("")) == "second" ? pw->m_moWeaponSecond : pw->m_moWeapon;
-    mo.PlayAnim(AnimOrFail(mo, ModeString(step["anim"])), 0);
+    mo.PlayAnim(AnimOrFail(mo, ModeString(step["anim"])), ulAnimFlags);
   } else if (step["sound"].valid()) {
     try {
       CSoundObject &so = Channel(pl, step["channel"].get_or(std::string("weapon0")));
@@ -326,10 +362,20 @@ float WeaponData_RunStep(CPlayerWeapons *pw, int iStep)
           (FLOAT)(*params)[3].get<double>(), (FLOAT)(*params)[4].get<double>());
       }
       pw->PlaySound(so,
-        CTFileName(CTString(step["sound"].get<std::string>().c_str())), SOF_3D|SOF_VOLUMETRIC);
+        CTFileName(CTString(step["sound"].get<std::string>().c_str())), SOF_3D|SOF_VOLUMETRIC|(step["loop"].get_or(false) ? SOF_LOOP : 0));
     } catch (const char *strError) {
       FatalError("weapons.lua: %s", strError);
     }
+  } else if (step["params"].valid()) {
+    // a channel's 3D parameters alone (volume 0 mutes a looping sound)
+    sol::table params = step["params"];
+    Channel(pl, step["channel"].get_or(std::string("weapon0"))).Set3DParameters((FLOAT)params[1].get<double>(),
+      (FLOAT)params[2].get<double>(), (FLOAT)params[3].get<double>(), (FLOAT)params[4].get<double>());
+  } else if (step["count_shots"].valid()) {
+    // remember the ammo, so smoke can tell how many shots a burst took
+    if (pwd->ammo >= 0) pw->m_iBulletsOnFireStart = *pw->AmmoCount(pwd->ammo);
+  } else if (step["smoke"].valid()) {
+    Smoke(pw, step);
   } else if (step["eject"].valid()) {
     Eject(pw, step);
   } else if (step["projectile"].valid()) {
@@ -415,6 +461,28 @@ void WeaponData_ShowAll(CPlayerWeapons *pw)
     if (!step["show"].valid()) continue;
     CAttachmentModelObject *pamo = AttachmentAt(&pw->m_moWeapon, step["show"].get<sol::table>());
     if (pamo != NULL) pamo->amo_moModelObject.StretchModel(FLOAT3D(1, 1, 1));
+  }
+}
+
+float WeaponData_RunStep(CPlayerWeapons *pw, int iStep)
+{
+  return RunListStep(pw, "fire_steps", iStep);
+}
+
+bool WeaponData_HasList(CPlayerWeapons *pw, const char *strList)
+{
+  sol::table steps;
+  return Table(pw, strList, steps);
+}
+
+void WeaponData_RunList(CPlayerWeapons *pw, const char *strList)
+{
+  sol::table steps;
+  if (!Table(pw, strList, steps)) return;
+  for (int i = 0; i < (int)steps.size(); i++) {
+    if (RunListStep(pw, strList, i) != 0.0f || pw->m_iFireRepeat != 0) {
+      FatalError("weapons.lua: weapon %d's %s step %d waits; only fire_steps can", pw->m_iCurrentWeapon, strList, i + 1);
+    }
   }
 }
 
@@ -504,10 +572,12 @@ void WeaponData_Precache(unsigned int ulAvailable, void (*pPrecacheProjectile)(i
     if (!Weapon_Table(id, w)) continue;
     _aiPrecached.push_back(id);
     try {
-      sol::optional<sol::table> model = w["model"], third = w["third_person"], steps = w["fire_steps"];
+      sol::optional<sol::table> model = w["model"], third = w["third_person"];
       if (model) PrecachePart(*model);
       if (third) PrecachePart(*third);
-      if (steps) {
+      for (const char *strList : { "start_steps", "fire_steps", "stop_steps" }) {
+        sol::optional<sol::table> steps = w[strList];
+        if (!steps) continue;
         for (size_t s = 1; s <= steps->size(); s++) {
           sol::optional<std::string> sound = (*steps)[s]["sound"];
           if (sound) _apsdPrecached.push_back(_pSoundStock->Obtain_t(CTFileName(CTString(sound->c_str()))));

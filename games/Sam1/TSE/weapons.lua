@@ -63,10 +63,14 @@ t.sniper = {
   start_mana = 10,
 }
 
--- TSE's double shotgun is heard further away
-for _, step in ipairs(t.double_shotgun.fire_steps) do
-  if step.params then
-    step.params = { 50, 5, 1.5, 1 }
+-- TSE's double shotgun and tommygun are heard further away
+for _, w in ipairs({ "double_shotgun", "tommygun" }) do
+  for _, list in ipairs({ "start_steps", "fire_steps", "stop_steps" }) do
+    for _, step in ipairs(t[w][list] or {}) do
+      if step.params then
+        step.params[1], step.params[2] = 50, 5
+      end
+    end
   end
 end
 

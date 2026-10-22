@@ -27,6 +27,9 @@ bool WeaponData_Flare(CPlayerWeapons *pw, bool bShow);
 // the shot: `fire_steps`; RunStep does one and returns the seconds to wait after it
 int WeaponData_StepCount(CPlayerWeapons *pw);
 float WeaponData_RunStep(CPlayerWeapons *pw, int iStep);
+// start_steps / stop_steps: run at once when a burst starts and ends (no waits)
+bool WeaponData_HasList(CPlayerWeapons *pw, const char *strList);
+void WeaponData_RunList(CPlayerWeapons *pw, const char *strList);
 // show again every attachment a `show` step may have hidden (a shot cut short)
 void WeaponData_ShowAll(CPlayerWeapons *pw);
 // a charged weapon's view-model offset while drawn (`draw`: part, push, shake)

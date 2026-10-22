@@ -26,8 +26,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "Models/Weapons/Knife/KnifeItem.h"
 #include "Models/Weapons/Colt/colt.h"
 #include "Models/Weapons/Colt/ColtMain.h"
-#include "Models/Weapons/TommyGun/TommyGun.h"
-#include "Models/Weapons/TommyGun/Body.h"
 #include "Models/Weapons/MiniGun/minigun.h"
 #include "Models/Weapons/MiniGun/Body.h"
 #include "Models/Weapons/Laser/Laser.h"
@@ -299,13 +297,6 @@ void CPlayerWeapons_Precache(ULONG ulAvailable)
 
 
 
-  if ( ulAvailable&(1<<(WEAPON_TOMMYGUN-1)) ) {
-    pdec->PrecacheModel(MODEL_TOMMYGUN              );
-    pdec->PrecacheModel(MODEL_TG_BODY               );
-    pdec->PrecacheModel(MODEL_TG_SLIDER             );
-    pdec->PrecacheTexture(TEXTURE_TG_BODY           );  
-    pdec->PrecacheSound(SOUND_TOMMYGUN_FIRE         );
-  }
 
   if ( ulAvailable&(1<<(WEAPON_SNIPER-1)) ) {
     pdec->PrecacheModel(MODEL_SNIPER          ); 
@@ -457,7 +448,6 @@ void CPlayerWeapons_Init(void) {
 static FLOAT afKnifePos[4] = { -0.01f, 0.25f, 0.0f};
 static FLOAT afColtPos[4] = { -0.01f, 0.1f, 0.0f};
 static FLOAT afDoubleColtPos[4] = { -0.01f, 0.1f, 0.0f};
-static FLOAT afTommygunPos[4] = { 0.0f, 0.1f, 0.0f};
 static FLOAT afMinigunPos[4] = { 0.0f, -0.075f, 0.0f};
 static FLOAT afPipebombPos[4] = { 0.01f, 0.04f, -0.44f};
 static FLOAT afFlamerPos[4] = { 0.0f, 0.18f, -0.62f};
@@ -473,7 +463,6 @@ static FLOAT afMinigunShellPos3rdView[3] = { 0.2f, 0.2f, -0.31f};
 static FLOAT afSniperShellPos[3] = { 0.2f, 0.0f, -0.15f};
 
 static FLOAT afRightColtPipe[3] = { 0.07f, -0.05f, -0.26f};
-static FLOAT afTommygunPipe[3] = { -0.06f, 0.1f, -0.6f};
 static FLOAT afMinigunPipe[3] = { -0.06f, 0.0f, -0.6f};
 static FLOAT afMinigunPipe3rdView[3] = { 0.25f, 0.3f, -2.5f};
 
@@ -635,11 +624,6 @@ components:
 // ************** DOUBLE SHOTGUN **************
 
 // ************** TOMMYGUN **************
- 70 model   MODEL_TOMMYGUN              "Models\\Weapons\\TommyGun\\TommyGun.mdl",
- 71 model   MODEL_TG_BODY               "Models\\Weapons\\TommyGun\\Body.mdl",
- 72 model   MODEL_TG_SLIDER             "Models\\Weapons\\TommyGun\\Slider.mdl",
- 73 texture TEXTURE_TG_BODY             "Models\\Weapons\\TommyGun\\Body.tex",
- 74 sound   SOUND_TOMMYGUN_FIRE         "Models\\Weapons\\TommyGun\\Sounds\\_Fire.wav",
 
 // ************** MINIGUN **************
  80 model   MODEL_MINIGUN               "Models\\Weapons\\MiniGun\\MiniGun.mdl",
@@ -1408,9 +1392,6 @@ functions:
         case WEAPON_DOUBLECOLT: case WEAPON_COLT:
           ShowFlare(m_moWeapon, COLT_ATTACHMENT_COLT, COLTMAIN_ATTACHMENT_FLARE, 0.75f);
           break;
-        case WEAPON_TOMMYGUN:
-          ShowFlare(m_moWeapon, TOMMYGUN_ATTACHMENT_BODY, BODY_ATTACHMENT_FLARE, 0.5f);
-          break;
         case WEAPON_SNIPER:
           ShowFlare(m_moWeapon, SNIPER_ATTACHMENT_BODY, BODY_ATTACHMENT_FLARE, 0.5f);
           break;
@@ -1428,9 +1409,6 @@ functions:
       switch(m_iCurrentWeapon) {
         case WEAPON_DOUBLECOLT: case WEAPON_COLT:
           HideFlare(m_moWeapon, COLT_ATTACHMENT_COLT, COLTMAIN_ATTACHMENT_FLARE);
-          break;
-        case WEAPON_TOMMYGUN:
-          HideFlare(m_moWeapon, TOMMYGUN_ATTACHMENT_BODY, BODY_ATTACHMENT_FLARE);
           break;
         case WEAPON_SNIPER:
           HideFlare(m_moWeapon, SNIPER_ATTACHMENT_BODY, BODY_ATTACHMENT_FLARE);
@@ -1490,13 +1468,6 @@ functions:
         CModelObject &mo = m_moWeapon.GetAttachmentModel(COLT_ATTACHMENT_COLT)->amo_moModelObject;
         AddAttachmentToModel(this, mo, COLTMAIN_ATTACHMENT_FLARE, MODEL_FLARE01, TEXTURE_FLARE01, 0, 0, 0);
         m_moWeapon.PlayAnim(COLT_ANIM_WAIT1, 0);
-        break; }
-      case WEAPON_TOMMYGUN: {
-        SetComponents(this, m_moWeapon, MODEL_TOMMYGUN, TEXTURE_HAND, 0, 0, 0);
-        AddAttachmentToModel(this, m_moWeapon, TOMMYGUN_ATTACHMENT_BODY, MODEL_TG_BODY, TEXTURE_TG_BODY, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddAttachmentToModel(this, m_moWeapon, TOMMYGUN_ATTACHMENT_SLIDER, MODEL_TG_SLIDER, TEXTURE_TG_BODY, 0, TEX_SPEC_MEDIUM, 0);
-        CModelObject &mo = m_moWeapon.GetAttachmentModel(TOMMYGUN_ATTACHMENT_BODY)->amo_moModelObject;
-        AddAttachmentToModel(this, mo, BODY_ATTACHMENT_FLARE, MODEL_FLARE01, TEXTURE_FLARE01, 0, 0, 0);
         break; }
       case WEAPON_SNIPER: {
         SetComponents(this, m_moWeapon, MODEL_SNIPER, TEXTURE_SNIPER_BODY, 0, 0, 0);
@@ -2786,8 +2757,6 @@ functions:
         m_moWeaponSecond.PlayAnim(COLT_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE);
       case WEAPON_COLT:
         m_moWeapon.PlayAnim(COLT_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
-      case WEAPON_TOMMYGUN:
-        m_moWeapon.PlayAnim(TOMMYGUN_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
       case WEAPON_SNIPER:
         m_moWeapon.PlayAnim(SNIPER_ANIM_WAIT01, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
       case WEAPON_MINIGUN:
@@ -2864,16 +2833,6 @@ functions:
 
 
 
-  FLOAT TommyGunBoring(void) {
-    // play boring anim
-    INDEX iAnim;
-    switch (IRnd()%2) {
-      case 0: iAnim = TOMMYGUN_ANIM_WAIT2; break;
-      case 1: iAnim = TOMMYGUN_ANIM_WAIT3; break;
-    }
-    m_moWeapon.PlayAnim(iAnim, AOF_SMOOTHCHANGE);
-    return m_moWeapon.GetAnimLength(iAnim);
-  };
 
   FLOAT SniperBoring(void) {
     // play boring anim
@@ -3258,9 +3217,6 @@ procedures:
       case WEAPON_DOUBLECOLT: case WEAPON_COLT:
         m_iAnim = COLT_ANIM_DEACTIVATE;
         break;
-      case WEAPON_TOMMYGUN:
-        m_iAnim = TOMMYGUN_ANIM_DEACTIVATE;
-        break;
       case WEAPON_SNIPER:
         m_iAnim = SNIPER_ANIM_DEACTIVATE;
         break;
@@ -3355,10 +3311,6 @@ procedures:
         m_iAnim = COLT_ANIM_ACTIVATE;
         SetFlare(0, FLARE_REMOVE);
         SetFlare(1, FLARE_REMOVE);
-        break;
-      case WEAPON_TOMMYGUN:
-        m_iAnim = TOMMYGUN_ANIM_ACTIVATE;
-        SetFlare(0, FLARE_REMOVE);
         break;
       case WEAPON_SNIPER:
         m_iAnim = SNIPER_ANIM_ACTIVATE;
@@ -3491,8 +3443,9 @@ procedures:
       autocall GhostBusterStart() EEnd;   */
     } else if (m_iCurrentWeapon==WEAPON_LASER) {
       GetAnimator()->FireAnimation(BODY_ANIM_SHOTGUN_FIRESHORT, AOF_LOOPING);
-    } else if (m_iCurrentWeapon==WEAPON_TOMMYGUN) {
-      autocall TommyGunStart() EEnd;
+    // a weapons.lua weapon's start_steps (the tommygun's)
+    } else if (WeaponData_HasList(this, "start_steps")) {
+      autocall FireDataStart() EEnd;
     } else if (m_iCurrentWeapon==WEAPON_IRONCANNON /*|| (m_iCurrentWeapon==WEAPON_NUKECANNON)*/) {
       jump CannonFireStart();
     }
@@ -3513,7 +3466,6 @@ procedures:
             case WEAPON_KNIFE: call SwingKnife(); break;
             case WEAPON_COLT: call FireColt(); break;
             case WEAPON_DOUBLECOLT: call FireDoubleColt(); break;
-            case WEAPON_TOMMYGUN: call FireTommyGun(); break;
             case WEAPON_SNIPER: call FireSniper(); break;
             case WEAPON_LASER: call FireLaser(); break;
             // a weapon weapons.lua describes in full
@@ -3529,7 +3481,6 @@ procedures:
 
     // stop weapon firing animation for continuous firing
     switch (m_iCurrentWeapon) {
-      case WEAPON_TOMMYGUN: { jump TommyGunStop(); break; }
       case WEAPON_MINIGUN: { jump MiniGunSpinDown(); break; }
       case WEAPON_FLAMER: { jump FlamerStop(); break; }
 //      case WEAPON_GHOSTBUSTER: { jump GhostBusterStop(); break; }
@@ -3537,7 +3488,8 @@ procedures:
         GetAnimator()->FireAnimationOff();
         jump Idle();
                          }
-      default: { jump Idle(); }
+      // and a weapons.lua weapon's stop_steps
+      default: { jump FireDataStop(); }
     }
   };
 
@@ -3768,106 +3720,14 @@ procedures:
   // FireDoubleShotgun was here (the double shotgun is weapons.lua data); its states stay reserved
   retired 7 FireData;
 
-  // ***************** FIRE TOMMYGUN *****************
-  TommyGunStart() {
-    m_iBulletsOnFireStart = (*AmmoOf(WEAPON_TOMMYGUN));
-    CPlayer &pl = (CPlayer&)*m_penPlayer;
-    PlaySound(pl.m_soWeapon0, SOUND_SILENCE, SOF_3D|SOF_VOLUMETRIC);      // stop possible sounds
-    pl.m_soWeapon0.Set3DParameters(50.0f, 5.0f, 1.5f, 1.0f);      // fire
-    PlaySound(pl.m_soWeapon0, SOUND_TOMMYGUN_FIRE, SOF_LOOP|SOF_3D|SOF_VOLUMETRIC);
-    PlayLightAnim(LIGHT_ANIM_TOMMYGUN, AOF_LOOPING);
-    GetAnimator()->FireAnimation(BODY_ANIM_SHOTGUN_FIRESHORT, AOF_LOOPING);
-    return EEnd();
-  };
+  // TommyGunStart was here (the tommygun is weapons.lua data); its states stay reserved
+  retired 1 FireDataStart;
 
-  TommyGunStop() {
-    // smoke
-    CPlayer &pl = (CPlayer&)*m_penPlayer;
-    if( pl.m_pstState!=PST_DIVE && hud_bShowWeapon)
-    {
-      INDEX ctBulletsFired = ClampUp(m_iBulletsOnFireStart-(*AmmoOf(WEAPON_TOMMYGUN)), INDEX(100));
-      for( INDEX iSmoke=0; iSmoke<ctBulletsFired/6.0; iSmoke++)
-      {
-        ShellLaunchData *psldSmoke = &pl.m_asldData[pl.m_iFirstEmptySLD];
-        CPlacement3D plPipe;
-        CalcWeaponPosition(FLOAT3D(afTommygunPipe[0], afTommygunPipe[1], afTommygunPipe[2]), plPipe, FALSE);
-        FLOATmatrix3D m;
-        MakeRotationMatrixFast(m, plPipe.pl_OrientationAngle);
-        psldSmoke->sld_vPos = plPipe.pl_PositionVector+pl.en_vCurrentTranslationAbsolute*iSmoke*_pTimer->TickQuantum;
-        FLOAT3D vUp( m(1,2), m(2,2), m(3,2));
-        psldSmoke->sld_vUp = vUp;
-        psldSmoke->sld_tmLaunch = _pTimer->CurrentTick()+iSmoke*_pTimer->TickQuantum;
-        psldSmoke->sld_estType = ESL_BULLET_SMOKE;
-        psldSmoke->sld_fSize = 0.5f+ctBulletsFired/75.0f;
-        FLOAT3D vSpeedRelative = FLOAT3D(-0.06f, 0.0f, -0.06f);
-        psldSmoke->sld_vSpeed = vSpeedRelative*m+pl.en_vCurrentTranslationAbsolute;
-        pl.m_iFirstEmptySLD = (pl.m_iFirstEmptySLD+1) % MAX_FLYING_SHELLS;
-      }
-    }
+  // TommyGunStop was here (the tommygun is weapons.lua data); its states stay reserved
+  retired 1 FireDataStop;
 
-    pl.m_soWeapon0.Set3DParameters(50.0f, 5.0f, 0.0f, 1.0f);      // mute fire
-    PlayLightAnim(LIGHT_ANIM_NONE, 0);
-    GetAnimator()->FireAnimationOff();
-    jump Idle();
-  };
-
-  FireTommyGun() {
-    // fire one bullet
-    if ((*AmmoOf(WEAPON_TOMMYGUN))>0) {
-      FireMachineBullet(wpn_fFX[WEAPON_TOMMYGUN], wpn_fFY[WEAPON_TOMMYGUN],
-        FireNumber(WEAPON_TOMMYGUN, "range"), FireNumber(WEAPON_TOMMYGUN, "damage"), FireNumber(WEAPON_TOMMYGUN, "jitter"), FireNumber(WEAPON_TOMMYGUN, "size"));
-      SpawnRangeSound(50.0f);
-      if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Tommygun_fire");}
-      DecAmmo((*AmmoOf(WEAPON_TOMMYGUN)), 1);
-      SetFlare(0, FLARE_ADD);
-      m_moWeapon.PlayAnim(TOMMYGUN_ANIM_FIRE, AOF_LOOPING|AOF_NORESTART);
-
-      // firing FX
-      CPlacement3D plShell;
-      CalcWeaponPosition(FLOAT3D(afTommygunShellPos[0], afTommygunShellPos[1], afTommygunShellPos[2]), plShell, FALSE);
-      FLOATmatrix3D mRot;
-      MakeRotationMatrixFast(mRot, plShell.pl_OrientationAngle);
-
-      if( hud_bShowWeapon)
-      {
-        // empty bullet shell
-        CPlayer &pl = *GetPlayer();
-        ShellLaunchData &sld = pl.m_asldData[pl.m_iFirstEmptySLD];
-        sld.sld_vPos = plShell.pl_PositionVector;
-        FLOAT3D vSpeedRelative = FLOAT3D(FRnd()+2.0f, FRnd()+5.0f, -FRnd()-2.0f);
-        const FLOATmatrix3D &m = pl.GetRotationMatrix();
-        FLOAT3D vUp( m(1,2), m(2,2), m(3,2));
-        sld.sld_vUp = vUp;
-        sld.sld_vSpeed = vSpeedRelative*mRot;
-        sld.sld_tmLaunch = _pTimer->CurrentTick();
-        sld.sld_estType = ESL_BULLET;  
-        pl.m_iFirstEmptySLD = (pl.m_iFirstEmptySLD+1) % MAX_FLYING_SHELLS;
-
-        // bubble
-        if( pl.m_pstState==PST_DIVE)
-        {
-          ShellLaunchData &sldBubble = pl.m_asldData[pl.m_iFirstEmptySLD];
-          CalcWeaponPosition(FLOAT3D(afTommygunShellPos[0], afTommygunShellPos[1], afTommygunShellPos[2]), plShell, FALSE);
-          MakeRotationMatrixFast(mRot, plShell.pl_OrientationAngle);
-          sldBubble.sld_vPos = plShell.pl_PositionVector;
-          sldBubble.sld_vUp = vUp;
-          sldBubble.sld_tmLaunch = _pTimer->CurrentTick();
-          sldBubble.sld_estType = ESL_BUBBLE;  
-          vSpeedRelative = FLOAT3D(0.3f, 0.0f, 0.0f);
-          sldBubble.sld_vSpeed = vSpeedRelative*mRot;
-          pl.m_iFirstEmptySLD = (pl.m_iFirstEmptySLD+1) % MAX_FLYING_SHELLS;
-        }
-      }
-
-      autowait(FireNumber(WEAPON_TOMMYGUN, "refire"));
-      // no ammo -> change weapon
-      if ((*AmmoOf(WEAPON_TOMMYGUN))<=0) { SelectNewWeapon(); }
-    } else {
-      ASSERTALWAYS("TommyGun - Auto weapon change not working.");
-      m_bFireWeapon = m_bHasAmmo = FALSE;
-    }
-    return EEnd();
-  };
+  // FireTommyGun was here (the tommygun is weapons.lua data); its states stay reserved
+  retired 5 FireData;
 
   // ***************** FIRE SNIPER *****************
   FireSniper() {
@@ -4687,7 +4547,6 @@ procedures:
       case WEAPON_KNIFE: fWait = KnifeBoring(); break;
       case WEAPON_COLT: fWait = ColtBoring(); break;
       case WEAPON_DOUBLECOLT: fWait = DoubleColtBoring(); break;
-      case WEAPON_TOMMYGUN: fWait = TommyGunBoring(); break;
       case WEAPON_SNIPER: fWait = SniperBoring(); break;
       case WEAPON_MINIGUN: fWait = MiniGunBoring(); break;
       case WEAPON_FLAMER: fWait = FlamerBoring(); break;
@@ -4851,5 +4710,17 @@ procedures:
     // no ammo -> change weapon
     if (!HasAmmo(m_iCurrentWeapon)) { SelectNewWeapon(); }
     return EEnd();
+  };
+
+  // a weapons.lua weapon's start_steps, when fire is pressed
+  FireDataStart() {
+    WeaponData_RunList(this, "start_steps");
+    return EEnd();
+  };
+
+  // and its stop_steps, when the burst ends
+  FireDataStop() {
+    WeaponData_RunList(this, "stop_steps");
+    jump Idle();
   };
 };

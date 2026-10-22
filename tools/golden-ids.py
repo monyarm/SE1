@@ -89,6 +89,9 @@ RETIRED_PROCEDURES = {
     ("CPlayerWeapons", "FireRocketLauncher"),  # the rocket launcher too
     ("CPlayerWeapons", "FireGrenadeLauncher"),  # and the grenade launcher
     ("CPlayerWeapons", "FireDoubleShotgun"),
+    ("CPlayerWeapons", "FireTommyGun"),
+    ("CPlayerWeapons", "TommyGunStart"),
+    ("CPlayerWeapons", "TommyGunStop"),
 }
 
 

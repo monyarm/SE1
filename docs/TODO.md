@@ -91,9 +91,10 @@ plan. Ordered roughly by the recommended implementation sequence.
     animations are found by name, and one procedure (`FireData`, its position in
     properties) runs its fire steps (`body_anim`, `bullets`, `range_sound`, `ifeel`,
     `ammo`, `flare`, `light`, `recoil`, `anim`, `sound`, `eject`, `projectile`,
-    `show`, `charge` and `release` (looping a tick at a time), `wait`, `wait_anim`). The per-weapon switches fall back to the data
-    (`Sources/Entities/Common/WeaponData.h`). Done: both shotguns, the rocket launcher
-    and the grenade launcher. Next: the other stock weapons one by one, deleting their C++ cases. A described weapon's assets are precached from
+    `show`, `charge` and `release` (looping a tick at a time), `params`, `count_shots`,
+    `smoke`, `wait`, `wait_anim`), plus `start_steps`/`stop_steps` around a held burst. The per-weapon switches fall back to the data
+    (`Sources/Entities/Common/WeaponData.h`). Done: both shotguns, the tommygun, the
+    rocket launcher and the grenade launcher. Next: the other stock weapons one by one, deleting their C++ cases. A described weapon's assets are precached from
     its data paths (`WeaponData_Precache`), so its C++ components go too. Still C++:
     body stances beyond the colt/shotgun/minigun sets.
 - **API surface.** Expose the Classics Patch API shape (the SE1 precedent) plus a
