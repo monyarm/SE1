@@ -484,6 +484,31 @@ class CEntityProperty *CDLLEntityClass::PropertyForName(const CTString &strPrope
 }
 
 /*
+ * Get pointer to entity property from its C++ member name.
+ */
+class CEntityProperty *CDLLEntityClass::PropertyForMemberName(const CTString &strMemberName)
+{
+  // for each property
+  for (INDEX iProperty=0; iProperty<dec_ctProperties; iProperty++) {
+    // if it has that member name
+    if (dec_aepProperties[iProperty].ep_strMember!=NULL &&
+        dec_aepProperties[iProperty].ep_strMember==strMemberName) {
+      // return it
+      return &dec_aepProperties[iProperty];
+    }
+  }
+  // if base class exists
+  if (dec_pdecBase!=NULL) {
+    // look in the base class
+    return dec_pdecBase->PropertyForMemberName(strMemberName);
+  // otherwise
+  } else {
+    // none found
+    return NULL;
+  }
+}
+
+/*
  * Get pointer to entity property from its packed identifier.
  */
 class CEntityProperty *CDLLEntityClass::PropertyForTypeAndID(
@@ -663,6 +688,30 @@ const char *CDLLEntityClass::HandlerNameForState(SLONG slState)
   } else {
     // none found
     return "no handler!?";
+  }
+}
+
+/* Get handler state code from procedure name and ordinal. */
+SLONG CDLLEntityClass::HandlerStateForProcedureAndOrdinal(const char *strProcedure, ULONG ulOrdinal)
+{
+  // for each handler
+  for (INDEX iHandler=0; iHandler<dec_ctHandlers; iHandler++) {
+    // if it matches the procedure name and ordinal
+    if (dec_aeheHandlers[iHandler].ehe_strProcedure!=NULL &&
+        strcmp(dec_aeheHandlers[iHandler].ehe_strProcedure, strProcedure)==0 &&
+        dec_aeheHandlers[iHandler].ehe_ulOrdinal==ulOrdinal) {
+      // return its state code
+      return dec_aeheHandlers[iHandler].ehe_slState;
+    }
+  }
+  // if base class exists
+  if (dec_pdecBase!=NULL) {
+    // look in the base class
+    return dec_pdecBase->HandlerStateForProcedureAndOrdinal(strProcedure, ulOrdinal);
+  // otherwise
+  } else {
+    // none found
+    return -1;
   }
 }
 

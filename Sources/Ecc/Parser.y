@@ -51,6 +51,20 @@ static const char *_strCurrentComponentFileName;
 
 static int _ctInProcedureHandler = 0;
 static char _strLastProcedureName[256];
+static unsigned int _ulCurrentProcedureSourceHash = 0;  // hash of current procedure source
+
+// Handler collection for deferred output
+struct HandlerInfo {
+  char strState[256];
+  char strBaseState[256];
+  char strClass[256];
+  char strFunction[256];
+  char strProcedure[256];
+  unsigned int ulOrdinal;
+};
+static HandlerInfo *_paHandlerInfos = NULL;
+static int _ctHandlerInfos = 0;
+static int _caHandlerInfos = 0;  // capacity
 
 static char _strInWaitName[256];
 static char _strAfterWaitName[256];
@@ -96,7 +110,7 @@ SType Braces(int iBraces) {
   strBraces[iBraces] = 0;
   return SType(strBraces);
 }
-char *RemoveLineDirective(char *str) 
+char *RemoveLineDirective(char *str)
 {
   if (str[0]=='\n' && str[1]=='#') {
     return strchr(str+2, '\n')+1;
@@ -104,6 +118,44 @@ char *RemoveLineDirective(char *str)
     return str;
   }
 }
+
+void AddHandlerInfo(const char *strState, const char *strBaseState,
+                    const char *strClass, const char *strFunction,
+                    const char *strProcedure, unsigned int ulOrdinal)
+{
+  if (_ctHandlerInfos >= _caHandlerInfos) {
+    _caHandlerInfos = (_caHandlerInfos ? _caHandlerInfos * 2 : 16);
+    _paHandlerInfos = (HandlerInfo*)realloc(_paHandlerInfos, _caHandlerInfos * sizeof(HandlerInfo));
+  }
+  HandlerInfo *pInfo = &_paHandlerInfos[_ctHandlerInfos++];
+  strncpy(pInfo->strState, strState, 255);
+  pInfo->strState[255] = 0;
+  strncpy(pInfo->strBaseState, strBaseState, 255);
+  pInfo->strBaseState[255] = 0;
+  strncpy(pInfo->strClass, strClass, 255);
+  pInfo->strClass[255] = 0;
+  // Remove line directives from function name
+  const char *strCleanFunction = RemoveLineDirective((char*)strFunction);
+  strncpy(pInfo->strFunction, strCleanFunction, 255);
+  pInfo->strFunction[255] = 0;
+  strncpy(pInfo->strProcedure, strProcedure, 255);
+  pInfo->strProcedure[255] = 0;
+  pInfo->ulOrdinal = ulOrdinal;
+}
+
+void OutputCollectedHandlers(unsigned int ulHash)
+{
+  for (int i = 0; i < _ctHandlerInfos; i++) {
+    HandlerInfo *pInfo = &_paHandlerInfos[i];
+    fprintf(_fTables, " {%s, %s, CEntity::pEventHandler(&%s::%s),"
+      "DEBUGSTRING(\"%s::%s\"), \"%s\", %u, 0x%08x},\n",
+      pInfo->strState, pInfo->strBaseState, pInfo->strClass, pInfo->strFunction,
+      pInfo->strClass, pInfo->strFunction,
+      pInfo->strProcedure, pInfo->ulOrdinal, ulHash);
+  }
+  _ctHandlerInfos = 0;
+}
+
 const char *GetLineDirective(SType &st)
 {
   char *str = st.strString;
@@ -115,22 +167,31 @@ const char *GetLineDirective(SType &st)
     return "";
   }
 }
+
+/* FNV-1a 32-bit hash function for procedure source code */
+static unsigned int ComputeSourceHash(const char *strSource)
+{
+  unsigned int hash = 2166136261u; // FNV offset basis
+  while (*strSource) {
+    hash ^= (unsigned char)*strSource++;
+    hash *= 16777619u; // FNV prime
+  }
+  return hash;
+}
 void AddHandlerFunction(char *strProcedureName, int iStateID)
 {
   fprintf(_fDeclaration, "  BOOL %s(const CEntityEvent &__eeInput);\n", strProcedureName);
-  fprintf(_fTables, " {0x%08x, -1, CEntity::pEventHandler(&%s::%s), "
-    "DEBUGSTRING(\"%s::%s\")},\n",
-    iStateID, _strCurrentClass, strProcedureName, _strCurrentClass, strProcedureName);
+  char strID[256];
+  sprintf(strID, "0x%08x", iStateID);
+  AddHandlerInfo(strID, "-1", _strCurrentClass, strProcedureName, "", 0);
 }
 
 
 void AddHandlerFunction(char *strProcedureName, char *strStateID, char *strBaseStateID)
 {
   fprintf(_fDeclaration, "  BOOL %s(const CEntityEvent &__eeInput);\n", strProcedureName);
-  fprintf(_fTables, " {%s, %s, CEntity::pEventHandler(&%s::%s),"
-    "DEBUGSTRING(\"%s::%s\")},\n",
-    strStateID, strBaseStateID, _strCurrentClass, strProcedureName,
-    _strCurrentClass, RemoveLineDirective(strProcedureName));
+  AddHandlerInfo(strStateID, strBaseStateID, _strCurrentClass, strProcedureName,
+                 RemoveLineDirective(strProcedureName), 0);
   strcpy(_strLastProcedureName, RemoveLineDirective(strProcedureName));
   _ctInProcedureHandler = 0;
 }
@@ -141,18 +202,24 @@ void CreateInternalHandlerFunction(char *strFunctionName, char *strID)
   _ctInProcedureHandler++;
   sprintf(strID, "0x%08x", iID);
   sprintf(strFunctionName, "H0x%08x_%s_%02d", iID, _strLastProcedureName, _ctInProcedureHandler);
-  AddHandlerFunction(strFunctionName, iID);
+  fprintf(_fDeclaration, "  BOOL %s(const CEntityEvent &__eeInput);\n", strFunctionName);
+  // Collect the handler info; hash will be filled in after we compute it from procedure source
+  char strStateID[256];
+  sprintf(strStateID, "0x%08x", iID);
+  AddHandlerInfo(strStateID, "-1", _strCurrentClass, strFunctionName,
+                 _strLastProcedureName, _ctInProcedureHandler);
 }
 
 void DeclareFeatureProperties(void)
 {
   if (_bFeature_CanBePredictable) {
-    fprintf(_fTables, " CEntityProperty(CEntityProperty::EPT_ENTITYPTR, NULL, (0x%08x<<8)+%s, _offsetof(%s, %s), %s, %s, %s, %s),\n",
+    fprintf(_fTables, " CEntityProperty(CEntityProperty::EPT_ENTITYPTR, NULL, (0x%08x<<8)+%s, _offsetof(%s, %s), %s, \"%s\", %s, %s, %s),\n",
       _iCurrentClassID,
       "255",
       _strCurrentClass,
       "m_penPrediction",
       "\"\"",
+      "m_penPrediction",
       "0",
       "0",
       "0");
@@ -608,7 +675,7 @@ empty_property_declaration_list
 
 property_declaration
   : property_id property_type property_identifier property_wed_name_opt property_default_opt property_flags_opt {
-    fprintf(_fTables, " CEntityProperty(%s, %s, (0x%08x<<8)+%s, _offsetof(%s, %s), %s, %s, %s, %s),\n",
+    fprintf(_fTables, " CEntityProperty(%s, %s, (0x%08x<<8)+%s, _offsetof(%s, %s), %s, \"%s\", %s, %s, %s),\n",
       _strCurrentPropertyPropertyType,
       _strCurrentPropertyEnumType,
       _iCurrentClassID,
@@ -616,6 +683,7 @@ property_declaration
       _strCurrentClass,
       _strCurrentPropertyIdentifier,
       _strCurrentPropertyName,
+      _strCurrentPropertyIdentifier,
       _strCurrentPropertyShortcut,
       _strCurrentPropertyColor,
       _strCurrentPropertyFlags);
@@ -998,8 +1066,15 @@ retired_states
     for (int i = 0; i < ctStates; i++) {
       int iID = CreateID();
       char strName[256];
+      char strID[256];
       sprintf(strName, "H0x%08x_Retired", iID);
-      AddHandlerFunction(strName, iID);
+      sprintf(strID, "0x%08x", iID);
+      // Output retired handler immediately with hash 0
+      fprintf(_fTables, " {%s, -1, CEntity::pEventHandler(&%s::%s),"
+        "DEBUGSTRING(\"%s::%s\"), \"%s\", 0, 0},\n",
+        strID, _strCurrentClass, strName,
+        _strCurrentClass, strName, "<retired>");
+      fprintf(_fDeclaration, "  BOOL %s(const CEntityEvent &__eeInput);\n", strName);
       fprintf(_fImplementation,
         "BOOL %s::%s(const CEntityEvent &__eeInput) {\n"
         "  Jump(0x%08x, STATE_%s_%s, TRUE, EVoid()); return TRUE;\n}\n",
@@ -1034,22 +1109,26 @@ procedure_implementation
       sprintf(strStateID, "0x%08x", CreateID());
     }
 
-    sprintf(_strCurrentStateID, "STATE_%s_%s", 
+    sprintf(_strCurrentStateID, "STATE_%s_%s",
       _strCurrentClass, RemoveLineDirective(strProcedureName));
     fprintf(_fDeclaration, "#define  %s %s\n", _strCurrentStateID, strStateID);
     AddHandlerFunction(strProcedureName, strStateID, $5.strString);
-    fprintf(_fImplementation, 
-      "BOOL %s::%s(const CEntityEvent &__eeInput) {\n#undef STATE_CURRENT\n#define STATE_CURRENT %s\n", 
+    fprintf(_fImplementation,
+      "BOOL %s::%s(const CEntityEvent &__eeInput) {\n#undef STATE_CURRENT\n#define STATE_CURRENT %s\n",
       _strCurrentClass, strProcedureName, _strCurrentStateID);
-    fprintf(_fImplementation, 
+    fprintf(_fImplementation,
       "  ASSERTMSG(__eeInput.ee_slEvent==EVENTCODE_%s, \"%s::%s expects '%s' as input!\");",
-      strInputEventType, _strCurrentClass, RemoveLineDirective(strProcedureName), 
+      strInputEventType, _strCurrentClass, RemoveLineDirective(strProcedureName),
       strInputEventType);
     fprintf(_fImplementation, "  const %s &%s = (const %s &)__eeInput;",
       strInputEventType, strInputEventName, strInputEventType);
 
   } '{' statements '}' opt_semicolon {
     char *strFunctionBody = $8.strString;
+    // Compute hash of the procedure source code
+    _ulCurrentProcedureSourceHash = ComputeSourceHash(strFunctionBody);
+    // Output all collected handlers for this procedure with the computed hash
+    OutputCollectedHandlers(_ulCurrentProcedureSourceHash);
     fprintf(_fImplementation, "%s ASSERT(FALSE); return TRUE;};", strFunctionBody);
   }
   ;

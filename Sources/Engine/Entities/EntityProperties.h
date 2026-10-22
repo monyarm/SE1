@@ -110,17 +110,19 @@ public:
   ULONG ep_ulID;         // property ID for this class
   SLONG ep_slOffset;     // offset of the property in the class
   const char *ep_strName;      // descriptive name of the property (for editor)
+  const char *ep_strMember;    // C++ member name (e.g., "m_iFireStep")
   ULONG ep_ulFlags;      // additional flags for the property
   char  ep_chShortcut;   // shortcut key for selecting the property in editor (0 for none)
   COLOR ep_colColor;     // property color, for various wed purposes (like target arrows)
 
   CEntityProperty(PropertyType eptType, CEntityPropertyEnumType *pepetEnumType,
-    ULONG ulID, SLONG slOffset, const char *strName, char chShortcut, COLOR colColor, ULONG ulFlags)
+    ULONG ulID, SLONG slOffset, const char *strName, const char *strMember, char chShortcut, COLOR colColor, ULONG ulFlags)
     : ep_eptType         (eptType      )
     , ep_pepetEnumType   (pepetEnumType)
     , ep_ulID            (ulID         )
     , ep_slOffset        (slOffset     )
     , ep_strName         (strName      )
+    , ep_strMember       (strMember    )
     , ep_ulFlags         (ulFlags      )
     , ep_chShortcut      (chShortcut   )
     , ep_colColor        (colColor     )
@@ -141,6 +143,9 @@ public:
   SLONG ehe_slBaseState;                // code of the base state if overridden
   CEntity::pEventHandler ehe_pEventHandler;  // handler function
   const char *ehe_strName;              // symbolic name of handler for debugging
+  const char *ehe_strProcedure;         // procedure name (e.g., "FireMinigun")
+  ULONG ehe_ulOrdinal;                  // resume ordinal (0=procedure entry, 1+=internal handler)
+  ULONG ehe_ulSourceHash;               // 32-bit hash of procedure source (0 for retired)
 };
 
 /////////////////////////////////////////////////////////////////////
@@ -219,10 +224,14 @@ public:
   class CEntityProperty *PropertyForName(const CTString &strPropertyName);
   /* Get pointer to entity property from its packed identifier. */
   class CEntityProperty *PropertyForTypeAndID(CEntityProperty::PropertyType eptType, ULONG ulID);
+  /* Get pointer to entity property from its member name. */
+  class CEntityProperty *PropertyForMemberName(const CTString &strMemberName);
   /* Get event handler given state and event code. */
   CEntity::pEventHandler HandlerForStateAndEvent(SLONG slState, SLONG slEvent);
   /* Get event handler name for given state. */
   const char *HandlerNameForState(SLONG slState);
+  /* Get handler state code from procedure name and ordinal. */
+  SLONG HandlerStateForProcedureAndOrdinal(const char *strProcedure, ULONG ulOrdinal);
   /* Get derived class override for given state. */
   SLONG GetOverridenState(SLONG slState);
   /* Get pointer to component from its type and identifier. */
