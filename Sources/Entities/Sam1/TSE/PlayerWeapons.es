@@ -190,6 +190,15 @@ enum WeaponType {
 // mana for ammo adjustment (multiplier)
 #define MANA_AMMO (0.1f)
 
+#include "Entities/Common/Ammo.h"
+
+// The ammo types of ammo.lua this game has properties for, in the order of
+// CPlayerWeapons::AmmoCount() and AmmoMax().
+static const char *_astrAmmoStored[] = {
+  "bullets", "shells", "rockets", "grenades", "electricity", "ironballs",
+  "napalm", "sniper_bullets"
+};
+
 // position of weapon model -- weapon 0 is never used
 static FLOAT wpn_fH[MAX_WEAPONS+1];
 static FLOAT wpn_fP[MAX_WEAPONS+1];
@@ -466,6 +475,8 @@ void CPlayerWeapons_Precache(ULONG ulAvailable)
 }
 
 void CPlayerWeapons_Init(void) {
+  Ammo_Load(_astrAmmoStored, sizeof(_astrAmmoStored)/sizeof(_astrAmmoStored[0]));
+
   // declare weapon position controls
   _pShell->DeclareSymbol("user INDEX wpn_iCurrent;", &wpn_iCurrent);
 
@@ -2418,15 +2429,9 @@ functions:
     // give/take weapons
     m_iAvailableWeapons = 0x03;
     m_iColtBullets = 6;
-    m_iBullets = 0;
-    m_iShells = 0;
-    m_iRockets = 0;
-    m_iGrenades = 0;
-    m_iNapalm = 0;
-    m_iElectricity = 0;
-    m_iIronBalls = 0;
-//    m_iNukeBalls = 0;
-    m_iSniperBullets = 0;
+    for (INDEX iType = 0; iType < (INDEX)Ammo_Types().size(); iType++) {
+      *AmmoCount(iType) = 0;
+    }
   };
 
   void ResetWeaponMovingOffset(void)
@@ -2460,26 +2465,14 @@ functions:
 
     // default ammo pack size
     FLOAT fModifier = ClampDn(GetSP()->sp_fAmmoQuantity, 1.0f);
-    m_iMaxBullets        = ClampUp((INDEX) ceil(MAX_BULLETS*fModifier),       INDEX(999));
-    m_iMaxShells         = ClampUp((INDEX) ceil(MAX_SHELLS*fModifier),        INDEX(999));
-    m_iMaxRockets        = ClampUp((INDEX) ceil(MAX_ROCKETS*fModifier),       INDEX(999));
-    m_iMaxGrenades       = ClampUp((INDEX) ceil(MAX_GRENADES*fModifier),      INDEX(999));
-    m_iMaxNapalm         = ClampUp((INDEX) ceil(MAX_NAPALM*fModifier),        INDEX(999));
-    m_iMaxElectricity    = ClampUp((INDEX) ceil(MAX_ELECTRICITY*fModifier),   INDEX(999));
-//    m_iMaxNukeBalls    = ClampUp((INDEX) ceil(MAX_NUKEBALLS*fModifier),    INDEX(999));
-    m_iMaxIronBalls      = ClampUp((INDEX) ceil(MAX_IRONBALLS*fModifier),     INDEX(999));
-    m_iMaxSniperBullets  = ClampUp((INDEX) ceil(MAX_SNIPERBULLETS*fModifier), INDEX(999));
-
-    // take away ammo
-    if( iTakeAmmo & (1<<AMMO_BULLETS))       {m_iBullets    = 0;}
-    if( iTakeAmmo & (1<<AMMO_SHELLS))        {m_iShells     = 0;}
-    if( iTakeAmmo & (1<<AMMO_ROCKETS))       {m_iRockets    = 0;}
-    if( iTakeAmmo & (1<<AMMO_GRENADES))      {m_iGrenades   = 0;}
-    if( iTakeAmmo & (1<<AMMO_NAPALM))        {m_iNapalm     = 0;}
-    if( iTakeAmmo & (1<<AMMO_ELECTRICITY))   {m_iElectricity= 0;}
-//    if( iTakeAmmo & (1<<AMMO_NUKEBALLS))     {m_iNukeBalls  = 0;}
-    if( iTakeAmmo & (1<<AMMO_IRONBALLS))     {m_iIronBalls  = 0;}
-    if( iTakeAmmo & (1<<AMMO_SNIPERBULLETS)) {m_iSniperBullets = 0;}
+    for (INDEX iType = 0; iType < (INDEX)Ammo_Types().size(); iType++) {
+      const AmmoType &at = Ammo_Types()[iType];
+      *AmmoMax(iType) = ClampUp((INDEX) ceil(at.max*fModifier), INDEX(999));
+      // take away ammo
+      if (at.id>=0 && (iTakeAmmo & (1<<at.id))) {
+        *AmmoCount(iType) = 0;
+      }
+    }
 
     // precache eventual new weapons
     Precache();
@@ -2560,16 +2553,9 @@ functions:
     m_iAvailableWeapons = WEAPONS_ALLAVAILABLEMASK;
     // m_iAvailableWeapons &= ~WEAPONS_DISABLEDMASK;
     // ammo for all weapons
-    m_iBullets = m_iMaxBullets;
-    m_iShells = m_iMaxShells;
-    m_iRockets = m_iMaxRockets;
-    m_iGrenades = m_iMaxGrenades;
-    m_iNapalm = m_iMaxNapalm;
-    m_iElectricity = m_iMaxElectricity;
-    m_iIronBalls = m_iMaxIronBalls;
-    //m_iNukeBalls = m_iMaxNukeBalls;
-    // precache eventual new weapons
-    m_iSniperBullets = m_iMaxSniperBullets;
+    for (INDEX iType = 0; iType < (INDEX)Ammo_Types().size(); iType++) {
+      *AmmoCount(iType) = *AmmoMax(iType);
+    }
     Precache();
   };
 
@@ -2588,15 +2574,41 @@ functions:
   // clamp ammounts of all ammunition to maximum values
   void ClampAllAmmo(void)
   {
-    m_iBullets       = ClampUp(m_iBullets,       m_iMaxBullets);
-    m_iShells        = ClampUp(m_iShells,        m_iMaxShells);
-    m_iRockets       = ClampUp(m_iRockets,       m_iMaxRockets);
-    m_iGrenades      = ClampUp(m_iGrenades,      m_iMaxGrenades);
-    m_iNapalm        = ClampUp(m_iNapalm,        m_iMaxNapalm);
-    m_iElectricity   = ClampUp(m_iElectricity,   m_iMaxElectricity);
-    m_iIronBalls     = ClampUp(m_iIronBalls,     m_iMaxIronBalls);
-//    m_iNukeBalls   = ClampUp(m_iNukeBalls,     m_iMaxNukeBalls);
-    m_iSniperBullets = ClampUp(m_iSniperBullets, m_iMaxSniperBullets);
+    for (INDEX iType = 0; iType < (INDEX)Ammo_Types().size(); iType++) {
+      *AmmoCount(iType) = ClampUp(*AmmoCount(iType), *AmmoMax(iType));
+    }
+  }
+
+  // the count and the maximum of ammo type iType (an Ammo_Types() index)
+  INDEX *AmmoCount(INDEX iType)
+  {
+    switch (Ammo_Types()[iType].stored) {
+      case 0: return &m_iBullets;
+      case 1: return &m_iShells;
+      case 2: return &m_iRockets;
+      case 3: return &m_iGrenades;
+      case 4: return &m_iElectricity;
+      case 5: return &m_iIronBalls;
+      case 6: return &m_iNapalm;
+      case 7: return &m_iSniperBullets;
+    }
+    ASSERTALWAYS("ammo type without storage");
+    return NULL;
+  }
+  INDEX *AmmoMax(INDEX iType)
+  {
+    switch (Ammo_Types()[iType].stored) {
+      case 0: return &m_iMaxBullets;
+      case 1: return &m_iMaxShells;
+      case 2: return &m_iMaxRockets;
+      case 3: return &m_iMaxGrenades;
+      case 4: return &m_iMaxElectricity;
+      case 5: return &m_iMaxIronBalls;
+      case 6: return &m_iMaxNapalm;
+      case 7: return &m_iMaxSniperBullets;
+    }
+    ASSERTALWAYS("ammo type without storage");
+    return NULL;
   }
 
   // add default ammount of ammunition when receiving a weapon
@@ -2888,91 +2900,23 @@ functions:
 
     
     EAmmoItem &Eai = (EAmmoItem&)ee;
-    // add ammo
-    switch (Eai.EaitType) {
-      // shells
-      case AIT_SHELLS:
-        if (m_iShells>=m_iMaxShells) { m_iShells = m_iMaxShells; return FALSE; }
-        m_iShells += Eai.iQuantity;
-        ((CPlayer&)*m_penPlayer).ItemPicked(TRANS("Shells"), Eai.iQuantity);
-        AddManaToPlayer(Eai.iQuantity*AV_SHELLS*MANA_AMMO);
-        break;
-      // bullets
-      case AIT_BULLETS:
-        if (m_iBullets>=m_iMaxBullets) { m_iBullets = m_iMaxBullets; return FALSE; }
-        m_iBullets += Eai.iQuantity;
-        ((CPlayer&)*m_penPlayer).ItemPicked(TRANS("Bullets"), Eai.iQuantity);
-        AddManaToPlayer(Eai.iQuantity*AV_BULLETS *MANA_AMMO);
-        break;
-      // rockets
-      case AIT_ROCKETS:
-        if (m_iRockets>=m_iMaxRockets) { m_iRockets = m_iMaxRockets; return FALSE; }
-        m_iRockets += Eai.iQuantity;
-        ((CPlayer&)*m_penPlayer).ItemPicked(TRANS("Rockets"), Eai.iQuantity);
-        AddManaToPlayer(Eai.iQuantity*AV_ROCKETS *MANA_AMMO);
-        break;
-      // grenades
-      case AIT_GRENADES:
-        if (m_iGrenades>=m_iMaxGrenades) { m_iGrenades = m_iMaxGrenades; return FALSE; }
-        m_iGrenades += Eai.iQuantity;
-        ((CPlayer&)*m_penPlayer).ItemPicked(TRANS("Grenades"), Eai.iQuantity);
-        AddManaToPlayer(Eai.iQuantity*AV_GRENADES *MANA_AMMO);
-        break;
-      // electicity
-      case AIT_ELECTRICITY:
-        if (m_iElectricity>=m_iMaxElectricity) { m_iElectricity = m_iMaxElectricity; return FALSE; }
-        m_iElectricity += Eai.iQuantity;
-        ((CPlayer&)*m_penPlayer).ItemPicked(TRANS("Cells"), Eai.iQuantity);
-        AddManaToPlayer(Eai.iQuantity*AV_ELECTRICITY *MANA_AMMO);
-        break;
-/*      // cannon balls
-      case AIT_NUKEBALL:
-        if (m_iNukeBalls>=m_iMaxNukeBalls) { m_iNukeBalls = m_iMaxNukeBalls; return FALSE; }
-        m_iNukeBalls+= Eai.iQuantity;
-        ((CPlayer&)*m_penPlayer).ItemPicked(TRANS("Nuke ball"), Eai.iQuantity);
-        AddManaToPlayer(Eai.iQuantity*AV_NUKEBALLS *MANA_AMMO);
-        break;*/
-      case AIT_IRONBALLS:
-        if (m_iIronBalls>=m_iMaxIronBalls) { m_iIronBalls = m_iMaxIronBalls; return FALSE; }
-        m_iIronBalls+= Eai.iQuantity;
-        ((CPlayer&)*m_penPlayer).ItemPicked(TRANS("Cannonballs"), Eai.iQuantity);
-        AddManaToPlayer(Eai.iQuantity*AV_IRONBALLS *MANA_AMMO);
-        break;
-      case AIT_NAPALM:
-        if (m_iNapalm>=m_iMaxNapalm) { m_iNapalm = m_iMaxNapalm; return FALSE; }
-        m_iNapalm+= Eai.iQuantity;
-        ((CPlayer&)*m_penPlayer).ItemPicked(TRANS("Napalm"), Eai.iQuantity);
-        AddManaToPlayer(Eai.iQuantity*AV_NAPALM*MANA_AMMO);
-        break;
-      case AIT_BACKPACK:
-        m_iShells  += (INDEX) (20*GetSP()->sp_fAmmoQuantity);
-        m_iBullets += (INDEX) (200*GetSP()->sp_fAmmoQuantity);
-        m_iRockets += (INDEX) (5*GetSP()->sp_fAmmoQuantity);
-        ((CPlayer&)*m_penPlayer).ItemPicked(TRANS("Ammo pack"), 0);
-        AddManaToPlayer(100000000.0f *MANA_AMMO); // adjust mana value!!!!
-        break;
-      case AIT_SERIOUSPACK:
-        m_iShells   += (INDEX) (MAX_SHELLS*GetSP()->sp_fAmmoQuantity);
-        m_iBullets  += (INDEX) (MAX_BULLETS*GetSP()->sp_fAmmoQuantity);
-        m_iGrenades += (INDEX) (MAX_GRENADES*GetSP()->sp_fAmmoQuantity);
-        m_iRockets  += (INDEX) (MAX_ROCKETS*GetSP()->sp_fAmmoQuantity);
-        m_iElectricity += (INDEX) (MAX_ELECTRICITY*GetSP()->sp_fAmmoQuantity);
-        m_iIronBalls += (INDEX) (MAX_IRONBALLS*GetSP()->sp_fAmmoQuantity);
-//      m_iNukeBalls += (INDEX) (MAX_NUKEBALLS*GetSP()->sp_fAmmoQuantity);
-      case AIT_SNIPERBULLETS:
-        if (m_iSniperBullets>=m_iMaxSniperBullets) { m_iSniperBullets = m_iMaxSniperBullets; return FALSE; }
-        m_iSniperBullets+= Eai.iQuantity;
-        ((CPlayer&)*m_penPlayer).ItemPicked(TRANS("Sniper bullets"), Eai.iQuantity);
-        AddManaToPlayer(Eai.iQuantity*AV_SNIPERBULLETS*MANA_AMMO);
-        break;
-      
-        
-        ((CPlayer&)*m_penPlayer).ItemPicked(TRANS("All Ammo"), 0);
-        AddManaToPlayer(100000000.0f *MANA_AMMO); // adjust mana value!!!!
-        break;
-      // error
-      default:
-        ASSERTALWAYS("Uknown ammo type");
+    const AmmoPickup &ap = Ammo_Pickup(Eai.EaitType);
+    CPlayer &pl = (CPlayer&)*m_penPlayer;
+    if (ap.per_pickup) {
+      // a legacy pack: several types, multiplied now, never refused
+      for (size_t i = 0; i < ap.gives.size(); i++) {
+        *AmmoCount(ap.gives[i].first) += (INDEX) (ap.gives[i].second*GetSP()->sp_fAmmoQuantity);
+      }
+      pl.ItemPicked(TranslateConst(ap.label.c_str(), 0), 0);
+      AddManaToPlayer(100000000.0f *MANA_AMMO); // adjust mana value!!!!
+    } else {
+      const INDEX iType = ap.gives[0].first;
+      const AmmoType &at = Ammo_Types()[iType];
+      INDEX &iCount = *AmmoCount(iType);
+      if (iCount>=*AmmoMax(iType)) { iCount = *AmmoMax(iType); return FALSE; }
+      iCount += Eai.iQuantity;
+      pl.ItemPicked(TranslateConst(at.label.c_str(), 0), Eai.iQuantity);
+      AddManaToPlayer(Eai.iQuantity*at.value*MANA_AMMO);
     }
 
     // make sure we don't have more ammo than maximum

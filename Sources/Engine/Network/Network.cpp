@@ -70,6 +70,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Templates/Stock_CMesh.h>
 #include <Engine/Templates/Stock_CShader.h>
 #include <Engine/Templates/Stock_CSkeleton.h>
+#include <Engine/Script/Se1Lua.h>
 
 // pointer to global instance of the only game object in the application
 CNetworkLibrary *_pNetwork= NULL;
@@ -2415,6 +2416,7 @@ void CNetworkLibrary::InitCRCGather(void)
 {
   CRCT_ResetActiveList();
   CRCT_bGatherCRCs = TRUE;
+  SE_LuaActivateCRCs();
   CRCT_AddFile_t(CTString("Classes\\Player.ecl"));
 }
 

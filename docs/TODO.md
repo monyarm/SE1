@@ -25,6 +25,10 @@ plan. Ordered roughly by the recommended implementation sequence.
     instruction budget or memory cap, since both would need the JIT off.
   - **Mods ship Lua:** scripts resolve through the content VFS first, then the
     game's shipped `games/` directories.
+  - **Same result on every machine:** `pairs` iterates in sorted key order (LuaJIT
+    seeds its string hashes per run, and both VMs order table keys by address),
+    `next` is not available, and `math.random` is one generator of ours on both VMs
+    and every platform.
   - `--lua-selftest` checks all of this on whichever VM is built.
 - **UI layouts in Lua.** Done for the HUD: each preset's `ui/hud/<preset>.lua`
   draws it with C++ primitives (`border`, `icon`, `text`, `bar`, value colours,
@@ -33,6 +37,26 @@ plan. Ordered roughly by the recommended implementation sequence.
   forms (see FEATURES.md); left: UI Settings (its live preview stays a C++
   widget), Select Players, the player profile and controls, and the special
   screens, which stay C++ unless they turn out to be layouts.
+- **Entities in Lua, ammo and weapons first.** Gameplay Lua runs in lockstep on
+  every machine, so it only runs when definitions load (once per process), its result
+  is turned into C++ arrays, and a checksum of those joins the network file check
+  (`SE_LuaAddCRC`). State stays in the existing properties; every existing entry
+  keeps its old number as `id` (new ones may leave it out until a new level format
+  exists).
+  - **E1, ammo (done):** `games/Sam1/ammo.lua` (and TSE's layer) define the ammo
+    types (max, mana value, name, take-ammo bit) and the pickups (what each gives).
+    Left in C++: which property holds each type, the pickups' models, and
+    `AmmoPack` (its per-type properties and editor defaults).
+  - **E2, weapon data:** names, pickup messages, ammo type and starting ammo,
+    the out-of-ammo order, selection slots, view positions and recoil; replaces
+    `ReceiveWeapon`, `GetAmmo`/`GetMaxAmmo`, `SelectNewWeapon`,
+    `GetStrongerWeapon` and the HUD weapon and ammo maps.
+  - **E3, firing numbers:** damage, pellets, spread, range and delays out of the
+    `Fire*` literals.
+  - **E4, hooks** (`on_pickup` …) that run per tick: lockstep-safe bindings only,
+    `math.random` reseeded from the entity's generator.
+  - **E5, firing sequences as data:** a step list (`anim`, `bullets`, `wait`,
+    `eject`) run by one generic procedure, its position saved in properties.
 - **API surface.** Expose the Classics Patch API shape (the SE1 precedent) plus a
   BromScript-style `RegisterHook` entry point, with a minimal library set: Core,
   Shell, Timer, Message, World, Entities.

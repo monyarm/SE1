@@ -1,0 +1,127 @@
+#include "Entities/StdH/StdH.h"
+#include <Engine/Base/CRC.h>
+#include <Engine/Script/Se1Lua.h>
+#include <sol/sol.hpp>
+#include <algorithm>
+#include "Entities/Common/Ammo.h"
+
+static std::vector<AmmoType> _aatTypes;
+static std::vector<AmmoPickup> _aapPickups;
+static bool _bLoaded = false;
+
+static bool by_key_type(const AmmoType &a, const AmmoType &b) { return a.key < b.key; }
+static bool by_key_pickup(const AmmoPickup &a, const AmmoPickup &b) { return a.key < b.key; }
+
+static int type_index(const std::string &key)
+{
+  for (size_t i = 0; i < _aatTypes.size(); i++) if (_aatTypes[i].key == key) return (int)i;
+  return -1;
+}
+
+// A field that must be there.
+template<class T> static T field(const sol::table &t, const std::string &key, const char *strField)
+{
+  sol::optional<T> o = t[strField];
+  if (!o) FatalError("ammo.lua: %s needs %s", key.c_str(), strField);
+  return *o;
+}
+
+static void load(const char *const *astrStored, int ctStored)
+{
+  SE_LuaRandomSeed(1);
+  sol::object result;
+  if (!SE_LuaRunFile("ammo.lua", result) || result.get_type() != sol::type::table) {
+    FatalError("ammo.lua could not be loaded (see the console)");
+  }
+  sol::table t = result.as<sol::table>();
+  sol::optional<sol::table> types = t["types"], pickups = t["pickups"];
+  if (!types || !pickups) FatalError("ammo.lua must return { types = {...}, pickups = {...} }");
+
+  for (auto &&kv : *types) {
+    AmmoType at;
+    at.key = kv.first.as<std::string>();
+    sol::table d = kv.second.as<sol::table>();
+    sol::optional<int> id = d["id"];
+    at.id = id ? *id : -1;
+    at.max = field<int>(d, at.key, "max");
+    at.value = field<int>(d, at.key, "value");
+    at.label = field<std::string>(d, at.key, "name");
+    at.stored = -1;
+    for (int i = 0; i < ctStored; i++) if (at.key == astrStored[i]) at.stored = i;
+    if (at.stored < 0) FatalError("ammo.lua: this game has no storage for ammo type %s", at.key.c_str());
+    _aatTypes.push_back(at);
+  }
+  std::sort(_aatTypes.begin(), _aatTypes.end(), by_key_type);
+
+  for (auto &&kv : *pickups) {
+    AmmoPickup ap;
+    ap.key = kv.first.as<std::string>();
+    sol::table d = kv.second.as<sol::table>();
+    sol::optional<int> id = d["id"];
+    ap.id = id ? *id : -1;
+    sol::optional<std::string> name = d["name"];
+    ap.label = name ? *name : "";
+    sol::optional<bool> per = d["per_pickup"];
+    ap.per_pickup = per && *per;
+    for (auto &&g : field<sol::table>(d, ap.key, "gives")) {
+      const std::string type = g.first.as<std::string>();
+      const int iType = type_index(type);
+      if (iType < 0) FatalError("ammo.lua: %s gives unknown ammo type %s", ap.key.c_str(), type.c_str());
+      ap.gives.push_back(std::make_pair(iType, g.second.as<int>()));
+    }
+    std::sort(ap.gives.begin(), ap.gives.end());
+    if (!ap.per_pickup && ap.gives.size() != 1) FatalError("ammo.lua: %s must give exactly one type", ap.key.c_str());
+    if (ap.per_pickup && ap.label.empty()) FatalError("ammo.lua: %s needs name", ap.key.c_str());
+    _aapPickups.push_back(ap);
+  }
+  std::sort(_aapPickups.begin(), _aapPickups.end(), by_key_pickup);
+
+  for (size_t i = 0; i < _aapPickups.size(); i++) {
+    for (size_t j = 0; j < i; j++) {
+      if (_aapPickups[i].id >= 0 && _aapPickups[i].id == _aapPickups[j].id) {
+        FatalError("ammo.lua: %s and %s share id %d", _aapPickups[j].key.c_str(), _aapPickups[i].key.c_str(), _aapPickups[i].id);
+      }
+    }
+  }
+
+  // the checksum the network check compares between server and clients
+  std::string strDump;
+  char ach[64];
+  for (size_t i = 0; i < _aatTypes.size(); i++) {
+    const AmmoType &at = _aatTypes[i];
+    snprintf(ach, sizeof(ach), "|%d|%d|%d|%d|", at.id, at.max, at.value, at.stored);
+    strDump += "type|" + at.key + ach + at.label + "\n";
+  }
+  for (size_t i = 0; i < _aapPickups.size(); i++) {
+    const AmmoPickup &ap = _aapPickups[i];
+    snprintf(ach, sizeof(ach), "|%d|%d|", ap.id, (int)ap.per_pickup);
+    strDump += "pickup|" + ap.key + ach + ap.label;
+    for (size_t g = 0; g < ap.gives.size(); g++) {
+      snprintf(ach, sizeof(ach), "|%d=%d", ap.gives[g].first, ap.gives[g].second);
+      strDump += ach;
+    }
+    strDump += "\n";
+  }
+  ULONG ulCRC;
+  CRC_Start(ulCRC);
+  CRC_AddBlock(ulCRC, (UBYTE *)strDump.data(), (ULONG)strDump.size());
+  CRC_Finish(ulCRC);
+  SE_LuaAddCRC("Scripts\\Lua\\ammo", ulCRC);
+  CPrintF("ammo.lua: %d types, %d pickups, CRC %08x\n", (int)_aatTypes.size(), (int)_aapPickups.size(), ulCRC);
+}
+
+void Ammo_Load(const char *const *astrStored, int ctStored)
+{
+  if (_bLoaded) return;
+  _bLoaded = true;
+  load(astrStored, ctStored);
+}
+
+const std::vector<AmmoType> &Ammo_Types(void) { return _aatTypes; }
+
+const AmmoPickup &Ammo_Pickup(int id)
+{
+  for (size_t i = 0; i < _aapPickups.size(); i++) if (_aapPickups[i].id == id) return _aapPickups[i];
+  FatalError("ammo.lua has no pickup with id %d", id);
+  return _aapPickups[0];
+}

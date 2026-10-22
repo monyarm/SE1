@@ -6,6 +6,7 @@
 
 #include <Engine/Base/Base.h>
 #include <sol/forward.hpp>
+#include <stdint.h>
 #include <string>
 
 // The engine's Lua runtime: one sandboxed Lua 5.1 VM (LuaJIT, or PUC Lua 5.1.5
@@ -18,6 +19,9 @@
 // globals, so a global it sets is its own, and gets `base_script()`: what the same
 // path returns from the shipped layers under it (a mod's or Sam1's script extends
 // base's that way).
+//
+// pairs() iterates in sorted key order (numbers, strings, false, true) and `next`
+// is not available, so no result depends on a VM's hash order.
 //
 // setcvar writes only `user` shell symbols, the ones the console offers players.
 //
@@ -42,6 +46,17 @@ ENGINE_API void SE_LuaReport(const char *what, const char *message);
 
 // Forgets every module `require` has loaded, so the next require reads it again.
 ENGINE_API void SE_LuaForgetModules(void);
+
+// Seeds math.random (the same generator on both VMs and every platform). Gameplay
+// data is loaded right after seeding with a fixed value, so it comes out the same
+// on every machine.
+ENGINE_API void SE_LuaRandomSeed(uint32_t ulSeed);
+
+// Adds a checksum of data built from scripts to the network file check under the
+// pseudo-file `strName`, so a client whose scripts give different gameplay data
+// is refused at join. SE_LuaActivateCRCs re-adds them each time gathering starts.
+ENGINE_API void SE_LuaAddCRC(const char *strName, uint32_t ulCRC);
+void SE_LuaActivateCRCs(void);
 
 // `--lua-selftest`: checks the sandbox, module loading and mod overrides; prints
 // each case and returns the number that failed.

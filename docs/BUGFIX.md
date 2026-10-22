@@ -19,6 +19,18 @@ gates green, not yet confirmed in a real run) → **verified** (confirmed in a r
 
 ## Fixed
 
+### TSE serious pack fell through into the sniper-bullets case
+- **origin:** base
+- **area:** `Sources/Entities/Sam1/TSE/PlayerWeapons.es` (`ReceiveAmmo`)
+- **status:** fixed
+
+**Symptom.** Picking up the legacy TSE serious pack (`AIT_SERIOUSPACK`) added the
+full-ammo amounts, then ran the sniper-bullets case: it added sniper bullets, showed
+"Sniper bullets", and when sniper bullets were already full it refused the pickup
+after the ammo had been given, so the pack could be collected again. "All Ammo" was
+never shown. **Fix.** The `case` had no `break`; ammo pickups now come from
+`ammo.lua`, where the pack gives its list and nothing else.
+
 ### SDL mouse-wheel buttons toggled instead of producing one edge per notch
 - **origin:** fork (SDL2 port)
 - **area:** `Sources/Engine/Base/SDL/SDLInput.cpp`

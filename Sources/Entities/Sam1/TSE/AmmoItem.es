@@ -16,6 +16,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 803
 %{
 #include "Entities/StdH/StdH.h"
+#include "Entities/Common/Ammo.h"
 #include "Models/Items/ItemHolder/ItemHolder.h"
 #include "Models/Items/Ammo/Shells/Shells.h"
 #include "Models/Items/Ammo/Bullets/Bullets.h"
@@ -186,53 +187,14 @@ functions:
   {
     pes->es_ctCount = 1;
     pes->es_ctAmmount = (INDEX) m_fValue;
-    switch (m_EaitType) {
-      case AIT_SHELLS:      
-        pes->es_strName = "Shells"; 
-        pes->es_fValue = m_fValue*AV_SHELLS;
-        break;
-      case AIT_BULLETS:     
-        pes->es_strName = "Bullets"; 
-        pes->es_fValue = m_fValue*AV_BULLETS;
-        break;
-      case AIT_ROCKETS:     
-        pes->es_strName = "Rockets"; 
-        pes->es_fValue = m_fValue*AV_ROCKETS;
-        break;
-      case AIT_GRENADES:    
-        pes->es_strName = "Grenades"; 
-        pes->es_fValue = m_fValue*AV_GRENADES;
-        break;
-      case AIT_ELECTRICITY: 
-        pes->es_strName = "Electricity"; 
-        pes->es_fValue = m_fValue*AV_ELECTRICITY;
-        break;
-/*
-      case AIT_NUKEBALL:  
-        pes->es_strName = "Nukeballs"; 
-        pes->es_fValue = m_fValue*AV_NUKEBALLS;
-        break;
-        */
-      case AIT_IRONBALLS: 
-        pes->es_strName = "Ironballs"; 
-        pes->es_fValue = m_fValue*AV_IRONBALLS;
-        break;
-      case AIT_SERIOUSPACK: 
-        pes->es_strName = "SeriousPack"; 
-        pes->es_fValue = m_fValue*100000;
-        break;
-      case AIT_BACKPACK: 
-        pes->es_strName = "BackPack"; 
-        pes->es_fValue = m_fValue*100000;
-        break;
-      case AIT_NAPALM:
-        pes->es_strName = "Napalm"; 
-        pes->es_fValue = m_fValue*AV_NAPALM;
-        break;
-      case AIT_SNIPERBULLETS:
-        pes->es_strName = "Sniper bullets"; 
-        pes->es_fValue = m_fValue*AV_SNIPERBULLETS;
-        break;
+    const AmmoPickup &ap = Ammo_Pickup(m_EaitType);
+    if (ap.per_pickup) {
+      pes->es_strName = ap.label.c_str();
+      pes->es_fValue = m_fValue*100000;
+    } else {
+      const AmmoType &at = Ammo_Types()[ap.gives[0].first];
+      pes->es_strName = at.label.c_str();
+      pes->es_fValue = m_fValue*at.value;
     }
     pes->es_iScore = 0;//m_iScore;
     return TRUE;
@@ -244,27 +206,21 @@ functions:
   {
     switch (m_EaitType) {
       case AIT_SHELLS:
-        m_fValue = 10.0f;
         m_fRespawnTime = (m_fCustomRespawnTime>0) ? m_fCustomRespawnTime : 30.0f; 
-        m_strDescription.PrintF("Shells: %d", (int) m_fValue);
         // set appearance
         AddItem(MODEL_SHELLS, TEXTURE_SHELLS, 0, 0, 0);
         AddFlare(MODEL_FLARE, TEXTURE_FLARE, FLOAT3D(0,0.25f,0), FLOAT3D(1.5,1.5,0.75f) );
         StretchItem(FLOAT3D(0.75f, 0.75f, 0.75f));
         break;
       case AIT_BULLETS:
-        m_fValue = 50.0f;
         m_fRespawnTime = (m_fCustomRespawnTime>0) ? m_fCustomRespawnTime : 30.0f; 
-        m_strDescription.PrintF("Bullets: %d", (int) m_fValue);
         // set appearance
         AddItem(MODEL_BULLETS, TEXTURE_BULLETS, 0, 0, 0);
         AddFlare(MODEL_FLARE, TEXTURE_FLARE, FLOAT3D(0,0.6f,0), FLOAT3D(3,3,1.0f) );
         StretchItem(FLOAT3D(0.75f, 0.75f, 0.75f));
         break;
       case AIT_ROCKETS:
-        m_fValue = 5.0f;
         m_fRespawnTime = (m_fCustomRespawnTime>0) ? m_fCustomRespawnTime : 30.0f; 
-        m_strDescription.PrintF("Rockets: %d", (int) m_fValue);
         // set appearance
         AddItem(MODEL_ROCKETS, TEXTURE_ROCKET, 0, 0, 0);
         AddItemAttachment(ROCKETS_ATTACHMENT_ROCKET1, MODEL_RC_ROCKET, TEXTURE_ROCKET, 0, 0, 0);
@@ -281,18 +237,14 @@ functions:
         StretchItem(FLOAT3D(0.75f, 0.75f, 0.75f));
         break;
       case AIT_GRENADES:
-        m_fValue = 5.0f;
         m_fRespawnTime = (m_fCustomRespawnTime>0) ? m_fCustomRespawnTime : 30.0f; 
-        m_strDescription.PrintF("Grenades: %d", (int) m_fValue);
         // set appearance
         AddItem(MODEL_GRENADES, TEXTURE_GRENADES, 0, 0, 0);
         AddFlare(MODEL_FLARE, TEXTURE_FLARE, FLOAT3D(0,0.6f,0), FLOAT3D(4,4,1.0f) );
         StretchItem(FLOAT3D(0.75f, 0.75f, 0.75f));
         break;
       case AIT_ELECTRICITY:
-        m_fValue = 50.0f;
         m_fRespawnTime = (m_fCustomRespawnTime>0) ? m_fCustomRespawnTime : 30.0f; 
-        m_strDescription.PrintF("Electricity: %d", (int) m_fValue);
         // set appearance
         AddItem(MODEL_ELECTRICITY, TEXTURE_ELECTRICITY, TEXTURE_EL_EFFECT, TEXTURE_EL_EFFECT, 0);
         AddItemAttachment(ELECTRICITY_ATTACHMENT_EFFECT1, MODEL_EL_EFFECT, TEXTURE_EL_EFFECT, 0, 0, 0);
@@ -303,9 +255,7 @@ functions:
         break;
 /*
       case AIT_NUKEBALL:
-        m_fValue = 1.0f;
         m_fRespawnTime = (m_fCustomRespawnTime>0) ? m_fCustomRespawnTime : 30.0f; 
-        m_strDescription.PrintF("Nuke ball: %d", (int) m_fValue);
         // set appearance
         AddItem(MODEL_CANNONBALL, TEXTURE_NUKEBALL, TEX_REFL_BWRIPLES01, TEX_SPEC_MEDIUM, 0);
         AddFlare(MODEL_FLARE, TEXTURE_FLARE, FLOAT3D(0,0.5f,0), FLOAT3D(2,2,0.5f) );
@@ -313,18 +263,14 @@ functions:
         break;
         */
       case AIT_IRONBALLS:
-        m_fValue = 4.0f;
         m_fRespawnTime = (m_fCustomRespawnTime>0) ? m_fCustomRespawnTime : 30.0f; 
-        m_strDescription.PrintF("Iron balls: %d", (int) m_fValue);
         // set appearance
         AddItem(MODEL_CANNONBALLS, TEXTURE_IRONBALL, TEX_REFL_DARKMETAL, TEX_SPEC_WEAK, 0);
         AddFlare(MODEL_FLARE, TEXTURE_FLARE, FLOAT3D(0,0.75f,0), FLOAT3D(5,5,1.3f) );
         StretchItem(FLOAT3D(0.75f, 0.75f, 0.75f));
         break;
       case AIT_NAPALM:
-        m_fValue = 100.0f;
         m_fRespawnTime = (m_fCustomRespawnTime>0) ? m_fCustomRespawnTime : 30.0f; 
-        m_strDescription.PrintF("Napalm: %d", (int) m_fValue);
         // set appearance
         AddItem(MODEL_FL_RESERVOIR, TEXTURE_FL_FUELRESERVOIR, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
         AddFlare(MODEL_FLARE, TEXTURE_FLARE, FLOAT3D(0,0.75f,0), FLOAT3D(3,3,1.0f) );
@@ -349,15 +295,20 @@ functions:
         StretchItem(FLOAT3D(0.5f, 0.5f, 0.5f));
         break;
       case AIT_SNIPERBULLETS:
-        m_fValue = 5.0f;
         m_fRespawnTime = (m_fCustomRespawnTime>0) ? m_fCustomRespawnTime : 30.0f; 
-        m_strDescription.PrintF("Sniper bullets: %d", (int) m_fValue);
         // set appearance
         AddItem(MODEL_SNIPER_BULLETS, TEXTURE_SNIPER_BULLETS, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
         AddFlare(MODEL_FLARE, TEXTURE_FLARE, FLOAT3D(0,0.75f,0), FLOAT3D(3,3,1.0f) );
         StretchItem(FLOAT3D(1.25f, 1.25f, 1.25f));
         break;
       default: ASSERTALWAYS("Uknown ammo");
+    }
+
+    // the amount of a single-type pickup comes from ammo.lua
+    const AmmoPickup &ap = Ammo_Pickup(m_EaitType);
+    if (!ap.per_pickup) {
+      m_fValue = (FLOAT) ap.gives[0].second;
+      m_strDescription.PrintF("%s: %d", Ammo_Types()[ap.gives[0].first].label.c_str(), (int) m_fValue);
     }
   };
 

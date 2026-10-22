@@ -3,6 +3,7 @@
 #include <Engine/Script/Se1LuaBackend.h>
 #include <Engine/Base/Console.h>
 #include <Engine/Base/Console_internal.h>
+#include <Engine/Base/CRCTable.h>
 #include <Engine/Base/Shell.h>
 #include <Engine/Base/Shell_internal.h>
 #include <Engine/Base/Stream.h>
@@ -14,6 +15,7 @@
 #include <Engine/Templates/AllocationArray.cpp>
 
 #include <sol/sol.hpp>
+#include <algorithm>
 #include <fstream>
 #include <sstream>
 #include <stdexcept>
@@ -225,6 +227,125 @@ static int lua_collectgarbage(lua_State *L)
   return 1;
 }
 
+// pairs() in a fixed order: numbers ascending, then strings bytewise, then false,
+// true. Both VMs order hash keys by their own (LuaJIT: per-run seeded) hashes, so
+// the built-in order differs between machines, which gameplay data can't allow.
+// Keys of other types have no fixed order and raise an error.
+struct OrderedKey {
+  int rank;   // 0 number, 1 string, 2 boolean
+  double num;
+  std::string str;
+  bool operator<(const OrderedKey &o) const {
+    if (rank != o.rank) return rank < o.rank;
+    return rank == 1 ? str < o.str : num < o.num;
+  }
+};
+
+static int lua_ordered_next(lua_State *L)
+{
+  // upvalue 1: the sorted keys, upvalue 2: the position in them
+  const int ctKeys = (int)lua_objlen(L, lua_upvalueindex(1));
+  for (int i = (int)lua_tointeger(L, lua_upvalueindex(2)) + 1; i <= ctKeys; i++) {
+    lua_pushinteger(L, i);
+    lua_replace(L, lua_upvalueindex(2));
+    lua_rawgeti(L, lua_upvalueindex(1), i);
+    lua_pushvalue(L, -1);
+    lua_rawget(L, 1);
+    if (!lua_isnil(L, -1)) return 2;   // a key removed while iterating is skipped
+    lua_pop(L, 2);
+  }
+  return 0;
+}
+
+static int lua_ordered_pairs(lua_State *L)
+{
+  luaL_checktype(L, 1, LUA_TTABLE);
+  // check the key types first, so the error is raised before any C++ object exists
+  lua_pushnil(L);
+  while (lua_next(L, 1) != 0) {
+    lua_pop(L, 1);
+    const int t = lua_type(L, -1);
+    if (t != LUA_TNUMBER && t != LUA_TSTRING && t != LUA_TBOOLEAN) {
+      return luaL_error(L, "pairs: a %s key has no fixed order", lua_typename(L, t));
+    }
+  }
+  {
+    std::vector<OrderedKey> keys;
+    lua_pushnil(L);
+    while (lua_next(L, 1) != 0) {
+      lua_pop(L, 1);
+      OrderedKey k;
+      const int t = lua_type(L, -1);
+      k.rank = t == LUA_TNUMBER ? 0 : t == LUA_TSTRING ? 1 : 2;
+      k.num = t == LUA_TBOOLEAN ? (double)lua_toboolean(L, -1) : t == LUA_TNUMBER ? lua_tonumber(L, -1) : 0.0;
+      if (t == LUA_TSTRING) {
+        size_t len;
+        const char *str = lua_tolstring(L, -1, &len);
+        k.str.assign(str, len);
+      }
+      keys.push_back(k);
+    }
+    std::sort(keys.begin(), keys.end());
+    lua_createtable(L, (int)keys.size(), 0);
+    for (size_t i = 0; i < keys.size(); i++) {
+      const OrderedKey &k = keys[i];
+      if (k.rank == 0) lua_pushnumber(L, k.num);
+      else if (k.rank == 1) lua_pushlstring(L, k.str.data(), k.str.size());
+      else lua_pushboolean(L, k.num != 0.0);
+      lua_rawseti(L, -2, (int)i + 1);
+    }
+  }
+  lua_pushinteger(L, 0);
+  lua_pushcclosure(L, &lua_ordered_next, 2);
+  lua_pushvalue(L, 1);
+  lua_pushnil(L);
+  return 3;
+}
+
+// math.random/randomseed on one generator of ours (xorshift32), so a seed gives
+// the same numbers on both VMs and every platform (libc rand() differs).
+static const uint32_t RANDOM_DEFAULT_SEED = 2463534242U;
+static uint32_t _ulRandom = RANDOM_DEFAULT_SEED;
+
+void SE_LuaRandomSeed(uint32_t ulSeed)
+{
+  _ulRandom = ulSeed != 0 ? ulSeed : RANDOM_DEFAULT_SEED;
+}
+
+static int lua_random(lua_State *L)
+{
+  _ulRandom ^= _ulRandom << 13;
+  _ulRandom ^= _ulRandom >> 17;
+  _ulRandom ^= _ulRandom << 5;
+  const double r = _ulRandom / 4294967296.0;   // [0,1)
+  switch (lua_gettop(L)) {
+  case 0:
+    lua_pushnumber(L, r);
+    return 1;
+  case 1: {
+    const int iHigh = luaL_checkint(L, 1);
+    luaL_argcheck(L, 1 <= iHigh, 1, "interval is empty");
+    lua_pushnumber(L, floor(r * iHigh) + 1);
+    return 1;
+  }
+  case 2: {
+    const int iLow = luaL_checkint(L, 1);
+    const int iHigh = luaL_checkint(L, 2);
+    luaL_argcheck(L, iLow <= iHigh, 2, "interval is empty");
+    lua_pushnumber(L, floor(r * (iHigh - iLow + 1)) + iLow);
+    return 1;
+  }
+  default:
+    return luaL_error(L, "wrong number of arguments");
+  }
+}
+
+static int lua_randomseed(lua_State *L)
+{
+  SE_LuaRandomSeed((uint32_t)(int64_t)luaL_checknumber(L, 1));
+  return 0;
+}
+
 static ShellTypeType symbol_type(const CShellSymbol *pss)
 {
   return (pss->ss_istType >= 0 && pss->ss_istType < _shell_ast.Count())
@@ -292,12 +413,20 @@ static void build_state(sol::state &L)
   // the sandbox: nothing that reads files, loads code or reaches outside
   static const char *astrRemove[] = {
     "dofile", "loadfile", "load", "loadstring", "setfenv", "getfenv", "newproxy",
-    "gcinfo", "module", "require", "collectgarbage", "io", "os", "debug", "package", "jit",
+    "gcinfo", "module", "require", "collectgarbage", "next", "io", "os", "debug", "package", "jit",
   };
   for (size_t i = 0; i < sizeof(astrRemove)/sizeof(astrRemove[0]); i++) L[astrRemove[i]] = sol::lua_nil;
   L["string"]["dump"] = sol::lua_nil;
   lua_register(L.lua_state(), "collectgarbage", &lua_collectgarbage);
   lua_register(L.lua_state(), "require", &lua_require);
+  lua_register(L.lua_state(), "pairs", &lua_ordered_pairs);
+  lua_State *LS = L.lua_state();
+  lua_getglobal(LS, "math");
+  lua_pushcfunction(LS, &lua_random);
+  lua_setfield(LS, -2, "random");
+  lua_pushcfunction(LS, &lua_randomseed);
+  lua_setfield(LS, -2, "randomseed");
+  lua_pop(LS, 1);
   L["print"] = &lua_print;
 
   // engine bindings: in `se` and as globals of the same name
@@ -356,6 +485,26 @@ sol::state &SE_Lua(void)
 }
 
 const char *SE_LuaVmName(void) { return SE_LuaBackendName(); }
+
+// The checksums gameplay data adds to the network file check, by pseudo-file name.
+static std::vector<std::pair<std::string, uint32_t> > _aLuaCRCs;
+
+void SE_LuaAddCRC(const char *strName, uint32_t ulCRC)
+{
+  if (ulCRC == 0) ulCRC = 1;   // 0 asks the table to read a file
+  _aLuaCRCs.push_back(std::make_pair(std::string(strName), ulCRC));
+  const BOOL bOld = CRCT_bGatherCRCs;
+  CRCT_bGatherCRCs = TRUE;
+  try { CRCT_AddFile_t(CTString(strName), ulCRC); } catch (const char *) {}
+  CRCT_bGatherCRCs = bOld;
+}
+
+void SE_LuaActivateCRCs(void)
+{
+  for (size_t i = 0; i < _aLuaCRCs.size(); i++) {
+    CRCT_AddFile_t(CTString(_aLuaCRCs[i].first.c_str()), _aLuaCRCs[i].second);
+  }
+}
 
 void SE_LuaForgetModules(void)
 {
@@ -424,6 +573,17 @@ int SE_LuaSelfTest(void)
         " and setfenv == nil and getfenv == nil)") == "true");
   check("string.dump is nil", run("return tostring(string.dump == nil)") == "true");
   check("table.pack is nil (no 5.2 extensions)", run("return tostring(table.pack == nil)") == "true");
+  check("pairs iterates in a fixed order",
+    run("local a, b = {}, {}\n"
+        "for _, k in ipairs({ 'zeta', 'alpha', 3, 'mid', 1, true, 2.5 }) do a[k] = 1 end\n"
+        "for _, k in ipairs({ 2.5, true, 1, 'mid', 3, 'alpha', 'zeta' }) do b[k] = 1 end\n"
+        "local function keys(t) local o = {} for k in pairs(t) do o[#o + 1] = tostring(k) end return table.concat(o, ' ') end\n"
+        "return keys(a) == keys(b) and keys(a)") == "1 2.5 3 alpha mid zeta true");
+  check("pairs refuses keys with no fixed order", run("return tostring(not pcall(pairs, { [{}] = 1 }))") == "true");
+  check("next is nil", run("return tostring(next == nil)") == "true");
+  check("math.random is the engine's generator",
+    run("math.randomseed(1)\nlocal o = {}\nfor i = 1, 5 do o[i] = math.random(100) end\n"
+        "local x = math.random()\nreturn table.concat(o, ' ') .. (x >= 0 and x < 1 and '' or ' bad')") == "1 2 62 8 56");
   check("bit.band works", run("return tostring(bit.band(0xF0, 0x3C) == 0x30)") == "true");
   check("cvar is se.cvar", run("return tostring(cvar == se.cvar and setcvar == se.setcvar and tr == se.tr)") == "true");
   check("a script's globals are its own", run("cvar = 1; return 'x'") == "x" && run("return tostring(cvar == se.cvar)") == "true");
