@@ -192,6 +192,12 @@ plan. Ordered roughly by the recommended implementation sequence.
   - Our own demos (TFE and TSE, recorded by this build, kept in the repo as test
     data) replace the retail ones in `tools/smoke.sh`/`check.sh`; re-record them
     when a runtime class changes incompatibly.
+  - **A save holds a copy of its level and of every Lua script running** when it was
+    made, so an updated or modified script or level can't break it. Loading the save
+    runs those copies; scripts (and the level) are reloaded from the installed game
+    and mods only when a level is loaded or changed (e.g. finishing the level).
+  - **A demo holds copies too, but fewer than a save**, so replaying it still exercises
+    the current code and data: it is a behaviour check, not a time capsule.
   - Then the runtime-only retirements go (`PlayerWeapons` retired procedures, ammo
     `old_save`), and the minigun's spin can become steps.
 
