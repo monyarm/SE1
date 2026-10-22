@@ -53,8 +53,10 @@ plan. Ordered roughly by the recommended implementation sequence.
     out-of-ammo fallbacks, the HUD's icons, ammo-list order and weapon row, and
     each weapon's view-model placement and firing source (was `WeaponPositions.h`).
     Recoil needs nothing: Croteam left it all commented out.
-  - **E3, firing numbers:** damage, pellets, spread, range and delays out of the
-    `Fire*` literals.
+  - **E3, firing numbers (done for hitscan):** each weapon's `fire` table holds
+    range, damage, pellets, spread, jitter, bullet size, melee reach and the sniper's
+    zoomed values, each a number or `{ coop, dm }`. Left: projectile damage (it lives
+    in `Projectile.es`), the shotgun pellet patterns and the fire timings.
   - **E4, hooks** (`on_pickup` …) that run per tick: lockstep-safe bindings only,
     `math.random` reseeded from the entity's generator.
   - **E5, firing sequences as data:** a step list (`anim`, `bullets`, `wait`,

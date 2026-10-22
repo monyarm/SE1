@@ -2561,6 +2561,12 @@ functions:
     }
   }
 
+  // a number from the weapon's fire table in weapons.lua, for this game mode
+  FLOAT FireNumber(INDEX iWeapon, const char *strKey)
+  {
+    return Weapon_Fire(iWeapon, strKey, GetSP()->sp_bCooperative!=0);
+  }
+
   // the count and the maximum of ammo type iType (an Ammo_Types() index)
   INDEX *AmmoCount(INDEX iType)
   {
@@ -3724,11 +3730,11 @@ procedures:
         break;
     }
     m_moWeapon.PlayAnim(m_iAnim, 0);
-    if (CutWithKnife(0, 0, 3.0f, 2.0f, 0.5f, ((GetSP()->sp_bCooperative) ? 100.0f : 50.0f))) {
+    if (CutWithKnife(0, 0, FireNumber(WEAPON_KNIFE, "range"), FireNumber(WEAPON_KNIFE, "wide"), FireNumber(WEAPON_KNIFE, "thickness"), FireNumber(WEAPON_KNIFE, "damage"))) {
       autowait(m_fAnimWaitTime);
     } else if (TRUE) {
       autowait(m_fAnimWaitTime/2);
-      CutWithKnife(0, 0, 3.0f, 2.0f, 0.5f, ((GetSP()->sp_bCooperative) ? 100.0f : 50.0f));
+      CutWithKnife(0, 0, FireNumber(WEAPON_KNIFE, "range"), FireNumber(WEAPON_KNIFE, "wide"), FireNumber(WEAPON_KNIFE, "thickness"), FireNumber(WEAPON_KNIFE, "damage"));
       autowait(m_fAnimWaitTime/2);
     }
 
@@ -3743,8 +3749,7 @@ procedures:
     GetAnimator()->FireAnimation(BODY_ANIM_COLT_FIRERIGHT, 0);
 
     // fire bullet
-    FireOneBullet(wpn_fFX[WEAPON_COLT], wpn_fFY[WEAPON_COLT], 500.0f,
-      ((GetSP()->sp_bCooperative) ? 10.0f : 20.0f));
+    FireOneBullet(wpn_fFX[WEAPON_COLT], wpn_fFY[WEAPON_COLT], FireNumber(WEAPON_COLT, "range"), FireNumber(WEAPON_COLT, "damage"));
 
 
     if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Colt_fire");}
@@ -3808,7 +3813,7 @@ procedures:
   FireDoubleColt() {
     // fire first colt - one bullet less in colt
     GetAnimator()->FireAnimation(BODY_ANIM_COLT_FIRERIGHT, 0);
-    FireOneBullet(wpn_fFX[WEAPON_DOUBLECOLT], wpn_fFY[WEAPON_DOUBLECOLT], 500.0f, 10.0f);
+    FireOneBullet(wpn_fFX[WEAPON_DOUBLECOLT], wpn_fFY[WEAPON_DOUBLECOLT], FireNumber(WEAPON_DOUBLECOLT, "range"), FireNumber(WEAPON_DOUBLECOLT, "damage"));
     if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Colt_fire");}
     
     /*
@@ -3845,7 +3850,7 @@ procedures:
     // fire second colt
     GetAnimator()->FireAnimation(BODY_ANIM_COLT_FIRELEFT, 0);
     m_bMirrorFire = TRUE;
-    FireOneBullet(wpn_fFX[WEAPON_DOUBLECOLT], wpn_fFY[WEAPON_DOUBLECOLT], 500.0f, 10.0f);
+    FireOneBullet(wpn_fFX[WEAPON_DOUBLECOLT], wpn_fFY[WEAPON_DOUBLECOLT], FireNumber(WEAPON_DOUBLECOLT, "range"), FireNumber(WEAPON_DOUBLECOLT, "damage"));
     if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Colt_fire");}
 
     /*
@@ -3910,8 +3915,9 @@ procedures:
     // fire one shell
     if (m_iShells>0) {
       GetAnimator()->FireAnimation(BODY_ANIM_SHOTGUN_FIRELONG, 0);
-      FireBullets(wpn_fFX[WEAPON_SINGLESHOTGUN], wpn_fFY[WEAPON_SINGLESHOTGUN], 
-        500.0f, 10.0f, 7, afSingleShotgunPellets, 0.2f, 0.03f);
+      FireBullets(wpn_fFX[WEAPON_SINGLESHOTGUN], wpn_fFY[WEAPON_SINGLESHOTGUN],
+        FireNumber(WEAPON_SINGLESHOTGUN, "range"), FireNumber(WEAPON_SINGLESHOTGUN, "damage"), (INDEX)FireNumber(WEAPON_SINGLESHOTGUN, "pellets"),
+        afSingleShotgunPellets, FireNumber(WEAPON_SINGLESHOTGUN, "stretch"), FireNumber(WEAPON_SINGLESHOTGUN, "jitter"));
       DoRecoil();
       SpawnRangeSound(60.0f);
       if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Snglshotgun_fire");}
@@ -4007,8 +4013,9 @@ procedures:
     // fire two shell
     if (m_iShells>1) {
       GetAnimator()->FireAnimation(BODY_ANIM_SHOTGUN_FIRELONG, 0);
-      FireBullets(wpn_fFX[WEAPON_DOUBLESHOTGUN], wpn_fFY[WEAPON_DOUBLESHOTGUN], 
-        500.0f, 10.0f, 14, afDoubleShotgunPellets, 0.3f, 0.03f);
+      FireBullets(wpn_fFX[WEAPON_DOUBLESHOTGUN], wpn_fFY[WEAPON_DOUBLESHOTGUN],
+        FireNumber(WEAPON_DOUBLESHOTGUN, "range"), FireNumber(WEAPON_DOUBLESHOTGUN, "damage"), (INDEX)FireNumber(WEAPON_DOUBLESHOTGUN, "pellets"),
+        afDoubleShotgunPellets, FireNumber(WEAPON_DOUBLESHOTGUN, "stretch"), FireNumber(WEAPON_DOUBLESHOTGUN, "jitter"));
       DoRecoil();
       SpawnRangeSound(70.0f);
       if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Dblshotgun_fire");}
@@ -4137,9 +4144,8 @@ procedures:
   FireTommyGun() {
     // fire one bullet
     if (m_iBullets>0) {
-      FireMachineBullet(wpn_fFX[WEAPON_TOMMYGUN], wpn_fFY[WEAPON_TOMMYGUN], 
-        500.0f, 10.0f, ((GetSP()->sp_bCooperative) ? 0.01f : 0.03f),
-        ((GetSP()->sp_bCooperative) ? 0.5f : 0.0f));
+      FireMachineBullet(wpn_fFX[WEAPON_TOMMYGUN], wpn_fFY[WEAPON_TOMMYGUN],
+        FireNumber(WEAPON_TOMMYGUN, "range"), FireNumber(WEAPON_TOMMYGUN, "damage"), FireNumber(WEAPON_TOMMYGUN, "jitter"), FireNumber(WEAPON_TOMMYGUN, "size"));
       SpawnRangeSound(50.0f);
       if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Tommygun_fire");}
       DecAmmo(m_iBullets, 1);
@@ -4198,12 +4204,12 @@ procedures:
     if (m_iSniperBullets>0) {
       // fire one bullet
       if (m_bSniping) {
-        FireSniperBullet(0.0f, 0.0f, 1500.0f, 
-                         (GetSP()->sp_bCooperative) ? 300.0f : 90.0f, 0.0f);
+        FireSniperBullet(0.0f, 0.0f, FireNumber(WEAPON_SNIPER, "zoomed_range"),
+          FireNumber(WEAPON_SNIPER, "zoomed_damage"), FireNumber(WEAPON_SNIPER, "zoomed_imprecision"));
       }
       else {
-        FireSniperBullet(wpn_fFX[WEAPON_SNIPER], wpn_fFY[WEAPON_SNIPER], 1000.0f,
-                         (GetSP()->sp_bCooperative) ? 75.0f : 30.0f, 5.0f);
+        FireSniperBullet(wpn_fFX[WEAPON_SNIPER], wpn_fFY[WEAPON_SNIPER], FireNumber(WEAPON_SNIPER, "range"),
+          FireNumber(WEAPON_SNIPER, "damage"), FireNumber(WEAPON_SNIPER, "imprecision"));
       }
       m_tmLastSniperFire = _pTimer->CurrentTick();
 
@@ -4352,8 +4358,7 @@ procedures:
       if (m_iBullets>0) {
         // fire a bullet
         FireMachineBullet(wpn_fFX[WEAPON_MINIGUN], wpn_fFY[WEAPON_MINIGUN],
-          750.0f, 10.0f, (GetSP()->sp_bCooperative) ? 0.01f : 0.03f, 
-          ( (GetSP()->sp_bCooperative) ? 0.5f : 0.0f));
+          FireNumber(WEAPON_MINIGUN, "range"), FireNumber(WEAPON_MINIGUN, "damage"), FireNumber(WEAPON_MINIGUN, "jitter"), FireNumber(WEAPON_MINIGUN, "size"));
         DoRecoil();
         SpawnRangeSound(60.0f);
         DecAmmo(m_iBullets, 1);
@@ -4792,8 +4797,8 @@ procedures:
     {
       autowait(CHAINSAW_UPDATETIME);
       // 200 damage per second
-      CutWithChainsaw(0, 0, 3.0f, 2.0f, 1.0f,
-                      ((GetSP()->sp_bCooperative) ? 200.0f : 250.0f)*CHAINSAW_UPDATETIME);
+      CutWithChainsaw(0, 0, FireNumber(WEAPON_CHAINSAW, "range"), FireNumber(WEAPON_CHAINSAW, "wide"), FireNumber(WEAPON_CHAINSAW, "thickness"),
+        FireNumber(WEAPON_CHAINSAW, "damage")*CHAINSAW_UPDATETIME);
       //DecAmmo(m_iNapalm, 1);
     }
     

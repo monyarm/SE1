@@ -86,6 +86,24 @@ static void load(void)
       if (!f) FatalError("weapons.lua: %s's view needs %s", wd.key.c_str(), astrView[i]);
       wd.view[i] = (float)*f;
     }
+    // a number, or { coop = ..., dm = ... } where the game modes differ
+    sol::optional<sol::table> fire = d["fire"];
+    if (fire) {
+      for (auto &&fv : *fire) {
+        const std::string strKey = fv.first.as<std::string>();
+        if (fv.second.is<double>()) {
+          const float f = (float)fv.second.as<double>();
+          wd.fire[strKey] = std::make_pair(f, f);
+        } else if (fv.second.is<sol::table>()) {
+          sol::table pair = fv.second.as<sol::table>();
+          sol::optional<double> coop = pair["coop"], dm = pair["dm"];
+          if (!coop || !dm) FatalError("weapons.lua: %s's fire.%s needs coop and dm", wd.key.c_str(), strKey.c_str());
+          wd.fire[strKey] = std::make_pair((float)*coop, (float)*dm);
+        } else {
+          FatalError("weapons.lua: %s's fire.%s must be a number or { coop, dm }", wd.key.c_str(), strKey.c_str());
+        }
+      }
+    }
     wd.upgrade = 0;
     _awdWeapons.push_back(wd);
   }
@@ -131,6 +149,10 @@ static void load(void)
       wd.start_ammo, wd.start_mana, wd.upgrade, (int)wd.starting);
     strDump += wd.key + ach + wd.label + "|" + wd.message;
     for (int v = 0; v < 10; v++) { snprintf(ach, sizeof(ach), "|%.9g", wd.view[v]); strDump += ach; }
+    for (std::map<std::string, std::pair<float, float> >::const_iterator it = wd.fire.begin(); it != wd.fire.end(); ++it) {
+      snprintf(ach, sizeof(ach), "=%.9g/%.9g", it->second.first, it->second.second);
+      strDump += "|" + it->first + ach;
+    }
     for (size_t j = 0; j < wd.out_of_ammo.size(); j++) { snprintf(ach, sizeof(ach), "|%d", wd.out_of_ammo[j]); strDump += ach; }
     strDump += "\n";
   }
@@ -165,6 +187,15 @@ const WeaponDef *Weapon_ByItem(int item)
 {
   for (size_t i = 0; i < _awdWeapons.size(); i++) if (item > 0 && _awdWeapons[i].item == item) return &_awdWeapons[i];
   return NULL;
+}
+
+float Weapon_Fire(int id, const char *strKey, bool bCooperative)
+{
+  const WeaponDef *pwd = Weapon_ById(id);
+  if (pwd == NULL) FatalError("weapons.lua has no weapon with id %d", id);
+  std::map<std::string, std::pair<float, float> >::const_iterator it = pwd->fire.find(strKey);
+  if (it == pwd->fire.end()) FatalError("weapons.lua: %s needs fire.%s", pwd->key.c_str(), strKey);
+  return bCooperative ? it->second.first : it->second.second;
 }
 
 const std::vector<int> &Weapons_Order(void) { return _aiOrder; }

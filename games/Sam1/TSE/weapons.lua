@@ -9,6 +9,7 @@ t.iron_cannon.id = 14
 t.iron_cannon.view =
   { h = 2.5, p = 6, b = 0, x = 0.17, y = -0.3, z = -0.625, fov = 50, clip = 0.1, fx = 0.25, fy = -0.5 }
 t.chainsaw = {
+  fire = { range = 3, wide = 2, thickness = 1, damage = { coop = 200, dm = 250 } },
   view = { h = 5, p = 6, b = -1, x = 0.125, y = -0.29, z = -0.405, fov = 73.5, clip = 0.1, fx = 0, fy = 0 },
   icon = "wchainsaw",
   id = 10,
@@ -39,6 +40,14 @@ t.flamer = {
   start_mana = 15,
 }
 t.sniper = {
+  fire = {
+    range = 1000,
+    damage = { coop = 75, dm = 30 },
+    imprecision = 5,
+    zoomed_range = 1500,
+    zoomed_damage = { coop = 300, dm = 90 },
+    zoomed_imprecision = 0,
+  },
   view = { h = 4, p = 2.5, b = -0.5, x = 0.095, y = -0.26, z = -0.85, fov = 23, clip = 0.1, fx = 0, fy = 0 },
   icon = "wsniper",
   id = 13,
@@ -49,6 +58,12 @@ t.sniper = {
   start_ammo = 15,
   start_mana = 10,
 }
+
+-- deathmatch values TFE didn't have
+t.knife.fire.damage = { coop = 100, dm = 50 }
+t.colt.fire.damage = { coop = 10, dm = 20 }
+t.tommygun.fire.jitter = { coop = 0.01, dm = 0.03 }
+t.tommygun.fire.size = { coop = 0.5, dm = 0 }
 
 local basic = weapons.basic
 for _, w in ipairs(basic) do

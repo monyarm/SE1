@@ -4,6 +4,7 @@
   #pragma once
 #endif
 
+#include <map>
 #include <string>
 #include <vector>
 
@@ -30,6 +31,9 @@ struct WeaponDef {
   // fov; clip distance; and the firing source fx, fy, which projectiles start from
   bool has_view;
   float view[10];
+  // `fire` in weapons.lua: the numbers its fire code reads by name (range, damage,
+  // ...), each a value for cooperative and one for deathmatch
+  std::map<std::string, std::pair<float, float> > fire;
   std::vector<int> out_of_ammo;   // ids tried, in order, when it runs dry
 };
 
@@ -39,6 +43,9 @@ void Weapons_Load(void);
 const WeaponDef *Weapon_ById(int id);
 // The weapon a pickup gives, NULL when there is none.
 const WeaponDef *Weapon_ByItem(int item);
+// A number from weapon `id`'s fire table, for cooperative or deathmatch;
+// FatalError when the weapon or the number is missing.
+float Weapon_Fire(int id, const char *strKey, bool bCooperative);
 // The ids in cycling (and weapon-row) order.
 const std::vector<int> &Weapons_Order(void);
 // The position of `id` in Weapons_Order(), -1 when it isn't there.

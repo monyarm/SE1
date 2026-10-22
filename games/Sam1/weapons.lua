@@ -18,6 +18,11 @@
 --   out_of_ammo  the weapons tried, in order, when it runs dry
 --   view         the view model's angles (h, p, b), position (x, y, z), fov and clip
 --                distance, and the firing source (fx, fy) its shots start from
+--   fire         the numbers its fire code reads: range and damage; melee wide and
+--                thickness; pellets, stretch and jitter; machine-gun jitter and bullet
+--                size; the sniper's imprecision and zoomed_* values. Each is a number
+--                or { coop = ..., dm = ... } (cooperative and deathmatch). Damage of
+--                the chainsaw is per second.
 -- `slots` are the controls' ctl_bSelectWeapon[n] (strongest first; pressing it
 -- again flips between them), which each game's default controls bind to keys, and
 -- `order` is the next/previous weapon order and the weapon row's.
@@ -26,12 +31,14 @@ local weapons = {}
 
 weapons.types = {
   knife = {
+    fire = { range = 3, wide = 2, thickness = 0.5, damage = 100 },
     id = 1,
     icon = "wknife",
     starting = true,
     view = { h = -1, p = 10, b = 6, x = 0.23, y = -0.28, z = -0.44, fov = 41.5, clip = 0.1, fx = 0, fy = 0 },
   },
   colt = {
+    fire = { range = 500, damage = 10 },
     view = { h = -1, p = 0, b = 0, x = 0.19, y = -0.21, z = -0.1, fov = 57, clip = 0.1, fx = 0, fy = 0 },
     icon = "wcolt",
     id = 2,
@@ -43,6 +50,7 @@ weapons.types = {
     upgrade = "double_colt",
   },
   double_colt = {
+    fire = { range = 500, damage = 10 },
     id = 3,
     icon = "wcolt",
     clip = 6,
@@ -50,6 +58,7 @@ weapons.types = {
     view = { h = -1, p = 0, b = 0, x = 0.19, y = -0.21, z = -0.1, fov = 57, clip = 0.1, fx = 0, fy = 0 },
   },
   single_shotgun = {
+    fire = { range = 500, damage = 10, pellets = 7, stretch = 0.2, jitter = 0.03 },
     view = { h = 2, p = 2, b = 0, x = 0.12, y = -0.22, z = -0.34, fov = 41, clip = 0.1, fx = 0, fy = 0 },
     icon = "wsingleshotgun",
     id = 4,
@@ -60,6 +69,7 @@ weapons.types = {
     start_ammo = 10,
   },
   double_shotgun = {
+    fire = { range = 500, damage = 10, pellets = 14, stretch = 0.3, jitter = 0.03 },
     view = { h = 2, p = 1, b = 0, x = 0.13, y = -0.21, z = -0.364, fov = 52.5, clip = 0.1, fx = 0, fy = 0 },
     icon = "wdoubleshotgun",
     id = 5,
@@ -71,6 +81,7 @@ weapons.types = {
     start_ammo = 20,
   },
   tommygun = {
+    fire = { range = 500, damage = 10, jitter = 0.01, size = 0.5 },
     view = { h = 4, p = 3, b = 0, x = 0.121, y = -0.213, z = -0.285, fov = 49, clip = 0.1, fx = 0, fy = 0 },
     icon = "wtommygun",
     id = 6,
@@ -81,6 +92,7 @@ weapons.types = {
     start_ammo = 50,
   },
   minigun = {
+    fire = { range = 750, damage = 10, jitter = { coop = 0.01, dm = 0.03 }, size = { coop = 0.5, dm = 0 } },
     view = { h = 2, p = 0, b = 0, x = 0.137, y = -0.24, z = -0.328, fov = 66.9, clip = 0.1, fx = 0, fy = 0 },
     icon = "wminigun",
     id = 7,
