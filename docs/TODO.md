@@ -85,21 +85,25 @@ plan. Ordered roughly by the recommended implementation sequence.
     sequence first. Prediction copies skip hooks. Which hooks exist joins the network
     checksum, but not their code: the mod-list check (see Network consistency) has to
     cover that.
-  - **E5, weapons described in full (started):** a weapon whose `weapons.lua` entry
-    has `model`, `flare`, `anims`, `third_person`, `body` and `fire_steps` needs no C++
-    of its own: its view and third-person models load by path from the installed game,
-    animations are found by name, and one procedure (`FireData`, its position in
-    properties) runs its fire steps (`body_anim`, `bullets`, `range_sound`, `ifeel`,
-    `ammo`, `flare`, `light`, `recoil`, `anim`, `sound`, `eject`, `projectile`,
-    `show`, `charge` and `release` (looping a tick at a time), `params`, `count_shots`,
-    `smoke`, `barrel`, `swing`, `melee`, `swing_rest`, `wait`, `wait_anim`), plus `start_steps`/`stop_steps` around a held burst (they may wait too) and
-    `bring_up_steps`/`put_down_steps`/`ready_steps`. The per-weapon switches fall back to the data
-    (`Sources/Entities/Common/WeaponData.h`). Done: the knife, both shotguns, the
-    tommygun, the rocket launcher, the grenade launcher, the laser, the sniper
-    (its zoom stays keyed to its id in Player.es and the HUD), the flamer, the
-    chainsaw (its view shake while cutting stays keyed to its id) and the iron cannon. Next: the other stock weapons one by one, deleting their C++ cases. A described weapon's assets are precached from
-    its data paths (`WeaponData_Precache`), so its C++ components go too. Still C++:
-    body stances beyond the colt/shotgun/minigun sets.
+  - **E5, weapons described in full (done for the stock weapons):** a weapon's
+    `weapons.lua` entry describes its view and third-person models (by path from the
+    installed game, with an optional second model and second item), animations by
+    name, body stance and the steps of its shots, so no stock weapon has C++ cases,
+    components or fire procedures left; the removed procedures' state codes are retired
+    to the generic ones (`FireData`, `FireDataStart`, `FireDataStop`, `FireDataSingle`,
+    `FireDataReload`). Step lists: `fire_steps` (run by `FireData` while fire is held),
+    `start_steps`/`stop_steps` around a burst, `reload_steps`, `bring_up_steps`/
+    `put_down_steps`/`ready_steps`, and the spinning weapon's lists (below). Steps and
+    weapon fields are documented in `games/Sam1/weapons.lua` and
+    `Sources/Entities/Common/WeaponData.h`. Assets are precached from the data paths.
+    Still C++ (and next): the minigun's spin is a generic spinning-weapon kind
+    (`MiniGunSpinUp`/`MiniGunFire`/`MiniGunSpinDown`, driven by `spin_up_steps`,
+    `shot_steps`, `smoke_steps`, ...), not steps; the projectile launchers (rocket,
+    grenade, laser ray, flame, cannonball) and bullet kinds are named, not described;
+    TSE-only behaviour goes through `Sam1/TSE/Common/HudGameData.h`; and a few
+    checks stay keyed to stock ids: the sniper's zoom (Player.es, HUD), the
+    chainsaw's view shake, the flamer's particle source and the knife's (dead) stand
+    change. Body stances beyond the colt/shotgun/minigun sets are C++ too.
 - **API surface.** Expose the Classics Patch API shape (the SE1 precedent) plus a
   BromScript-style `RegisterHook` entry point, with a minimal library set: Core,
   Shell, Timer, Message, World, Entities.

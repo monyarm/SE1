@@ -357,8 +357,8 @@ t.sniper = {
 
 -- TSE's double shotgun, tommygun and cannon are heard further away (the cannon's shot
 -- further still in deathmatch)
-for _, w in ipairs({ "double_shotgun", "tommygun", "iron_cannon" }) do
-  for _, list in ipairs({ "start_steps", "fire_steps", "stop_steps" }) do
+for _, w in ipairs({ "double_shotgun", "tommygun", "iron_cannon", "minigun" }) do
+  for _, list in ipairs({ "start_steps", "fire_steps", "stop_steps", "spin_up_steps", "burst_end_steps" }) do
     for _, step in ipairs(t[w][list] or {}) do
       if step.params then
         if step.power_volume then
@@ -368,6 +368,13 @@ for _, w in ipairs({ "double_shotgun", "tommygun", "iron_cannon" }) do
         end
       end
     end
+  end
+end
+
+-- TSE's minigun sounds start from the top, however far it has spun
+for _, list in ipairs({ "spin_up_steps", "spin_down_steps" }) do
+  for _, step in ipairs(t.minigun[list]) do
+    step.offset_spin, step.offset_spin_down = nil, nil
   end
 end
 

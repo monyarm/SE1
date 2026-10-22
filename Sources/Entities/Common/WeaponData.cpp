@@ -51,6 +51,7 @@ static std::string ModeString(const sol::object &o)
 }
 
 static bool ItemTable(int iWeapon, sol::table &item);
+int WeaponData_ListCount(CPlayerWeapons *pw, const char *strList);
 
 static int AnimOrFail(CModelObject &mo, const std::string &strName)
 {
@@ -117,6 +118,9 @@ bool WeaponData_SetModel(CPlayerWeapons *pw)
       Attach(pw->m_moWeaponSecond, *second);
       sol::optional<bool> mirror = (*second)["mirror"];
       pw->m_moWeaponSecond.StretchModel(FLOAT3D(mirror && *mirror ? -1.0f : 1.0f, 1.0f, 1.0f));
+      if ((*second)["setup"].valid()) {
+        pw->m_moWeaponSecond.PlayAnim(AnimOrFail(pw->m_moWeaponSecond, (*second)["setup"].get<std::string>()), 0);
+      }
     }
   } catch (const char *strError) {
     FatalError("weapons.lua: %s", strError);
@@ -125,6 +129,41 @@ bool WeaponData_SetModel(CPlayerWeapons *pw)
   sol::table anims;
   if (Table(pw, "anims", anims) && anims["setup"].valid()) {
     pw->m_moWeapon.PlayAnim(AnimOrFail(pw->m_moWeapon, ModeString(anims["setup"])), 0);
+  }
+  return true;
+}
+
+static bool SecondTable(CPlayerWeapons *pw, sol::table &second)
+{
+  sol::table model;
+  if (!Table(pw, "model", model)) return false;
+  sol::optional<sol::table> o = model["second"];
+  if (!o) return false;
+  second = *o;
+  return true;
+}
+
+bool WeaponData_SecondFollows(CPlayerWeapons *pw)
+{
+  sol::table second;
+  return SecondTable(pw, second) && second["follow"].get_or(false);
+}
+
+bool WeaponData_SecondFlare(CPlayerWeapons *pw, bool bShow)
+{
+  sol::table second;
+  if (!SecondTable(pw, second)) return false;
+  sol::optional<sol::table> flare = second["flare"];
+  if (!flare) return false;
+  sol::optional<sol::table> path = (*flare)["path"];
+  CAttachmentModelObject *pamo = path ? AttachmentAt(&pw->m_moWeaponSecond, *path) : NULL;
+  if (pamo == NULL) return true;
+  if (bShow) {
+    const float fSize = (*flare)["size"].get_or(1.0);
+    pamo->amo_plRelative.pl_OrientationAngle(3) = (rand()*360.0f)/(float)(RAND_MAX);
+    pamo->amo_moModelObject.StretchModel(FLOAT3D(fSize, fSize, fSize));
+  } else {
+    pamo->amo_moModelObject.StretchModel(FLOAT3D(0, 0, 0));
   }
   return true;
 }
@@ -142,6 +181,10 @@ bool WeaponData_IdleAnim(CPlayerWeapons *pw)
 {
   sol::table anims;
   if (!Table(pw, "anims", anims)) return false;
+  // a second model that follows the first idles with it
+  if (WeaponData_SecondFollows(pw)) {
+    pw->m_moWeaponSecond.PlayAnim(AnimOrFail(pw->m_moWeaponSecond, ModeString(anims["idle"])), AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE);
+  }
   pw->m_moWeapon.PlayAnim(AnimOrFail(pw->m_moWeapon, ModeString(anims["idle"])), AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE);
   return true;
 }
@@ -154,9 +197,11 @@ float WeaponData_Boring(CPlayerWeapons *pw)
   if (!boring || boring->size() == 0) return 0.0f;
   // a random one only when there is a choice (the stock code took no random number otherwise)
   const size_t iPick = boring->size() > 1 ? pw->IRnd() % boring->size() : 0;
-  const int iAnim = AnimOrFail(pw->m_moWeapon, (*boring)[1 + iPick].get<std::string>());
-  pw->m_moWeapon.PlayAnim(iAnim, AOF_SMOOTHCHANGE);
-  return pw->m_moWeapon.GetAnimLength(iAnim);
+  // boring_either: one of the two models, at random
+  CModelObject &mo = anims["boring_either"].get_or(false) && !(pw->IRnd()&1) ? pw->m_moWeaponSecond : pw->m_moWeapon;
+  const int iAnim = AnimOrFail(mo, (*boring)[1 + iPick].get<std::string>());
+  mo.PlayAnim(iAnim, AOF_SMOOTHCHANGE);
+  return mo.GetAnimLength(iAnim);
 }
 
 int WeaponData_Anim(CPlayerWeapons *pw, const char *strWhich)
@@ -221,8 +266,13 @@ static void Eject(CPlayerWeapons *pw, const sol::table &step)
 
   CPlayer &pl = *pw->GetPlayer();
 
+  // pos_third: where it comes from when the view is a third-person or other camera
   CPlacement3D plShell;
-  pw->CalcWeaponPosition(Vec3(step, "pos"), plShell, FALSE);
+  if (step["pos_third"].valid() && (pl.m_penCamera != NULL || pl.m_pen3rdPersonView != NULL)) {
+    pw->CalcWeaponPosition3rdPersonView(Vec3(step, "pos_third"), plShell, FALSE);
+  } else {
+    pw->CalcWeaponPosition(Vec3(step, "pos"), plShell, FALSE);
+  }
   FLOATmatrix3D m;
   MakeRotationMatrixFast(m, plShell.pl_OrientationAngle);
   if (!hud_bShowWeapon) return;
@@ -266,12 +316,22 @@ static void Smoke(CPlayerWeapons *pw, const sol::table &step)
   if (pl.m_pstState == PST_DIVE || !hud_bShowWeapon || pwd == NULL || pwd->ammo < 0) return;
   const INDEX ctFired = ClampUp(pw->m_iBulletsOnFireStart - *pw->AmmoCount(pwd->ammo), (INDEX)step["max"].get_or(100));
   const double fPer = step["per"].get_or(1.0);
+  // whole: one puff per whole `per` shots (else per started `per`)
+  const bool bWhole = step["whole"].get_or(false);
+  const bool bThird = step["pos_third"].valid() && (pl.m_penCamera != NULL || pl.m_pen3rdPersonView != NULL);
+  const FLOAT3D vJitter = Vec3(step, "jitter");
+  const bool bJitter = step["jitter"].valid();
   const FLOAT fSize = (FLOAT)step["size"].get_or(1.0), fGrow = (FLOAT)step["grow"].get_or(1.0);
   const FLOAT3D vPos = Vec3(step, "pos"), vSpeed = Vec3(step, "speed");
-  for (INDEX iSmoke = 0; iSmoke < ctFired/fPer; iSmoke++) {
+  const INDEX ctPuffs = bWhole ? INDEX(ctFired/(INDEX)fPer) : 0;
+  for (INDEX iSmoke = 0; bWhole ? iSmoke < ctPuffs : iSmoke < ctFired/fPer; iSmoke++) {
     ShellLaunchData &sld = pl.m_asldData[pl.m_iFirstEmptySLD];
     CPlacement3D plPipe;
-    pw->CalcWeaponPosition(vPos, plPipe, FALSE);
+    if (bThird) {
+      pw->CalcWeaponPosition3rdPersonView(Vec3(step, "pos_third"), plPipe, FALSE);
+    } else {
+      pw->CalcWeaponPosition(vPos, plPipe, FALSE);
+    }
     FLOATmatrix3D m;
     MakeRotationMatrixFast(m, plPipe.pl_OrientationAngle);
     sld.sld_vPos = plPipe.pl_PositionVector + pl.en_vCurrentTranslationAbsolute*iSmoke*_pTimer->TickQuantum;
@@ -279,7 +339,10 @@ static void Smoke(CPlayerWeapons *pw, const sol::table &step)
     sld.sld_tmLaunch = _pTimer->CurrentTick() + iSmoke*_pTimer->TickQuantum;
     sld.sld_estType = ESL_BULLET_SMOKE;
     sld.sld_fSize = fSize + ctFired/fGrow;
-    sld.sld_vSpeed = vSpeed*m + pl.en_vCurrentTranslationAbsolute;
+    // jitter: times a random 0..1 added per axis (the minigun's puffs drift up)
+    FLOAT3D vSpeedRelative = vSpeed;
+    if (bJitter) vSpeedRelative = FLOAT3D(vSpeed(1) + (vJitter(1) != 0 ? pw->FRnd()*vJitter(1) : 0), vSpeed(2) + (vJitter(2) != 0 ? pw->FRnd()*vJitter(2) : 0), vSpeed(3) + (vJitter(3) != 0 ? pw->FRnd()*vJitter(3) : 0));
+    sld.sld_vSpeed = vSpeedRelative*m + pl.en_vCurrentTranslationAbsolute;
     pl.m_iFirstEmptySLD = (pl.m_iFirstEmptySLD+1) % MAX_FLYING_SHELLS;
   }
 }
@@ -351,10 +414,13 @@ static float RunListStep(CPlayerWeapons *pw, const char *strList, int iStep)
   }
 
   // when: the step only runs diving / dry (not diving) / zoomed / unzoomed (the sniper scope)
+  // clip_empty / clip_full (the colt's clip)
   sol::optional<std::string> when = step["when"];
-  if (when) {
+  if (when && iRepeat == 0) {
     const bool bDiving = pl.m_pstState == PST_DIVE, bZoomed = HUD_GAME_WEAPON_SNIPING(pw) != FALSE;
-    if ((*when == "diving" && !bDiving) || (*when == "dry" && bDiving) || (*when == "zoomed" && !bZoomed) || (*when == "unzoomed" && bZoomed)) return 0.0f;
+    const bool bEmpty = pw->m_iColtBullets == 0, bFull = pwd != NULL && pw->m_iColtBullets >= pwd->clip;
+    if ((*when == "diving" && !bDiving) || (*when == "dry" && bDiving) || (*when == "zoomed" && !bZoomed) || (*when == "unzoomed" && bZoomed)
+     || (*when == "clip_empty" && !bEmpty) || (*when == "clip_full" && !bFull)) return 0.0f;
   }
 
   // if_ammo: the step only runs while there is ammo for another shot
@@ -422,8 +488,15 @@ static float RunListStep(CPlayerWeapons *pw, const char *strList, int iStep)
       // params: the channel's 3D falloff, hotspot, volume and pitch before it plays
       // power_volume: louder by this much per tick of charge
       if (step["params"].valid()) SetParams(so, step["params"], step["power_volume"].valid() ? ChargePower(pw)*(FLOAT)step["power_volume"].get<double>() : 0.0f);
+      // offset_spin / offset_spin_down: start into the sound by the spin's progress
+      FLOAT fOffset = -1.0f;
+      if (step["offset_spin"].valid() || step["offset_spin_down"].valid()) {
+        const FLOAT fSpin = pw->m_aMiniGunSpeed/pw->FireNumber(pw->m_iCurrentWeapon, "full_speed");
+        fOffset = step["offset_spin"].valid() ? fSpin*(FLOAT)step["offset_spin"].get<double>() : (1-fSpin)*(FLOAT)step["offset_spin_down"].get<double>();
+      }
       pw->PlaySound(so,
         CTFileName(CTString(step["sound"].get<std::string>().c_str())), SOF_3D|SOF_VOLUMETRIC|(step["loop"].get_or(false) ? SOF_LOOP : 0)|(step["smooth"].get_or(false) ? SOF_SMOOTHCHANGE : 0));
+      if (fOffset >= 0.0f) so.SetOffset(fOffset);
     } catch (const char *strError) {
       FatalError("weapons.lua: %s", strError);
     }
@@ -447,6 +520,40 @@ static float RunListStep(CPlayerWeapons *pw, const char *strList, int iStep)
     // power: the ticks since a charge step began
     else if (str == "grenade") pw->FireGrenade(INDEX((tmNow - pw->m_aMiniGunSpeed)/tmTick));
     else if (str == "cannonball") pw->FireCannonBall(ChargePower(pw));
+  } else if (step["clip_shot"].valid()) {
+    pw->m_iColtBullets--;
+  } else if (step["refill"].valid()) {
+    pw->m_iColtBullets = pwd->clip;
+  } else if (step["mirror"].valid()) {
+    // the shots that follow come from the mirrored (second) model
+    pw->m_bMirrorFire = step["mirror"].get<bool>();
+  } else if (step["second_flare"].valid()) {
+    pw->m_iSecondFlare = WD_FLARE_ADD;
+    pw->GetAnimator()->m_iSecondFlare = WD_FLARE_ADD;
+  } else if (step["random_anim"].valid()) {
+    // one of the animations at random, remembered (m_iAnim) for anim_last and wait_last
+    sol::table anims = step["random_anim"];
+    CModelObject &mo = step["model"].get_or(std::string("")) == "second" ? pw->m_moWeaponSecond : pw->m_moWeapon;
+    pw->m_iAnim = AnimOrFail(mo, anims[1 + pw->IRnd() % anims.size()].get<std::string>());
+    mo.PlayAnim(pw->m_iAnim, 0);
+  } else if (step["anim_last"].valid()) {
+    CModelObject &mo = step["model"].get_or(std::string("")) == "second" ? pw->m_moWeaponSecond : pw->m_moWeapon;
+    mo.PlayAnim(pw->m_iAnim, ulAnimFlags);
+  } else if (step["wait_last"].valid()) {
+    // that animation's length, times scale, less minus
+    return pw->m_moWeapon.GetAnimLength(pw->m_iAnim)*(FLOAT)step["scale"].get_or(1.0) - (FLOAT)step["minus"].get_or(0.0);
+  } else if (step["stop"].valid()) {
+    return -1.0f;
+  } else if (step["run"].valid()) {
+    // another list's steps, one per run of this step (its waits are this step's)
+    const std::string strList = step["run"].get<std::string>();
+    const int ct = WeaponData_ListCount(pw, strList.c_str());
+    if (iRepeat >= ct) return 0.0f;
+    const FLOAT fWait = RunListStep(pw, strList.c_str(), iRepeat);
+    if (pw->m_iFireRepeat != 0) FatalError("weapons.lua: %s can't loop inside run", strList.c_str());
+    if (fWait < 0.0f) return fWait;
+    if (iRepeat + 1 < ct) pw->m_iFireRepeat = iRepeat + 1;
+    return fWait;
   } else if (step["swing"].valid()) {
     // a random one of the swings: its animation (kept in m_iAnim), the time until it
     // cuts (m_fAnimWaitTime), its sound and force-feedback effect
@@ -569,7 +676,7 @@ static float RunListStep(CPlayerWeapons *pw, const char *strList, int iStep)
   } else if (step["wait_anim"].valid()) {
     // the rest of an animation: its length less `minus` (seconds already waited)
     const int iAnim = AnimOrFail(pw->m_moWeapon, ModeString(step["wait_anim"]));
-    return pw->m_moWeapon.GetAnimLength(iAnim) - (step["minus"].valid() ? Number(pw, step["minus"]) : 0.0f);
+    return pw->m_moWeapon.GetAnimLength(iAnim)*(FLOAT)step["scale"].get_or(1.0) - (step["minus"].valid() ? Number(pw, step["minus"]) : 0.0f);
   } else {
     FatalError("weapons.lua: weapon %d's fire step %d has no known kind", pw->m_iCurrentWeapon, iStep + 1);
   }
@@ -648,6 +755,32 @@ void WeaponData_RunInstant(CPlayerWeapons *pw, const char *strList)
   }
 }
 
+bool WeaponData_Upgrades(int iWeapon, int iUpgrade)
+{
+  const WeaponDef *pwd = Weapon_ById(iWeapon);
+  return pwd != NULL && iUpgrade != 0 && pwd->upgrade == iUpgrade;
+}
+
+bool WeaponData_SpinBarrels(CPlayerWeapons *pw)
+{
+  sol::table w;
+  if (!Weapon_Table(pw->m_iCurrentWeapon, w)) return false;
+  sol::optional<sol::table> part = w["spin_part"];
+  CAttachmentModelObject *pamo = part ? AttachmentAt(&pw->m_moWeapon, *part) : NULL;
+  if (pamo == NULL) return false;
+  pamo->amo_plRelative.pl_OrientationAngle(3) = Lerp(pw->m_aMiniGunLast, pw->m_aMiniGun, _pTimer->GetLerpFactor());
+  return true;
+}
+
+void WeaponData_SpinReset(CPlayerWeapons *pw)
+{
+  sol::table w;
+  if (!Weapon_Table(pw->m_iCurrentWeapon, w)) return;
+  sol::optional<sol::table> part = w["spin_part"];
+  CAttachmentModelObject *pamo = part ? AttachmentAt(&pw->m_moWeapon, *part) : NULL;
+  if (pamo != NULL) pw->m_aMiniGunLast = pw->m_aMiniGun = pamo->amo_plRelative.pl_OrientationAngle(3);
+}
+
 bool WeaponData_SingleShot(CPlayerWeapons *pw)
 {
   sol::table w;
@@ -675,6 +808,13 @@ bool WeaponData_SetItem(int iWeapon, CModelObject *pmoTorso)
   sol::table item;
   if (!ItemTable(iWeapon, item)) return false;
   try {
+    // third_person.second: a second item (the left colt)
+    sol::optional<sol::table> second = item["second"];
+    if (second) {
+      CModelObject &mo2 = pmoTorso->AddAttachmentModel((*second)["at"].get<int>())->amo_moModelObject;
+      SetPart(mo2, *second);
+      Attach(mo2, *second);
+    }
     CModelObject &mo = pmoTorso->AddAttachmentModel(item["at"].get<int>())->amo_moModelObject;
     SetPart(mo, item);
     Attach(mo, item);
@@ -688,14 +828,37 @@ bool WeaponData_RemoveItem(int iWeapon, CModelObject *pmoTorso)
 {
   sol::table item;
   if (!ItemTable(iWeapon, item)) return false;
+  sol::optional<sol::table> second = item["second"];
+  if (second) pmoTorso->RemoveAttachmentModel((*second)["at"].get<int>());
   pmoTorso->RemoveAttachmentModel(item["at"].get<int>());
   return true;
 }
 
-bool WeaponData_ItemFlare(int iWeapon, CModelObject *pmoTorso, bool bShow)
+void WeaponData_SpinItem(int iWeapon, CModelObject *pmoTorso, FLOAT aAngle)
+{
+  sol::table item;
+  if (!ItemTable(iWeapon, item)) return;
+  sol::optional<sol::table> part = item["spin_part"];
+  CAttachmentModelObject *pamoItem = part ? pmoTorso->GetAttachmentModel(item["at"].get<int>()) : NULL;
+  CAttachmentModelObject *pamo = pamoItem != NULL ? AttachmentAt(&pamoItem->amo_moModelObject, *part) : NULL;
+  if (pamo != NULL) pamo->amo_plRelative.pl_OrientationAngle(3) = aAngle;
+}
+
+bool WeaponData_HasSecondItem(int iWeapon)
+{
+  sol::table item;
+  return ItemTable(iWeapon, item) && item["second"].valid();
+}
+
+bool WeaponData_ItemFlare(int iWeapon, CModelObject *pmoTorso, bool bShow, bool bSecond)
 {
   sol::table item;
   if (!ItemTable(iWeapon, item)) return false;
+  if (bSecond) {
+    sol::optional<sol::table> second = item["second"];
+    if (!second) return false;
+    item = *second;
+  }
   sol::optional<sol::table> flare = item["flare"];
   CAttachmentModelObject *pamoItem = pmoTorso->GetAttachmentModel(item["at"].get<int>());
   CAttachmentModelObject *pamo = (flare && pamoItem != NULL) ? AttachmentAt(&pamoItem->amo_moModelObject, *flare) : NULL;
@@ -749,7 +912,8 @@ void WeaponData_Precache(unsigned int ulAvailable, void (*pPrecacheProjectile)(i
       sol::optional<sol::table> model = w["model"], third = w["third_person"];
       if (model) PrecachePart(*model);
       if (third) PrecachePart(*third);
-      for (const char *strList : { "start_steps", "fire_steps", "stop_steps", "bring_up_steps", "put_down_steps", "ready_steps" }) {
+      for (const char *strList : { "start_steps", "fire_steps", "stop_steps", "bring_up_steps", "put_down_steps", "ready_steps",
+          "reload_steps", "spin_up_steps", "spin_steps", "burst_start_steps", "burst_resume_steps", "shot_steps", "spin_down_steps" }) {
         sol::optional<sol::table> steps = w[strList];
         if (!steps) continue;
         for (size_t s = 1; s <= steps->size(); s++) {

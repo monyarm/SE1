@@ -19,10 +19,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include <Engine/Build.h>
 
-#include "Models/Weapons/Colt/colt.h"
-#include "Models/Weapons/Colt/ColtMain.h"
-#include "Models/Weapons/MiniGun/minigun.h"
-#include "Models/Weapons/MiniGun/Body.h"
 //#include "Models/Weapons/PipeBomb/HandWithStick.h"
 //#include "Models/Weapons/PipeBomb/HandWithBomb.h"
 //#include "Models/Weapons/Flamer/Flamer.h"
@@ -135,9 +131,10 @@ enum WeaponType {
 #define MINIGUN_SPINDNTIME      3.0f
 #define MINIGUN_SPINUPSOUND     0.5f
 #define MINIGUN_SPINDNSOUND     1.5f
-#define MINIGUN_FULLSPEED       500.0f
-#define MINIGUN_SPINUPACC       (MINIGUN_FULLSPEED/MINIGUN_SPINUPTIME)
-#define MINIGUN_SPINDNACC       (MINIGUN_FULLSPEED/MINIGUN_SPINDNTIME)
+// a spinning weapon's numbers (weapons.lua fire: full_speed, spin_up_time, spin_down_time)
+#define MINIGUN_FULLSPEED       FireNumber(m_iCurrentWeapon, "full_speed")
+#define MINIGUN_SPINUPACC       (MINIGUN_FULLSPEED/FireNumber(m_iCurrentWeapon, "spin_up_time"))
+#define MINIGUN_SPINDNACC       (MINIGUN_FULLSPEED/FireNumber(m_iCurrentWeapon, "spin_down_time"))
 #define MINIGUN_TICKTIME        (_pTimer->TickQuantum)
 
 // fire flare specific
@@ -247,34 +244,10 @@ void CPlayerWeapons_Precache(ULONG ulAvailable)
 
   // precache other weapons if available
 
-  if ( ulAvailable&(1<<(WEAPON_COLT-1)) ) {
-    pdec->PrecacheModel(MODEL_COLT                  );
-    pdec->PrecacheModel(MODEL_COLTCOCK              );
-    pdec->PrecacheModel(MODEL_COLTMAIN              );
-    pdec->PrecacheModel(MODEL_COLTBULLETS           );
-    pdec->PrecacheTexture(TEXTURE_COLTMAIN          );  
-    pdec->PrecacheTexture(TEXTURE_COLTCOCK          );  
-    pdec->PrecacheTexture(TEXTURE_COLTBULLETS       );  
-    pdec->PrecacheSound(SOUND_COLT_FIRE             );
-    pdec->PrecacheSound(SOUND_COLT_RELOAD           );
-  }
 
 
 
 
-  if ( ulAvailable&(1<<(WEAPON_MINIGUN-1)) ) {
-    pdec->PrecacheModel(MODEL_MINIGUN          );     
-    pdec->PrecacheModel(MODEL_MG_BARRELS       );     
-    pdec->PrecacheModel(MODEL_MG_BODY          );     
-    pdec->PrecacheModel(MODEL_MG_ENGINE        );     
-    pdec->PrecacheTexture(TEXTURE_MG_BODY      );       
-    pdec->PrecacheTexture(TEXTURE_MG_BARRELS   );       
-    pdec->PrecacheSound(SOUND_MINIGUN_FIRE     );     
-    pdec->PrecacheSound(SOUND_MINIGUN_ROTATE   );     
-    pdec->PrecacheSound(SOUND_MINIGUN_SPINUP   );     
-    pdec->PrecacheSound(SOUND_MINIGUN_SPINDOWN );     
-    pdec->PrecacheSound(SOUND_MINIGUN_CLICK    );     
-  }
                                          
 
 
@@ -368,9 +341,6 @@ void CPlayerWeapons_Init(void) {
 // weapons positions for raycasting and firing
 /*
 static FLOAT afKnifePos[4] = { -0.01f, 0.25f, 0.0f};
-static FLOAT afColtPos[4] = { -0.01f, 0.1f, 0.0f};
-static FLOAT afDoubleColtPos[4] = { -0.01f, 0.1f, 0.0f};
-static FLOAT afMinigunPos[4] = { 0.0f, -0.075f, 0.0f};
 static FLOAT afPipebombPos[4] = { 0.01f, 0.04f, -0.44f};
 static FLOAT afFlamerPos[4] = { 0.0f, 0.18f, -0.62f};
 static FLOAT afLaserPos[4] = {  0.0f, -0.095f, -0.65f};
@@ -380,11 +350,9 @@ static FLOAT afCannonPos[4] = { 0.0f, 0.0f, -0.74f};
 
 // extra weapon positions for shells dropout
 static FLOAT afMinigunShellPos[3] = { 0.2f, 0.0f, -0.31f};
-static FLOAT afMinigunShellPos3rdView[3] = { 0.2f, 0.2f, -0.31f};
 
 static FLOAT afRightColtPipe[3] = { 0.07f, -0.05f, -0.26f};
 static FLOAT afMinigunPipe[3] = { -0.06f, 0.0f, -0.6f};
-static FLOAT afMinigunPipe3rdView[3] = { 0.25f, 0.3f, -2.5f};
 
 //static FLOAT afLaserPos[4] = {  0.0f, -0.095f, -0.65f};
 //static FLOAT afLaser1Pos[4] = { -0.115f, -0.05f, -0.65f};
@@ -503,15 +471,6 @@ components:
 // ************** KNIFE **************
  
 // ************** COLT **************
- 30 model   MODEL_COLT                  "Models\\Weapons\\Colt\\Colt.mdl",
- 31 model   MODEL_COLTCOCK              "Models\\Weapons\\Colt\\ColtCock.mdl",
- 32 model   MODEL_COLTMAIN              "Models\\Weapons\\Colt\\ColtMain.mdl",
- 33 model   MODEL_COLTBULLETS           "Models\\Weapons\\Colt\\ColtBullets.mdl",
- 34 texture TEXTURE_COLTMAIN            "Models\\Weapons\\Colt\\ColtMain.tex",
- 35 texture TEXTURE_COLTCOCK            "Models\\Weapons\\Colt\\ColtCock.tex",
- 36 texture TEXTURE_COLTBULLETS         "Models\\Weapons\\Colt\\ColtBullets.tex",
- 37 sound   SOUND_COLT_FIRE             "Models\\Weapons\\Colt\\Sounds\\Fire.wav",
- 38 sound   SOUND_COLT_RELOAD           "Models\\Weapons\\Colt\\Sounds\\Reload.wav",
 
 // ************** SINGLE SHOTGUN ************
 
@@ -520,17 +479,6 @@ components:
 // ************** TOMMYGUN **************
 
 // ************** MINIGUN **************
- 80 model   MODEL_MINIGUN               "Models\\Weapons\\MiniGun\\MiniGun.mdl",
- 81 model   MODEL_MG_BARRELS            "Models\\Weapons\\MiniGun\\Barrels.mdl",
- 82 model   MODEL_MG_BODY               "Models\\Weapons\\MiniGun\\Body.mdl",
- 83 model   MODEL_MG_ENGINE             "Models\\Weapons\\MiniGun\\Engine.mdl",
- 84 texture TEXTURE_MG_BODY             "Models\\Weapons\\MiniGun\\Body.tex",
- 99 texture TEXTURE_MG_BARRELS          "Models\\Weapons\\MiniGun\\Barrels.tex",
- 85 sound   SOUND_MINIGUN_FIRE          "Models\\Weapons\\MiniGun\\Sounds\\Fire.wav",
- 86 sound   SOUND_MINIGUN_ROTATE        "Models\\Weapons\\MiniGun\\Sounds\\Rotate.wav",
- 87 sound   SOUND_MINIGUN_SPINUP        "Models\\Weapons\\MiniGun\\Sounds\\RotateUp.wav",
- 88 sound   SOUND_MINIGUN_SPINDOWN      "Models\\Weapons\\MiniGun\\Sounds\\RotateDown.wav",
- 89 sound   SOUND_MINIGUN_CLICK         "Models\\Weapons\\MiniGun\\Sounds\\Click.wav",
 
 // ************** ROCKET LAUNCHER **************
 
@@ -691,7 +639,7 @@ functions:
     //  Pipebomb - left hand (mirror) with stick
     // (or a weapons.lua weapon's model.second, mirrored or not)
     const INDEX iSecond = WeaponData_Second(this);
-    if( iWeaponData==WEAPON_DOUBLECOLT || iSecond>0 /*|| iWeaponData==WEAPON_PIPEBOMB*/)
+    if( iSecond>0 /*|| iWeaponData==WEAPON_PIPEBOMB*/)
     { 
       // prepare render model structure and projection
       CRenderModel rmMain;
@@ -703,7 +651,7 @@ functions:
       CPlacement3D plWeaponMirror( FLOAT3D(wpn_fX[iWeaponData], wpn_fY[iWeaponData], wpn_fZ[iWeaponData]),
                                    ANGLE3D(AngleDeg(wpn_fH[iWeaponData]), AngleDeg(wpn_fP[iWeaponData]),
                                            AngleDeg(wpn_fB[iWeaponData])));
-      if( iWeaponData==WEAPON_DOUBLECOLT || iSecond==2 /*|| iWeaponData==WEAPON_PIPEBOMB*/) {
+      if( iSecond==2 /*|| iWeaponData==WEAPON_PIPEBOMB*/) {
         FLOATmatrix3D mRotation;
         MakeRotationMatrixFast(mRotation, plView.pl_OrientationAngle);
         plWeaponMirror.pl_PositionVector(1) = -plWeaponMirror.pl_PositionVector(1);
@@ -731,7 +679,8 @@ functions:
     }
 
     // minigun specific (update rotation)
-    if( iWeaponData==WEAPON_MINIGUN) { RotateMinigun(); }
+    // a spinning weapon's barrels (spin_part)
+    WeaponData_SpinBarrels(this);
 
     // prepare render model structure
     CRenderModel rmMain;
@@ -1136,15 +1085,15 @@ functions:
 
     // get your prediction tail
     CPlayerWeapons *pen = (CPlayerWeapons *)GetPredictionTail();
-    // second colt only
-    if (m_iCurrentWeapon==WEAPON_DOUBLECOLT) {
+    // a second model that fires too (the second colt)
+    if (WeaponData_SecondFollows(this)) {
       // add flare
       if (pen->m_iSecondFlare==FLARE_ADD) {
         pen->m_iSecondFlare = FLARE_REMOVE;
-        ShowFlare(m_moWeaponSecond, COLT_ATTACHMENT_COLT, COLTMAIN_ATTACHMENT_FLARE, 1.0f);
+        WeaponData_SecondFlare(this, true);
       // remove flare
       } else if (pen->m_iSecondFlare==FLARE_REMOVE) {
-        HideFlare(m_moWeaponSecond, COLT_ATTACHMENT_COLT, COLTMAIN_ATTACHMENT_FLARE);
+        WeaponData_SecondFlare(this, false);
       }
     }
 
@@ -1152,13 +1101,6 @@ functions:
     if (pen->m_iFlare==FLARE_ADD) {
       pen->m_iFlare = FLARE_REMOVE;
       switch(m_iCurrentWeapon) {
-        case WEAPON_DOUBLECOLT: case WEAPON_COLT:
-          ShowFlare(m_moWeapon, COLT_ATTACHMENT_COLT, COLTMAIN_ATTACHMENT_FLARE, 0.75f);
-          break;
-        case WEAPON_MINIGUN:
-          ShowFlare(m_moWeapon, MINIGUN_ATTACHMENT_BODY, BODY_ATTACHMENT_FLARE, 1.25f);
-          break;
-        // a weapon weapons.lua describes in full
         default: {
           WeaponData_Flare(this, true);
           break;
@@ -1167,13 +1109,6 @@ functions:
     // remove
     } else if (pen->m_iFlare==FLARE_REMOVE) {
       switch(m_iCurrentWeapon) {
-        case WEAPON_DOUBLECOLT: case WEAPON_COLT:
-          HideFlare(m_moWeapon, COLT_ATTACHMENT_COLT, COLTMAIN_ATTACHMENT_FLARE);
-          break;
-        case WEAPON_MINIGUN:
-          HideFlare(m_moWeapon, MINIGUN_ATTACHMENT_BODY, BODY_ATTACHMENT_FLARE);
-          break;
-        // a weapon weapons.lua describes in full
         default: {
           WeaponData_Flare(this, false);
           break;
@@ -1201,32 +1136,6 @@ functions:
       case WEAPON_NONE:
         break;
       // knife
-      case WEAPON_DOUBLECOLT: {
-        SetComponents(this, m_moWeaponSecond, MODEL_COLT, TEXTURE_HAND, 0, 0, 0);
-        AddAttachmentToModel(this, m_moWeaponSecond, COLT_ATTACHMENT_BULLETS, MODEL_COLTBULLETS, TEXTURE_COLTBULLETS, TEX_REFL_LIGHTBLUEMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddAttachmentToModel(this, m_moWeaponSecond, COLT_ATTACHMENT_COCK, MODEL_COLTCOCK, TEXTURE_COLTCOCK, TEX_REFL_LIGHTBLUEMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddAttachmentToModel(this, m_moWeaponSecond, COLT_ATTACHMENT_COLT, MODEL_COLTMAIN, TEXTURE_COLTMAIN, TEX_REFL_LIGHTBLUEMETAL01, TEX_SPEC_MEDIUM, 0);
-        CModelObject &mo = m_moWeaponSecond.GetAttachmentModel(COLT_ATTACHMENT_COLT)->amo_moModelObject;
-        AddAttachmentToModel(this, mo, COLTMAIN_ATTACHMENT_FLARE, MODEL_FLARE01, TEXTURE_FLARE01, 0, 0, 0); }
-        m_moWeaponSecond.StretchModel(FLOAT3D(-1,1,1));
-        m_moWeaponSecond.PlayAnim(COLT_ANIM_WAIT1, 0);
-      case WEAPON_COLT: {
-        SetComponents(this, m_moWeapon, MODEL_COLT, TEXTURE_HAND, 0, 0, 0);
-        AddAttachmentToModel(this, m_moWeapon, COLT_ATTACHMENT_BULLETS, MODEL_COLTBULLETS, TEXTURE_COLTBULLETS, TEX_REFL_LIGHTBLUEMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddAttachmentToModel(this, m_moWeapon, COLT_ATTACHMENT_COCK, MODEL_COLTCOCK, TEXTURE_COLTCOCK, TEX_REFL_LIGHTBLUEMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddAttachmentToModel(this, m_moWeapon, COLT_ATTACHMENT_COLT, MODEL_COLTMAIN, TEXTURE_COLTMAIN, TEX_REFL_LIGHTBLUEMETAL01, TEX_SPEC_MEDIUM, 0);
-        CModelObject &mo = m_moWeapon.GetAttachmentModel(COLT_ATTACHMENT_COLT)->amo_moModelObject;
-        AddAttachmentToModel(this, mo, COLTMAIN_ATTACHMENT_FLARE, MODEL_FLARE01, TEXTURE_FLARE01, 0, 0, 0);
-        m_moWeapon.PlayAnim(COLT_ANIM_WAIT1, 0);
-        break; }
-      case WEAPON_MINIGUN: {
-        SetComponents(this, m_moWeapon, MODEL_MINIGUN, TEXTURE_HAND, 0, 0, 0);
-        AddAttachmentToModel(this, m_moWeapon, MINIGUN_ATTACHMENT_BARRELS, MODEL_MG_BARRELS, TEXTURE_MG_BARRELS, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddAttachmentToModel(this, m_moWeapon, MINIGUN_ATTACHMENT_BODY, MODEL_MG_BODY, TEXTURE_MG_BODY, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddAttachmentToModel(this, m_moWeapon, MINIGUN_ATTACHMENT_ENGINE, MODEL_MG_ENGINE, TEXTURE_MG_BARRELS, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        CModelObject &mo = m_moWeapon.GetAttachmentModel(MINIGUN_ATTACHMENT_BODY)->amo_moModelObject;
-        AddAttachmentToModel(this, mo, BODY_ATTACHMENT_FLARE, MODEL_FLARE01, TEXTURE_FLARE01, 0, 0, 0);
-        break; }
 /*
       case WEAPON_PIPEBOMB:
         SetComponents(this, m_moWeapon, MODEL_PIPEBOMB_HAND, TEXTURE_HAND, 0, 0, 0);
@@ -1277,12 +1186,6 @@ functions:
   /*
    *  >>>---  ROTATE MINIGUN  ---<<<
    */
-  void RotateMinigun(void) {
-    ANGLE aAngle = Lerp(m_aMiniGunLast, m_aMiniGun, _pTimer->GetLerpFactor());
-    // rotate minigun barrels
-    CAttachmentModelObject *amo = m_moWeapon.GetAttachmentModel(MINIGUN_ATTACHMENT_BARRELS);
-    amo->amo_plRelative.pl_OrientationAngle(3) = aAngle;
-  };
 
 
 
@@ -1486,7 +1389,7 @@ functions:
     // grenade start position
     CPlacement3D plGrenade;
     CalcWeaponPosition(
-      FLOAT3D(wpn_fFX[WEAPON_GRENADELAUNCHER],wpn_fFY[WEAPON_GRENADELAUNCHER], 0), 
+      FLOAT3D(wpn_fFX[m_iCurrentWeapon],wpn_fFY[m_iCurrentWeapon], 0), 
       plGrenade, TRUE);
     // create grenade
     CEntityPointer penGrenade = CreateEntity(plGrenade, CLASS_PROJECTILE);
@@ -1494,7 +1397,7 @@ functions:
     ELaunchProjectile eLaunch;
     eLaunch.penLauncher = m_penPlayer;
     eLaunch.prtType = PRT_GRENADE;
-    eLaunch.fSpeed = FireNumber(WEAPON_GRENADELAUNCHER, "launch_speed")+iPower*FireNumber(WEAPON_GRENADELAUNCHER, "power_speed");
+    eLaunch.fSpeed = FireNumber(m_iCurrentWeapon, "launch_speed")+iPower*FireNumber(m_iCurrentWeapon, "power_speed");
     penGrenade->Initialize(eLaunch);
   };
 
@@ -1503,7 +1406,7 @@ functions:
     // rocket start position
     CPlacement3D plRocket;
     CalcWeaponPosition(
-      FLOAT3D(wpn_fFX[WEAPON_ROCKETLAUNCHER],wpn_fFY[WEAPON_ROCKETLAUNCHER], 0), 
+      FLOAT3D(wpn_fFX[m_iCurrentWeapon],wpn_fFY[m_iCurrentWeapon], 0), 
       plRocket, TRUE);
     // create rocket
     CEntityPointer penRocket= CreateEntity(plRocket, CLASS_PROJECTILE);
@@ -1609,14 +1512,14 @@ functions:
     // cannon ball start position
     CPlacement3D plBall;
     CalcWeaponPosition(
-      FLOAT3D(wpn_fFX[WEAPON_IRONCANNON],wpn_fFY[WEAPON_IRONCANNON], 0), 
+      FLOAT3D(wpn_fFX[m_iCurrentWeapon],wpn_fFY[m_iCurrentWeapon], 0), 
       plBall, TRUE);
     // create cannon ball
     CEntityPointer penBall = CreateEntity(plBall, CLASS_CANNONBALL);
     // init and launch cannon ball
     ELaunchCannonBall eLaunch;
     eLaunch.penLauncher = m_penPlayer;
-    eLaunch.fLaunchPower = FireNumber(WEAPON_IRONCANNON, "launch_power")+iPower*FireNumber(WEAPON_IRONCANNON, "power_step"); // ranges from 60-140 (since iPower can be max 20)
+    eLaunch.fLaunchPower = FireNumber(m_iCurrentWeapon, "launch_power")+iPower*FireNumber(m_iCurrentWeapon, "power_step"); // ranges from 60-140 (since iPower can be max 20)
 /*    if( m_iCurrentWeapon == WEAPON_NUKECANNON)
     {
       eLaunch.cbtType = CBT_NUKE;
@@ -2131,12 +2034,6 @@ functions:
     switch(m_iCurrentWeapon) {
       case WEAPON_NONE:
         break;
-      case WEAPON_DOUBLECOLT:
-        m_moWeaponSecond.PlayAnim(COLT_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE);
-      case WEAPON_COLT:
-        m_moWeapon.PlayAnim(COLT_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
-      case WEAPON_MINIGUN:
-        m_moWeapon.PlayAnim(MINIGUN_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
 /*
       case WEAPON_PIPEBOMB:
         if (m_bPipeBombDropped) {
@@ -2164,47 +2061,11 @@ functions:
    *  >>>---   WEAPON BORING   ---<<<
    */
 
-  FLOAT ColtBoring(void) {
-    // play boring anim
-    INDEX iAnim;
-    switch (IRnd()%2) {
-      case 0: iAnim = COLT_ANIM_WAIT3; break;
-      case 1: iAnim = COLT_ANIM_WAIT4; break;
-    }
-    m_moWeapon.PlayAnim(iAnim, AOF_SMOOTHCHANGE);
-    return m_moWeapon.GetAnimLength(iAnim);
-  };
-
-  FLOAT DoubleColtBoring(void) {
-    // play boring anim for one colt
-    INDEX iAnim;
-    switch (IRnd()%2) {
-      case 0: iAnim = COLT_ANIM_WAIT3; break;
-      case 1: iAnim = COLT_ANIM_WAIT4; break;
-    }
-    if (IRnd()&1) {
-      m_moWeapon.PlayAnim(iAnim, AOF_SMOOTHCHANGE);
-      return m_moWeapon.GetAnimLength(iAnim);
-    } else {
-      m_moWeaponSecond.PlayAnim(iAnim, AOF_SMOOTHCHANGE);
-      return m_moWeaponSecond.GetAnimLength(iAnim);
-    }
-  };
 
 
 
 
-  FLOAT MiniGunBoring(void) {
-    // play boring anim
-    INDEX iAnim;
-    switch (IRnd()%3) {
-      case 0: iAnim = MINIGUN_ANIM_WAIT2; break;
-      case 1: iAnim = MINIGUN_ANIM_WAIT3; break;
-      case 2: iAnim = MINIGUN_ANIM_WAIT4; break;
-    }
-    m_moWeapon.PlayAnim(iAnim, AOF_SMOOTHCHANGE);
-    return m_moWeapon.GetAnimLength(iAnim);
-  };
+
 
 
 
@@ -2356,50 +2217,6 @@ functions:
 
 
 
-  void MinigunSmoke()
-  {
-    if( !hud_bShowWeapon)
-    {
-      return;
-    }
-    // smoke
-    CPlayer &pl = (CPlayer&)*m_penPlayer;
-    if( pl.m_pstState!=PST_DIVE)
-    {
-      BOOL b3rdPersonView = TRUE;
-      if(pl.m_penCamera==NULL && pl.m_pen3rdPersonView==NULL)
-      {
-        b3rdPersonView = FALSE;
-      }
-
-      INDEX ctBulletsFired = ClampUp(m_iBulletsOnFireStart-(*AmmoOf(WEAPON_MINIGUN)), INDEX(200));
-      for( INDEX iSmoke=0; iSmoke<ctBulletsFired/10; iSmoke++)
-      {
-        ShellLaunchData *psldSmoke = &pl.m_asldData[pl.m_iFirstEmptySLD];
-        CPlacement3D plPipe;
-        if( b3rdPersonView)
-        {
-          CalcWeaponPosition3rdPersonView(FLOAT3D(afMinigunPipe3rdView[0],
-            afMinigunPipe3rdView[1], afMinigunPipe3rdView[2]), plPipe, FALSE);
-        }
-        else
-        {
-          CalcWeaponPosition(FLOAT3D(afMinigunPipe[0], afMinigunPipe[1], afMinigunPipe[2]), plPipe, FALSE);
-        }
-        FLOATmatrix3D m;
-        MakeRotationMatrixFast(m, plPipe.pl_OrientationAngle);
-        psldSmoke->sld_vPos = plPipe.pl_PositionVector+pl.en_vCurrentTranslationAbsolute*iSmoke*_pTimer->TickQuantum;
-        FLOAT3D vUp( m(1,2), m(2,2), m(3,2));
-        psldSmoke->sld_vUp = vUp;
-        psldSmoke->sld_tmLaunch = _pTimer->CurrentTick()+iSmoke*_pTimer->TickQuantum;
-        psldSmoke->sld_estType = ESL_BULLET_SMOKE;
-        psldSmoke->sld_fSize = 0.75f+ctBulletsFired/50.0f;
-        FLOAT3D vSpeedRelative = FLOAT3D(-0.06f, FRnd()/4.0f, -0.06f);
-        psldSmoke->sld_vSpeed = vSpeedRelative*m+pl.en_vCurrentTranslationAbsolute;
-        pl.m_iFirstEmptySLD = (pl.m_iFirstEmptySLD+1) % MAX_FLYING_SHELLS;
-      }
-    }
-  };
 
 procedures:
   /*
@@ -2462,12 +2279,6 @@ procedures:
       case WEAPON_NONE:
         break;
       // knife have different stands
-      case WEAPON_DOUBLECOLT: case WEAPON_COLT:
-        m_iAnim = COLT_ANIM_DEACTIVATE;
-        break;
-      case WEAPON_MINIGUN:
-        m_iAnim = MINIGUN_ANIM_DEACTIVATE;
-        break;
 /*      case WEAPON_PIPEBOMB:
         m_iAnim = HANDWITHBOMB_ANIM_DEACTIVATE;
         break;
@@ -2491,17 +2302,18 @@ procedures:
     }
       
     // --->>>  COLT -> DOUBLE COLT SPECIFIC  <<<---
-    if (m_iCurrentWeapon==WEAPON_COLT && m_iWantedWeapon==WEAPON_DOUBLECOLT) {
+    // (a weapon put away for its upgrade, the second colt, stays: only the new hand comes up)
+    if (WeaponData_Upgrades(m_iCurrentWeapon, m_iWantedWeapon)) {
       return EEnd();
     }
 
     // --->>>  DOUBLE COLT SPECIFIC  <<<---
-    if (m_iCurrentWeapon==WEAPON_DOUBLECOLT) {
+    if (WeaponData_SecondFollows(this)) {
       m_moWeaponSecond.PlayAnim(m_iAnim, 0);
     }
 
     // --->>>  DOUBLE COLT -> COLT SPECIFIC  <<<---
-    if (m_iCurrentWeapon==WEAPON_DOUBLECOLT && m_iWantedWeapon==WEAPON_COLT) {
+    if (WeaponData_Upgrades(m_iWantedWeapon, m_iCurrentWeapon)) {
       autowait(m_moWeapon.GetAnimLength(m_iAnim));
       return EEnd();
     }
@@ -2517,8 +2329,9 @@ procedures:
 */
 
     // reload colts automagicaly when puting them away
-    BOOL bNowColt = m_iCurrentWeapon==WEAPON_COLT || m_iCurrentWeapon==WEAPON_DOUBLECOLT;
-    BOOL bWantedColt = m_iWantedWeapon==WEAPON_COLT || m_iWantedWeapon==WEAPON_DOUBLECOLT;
+    // (weapons with a clip share it: the colts)
+    BOOL bNowColt = Weapon_ById(m_iCurrentWeapon)!=NULL && Weapon_ById(m_iCurrentWeapon)->clip>0;
+    BOOL bWantedColt = Weapon_ById(m_iWantedWeapon)!=NULL && Weapon_ById(m_iWantedWeapon)->clip>0;
     if (bNowColt&&!bWantedColt) {
       m_iColtBullets = 6;
     }
@@ -2536,17 +2349,6 @@ procedures:
     SetCurrentWeaponModel();
     // start current weapon bring up animation
     switch (m_iCurrentWeapon) {
-      case WEAPON_COLT: case WEAPON_DOUBLECOLT:
-        m_iAnim = COLT_ANIM_ACTIVATE;
-        SetFlare(0, FLARE_REMOVE);
-        SetFlare(1, FLARE_REMOVE);
-        break;
-      case WEAPON_MINIGUN: {
-        CAttachmentModelObject *amo = m_moWeapon.GetAttachmentModel(MINIGUN_ATTACHMENT_BARRELS);
-        m_aMiniGunLast = m_aMiniGun = amo->amo_plRelative.pl_OrientationAngle(3);
-        m_iAnim = MINIGUN_ANIM_ACTIVATE;
-        SetFlare(0, FLARE_REMOVE);
-        break; }
 /*
       case WEAPON_PIPEBOMB:
         m_iAnim = HANDWITHBOMB_ANIM_ACTIVATE;
@@ -2563,26 +2365,34 @@ procedures:
       case WEAPON_NONE:
         break;
       // a weapon weapons.lua describes in full
-      default: { m_iAnim = WeaponData_Anim(this, "bring_up"); ASSERT(m_iAnim>=0); SetFlare(0, FLARE_REMOVE); WeaponData_RunInstant(this, "bring_up_steps"); break; }
+      default: {
+        m_iAnim = WeaponData_Anim(this, "bring_up"); ASSERT(m_iAnim>=0);
+        SetFlare(0, FLARE_REMOVE);
+        // (the colts clear the second colt's flare too, the single one included)
+        if (Weapon_ById(m_iCurrentWeapon)!=NULL && Weapon_ById(m_iCurrentWeapon)->clip>0) { SetFlare(1, FLARE_REMOVE); }
+        WeaponData_RunInstant(this, "bring_up_steps");
+        // a spinning weapon's barrels start where they are
+        WeaponData_SpinReset(this);
+        break; }
     }
     // start animator
     CPlayerAnimator &plan = (CPlayerAnimator&)*((CPlayer&)*m_penPlayer).m_penAnimator;
     plan.BodyPullAnimation();
 
     // --->>>  DOUBLE COLT -> COLT SPECIFIC  <<<---
-    if (m_iPreviousWeapon==WEAPON_DOUBLECOLT && m_iCurrentWeapon==WEAPON_COLT) {
+    if (WeaponData_Upgrades(m_iCurrentWeapon, m_iPreviousWeapon)) {
       // mark that weapon change has ended
       m_tmWeaponChangeRequired -= hud_tmWeaponsOnScreen/2;
       return EEnd();
     }
 
     // --->>>  DOUBLE COLT SPECIFIC  <<<---
-    if (m_iCurrentWeapon==WEAPON_DOUBLECOLT) {
+    if (WeaponData_SecondFollows(this)) {
       m_moWeaponSecond.PlayAnim(m_iAnim, 0);
     }
 
     // --->>>  COLT -> COLT DOUBLE SPECIFIC  <<<---
-    if (m_iPreviousWeapon==WEAPON_COLT && m_iCurrentWeapon==WEAPON_DOUBLECOLT) {
+    if (WeaponData_Upgrades(m_iPreviousWeapon, m_iCurrentWeapon)) {
       autowait(m_moWeapon.GetAnimLength(m_iAnim));
       // mark that weapon change has ended
       m_tmWeaponChangeRequired -= hud_tmWeaponsOnScreen/2;
@@ -2648,7 +2458,8 @@ procedures:
     Setup3DSoundParameters();
 
     // start weapon firing animation for continuous fireing
-    if (m_iCurrentWeapon==WEAPON_MINIGUN) {
+    // a weapons.lua weapon that spins up before it fires (the minigun)
+    if (WeaponData_HasList(this, "spin_up_steps")) {
       jump MiniGunSpinUp();
 /*    } else if (m_iCurrentWeapon==WEAPON_FLAMER) {
       jump FlamerStart();
@@ -2679,8 +2490,6 @@ procedures:
         on (EBegin) : {
           // fire one shot
           switch (m_iCurrentWeapon) {
-            case WEAPON_COLT: call FireColt(); break;
-            case WEAPON_DOUBLECOLT: call FireDoubleColt(); break;
 //            case WEAPON_PIPEBOMB: call FirePipeBomb(); break;
 //            case WEAPON_GHOSTBUSTER: call FireGhostBuster(); break;
             // a weapon weapons.lua describes in full
@@ -2696,7 +2505,6 @@ procedures:
 
     // stop weapon firing animation for continuous fireing
     switch (m_iCurrentWeapon) {
-      case WEAPON_MINIGUN: { jump MiniGunSpinDown(); break; }
 //      case WEAPON_FLAMER: { jump FlamerStop(); break; }
 //      case WEAPON_GHOSTBUSTER: { jump GhostBusterStop(); break; }
       // and a weapons.lua weapon's stop_steps
@@ -2707,168 +2515,17 @@ procedures:
   // SwingKnife was here (the knife is weapons.lua data); its states stay reserved
   retired 13 FireData;
   
-  // ***************** FIRE COLT *****************
-  FireColt() {
-    GetAnimator()->FireAnimation(BODY_ANIM_COLT_FIRERIGHT, 0);
+  // FireColt was here (the colt is weapons.lua data); its states stay reserved
+  retired 3 FireData;
 
-    // fire bullet
-    FireOneBullet(wpn_fFX[WEAPON_COLT], wpn_fFY[WEAPON_COLT], FireNumber(WEAPON_COLT, "range"), FireNumber(WEAPON_COLT, "damage"));
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Colt_fire");}
-    DoRecoil();
-    SpawnRangeSound(40.0f);
-    m_iColtBullets--;
-    SetFlare(0, FLARE_ADD);
-    PlayLightAnim(LIGHT_ANIM_COLT_SHOTGUN, 0);
+  // ReloadColt was here (the colt is weapons.lua data); its states stay reserved
+  retired 3 FireDataReload;
 
-    // sound
-    CPlayer &pl = (CPlayer&)*m_penPlayer;
-    PlaySound(pl.m_soWeapon0, SOUND_COLT_FIRE, SOF_3D|SOF_VOLUMETRIC);
+  // FireDoubleColt was here (the double colt is weapons.lua data); its states stay reserved
+  retired 5 FireData;
 
-    /*
-    if( pl.m_pstState!=PST_DIVE)
-    {
-      // smoke
-      ShellLaunchData &sldRight = pl.m_asldData[pl.m_iFirstEmptySLD];
-      sldRight.sld_vPos = FLOAT3D(afRightColtPipe[0], afRightColtPipe[1], afRightColtPipe[2]);
-      sldRight.sld_tmLaunch = _pTimer->CurrentTick();
-      sldRight.sld_estType = ESL_COLT_SMOKE;
-      pl.m_iFirstEmptySLD = (pl.m_iFirstEmptySLD+1) % MAX_FLYING_SHELLS;
-    }
-    */
-
-    // random colt fire
-    INDEX iAnim;
-    switch (IRnd()%3) {
-      case 0: iAnim = COLT_ANIM_FIRE1; break;
-      case 1: iAnim = COLT_ANIM_FIRE2; break;
-      case 2: iAnim = COLT_ANIM_FIRE3; break;
-    }
-    m_moWeapon.PlayAnim(iAnim, 0);
-    autowait(m_moWeapon.GetAnimLength(iAnim)-0.05f);
-    m_moWeapon.PlayAnim(COLT_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART);
-    // no more bullets in colt -> reload
-    if (m_iColtBullets == 0) {
-      jump ReloadColt();
-    }
-    return EEnd();
-  };
-
-  // reload colt
-  ReloadColt() {
-    if (m_iColtBullets>=6) {
-      return EEnd();
-    }
-    // sound
-    CPlayer &pl = (CPlayer&)*m_penPlayer;
-    PlaySound(pl.m_soWeapon1, SOUND_COLT_RELOAD, SOF_3D|SOF_VOLUMETRIC);
-
-    m_moWeapon.PlayAnim(COLT_ANIM_RELOAD, 0);
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Colt_reload");}
-    autowait(m_moWeapon.GetAnimLength(COLT_ANIM_RELOAD));
-    m_iColtBullets = 6;
-    return EEnd();
-  };
-
-  // ***************** FIRE DOUBLE COLT *****************
-  FireDoubleColt() {
-    // fire first colt - one bullet less in colt
-    GetAnimator()->FireAnimation(BODY_ANIM_COLT_FIRERIGHT, 0);
-    FireOneBullet(wpn_fFX[WEAPON_DOUBLECOLT], wpn_fFY[WEAPON_DOUBLECOLT], FireNumber(WEAPON_DOUBLECOLT, "range"), FireNumber(WEAPON_DOUBLECOLT, "damage"));
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Colt_fire");}
-    
-    /*
-    CPlayer &pl1 = (CPlayer&)*m_penPlayer;
-    if( pl1.m_pstState!=PST_DIVE)
-    {
-      // smoke
-      ShellLaunchData &sldRight = pl1.m_asldData[pl1.m_iFirstEmptySLD];
-      sldRight.sld_vPos = FLOAT3D(afRightColtPipe[0], afRightColtPipe[1], afRightColtPipe[2]);
-      sldRight.sld_tmLaunch = _pTimer->CurrentTick();
-      sldRight.sld_estType = ESL_COLT_SMOKE;
-      pl1.m_iFirstEmptySLD = (pl1.m_iFirstEmptySLD+1) % MAX_FLYING_SHELLS;
-    }
-    */
-
-    DoRecoil();
-    SpawnRangeSound(50.0f);
-    m_iColtBullets--;
-    SetFlare(0, FLARE_ADD);
-    PlayLightAnim(LIGHT_ANIM_COLT_SHOTGUN, 0);
-    // sound
-    CPlayer &plSnd = (CPlayer&)*m_penPlayer;
-    PlaySound(plSnd.m_soWeapon0, SOUND_COLT_FIRE, SOF_3D|SOF_VOLUMETRIC);
-
-    // random colt fire
-    switch (IRnd()%3) {
-      case 0: m_iAnim = COLT_ANIM_FIRE1; break;
-      case 1: m_iAnim = COLT_ANIM_FIRE2; break;
-      case 2: m_iAnim = COLT_ANIM_FIRE3; break;
-    }
-    m_moWeapon.PlayAnim(m_iAnim, 0);                  // play first colt anim
-    autowait(m_moWeapon.GetAnimLength(m_iAnim)/2);    // wait half of the anim
-
-    // fire second colt
-    GetAnimator()->FireAnimation(BODY_ANIM_COLT_FIRELEFT, 0);
-    m_bMirrorFire = TRUE;
-    FireOneBullet(wpn_fFX[WEAPON_DOUBLECOLT], wpn_fFY[WEAPON_DOUBLECOLT], FireNumber(WEAPON_DOUBLECOLT, "range"), FireNumber(WEAPON_DOUBLECOLT, "damage"));
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Colt_fire");}
-
-    /*
-    CPlayer &pl2 = (CPlayer&)*m_penPlayer;
-    if( pl2.m_pstState!=PST_DIVE)
-    {
-      // smoke
-      ShellLaunchData &sldLeft = pl2.m_asldData[pl2.m_iFirstEmptySLD];
-      sldLeft.sld_vPos = FLOAT3D(-afRightColtPipe[0], afRightColtPipe[1], afRightColtPipe[2]);
-      sldLeft.sld_tmLaunch = _pTimer->CurrentTick();
-      sldLeft.sld_estType = ESL_COLT_SMOKE;
-      pl2.m_iFirstEmptySLD = (pl2.m_iFirstEmptySLD+1) % MAX_FLYING_SHELLS;
-    }
-    */
-
-    DoRecoil();
-    m_iSecondFlare = FLARE_ADD;
-    ((CPlayerAnimator&)*((CPlayer&)*m_penPlayer).m_penAnimator).m_iSecondFlare = FLARE_ADD;
-    PlayLightAnim(LIGHT_ANIM_COLT_SHOTGUN, 0);
-    m_bMirrorFire = FALSE;
-    // sound
-    CPlayer &pl = (CPlayer&)*m_penPlayer;
-    PlaySound(pl.m_soWeapon1, SOUND_COLT_FIRE, SOF_3D|SOF_VOLUMETRIC);
-
-    m_moWeaponSecond.PlayAnim(m_iAnim, 0);
-    autowait(m_moWeapon.GetAnimLength(m_iAnim)/2);    // wait half of the anim
-
-    // no more bullets in colt -> reload
-    if (m_iColtBullets == 0) {
-      jump ReloadDoubleColt();
-    }
-    return EEnd();
-  };
-
-  // reload double colt
-  ReloadDoubleColt() {
-    if (m_iColtBullets>=6) {
-      return EEnd();
-    }
-    m_moWeapon.PlayAnim(COLT_ANIM_RELOAD, 0);
-    // sound
-    CPlayer &pl = (CPlayer&)*m_penPlayer;
-    PlaySound(pl.m_soWeapon2, SOUND_COLT_RELOAD, SOF_3D|SOF_VOLUMETRIC);
-    // wait half of reload time
-    autowait(m_moWeapon.GetAnimLength(COLT_ANIM_RELOAD)/2);
-
-    m_moWeaponSecond.PlayAnim(COLT_ANIM_RELOAD, 0);
-    // sound
-    CPlayer &pl = (CPlayer&)*m_penPlayer;
-    PlaySound(pl.m_soWeapon3, SOUND_COLT_RELOAD, SOF_3D|SOF_VOLUMETRIC);
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Colt_reload");}
-
-    // wait second halt minus half shortest fire animation
-    autowait(m_moWeapon.GetAnimLength(COLT_ANIM_RELOAD)-0.25f);
-
-    m_iColtBullets = 6;
-    return EEnd();
-  };
+  // ReloadDoubleColt was here (the double colt is weapons.lua data); its states stay reserved
+  retired 5 FireDataReload;
 
   // ***************** FIRE SINGLESHOTGUN *****************
   // FireSingleShotgun was here: the single shotgun is data now (FireData). Its state IDs
@@ -2890,7 +2547,7 @@ procedures:
   // ***************** FIRE MINIGUN *****************
   MiniGunSpinUp() {
     // steady anim
-    m_moWeapon.PlayAnim(MINIGUN_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART);
+    WeaponData_IdleAnim(this);
     // no boring animation
     ((CPlayerAnimator&)*((CPlayer&)*m_penPlayer).m_penAnimator).m_fLastActionTime = _pTimer->CurrentTick();
     // clear last lerped bullet position
@@ -2898,16 +2555,8 @@ procedures:
     CPlayer &pl = (CPlayer&)*m_penPlayer;
 
     PlaySound(pl.m_soWeapon0, SOUND_SILENCE, SOF_3D|SOF_VOLUMETRIC);      // stop possible sounds
-    // initialize sound 3D parameters
-    pl.m_soWeapon0.Set3DParameters(25.0f, 1.0f, 2.0f, 1.0f);      // fire
-    pl.m_soWeapon1.Set3DParameters(25.0f, 1.0f, 1.0f, 1.0f);      // spinup/spindown/spin
-    pl.m_soWeapon2.Set3DParameters(25.0f, 1.0f, 1.0f, 1.0f);      // turn on/off click
-  
-    // spin start sounds
-    PlaySound(pl.m_soWeapon2, SOUND_MINIGUN_CLICK, SOF_3D|SOF_VOLUMETRIC);
-    PlaySound(pl.m_soWeapon1, SOUND_MINIGUN_SPINUP, SOF_3D|SOF_VOLUMETRIC);
-    pl.m_soWeapon1.SetOffset((m_aMiniGunSpeed/MINIGUN_FULLSPEED)*MINIGUN_SPINUPSOUND);
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Minigun_rotateup");}
+    // sound 3D parameters, spin start sounds (spin_up_steps)
+    WeaponData_RunInstant(this, "spin_up_steps");
     // while not at full speed and fire is held
     while (m_aMiniGunSpeed<MINIGUN_FULLSPEED && HoldingFire()) {
       // every tick
@@ -2930,103 +2579,33 @@ procedures:
   }
 
   MiniGunFire() {
-    // spinning sound
-    CPlayer &pl = (CPlayer&)*m_penPlayer;
-    PlaySound(pl.m_soWeapon1, SOUND_MINIGUN_ROTATE, SOF_3D|SOF_LOOP|SOF_VOLUMETRIC|SOF_SMOOTHCHANGE);
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Minigun_rotate");}
-    // if firing
-    if(HoldingFire() && (*AmmoOf(WEAPON_MINIGUN))>0) {
-      // play fire sound
-      PlaySound(pl.m_soWeapon0, SOUND_MINIGUN_FIRE, SOF_3D|SOF_LOOP|SOF_VOLUMETRIC);
-      PlayLightAnim(LIGHT_ANIM_TOMMYGUN, AOF_LOOPING);
-      GetAnimator()->FireAnimation(BODY_ANIM_MINIGUN_FIRESHORT, AOF_LOOPING);
+    // spinning sound (spin_steps)
+    WeaponData_RunInstant(this, "spin_steps");
+    // if firing: fire sound, light, body animation (burst_start_steps)
+    if(HoldingFire() && HasAmmo(m_iCurrentWeapon)) {
+      WeaponData_RunInstant(this, "burst_start_steps");
     }
 
-    m_iBulletsOnFireStart = (*AmmoOf(WEAPON_MINIGUN));
+    WeaponData_RunInstant(this, "burst_count_steps");
     // while holding fire
     while (HoldingFire()) {
-      // check for ammo pickup during empty spinning
-      if (!m_bHasAmmo && (*AmmoOf(WEAPON_MINIGUN))>0) {
-        CPlayer &pl = (CPlayer&)*m_penPlayer;
-        PlaySound(pl.m_soWeapon0, SOUND_MINIGUN_FIRE, SOF_3D|SOF_LOOP|SOF_VOLUMETRIC);
-        if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Minigun_fire");}
-        PlayLightAnim(LIGHT_ANIM_TOMMYGUN, AOF_LOOPING);
-        GetAnimator()->FireAnimation(BODY_ANIM_MINIGUN_FIRESHORT, AOF_LOOPING);
+      // check for ammo pickup during empty spinning (burst_resume_steps)
+      if (!m_bHasAmmo && HasAmmo(m_iCurrentWeapon)) {
+        WeaponData_RunInstant(this, "burst_resume_steps");
         m_bHasAmmo = TRUE;
       }
 
-      // if has ammo
-      if ((*AmmoOf(WEAPON_MINIGUN))>0) {
-        // fire a bullet
-        FireMachineBullet(wpn_fFX[WEAPON_MINIGUN], wpn_fFY[WEAPON_MINIGUN],
-          FireNumber(WEAPON_MINIGUN, "range"), FireNumber(WEAPON_MINIGUN, "damage"), FireNumber(WEAPON_MINIGUN, "jitter"), FireNumber(WEAPON_MINIGUN, "size"));
-        DoRecoil();
-        SpawnRangeSound(60.0f);
-        DecAmmo((*AmmoOf(WEAPON_MINIGUN)), 1);
-        SetFlare(0, FLARE_ADD);
-
-        /* add one empty bullet shell */
-        CPlacement3D plShell;
-
-        // if 1st person view
-        CPlayer &pl = (CPlayer&)*m_penPlayer;
-        if(pl.m_penCamera==NULL && pl.m_pen3rdPersonView==NULL)
-        {
-          CalcWeaponPosition(FLOAT3D(afMinigunShellPos[0], afMinigunShellPos[1], afMinigunShellPos[2]), plShell, FALSE);
-        }
-        // if 3rd person view
-        else
-        {
-          /*CalcWeaponPosition3rdPersonView(FLOAT3D(tmp_af[0], tmp_af[1], tmp_af[2]), plShell, FALSE);*/
-          CalcWeaponPosition3rdPersonView(FLOAT3D(afMinigunShellPos3rdView[0],
-            afMinigunShellPos3rdView[1], afMinigunShellPos3rdView[2]), plShell, FALSE);
-        }
-
-        FLOATmatrix3D mRot;
-        MakeRotationMatrixFast(mRot, plShell.pl_OrientationAngle);
-
-        if( hud_bShowWeapon)
-        {
-          CPlayer &pl = *GetPlayer();
-          ShellLaunchData &sld = pl.m_asldData[pl.m_iFirstEmptySLD];
-          sld.sld_vPos = plShell.pl_PositionVector;
-          FLOAT3D vSpeedRelative = FLOAT3D(FRnd()+2.0f, FRnd()+5.0f, -FRnd()-2.0f);
-          const FLOATmatrix3D &m = pl.GetRotationMatrix();
-          FLOAT3D vUp( m(1,2), m(2,2), m(3,2));
-          sld.sld_vUp = vUp;
-          sld.sld_vSpeed = vSpeedRelative*mRot;
-          sld.sld_tmLaunch = _pTimer->CurrentTick();
-          sld.sld_estType = ESL_BULLET;
-          // move to next shell position
-          pl.m_iFirstEmptySLD = (pl.m_iFirstEmptySLD+1) % MAX_FLYING_SHELLS;
-
-          // bubble
-          if( pl.m_pstState==PST_DIVE)
-          {
-            ShellLaunchData &sldBubble = pl.m_asldData[pl.m_iFirstEmptySLD];
-            CalcWeaponPosition(FLOAT3D(afMinigunShellPos[0], afMinigunShellPos[1], afMinigunShellPos[2]), plShell, FALSE);
-            MakeRotationMatrixFast(mRot, plShell.pl_OrientationAngle);
-            sldBubble.sld_vPos = plShell.pl_PositionVector;
-            sldBubble.sld_vUp = vUp;
-            sldBubble.sld_tmLaunch = _pTimer->CurrentTick();
-            sldBubble.sld_estType = ESL_BUBBLE;  
-            vSpeedRelative = FLOAT3D(0.3f, 0.0f, 0.0f);
-            sldBubble.sld_vSpeed = vSpeedRelative*mRot;
-            pl.m_iFirstEmptySLD = (pl.m_iFirstEmptySLD+1) % MAX_FLYING_SHELLS;
-          }
-        }
-      // if no ammo
+      // if has ammo: a bullet and its shell (shot_steps)
+      if (HasAmmo(m_iCurrentWeapon)) {
+        WeaponData_RunInstant(this, "shot_steps");
+      // if no ammo: smoke, and the fire sound, light and animation stop (burst_dry_steps)
       } else {
         if( m_bHasAmmo)
         {
-          MinigunSmoke();
+          WeaponData_RunInstant(this, "smoke_steps");
         }
-        // stop fire sound
         m_bHasAmmo = FALSE;
-        CPlayer &pl = (CPlayer&)*m_penPlayer;
-        PlaySound(pl.m_soWeapon0, SOUND_SILENCE, SOF_3D|SOF_VOLUMETRIC);      // stop possible sounds
-        PlayLightAnim(LIGHT_ANIM_NONE, AOF_LOOPING);
-        GetAnimator()->FireAnimationOff();
+        WeaponData_RunInstant(this, "burst_dry_steps");
       }
       autowait(MINIGUN_TICKTIME);
       // spin
@@ -3036,36 +2615,29 @@ procedures:
 
     if( m_bHasAmmo)
     {
-      MinigunSmoke();
+      WeaponData_RunInstant(this, "smoke_steps");
     }
 
-    GetAnimator()->FireAnimationOff();
-    // stop fire sound
-    CPlayer &pl = (CPlayer&)*m_penPlayer;
-    pl.m_soWeapon0.Set3DParameters(25.0f, 1.0f, 0.0f, 1.0f);      // mute fire
-    PlayLightAnim(LIGHT_ANIM_NONE, AOF_LOOPING);
+    // the animation, fire sound and light stop (burst_end_steps)
+    WeaponData_RunInstant(this, "burst_end_steps");
     // start spin down
     jump MiniGunSpinDown();
   }
 
   MiniGunSpinDown() {
     CPlayer &pl = (CPlayer&)*m_penPlayer;
-    // spin down sounds
-    PlaySound(pl.m_soWeapon3, SOUND_MINIGUN_CLICK, SOF_3D|SOF_VOLUMETRIC);
-    PlaySound(pl.m_soWeapon1, SOUND_MINIGUN_SPINDOWN, SOF_3D|SOF_VOLUMETRIC|SOF_SMOOTHCHANGE);
-    pl.m_soWeapon1.SetOffset((1-m_aMiniGunSpeed/MINIGUN_FULLSPEED)*MINIGUN_SPINDNSOUND);
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_StopEffect("Minigun_rotate");}
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Minigun_rotatedown");}
+    // spin down sounds (spin_down_steps)
+    WeaponData_RunInstant(this, "spin_down_steps");
 
     // while still spinning and should not fire
-    while ( m_aMiniGunSpeed>0 && (!HoldingFire() || (*AmmoOf(WEAPON_MINIGUN))<=0)) {
+    while ( m_aMiniGunSpeed>0 && (!HoldingFire() || !HasAmmo(m_iCurrentWeapon))) {
       autowait(MINIGUN_TICKTIME);
       // spin
       m_aMiniGunLast = m_aMiniGun;
       m_aMiniGun+=m_aMiniGunSpeed*MINIGUN_TICKTIME;
       m_aMiniGunSpeed-=MINIGUN_SPINDNACC*MINIGUN_TICKTIME;
 
-      if ((*AmmoOf(WEAPON_MINIGUN))<=0) {
+      if (!HasAmmo(m_iCurrentWeapon)) {
         SelectNewWeapon();
       }
 
@@ -3083,7 +2655,7 @@ procedures:
     m_aMiniGunLast = m_aMiniGun;
 
     // if should fire
-    if (HoldingFire() && (*AmmoOf(WEAPON_MINIGUN))>0) {
+    if (HoldingFire() && HasAmmo(m_iCurrentWeapon)) {
       // start spinup
       jump MiniGunSpinUp();
     }
@@ -3092,12 +2664,12 @@ procedures:
     ((CPlayerAnimator&)*((CPlayer&)*m_penPlayer).m_penAnimator).m_fLastActionTime = _pTimer->CurrentTick();
 
     // if out of ammo
-    if ((*AmmoOf(WEAPON_MINIGUN))<=0) { 
+    if (!HasAmmo(m_iCurrentWeapon)) { 
       // can wait without changing while holding fire - specific for movie sequence
-      while(HoldingFire() && (*AmmoOf(WEAPON_MINIGUN))<=0) {
+      while(HoldingFire() && !HasAmmo(m_iCurrentWeapon)) {
         autowait(0.1f);
       }
-      if ((*AmmoOf(WEAPON_MINIGUN))<=0) {
+      if (!HasAmmo(m_iCurrentWeapon)) {
         // select new weapon
         SelectNewWeapon(); 
       }
@@ -3302,10 +2874,12 @@ procedures:
     m_bReloadWeapon = FALSE;
 
     // reload
-    if (m_iCurrentWeapon == WEAPON_COLT) {
-      autocall ReloadColt() EEnd;
-    } else if (m_iCurrentWeapon == WEAPON_DOUBLECOLT) {
-      autocall ReloadDoubleColt() EEnd;
+    // a weapons.lua weapon's reload_steps (the colts')
+    if (WeaponData_HasList(this, "reload_steps")) {
+      autocall FireDataReload() EEnd;
+    // (the double colt's branch was here; ECC numbers Reload()'s states by it, so it stays)
+    } else if (m_iCurrentWeapon == WEAPON_NONE) {
+      autocall FireDataReload() EEnd;
 /*    } else if (m_iCurrentWeapon == WEAPON_PIPEBOMB) {
       autocall ReloadPipeBomb() EEnd;*/
     }
@@ -3376,9 +2950,6 @@ procedures:
     // select new mode change animation
     FLOAT fWait = 0.0f;
     switch (m_iCurrentWeapon) {
-      case WEAPON_COLT: fWait = ColtBoring(); break;
-      case WEAPON_DOUBLECOLT: fWait = DoubleColtBoring(); break;
-      case WEAPON_MINIGUN: fWait = MiniGunBoring(); break;
 //      case WEAPON_PIPEBOMB: fWait = PipeBombBoring(); break;
 //      case WEAPON_FLAMER: fWait = FlamerBoring(); break;
 //      case WEAPON_GHOSTBUSTER: fWait = GhostBusterBoring(); break;
@@ -3565,6 +3136,19 @@ procedures:
     }
     if (WeaponData_ChangeAfterStop(this) && !HasAmmo(m_iCurrentWeapon)) { SelectNewWeapon(); }
     jump Idle();
+  };
+
+  // a weapons.lua weapon's reload_steps, when reload is pressed
+  FireDataReload() {
+    m_iFireStep = 0;
+    m_iFireRepeat = 0;
+    while (m_iFireStep < WeaponData_ListCount(this, "reload_steps")) {
+      m_fFireWait = WeaponData_RunListStep(this, "reload_steps", m_iFireStep);
+      if (m_iFireRepeat == 0) { m_iFireStep++; }
+      if (m_fFireWait < 0.0f) { return EEnd(); }
+      if (m_fFireWait > 0.0f) { autowait(m_fFireWait); }
+    }
+    return EEnd();
   };
 
   // a single_shot weapon's fire_steps, once per press

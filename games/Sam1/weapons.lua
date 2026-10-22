@@ -16,14 +16,28 @@
 --   icon         the HUD preset's texture key; hud_row = false keeps it out of the
 --                weapon-change row (the double colt shares the colt's icon)
 --   out_of_ammo  the weapons tried, in order, when it runs dry
---   model, flare, anims, draw, barrels, single_shot, change_after_stop, third_person, body, start_steps, fire_steps, stop_steps: a
---                weapon described in full, with no
---                C++ of its own (see Sources/Entities/Common/WeaponData.h): its view
---                model and attachments by path (attachment numbers are the model's;
---                model.second is a second view model, mirror = true for a left hand),
---                animation names, how a charged weapon's view model is drawn back,
---                third-person model on the body, body stance
---                (colt/shotgun/minigun) and the steps of a shot
+--   The rest describes the weapon in full (Sources/Entities/Common/WeaponData.h):
+--   model        the view model by path, its texture/reflection/specular/bump and
+--                `attachments` ({ at = the model's attachment number, ... }, nested);
+--                model.second is a second view model (mirror, follow: it shares the
+--                first's animations, setup, flare)
+--   flare        the muzzle flare's attachment path and size
+--   anims        animation names: setup, idle, boring (one at random; boring_either:
+--                on either model), bring_up, put_down
+--   third_person the model on the player's body (at = the body's attachment), its
+--                flare path, spin_part, and an optional second item
+--   body         the body stance: colt, shotgun or minigun
+--   draw, barrels, spin_part, single_shot, change_after_stop: a charged weapon's
+--                drawn-back view model; barrels fired in turn; the barrels a spinning
+--                weapon turns; one shot per press; change weapon after stop_steps
+--   *_steps      lists of steps: fire_steps (a shot, repeated while fire is held),
+--                start_steps / stop_steps (a held burst's start and end),
+--                reload_steps, bring_up_steps / put_down_steps / ready_steps, and a
+--                spinning weapon's spin_up_steps, spin_steps, burst_*_steps,
+--                shot_steps, smoke_steps, spin_down_steps. A step is a table with one
+--                kind (anim, sound, bullets, projectile, eject, wait, ...; see
+--                WeaponData.cpp RunListStep) and may carry when (diving, dry, zoomed,
+--                unzoomed, clip_empty, clip_full) and if_ammo
 --   view         the view model's angles (h, p, b), position (x, y, z), fov and clip
 --                distance, and the firing source (fx, fy) its shots start from
 --   fire         the numbers its fire code reads: range and damage; melee wide and
@@ -94,6 +108,108 @@ weapons.types = {
     view = { h = -1, p = 10, b = 6, x = 0.23, y = -0.28, z = -0.44, fov = 41.5, clip = 0.1, fx = 0, fy = 0 },
   },
   colt = {
+    model = {
+      model = "Models\\Weapons\\Colt\\Colt.mdl",
+      texture = "Models\\Weapons\\Hand.tex",
+      attachments = {
+        { -- body
+          at = 0,
+          model = "Models\\Weapons\\Colt\\ColtMain.mdl",
+          texture = "Models\\Weapons\\Colt\\ColtMain.tex",
+          reflection = "Models\\ReflectionTextures\\LightBlueMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+          attachments = {
+            {
+              at = 0,
+              model = "Models\\Effects\\Weapons\\Flare01\\Flare.mdl",
+              texture = "Models\\Effects\\Weapons\\Flare01\\Flare.tex",
+            },
+          },
+        },
+        { -- bullets
+          at = 1,
+          model = "Models\\Weapons\\Colt\\ColtBullets.mdl",
+          texture = "Models\\Weapons\\Colt\\ColtBullets.tex",
+          reflection = "Models\\ReflectionTextures\\LightBlueMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+        { -- cock
+          at = 2,
+          model = "Models\\Weapons\\Colt\\ColtCock.mdl",
+          texture = "Models\\Weapons\\Colt\\ColtCock.tex",
+          reflection = "Models\\ReflectionTextures\\LightBlueMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+      },
+    },
+    flare = { path = { 0, 0 }, size = 0.75 },
+    anims = {
+      setup = "WAIT1",
+      idle = "WAIT1",
+      boring = { "WAIT3", "WAIT4" },
+      bring_up = "ACTIVATE",
+      put_down = "DEACTIVATE",
+    },
+    third_person = {
+      at = 1,
+      model = "Models\\Weapons\\Colt\\ColtItem.mdl",
+      texture = "Models\\Weapons\\Colt\\ColtMain.tex",
+      attachments = {
+        { -- body
+          at = 0,
+          model = "Models\\Weapons\\Colt\\ColtMain.mdl",
+          texture = "Models\\Weapons\\Colt\\ColtMain.tex",
+          reflection = "Models\\ReflectionTextures\\LightBlueMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+          attachments = {
+            {
+              at = 0,
+              model = "Models\\Effects\\Weapons\\Flare02\\Flare.mdl",
+              texture = "Models\\Effects\\Weapons\\Flare02\\Flare.tex",
+            },
+          },
+        },
+        { -- bullets
+          at = 1,
+          model = "Models\\Weapons\\Colt\\ColtBullets.mdl",
+          texture = "Models\\Weapons\\Colt\\ColtBullets.tex",
+          reflection = "Models\\ReflectionTextures\\LightBlueMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+        { -- cock
+          at = 2,
+          model = "Models\\Weapons\\Colt\\ColtCock.mdl",
+          texture = "Models\\Weapons\\Colt\\ColtCock.tex",
+          reflection = "Models\\ReflectionTextures\\LightBlueMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+      },
+      flare = { 0, 0 },
+    },
+    body = "colt",
+    fire_steps = {
+      { body_anim = "COLT_FIRERIGHT" },
+      { bullets = "single" },
+      { ifeel = "Colt_fire" },
+      { recoil = true },
+      { range_sound = 40 },
+      { clip_shot = true },
+      { flare = true },
+      { light = 4 },
+      { sound = "Models\\Weapons\\Colt\\Sounds\\Fire.wav", channel = "weapon0" },
+      { random_anim = { "FIRE1", "FIRE2", "FIRE3" } },
+      { wait_last = true, minus = 0.05 },
+      { anim = "WAIT1", loop = true, no_restart = true },
+      { run = "reload_steps", when = "clip_empty" },
+    },
+    reload_steps = {
+      { stop = true, when = "clip_full" },
+      { sound = "Models\\Weapons\\Colt\\Sounds\\Reload.wav", channel = "weapon1" },
+      { anim = "RELOAD" },
+      { ifeel = "Colt_reload" },
+      { wait_anim = "RELOAD" },
+      { refill = true },
+    },
     fire = { range = 500, damage = 10 },
     view = { h = -1, p = 0, b = 0, x = 0.19, y = -0.21, z = -0.1, fov = 57, clip = 0.1, fx = 0, fy = 0 },
     icon = "wcolt",
@@ -106,6 +222,198 @@ weapons.types = {
     upgrade = "double_colt",
   },
   double_colt = {
+    model = {
+      model = "Models\\Weapons\\Colt\\Colt.mdl",
+      texture = "Models\\Weapons\\Hand.tex",
+      attachments = {
+        { -- body
+          at = 0,
+          model = "Models\\Weapons\\Colt\\ColtMain.mdl",
+          texture = "Models\\Weapons\\Colt\\ColtMain.tex",
+          reflection = "Models\\ReflectionTextures\\LightBlueMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+          attachments = {
+            {
+              at = 0,
+              model = "Models\\Effects\\Weapons\\Flare01\\Flare.mdl",
+              texture = "Models\\Effects\\Weapons\\Flare01\\Flare.tex",
+            },
+          },
+        },
+        { -- bullets
+          at = 1,
+          model = "Models\\Weapons\\Colt\\ColtBullets.mdl",
+          texture = "Models\\Weapons\\Colt\\ColtBullets.tex",
+          reflection = "Models\\ReflectionTextures\\LightBlueMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+        { -- cock
+          at = 2,
+          model = "Models\\Weapons\\Colt\\ColtCock.mdl",
+          texture = "Models\\Weapons\\Colt\\ColtCock.tex",
+          reflection = "Models\\ReflectionTextures\\LightBlueMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+      },
+      -- the left hand's colt, mirrored
+      second = {
+        model = "Models\\Weapons\\Colt\\Colt.mdl",
+        texture = "Models\\Weapons\\Hand.tex",
+        attachments = {
+          { -- body
+            at = 0,
+            model = "Models\\Weapons\\Colt\\ColtMain.mdl",
+            texture = "Models\\Weapons\\Colt\\ColtMain.tex",
+            reflection = "Models\\ReflectionTextures\\LightBlueMetal01.tex",
+            specular = "Models\\SpecularTextures\\Medium.tex",
+            attachments = {
+              {
+                at = 0,
+                model = "Models\\Effects\\Weapons\\Flare01\\Flare.mdl",
+                texture = "Models\\Effects\\Weapons\\Flare01\\Flare.tex",
+              },
+            },
+          },
+          { -- bullets
+            at = 1,
+            model = "Models\\Weapons\\Colt\\ColtBullets.mdl",
+            texture = "Models\\Weapons\\Colt\\ColtBullets.tex",
+            reflection = "Models\\ReflectionTextures\\LightBlueMetal01.tex",
+            specular = "Models\\SpecularTextures\\Medium.tex",
+          },
+          { -- cock
+            at = 2,
+            model = "Models\\Weapons\\Colt\\ColtCock.mdl",
+            texture = "Models\\Weapons\\Colt\\ColtCock.tex",
+            reflection = "Models\\ReflectionTextures\\LightBlueMetal01.tex",
+            specular = "Models\\SpecularTextures\\Medium.tex",
+          },
+        },
+        mirror = true,
+        follow = true,
+        setup = "WAIT1",
+        flare = { path = { 0, 0 }, size = 1.0 },
+      },
+    },
+    flare = { path = { 0, 0 }, size = 0.75 },
+    anims = {
+      setup = "WAIT1",
+      idle = "WAIT1",
+      boring = { "WAIT3", "WAIT4" },
+      boring_either = true,
+      bring_up = "ACTIVATE",
+      put_down = "DEACTIVATE",
+    },
+    third_person = {
+      at = 1,
+      model = "Models\\Weapons\\Colt\\ColtItem.mdl",
+      texture = "Models\\Weapons\\Colt\\ColtMain.tex",
+      attachments = {
+        { -- body
+          at = 0,
+          model = "Models\\Weapons\\Colt\\ColtMain.mdl",
+          texture = "Models\\Weapons\\Colt\\ColtMain.tex",
+          reflection = "Models\\ReflectionTextures\\LightBlueMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+          attachments = {
+            {
+              at = 0,
+              model = "Models\\Effects\\Weapons\\Flare02\\Flare.mdl",
+              texture = "Models\\Effects\\Weapons\\Flare02\\Flare.tex",
+            },
+          },
+        },
+        { -- bullets
+          at = 1,
+          model = "Models\\Weapons\\Colt\\ColtBullets.mdl",
+          texture = "Models\\Weapons\\Colt\\ColtBullets.tex",
+          reflection = "Models\\ReflectionTextures\\LightBlueMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+        { -- cock
+          at = 2,
+          model = "Models\\Weapons\\Colt\\ColtCock.mdl",
+          texture = "Models\\Weapons\\Colt\\ColtCock.tex",
+          reflection = "Models\\ReflectionTextures\\LightBlueMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+      },
+      flare = { 0, 0 },
+      second = {
+        at = 12,
+        model = "Models\\Weapons\\Colt\\ColtItem.mdl",
+        texture = "Models\\Weapons\\Colt\\ColtMain.tex",
+        attachments = {
+          { -- body
+            at = 0,
+            model = "Models\\Weapons\\Colt\\ColtMain.mdl",
+            texture = "Models\\Weapons\\Colt\\ColtMain.tex",
+            reflection = "Models\\ReflectionTextures\\LightBlueMetal01.tex",
+            specular = "Models\\SpecularTextures\\Medium.tex",
+            attachments = {
+              {
+                at = 0,
+                model = "Models\\Effects\\Weapons\\Flare02\\Flare.mdl",
+                texture = "Models\\Effects\\Weapons\\Flare02\\Flare.tex",
+              },
+            },
+          },
+          { -- bullets
+            at = 1,
+            model = "Models\\Weapons\\Colt\\ColtBullets.mdl",
+            texture = "Models\\Weapons\\Colt\\ColtBullets.tex",
+            reflection = "Models\\ReflectionTextures\\LightBlueMetal01.tex",
+            specular = "Models\\SpecularTextures\\Medium.tex",
+          },
+          { -- cock
+            at = 2,
+            model = "Models\\Weapons\\Colt\\ColtCock.mdl",
+            texture = "Models\\Weapons\\Colt\\ColtCock.tex",
+            reflection = "Models\\ReflectionTextures\\LightBlueMetal01.tex",
+            specular = "Models\\SpecularTextures\\Medium.tex",
+          },
+        },
+        flare = { 0, 0 },
+      },
+    },
+    body = "colt",
+    fire_steps = {
+      { body_anim = "COLT_FIRERIGHT" },
+      { bullets = "single" },
+      { ifeel = "Colt_fire" },
+      { recoil = true },
+      { range_sound = 50 },
+      { clip_shot = true },
+      { flare = true },
+      { light = 4 },
+      { sound = "Models\\Weapons\\Colt\\Sounds\\Fire.wav", channel = "weapon0" },
+      { random_anim = { "FIRE1", "FIRE2", "FIRE3" } },
+      { wait_last = true, scale = 0.5 },
+      -- the left colt
+      { body_anim = "COLT_FIRELEFT" },
+      { mirror = true },
+      { bullets = "single" },
+      { ifeel = "Colt_fire" },
+      { recoil = true },
+      { second_flare = true },
+      { light = 4 },
+      { mirror = false },
+      { sound = "Models\\Weapons\\Colt\\Sounds\\Fire.wav", channel = "weapon1" },
+      { anim_last = true, model = "second" },
+      { wait_last = true, scale = 0.5 },
+      { run = "reload_steps", when = "clip_empty" },
+    },
+    reload_steps = {
+      { stop = true, when = "clip_full" },
+      { anim = "RELOAD" },
+      { sound = "Models\\Weapons\\Colt\\Sounds\\Reload.wav", channel = "weapon2" },
+      { wait_anim = "RELOAD", scale = 0.5 },
+      { anim = "RELOAD", model = "second" },
+      { sound = "Models\\Weapons\\Colt\\Sounds\\Reload.wav", channel = "weapon3" },
+      { ifeel = "Colt_reload" },
+      { wait_anim = "RELOAD", minus = 0.25 },
+      { refill = true },
+    },
     fire = { range = 500, damage = 10 },
     id = 3,
     icon = "wcolt",
@@ -518,7 +826,186 @@ weapons.types = {
     start_ammo = 50,
   },
   minigun = {
-    fire = { range = 750, damage = 10, jitter = { coop = 0.01, dm = 0.03 }, size = { coop = 0.5, dm = 0 } },
+    model = {
+      model = "Models\\Weapons\\MiniGun\\MiniGun.mdl",
+      texture = "Models\\Weapons\\Hand.tex",
+      attachments = {
+        { -- barrels
+          at = 1,
+          model = "Models\\Weapons\\MiniGun\\Barrels.mdl",
+          texture = "Models\\Weapons\\MiniGun\\Barrels.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+        { -- body
+          at = 0,
+          model = "Models\\Weapons\\MiniGun\\Body.mdl",
+          texture = "Models\\Weapons\\MiniGun\\Body.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+          attachments = {
+            {
+              at = 0,
+              model = "Models\\Effects\\Weapons\\Flare01\\Flare.mdl",
+              texture = "Models\\Effects\\Weapons\\Flare01\\Flare.tex",
+            },
+          },
+        },
+        { -- engine
+          at = 2,
+          model = "Models\\Weapons\\MiniGun\\Engine.mdl",
+          texture = "Models\\Weapons\\MiniGun\\Barrels.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+      },
+    },
+    flare = { path = { 0, 0 }, size = 1.25 },
+    anims = {
+      idle = "WAIT1",
+      boring = { "WAIT2", "WAIT3", "WAIT4" },
+      bring_up = "ACTIVATE",
+      put_down = "DEACTIVATE",
+    },
+    third_person = {
+      at = 10, -- the body's minigun attachment
+      model = "Models\\Weapons\\MiniGun\\MiniGunItem.mdl",
+      texture = "Models\\Weapons\\MiniGun\\Body.tex",
+      spin_part = { 1 },
+      attachments = {
+        { -- barrels
+          at = 1,
+          model = "Models\\Weapons\\MiniGun\\Barrels.mdl",
+          texture = "Models\\Weapons\\MiniGun\\Barrels.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+        { -- body
+          at = 0,
+          model = "Models\\Weapons\\MiniGun\\Body.mdl",
+          texture = "Models\\Weapons\\MiniGun\\Body.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+          attachments = {
+            {
+              at = 0,
+              model = "Models\\Effects\\Weapons\\Flare02\\Flare.mdl",
+              texture = "Models\\Effects\\Weapons\\Flare02\\Flare.tex",
+            },
+          },
+        },
+        { -- engine
+          at = 2,
+          model = "Models\\Weapons\\MiniGun\\Engine.mdl",
+          texture = "Models\\Weapons\\MiniGun\\Barrels.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+      },
+      flare = { 0, 0 },
+    },
+    body = "minigun",
+    -- it spins up while fire is held (to fire full_speed, in spin_up_time), fires a bullet
+    -- a tick (shot_steps) and spins down (in spin_down_time); the barrels turn
+    spin_part = { 1 },
+    spin_up_steps = {
+      { channel = "weapon0", params = { 25, 1, 2, 1 } }, -- fire
+      { channel = "weapon1", params = { 25, 1, 1, 1 } }, -- spin
+      { channel = "weapon2", params = { 25, 1, 1, 1 } }, -- click
+      { sound = "Models\\Weapons\\MiniGun\\Sounds\\Click.wav", channel = "weapon2" },
+      { sound = "Models\\Weapons\\MiniGun\\Sounds\\RotateUp.wav", channel = "weapon1", offset_spin = 0.5 },
+      { ifeel = "Minigun_rotateup" },
+    },
+    spin_steps = {
+      {
+        sound = "Models\\Weapons\\MiniGun\\Sounds\\Rotate.wav",
+        channel = "weapon1",
+        loop = true,
+        smooth = true,
+      },
+      { ifeel = "Minigun_rotate" },
+    },
+    burst_start_steps = {
+      { sound = "Models\\Weapons\\MiniGun\\Sounds\\Fire.wav", channel = "weapon0", loop = true },
+      { light = 3, loop = true },
+      { body_anim = "MINIGUN_FIRESHORT", loop = true },
+    },
+    -- ammo picked up while spinning dry
+    burst_resume_steps = {
+      { sound = "Models\\Weapons\\MiniGun\\Sounds\\Fire.wav", channel = "weapon0", loop = true },
+      { ifeel = "Minigun_fire" },
+      { light = 3, loop = true },
+      { body_anim = "MINIGUN_FIRESHORT", loop = true },
+    },
+    burst_count_steps = { { count_shots = true } },
+    shot_steps = {
+      { bullets = "machine" },
+      { recoil = true },
+      { range_sound = 60 },
+      { ammo = 1 },
+      { flare = true },
+      {
+        eject = "bullet",
+        pos = { 0.2, 0.0, -0.31 },
+        pos_third = { 0.2, 0.2, -0.31 },
+        speed = { 2.0, 5.0, -2.0 },
+        jitter = { 1.0, 1.0, -1.0 },
+        up = "player",
+      },
+      {
+        eject = "bubble",
+        when = "diving",
+        pos = { 0.2, 0.0, -0.31 },
+        speed = { 0.3, 0.0, 0.0 },
+        up = "player",
+      },
+    },
+    -- out of ammo while spinning
+    burst_dry_steps = {
+      { sound = "Sounds\\Misc\\Silence.wav", channel = "weapon0" },
+      { light = 5, loop = true }, -- none
+      { body_anim = false },
+    },
+    -- a puff for every ten shots of the burst
+    smoke_steps = {
+      {
+        smoke = true,
+        pos = { -0.06, 0.0, -0.6 },
+        pos_third = { 0.25, 0.3, -2.5 },
+        speed = { -0.06, 0.0, -0.06 },
+        jitter = { 0.0, 0.25, 0.0 },
+        per = 10,
+        whole = true,
+        max = 200,
+        size = 0.75,
+        grow = 50,
+      },
+    },
+    burst_end_steps = {
+      { body_anim = false },
+      { channel = "weapon0", params = { 25, 1, 0, 1 } }, -- the fire sound muted
+      { light = 5, loop = true },
+    },
+    spin_down_steps = {
+      { sound = "Models\\Weapons\\MiniGun\\Sounds\\Click.wav", channel = "weapon3" },
+      {
+        sound = "Models\\Weapons\\MiniGun\\Sounds\\RotateDown.wav",
+        channel = "weapon1",
+        smooth = true,
+        offset_spin_down = 1.5,
+      },
+      { ifeel_stop = "Minigun_rotate" },
+      { ifeel = "Minigun_rotatedown" },
+    },
+    fire = {
+      full_speed = 500,
+      spin_up_time = 0.5,
+      spin_down_time = 3,
+      range = 750,
+      damage = 10,
+      jitter = { coop = 0.01, dm = 0.03 },
+      size = { coop = 0.5, dm = 0 },
+    },
     view = { h = 2, p = 0, b = 0, x = 0.137, y = -0.24, z = -0.328, fov = 66.9, clip = 0.1, fx = 0, fy = 0 },
     icon = "wminigun",
     id = 7,

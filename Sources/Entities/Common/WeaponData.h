@@ -17,6 +17,10 @@ class CModelObject;
 bool WeaponData_SetModel(CPlayerWeapons *pw);
 // the second view model (model.second): 0 none, 1 drawn as is, 2 mirrored; -1 if not data
 int WeaponData_Second(CPlayerWeapons *pw);
+// model.second.follow: it plays the first's idle, bring-up and put-down animations too
+bool WeaponData_SecondFollows(CPlayerWeapons *pw);
+// its muzzle flare (model.second.flare); false if it has none
+bool WeaponData_SecondFlare(CPlayerWeapons *pw, bool bShow);
 bool WeaponData_IdleAnim(CPlayerWeapons *pw);
 // a random `anims.boring` animation; its length, or -1
 float WeaponData_Boring(CPlayerWeapons *pw);
@@ -34,6 +38,11 @@ int WeaponData_ListCount(CPlayerWeapons *pw, const char *strList);
 float WeaponData_RunListStep(CPlayerWeapons *pw, const char *strList, int iStep);
 // bring_up_steps / put_down_steps / ready_steps (once the weapon is up): run at once
 void WeaponData_RunInstant(CPlayerWeapons *pw, const char *strList);
+// iUpgrade is iWeapon's upgrade (the double colt the colt's)
+bool WeaponData_Upgrades(int iWeapon, int iUpgrade);
+// spin_part: the barrels a spinning weapon turns (m_aMiniGun); SpinReset takes their angle
+bool WeaponData_SpinBarrels(CPlayerWeapons *pw);
+void WeaponData_SpinReset(CPlayerWeapons *pw);
 // single_shot: one shot per press (FireDataSingle), the iron cannon's way
 bool WeaponData_SingleShot(CPlayerWeapons *pw);
 // change_after_stop: running dry changes weapon after the stop_steps, not after the shot
@@ -48,7 +57,11 @@ bool WeaponData_DrawOffset(CPlayerWeapons *pw, FLOAT3D &vPos);
 // the third-person model (`third_person`), attached to the player's torso model
 bool WeaponData_SetItem(int iWeapon, CModelObject *pmoTorso);
 bool WeaponData_RemoveItem(int iWeapon, CModelObject *pmoTorso);
-bool WeaponData_ItemFlare(int iWeapon, CModelObject *pmoTorso, bool bShow);
+// turn the third-person model's spin_part (the minigun's barrels on the body)
+void WeaponData_SpinItem(int iWeapon, CModelObject *pmoTorso, FLOAT aAngle);
+bool WeaponData_HasSecondItem(int iWeapon);
+// bSecond: the second item's (third_person.second); false if there is none
+bool WeaponData_ItemFlare(int iWeapon, CModelObject *pmoTorso, bool bShow, bool bSecond = false);
 // the player's body animation set (`body`): 1 colt, 2 shotgun, 3 minigun; 0 if none
 int WeaponData_Stance(int iWeapon);
 

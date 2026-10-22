@@ -21,10 +21,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "Models/Player/SeriousSam/Body.h"
 #include "Models/Player/SeriousSam/Head.h"
 
-#include "Models/Weapons/Colt/ColtItem.h"
-#include "Models/Weapons/Colt/ColtMain.h"
-#include "Models/Weapons/MiniGun/MiniGunItem.h"
-#include "Models/Weapons/MiniGun/Body.h"
 //#include "Models/Weapons/Pipebomb/StickItem.h"
 //#include "Models/Weapons/Flamer/FlamerItem.h"
 //#include "Models/Weapons/GhostBuster/GhostBusterItem.h"
@@ -95,27 +91,10 @@ void CPlayerAnimator_Precache(ULONG ulAvailable)
 
   // precache weapons player has
 
-  if ( ulAvailable&(1<<(WEAPON_COLT-1)) ) {
-    pdec->PrecacheModel(MODEL_COLT                  );
-    pdec->PrecacheModel(MODEL_COLTCOCK              );
-    pdec->PrecacheModel(MODEL_COLTMAIN              );
-    pdec->PrecacheModel(MODEL_COLTBULLETS           );
-    pdec->PrecacheTexture(TEXTURE_COLTMAIN          );  
-    pdec->PrecacheTexture(TEXTURE_COLTBULLETS       );  
-    pdec->PrecacheTexture(TEXTURE_COLTBULLETS       );  
-  }
 
 
 
 
-  if ( ulAvailable&(1<<(WEAPON_MINIGUN-1)) ) {
-    pdec->PrecacheModel(MODEL_MINIGUN          );     
-    pdec->PrecacheModel(MODEL_MG_BARRELS       );     
-    pdec->PrecacheModel(MODEL_MG_BODY          );     
-    pdec->PrecacheModel(MODEL_MG_ENGINE        );     
-    pdec->PrecacheTexture(TEXTURE_MG_BODY      );       
-    pdec->PrecacheTexture(TEXTURE_MG_BARRELS   );       
-  }
                                          
 
 
@@ -214,13 +193,6 @@ components:
 // ************** KNIFE **************
  
 // ************** COLT **************
- 30 model   MODEL_COLT                  "Models\\Weapons\\Colt\\ColtItem.mdl",
- 31 model   MODEL_COLTCOCK              "Models\\Weapons\\Colt\\ColtCock.mdl",
- 32 model   MODEL_COLTMAIN              "Models\\Weapons\\Colt\\ColtMain.mdl",
- 33 model   MODEL_COLTBULLETS           "Models\\Weapons\\Colt\\ColtBullets.mdl",
- 34 texture TEXTURE_COLTBULLETS         "Models\\Weapons\\Colt\\ColtBullets.tex",
- 35 texture TEXTURE_COLTMAIN            "Models\\Weapons\\Colt\\ColtMain.tex",
- 36 texture TEXTURE_COLTCOCK            "Models\\Weapons\\Colt\\ColtCock.tex",
 
 // ************** SINGLE SHOTGUN ************
 
@@ -229,12 +201,6 @@ components:
 // ************** TOMMYGUN **************
 
 // ************** MINIGUN **************
- 80 model   MODEL_MINIGUN               "Models\\Weapons\\MiniGun\\MiniGunItem.mdl",
- 81 model   MODEL_MG_BARRELS            "Models\\Weapons\\MiniGun\\Barrels.mdl",
- 82 model   MODEL_MG_BODY               "Models\\Weapons\\MiniGun\\Body.mdl",
- 83 model   MODEL_MG_ENGINE             "Models\\Weapons\\MiniGun\\Engine.mdl",
- 84 texture TEXTURE_MG_BODY             "Models\\Weapons\\MiniGun\\Body.tex",
- 99 texture TEXTURE_MG_BARRELS          "Models\\Weapons\\MiniGun\\Barrels.tex",
 
 // ************** GRENADE LAUNCHER **************
 
@@ -425,48 +391,10 @@ functions:
     switch (iWeapon) {
     // *********** KNIFE ***********
     // *********** DOUBLE COLT ***********
-      case WEAPON_DOUBLECOLT:
-        AddWeaponAttachment(BODY_ATTACHMENT_COLT_LEFT, MODEL_COLT, TEXTURE_COLTMAIN, 0, 0, 0);
-        SetAttachment(BODY_ATTACHMENT_COLT_LEFT);
-        AddWeaponAttachment(COLTITEM_ATTACHMENT_BULLETS, MODEL_COLTBULLETS,
-                            TEXTURE_COLTBULLETS, TEX_REFL_LIGHTBLUEMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddWeaponAttachment(COLTITEM_ATTACHMENT_COCK, MODEL_COLTCOCK,
-                            TEXTURE_COLTCOCK, TEX_REFL_LIGHTBLUEMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddWeaponAttachment(COLTITEM_ATTACHMENT_BODY, MODEL_COLTMAIN,
-                            TEXTURE_COLTMAIN, TEX_REFL_LIGHTBLUEMETAL01, TEX_SPEC_MEDIUM, 0);
-        SetAttachment(COLTITEM_ATTACHMENT_BODY);
-        AddWeaponAttachment(COLTMAIN_ATTACHMENT_FLARE, MODEL_FLARE02, TEXTURE_FLARE02, 0, 0, 0);
-        // reset to player body
-        pmoModel = &(pl.GetModelObject()->GetAttachmentModel(PLAYER_ATTACHMENT_TORSO)->amo_moModelObject);
-
     // *********** COLT ***********
-      case WEAPON_COLT:
-        AddWeaponAttachment(BODY_ATTACHMENT_COLT_RIGHT, MODEL_COLT, TEXTURE_COLTMAIN, 0, 0, 0);
-        SetAttachment(BODY_ATTACHMENT_COLT_RIGHT);
-        AddWeaponAttachment(COLTITEM_ATTACHMENT_BULLETS, MODEL_COLTBULLETS,
-                            TEXTURE_COLTBULLETS, TEX_REFL_LIGHTBLUEMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddWeaponAttachment(COLTITEM_ATTACHMENT_COCK, MODEL_COLTCOCK,
-                            TEXTURE_COLTCOCK, TEX_REFL_LIGHTBLUEMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddWeaponAttachment(COLTITEM_ATTACHMENT_BODY, MODEL_COLTMAIN,
-                            TEXTURE_COLTMAIN, TEX_REFL_LIGHTBLUEMETAL01, TEX_SPEC_MEDIUM, 0);
-        SetAttachment(COLTITEM_ATTACHMENT_BODY);
-        AddWeaponAttachment(COLTMAIN_ATTACHMENT_FLARE, MODEL_FLARE02, TEXTURE_FLARE02, 0, 0, 0);
-        break;
-
-
     // *********** DOUBLE SHOTGUN ***********
     // *********** TOMMYGUN ***********
     // *********** MINIGUN ***********
-      case WEAPON_MINIGUN:
-        AddWeaponAttachment(BODY_ATTACHMENT_MINIGUN, MODEL_MINIGUN, TEXTURE_MG_BODY, 0, 0, 0);
-        SetAttachment(BODY_ATTACHMENT_MINIGUN);
-        AddWeaponAttachment(MINIGUNITEM_ATTACHMENT_BARRELS, MODEL_MG_BARRELS, TEXTURE_MG_BARRELS, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0); 
-        AddWeaponAttachment(MINIGUNITEM_ATTACHMENT_BODY, MODEL_MG_BODY, TEXTURE_MG_BODY, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);          
-        AddWeaponAttachment(MINIGUNITEM_ATTACHMENT_ENGINE, MODEL_MG_ENGINE, TEXTURE_MG_BARRELS, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);      
-        SetAttachment(MINIGUNITEM_ATTACHMENT_BODY);
-        AddWeaponAttachment(BODY_ATTACHMENT_FLARE, MODEL_FLARE02, TEXTURE_FLARE02, 0, 0, 0);
-        break;
-
     // *********** GRENADE LAUNCHER ***********
 /*    // *********** PIPEBOMB ***********
       case WEAPON_PIPEBOMB:
@@ -1020,13 +948,6 @@ functions:
       switch (iWeapon) {
         case WEAPON_NONE:
           break;
-        case WEAPON_COLT: case WEAPON_DOUBLECOLT: //case WEAPON_PIPEBOMB:
-          iAnim += BODY_ANIM_COLT_SWIM_STAND-BODY_ANIM_COLT_STAND;
-          break;
-        case WEAPON_MINIGUN: 
-          iAnim += BODY_ANIM_MINIGUN_SWIM_STAND-BODY_ANIM_MINIGUN_STAND;
-          break;
-        // a weapon weapons.lua describes in full
         default: {
           switch (WeaponData_Stance(iWeapon)) {
             case 1: iAnim += BODY_ANIM_COLT_SWIM_STAND-BODY_ANIM_COLT_STAND; break;
@@ -1062,15 +983,6 @@ functions:
       case WEAPON_NONE:
         SetBodyAnimation(iNone, ulFlags);
         break;
-      case WEAPON_COLT: case WEAPON_DOUBLECOLT: // case WEAPON_PIPEBOMB:
-        if (m_bSwim) { iColt += BODY_ANIM_COLT_SWIM_STAND-BODY_ANIM_COLT_STAND; }
-        SetBodyAnimation(iColt, ulFlags);
-        break;
-      case WEAPON_MINIGUN: 
-        if (m_bSwim) { iMinigun+=BODY_ANIM_MINIGUN_SWIM_STAND-BODY_ANIM_MINIGUN_STAND; }
-        SetBodyAnimation(iMinigun, ulFlags);
-        break;
-      // a weapon weapons.lua describes in full
       default: {
         switch (WeaponData_Stance(iWeapon)) {
           case 1:
@@ -1121,16 +1033,9 @@ functions:
     pmoModel = &(pl.GetModelObject()->GetAttachmentModel(PLAYER_ATTACHMENT_TORSO)->amo_moModelObject);
     switch (m_iWeaponLast) {
       case WEAPON_NONE:
-      case WEAPON_DOUBLECOLT:
         pmoModel->RemoveAttachmentModel(BODY_ATTACHMENT_COLT_LEFT);
         // reset to player body
         pmoModel = &(pl.GetModelObject()->GetAttachmentModel(PLAYER_ATTACHMENT_TORSO)->amo_moModelObject);
-      case WEAPON_COLT:
-        pmoModel->RemoveAttachmentModel(BODY_ATTACHMENT_COLT_RIGHT);
-        break;
-      case WEAPON_MINIGUN:
-        pmoModel->RemoveAttachmentModel(BODY_ATTACHMENT_MINIGUN);
-        break;
 /*
       case WEAPON_PIPEBOMB:
         pmoModel->RemoveAttachmentModel(BODY_ATTACHMENT_COLT_RIGHT);
@@ -1221,17 +1126,12 @@ functions:
   void OnPreRender(void) {
     ControlFlareAttachment();
 
-    // Minigun Specific
+    // a spinning weapon's barrels on the body too (third_person.spin_part)
     CPlayerWeapons &plw = (CPlayerWeapons&)*(((CPlayer&)*m_penPlayer).m_penWeapons);
-    if (plw.m_iCurrentWeapon==WEAPON_MINIGUN) {
-      ANGLE aAngle = Lerp(plw.m_aMiniGunLast, plw.m_aMiniGun, _pTimer->GetLerpFactor());
-      // rotate minigun barrels
-      CPlayer &pl = (CPlayer&)*m_penPlayer;
-      CAttachmentModelObject *pamo = pl.GetModelObject()->GetAttachmentModelList(
-        PLAYER_ATTACHMENT_TORSO, BODY_ATTACHMENT_MINIGUN, MINIGUNITEM_ATTACHMENT_BARRELS, -1);
-      if (pamo!=NULL) {
-        pamo->amo_plRelative.pl_OrientationAngle(3) = aAngle;
-      }
+    CPlayer &pl = (CPlayer&)*m_penPlayer;
+    CAttachmentModelObject *pamoTorso = pl.GetModelObject()->GetAttachmentModel(PLAYER_ATTACHMENT_TORSO);
+    if (pamoTorso!=NULL) {
+      WeaponData_SpinItem(plw.m_iCurrentWeapon, &pamoTorso->amo_moModelObject, Lerp(plw.m_aMiniGunLast, plw.m_aMiniGun, _pTimer->GetLerpFactor()));
     }
   };
 
@@ -1270,15 +1170,16 @@ functions:
     CPlayerAnimator *pen = (CPlayerAnimator *)GetPredictionTail();
 
     INDEX iWeapon = ((CPlayerWeapons&)*(((CPlayer&)*pen->m_penPlayer).m_penWeapons)).m_iCurrentWeapon;
-    // second colt only
-    if (iWeapon==WEAPON_DOUBLECOLT) {
+    // a second item (the second colt)
+    if (WeaponData_HasSecondItem(iWeapon)) {
+      CModelObject *pmoTorso = &(((CPlayer&)*m_penPlayer).GetModelObject()->GetAttachmentModel(PLAYER_ATTACHMENT_TORSO)->amo_moModelObject);
       // add flare
       if (pen->m_iSecondFlare==FLARE_ADD) {
         pen->m_iSecondFlare = FLARE_REMOVE;
-        ShowFlare(BODY_ATTACHMENT_COLT_LEFT, COLTITEM_ATTACHMENT_BODY, COLTMAIN_ATTACHMENT_FLARE);
+        WeaponData_ItemFlare(iWeapon, pmoTorso, true, true);
       // remove flare
       } else if (m_iSecondFlare==FLARE_REMOVE) {
-        HideFlare(BODY_ATTACHMENT_COLT_LEFT, COLTITEM_ATTACHMENT_BODY, COLTMAIN_ATTACHMENT_FLARE);
+        WeaponData_ItemFlare(iWeapon, pmoTorso, false, true);
       }
     }
 
@@ -1287,13 +1188,6 @@ functions:
       pen->m_iFlare = FLARE_REMOVE;
       pen->m_tmFlareAdded = _pTimer->CurrentTick();
       switch(iWeapon) {
-        case WEAPON_DOUBLECOLT: case WEAPON_COLT:
-          ShowFlare(BODY_ATTACHMENT_COLT_RIGHT, COLTITEM_ATTACHMENT_BODY, COLTMAIN_ATTACHMENT_FLARE);
-          break;
-        case WEAPON_MINIGUN:
-          ShowFlare(BODY_ATTACHMENT_MINIGUN, MINIGUNITEM_ATTACHMENT_BODY, BODY_ATTACHMENT_FLARE);
-          break;
-        // a weapon weapons.lua describes in full
         default: {
           WeaponData_ItemFlare(iWeapon, &(((CPlayer&)*m_penPlayer).GetModelObject()->GetAttachmentModel(PLAYER_ATTACHMENT_TORSO)->amo_moModelObject), true);
           break;
@@ -1303,13 +1197,6 @@ functions:
     } else if (m_iFlare==FLARE_REMOVE &&
       _pTimer->CurrentTick()>pen->m_tmFlareAdded+_pTimer->TickQuantum) {
       switch(iWeapon) {
-        case WEAPON_DOUBLECOLT: case WEAPON_COLT:
-          HideFlare(BODY_ATTACHMENT_COLT_RIGHT, COLTITEM_ATTACHMENT_BODY, COLTMAIN_ATTACHMENT_FLARE);
-          break;
-        case WEAPON_MINIGUN:
-          HideFlare(BODY_ATTACHMENT_MINIGUN, MINIGUNITEM_ATTACHMENT_BODY, BODY_ATTACHMENT_FLARE);
-          break;
-        // a weapon weapons.lua describes in full
         default: {
           WeaponData_ItemFlare(iWeapon, &(((CPlayer&)*m_penPlayer).GetModelObject()->GetAttachmentModel(PLAYER_ATTACHMENT_TORSO)->amo_moModelObject), false);
           break;
