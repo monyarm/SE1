@@ -94,7 +94,8 @@ plan. Ordered roughly by the recommended implementation sequence.
     `show`, `charge` and `release` (looping a tick at a time), `params`, `count_shots`,
     `smoke`, `barrel`, `swing`, `melee`, `swing_rest`, `wait`, `wait_anim`), plus `start_steps`/`stop_steps` around a held burst. The per-weapon switches fall back to the data
     (`Sources/Entities/Common/WeaponData.h`). Done: the knife, both shotguns, the
-    tommygun, the rocket launcher, the grenade launcher and the laser. Next: the other stock weapons one by one, deleting their C++ cases. A described weapon's assets are precached from
+    tommygun, the rocket launcher, the grenade launcher, the laser and the sniper
+    (its zoom stays keyed to its id in Player.es and the HUD). Next: the other stock weapons one by one, deleting their C++ cases. A described weapon's assets are precached from
     its data paths (`WeaponData_Precache`), so its C++ components go too. Still C++:
     body stances beyond the colt/shotgun/minigun sets.
 - **API surface.** Expose the Classics Patch API shape (the SE1 precedent) plus a

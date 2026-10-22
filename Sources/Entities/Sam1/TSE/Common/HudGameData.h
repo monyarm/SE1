@@ -39,4 +39,11 @@ static inline void HUD_GamePreviewSample(CPlayer *p, TIME tmNow) {
   ptm[2] = tmNow+12.0f;  ptmMax[2] = 30.0f;
 }
 
+// weapons.lua's sniper shot (WeaponData.cpp)
+static inline BOOL WD_GameSniperShot(CPlayerWeapons *pw, FLOAT fX, FLOAT fY, FLOAT fRange, FLOAT fDamage, FLOAT fImprecision) {
+  pw->FireSniperBullet(fX, fY, fRange, fDamage, fImprecision);
+  pw->m_tmLastSniperFire = _pTimer->CurrentTick();
+  return TRUE;
+}
+
 #endif

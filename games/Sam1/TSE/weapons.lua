@@ -42,6 +42,81 @@ t.flamer = {
   start_mana = 15,
 }
 t.sniper = {
+  model = {
+    model = "ModelsMP\\Weapons\\Sniper\\Sniper.mdl",
+    texture = "ModelsMP\\Weapons\\Sniper\\Body.tex",
+    attachments = {
+      {
+        at = 0,
+        model = "ModelsMP\\Weapons\\Sniper\\Body.mdl",
+        texture = "ModelsMP\\Weapons\\Sniper\\Body.tex",
+        reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+        specular = "Models\\SpecularTextures\\Medium.tex",
+        attachments = {
+          {
+            at = 0,
+            model = "Models\\Effects\\Weapons\\Flare01\\Flare.mdl",
+            texture = "Models\\Effects\\Weapons\\Flare01\\Flare.tex",
+          },
+        },
+      },
+    },
+  },
+  flare = { path = { 0, 0 }, size = 0.5 },
+  anims = { idle = "WAIT01", boring = { "WAIT01" }, bring_up = "ACTIVATE", put_down = "DEACTIVATE" },
+  third_person = {
+    at = 5, -- the body's flamer attachment holds the sniper too
+    model = "ModelsMP\\Weapons\\Sniper\\Sniper.mdl",
+    texture = "ModelsMP\\Weapons\\Sniper\\Body.tex",
+    attachments = {
+      {
+        at = 0,
+        model = "ModelsMP\\Weapons\\Sniper\\Body.mdl",
+        texture = "ModelsMP\\Weapons\\Sniper\\Body.tex",
+        reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+        specular = "Models\\SpecularTextures\\Medium.tex",
+        attachments = {
+          {
+            at = 0,
+            model = "Models\\Effects\\Weapons\\Flare02\\Flare.mdl",
+            texture = "Models\\Effects\\Weapons\\Flare02\\Flare.tex",
+          },
+        },
+      },
+    },
+    flare = { 0, 0 },
+  },
+  body = "shotgun",
+  fire_steps = {
+    { bullets = "sniper" }, -- zoomed: from the view's centre, with the zoomed_* numbers
+    { range_sound = 50 },
+    { ammo = 1 },
+    { flare = true, when = "unzoomed" },
+    { light = 4 },
+    {
+      sound = "ModelsMP\\Weapons\\Sniper\\Sounds\\Fire.wav",
+      channel = "weapon0",
+      params = { coop = { 50, 5, 1.5, 1 }, dm = { 250, 75, 1.5, 1 } },
+    },
+    { ifeel = "SniperFire" },
+    { anim = "FIRE" },
+    { wait = "shell_delay" },
+    {
+      eject = "bullet",
+      pos = { 0.2, 0.0, -0.15 },
+      speed = { 2.0, 5.0, -2.0 },
+      jitter = { 1.0, 1.0, -1.0 },
+      up = "player",
+    },
+    {
+      eject = "bubble",
+      when = "diving",
+      pos = { 0.2, 0.0, -0.31 },
+      speed = { 0.3, 0.0, 0.0 },
+      up = "player",
+    },
+    { wait = "refire", minus = "shell_delay" },
+  },
   fire = {
     range = 1000,
     damage = { coop = 75, dm = 30 },

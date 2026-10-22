@@ -25,8 +25,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "Models/Weapons/Colt/ColtMain.h"
 #include "Models/Weapons/MiniGun/MiniGunItem.h"
 #include "Models/Weapons/MiniGun/Body.h"
-#include "ModelsMP/Weapons/Sniper/SniperItem.h"
-#include "ModelsMP/Weapons/Sniper/Sniper.h"
 //#include "Models/Weapons/Pipebomb/StickItem.h"
 #include "ModelsMP/Weapons/Flamer/FlamerItem.h"
 #include "ModelsMP/Weapons/Flamer/Body.h"
@@ -116,11 +114,6 @@ void CPlayerAnimator_Precache(ULONG ulAvailable)
 
 
 
-  if ( ulAvailable&(1<<(WEAPON_SNIPER-1)) ) {
-    pdec->PrecacheModel(MODEL_SNIPER          ); 
-    pdec->PrecacheModel(MODEL_SNIPER_BODY     ); 
-    pdec->PrecacheTexture(TEXTURE_SNIPER_BODY );   
-  }
 
   if ( ulAvailable&(1<<(WEAPON_MINIGUN-1)) ) {
     pdec->PrecacheModel(MODEL_MINIGUN          );     
@@ -270,9 +263,6 @@ components:
 // ************** GRENADE LAUNCHER **************
 
 // ************** SNIPER **************
-110 model   MODEL_SNIPER                "ModelsMP\\Weapons\\Sniper\\Sniper.mdl",
-111 model   MODEL_SNIPER_BODY           "ModelsMP\\Weapons\\Sniper\\Body.mdl",
-112 texture TEXTURE_SNIPER_BODY         "ModelsMP\\Weapons\\Sniper\\Body.tex",
 
 /*
 // ************** PIPEBOMB **************
@@ -505,14 +495,6 @@ functions:
     // *********** DOUBLE SHOTGUN ***********
     // *********** TOMMYGUN ***********
     // *********** SNIPER ***********
-      case WEAPON_SNIPER:
-        AddWeaponAttachment(BODY_ATTACHMENT_FLAMER, MODEL_SNIPER, TEXTURE_SNIPER_BODY, 0, 0, 0);
-        SetAttachment(BODY_ATTACHMENT_FLAMER);
-        AddWeaponAttachment(SNIPERITEM_ATTACHMENT_BODY, MODEL_SNIPER_BODY, TEXTURE_SNIPER_BODY, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        SetAttachment(SNIPERITEM_ATTACHMENT_BODY);
-        AddWeaponAttachment(BODY_ATTACHMENT_FLARE, MODEL_FLARE02, TEXTURE_FLARE02, 0, 0, 0);
-        break;
-
     // *********** MINIGUN ***********
       case WEAPON_MINIGUN:
         AddWeaponAttachment(BODY_ATTACHMENT_MINIGUN, MODEL_MINIGUN, TEXTURE_MG_BODY, 0, 0, 0);
@@ -1098,7 +1080,7 @@ functions:
         case WEAPON_COLT: case WEAPON_DOUBLECOLT: //case WEAPON_PIPEBOMB:
           iAnim += BODY_ANIM_COLT_SWIM_STAND-BODY_ANIM_COLT_STAND;
           break;
-        case WEAPON_SNIPER: case WEAPON_FLAMER: //case WEAPON_GHOSTBUSTER:
+        case WEAPON_FLAMER: //case WEAPON_GHOSTBUSTER:
           iAnim += BODY_ANIM_SHOTGUN_SWIM_STAND-BODY_ANIM_SHOTGUN_STAND;
           break;
         case WEAPON_MINIGUN: 
@@ -1145,7 +1127,7 @@ functions:
         if (m_bSwim) { iColt += BODY_ANIM_COLT_SWIM_STAND-BODY_ANIM_COLT_STAND; }
         SetBodyAnimation(iColt, ulFlags);
         break;
-      case WEAPON_SNIPER: case WEAPON_FLAMER: //case WEAPON_GHOSTBUSTER:
+      case WEAPON_FLAMER: //case WEAPON_GHOSTBUSTER:
         if (m_bSwim) { iShotgun += BODY_ANIM_SHOTGUN_SWIM_STAND-BODY_ANIM_SHOTGUN_STAND; }
         SetBodyAnimation(iShotgun, ulFlags);
         break;
@@ -1211,9 +1193,6 @@ functions:
         pmoModel = &(pl.GetModelObject()->GetAttachmentModel(PLAYER_ATTACHMENT_TORSO)->amo_moModelObject);
       case WEAPON_COLT:
         pmoModel->RemoveAttachmentModel(BODY_ATTACHMENT_COLT_RIGHT);
-        break;
-      case WEAPON_SNIPER:
-        pmoModel->RemoveAttachmentModel(BODY_ATTACHMENT_FLAMER);
         break;
       case WEAPON_MINIGUN:
         pmoModel->RemoveAttachmentModel(BODY_ATTACHMENT_MINIGUN);
@@ -1380,9 +1359,6 @@ functions:
         case WEAPON_DOUBLECOLT: case WEAPON_COLT:
           ShowFlare(BODY_ATTACHMENT_COLT_RIGHT, COLTITEM_ATTACHMENT_BODY, COLTMAIN_ATTACHMENT_FLARE);
           break;
-        case WEAPON_SNIPER:
-          ShowFlare(BODY_ATTACHMENT_FLAMER, SNIPERITEM_ATTACHMENT_BODY, BODY_ATTACHMENT_FLARE);
-          break;
         case WEAPON_MINIGUN:
           ShowFlare(BODY_ATTACHMENT_MINIGUN, MINIGUNITEM_ATTACHMENT_BODY, BODY_ATTACHMENT_FLARE);
           break;
@@ -1398,9 +1374,6 @@ functions:
       switch(iWeapon) {
         case WEAPON_DOUBLECOLT: case WEAPON_COLT:
           HideFlare(BODY_ATTACHMENT_COLT_RIGHT, COLTITEM_ATTACHMENT_BODY, COLTMAIN_ATTACHMENT_FLARE);
-          break;
-        case WEAPON_SNIPER:
-          HideFlare(BODY_ATTACHMENT_FLAMER, SNIPERITEM_ATTACHMENT_BODY, BODY_ATTACHMENT_FLARE);
           break;
         case WEAPON_MINIGUN:
           HideFlare(BODY_ATTACHMENT_MINIGUN, MINIGUNITEM_ATTACHMENT_BODY, BODY_ATTACHMENT_FLARE);

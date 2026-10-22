@@ -25,4 +25,8 @@ static inline const TIME *HUD_GamePlayerPowerupMaxTimes(const CPlayer *p) { retu
 
 static inline void HUD_GamePreviewSample(CPlayer *p, TIME tmNow) {}
 
+// weapons.lua's sniper shot (WeaponData.cpp): TFE has no sniper bullet, so a script
+// asking for one fails
+static inline BOOL WD_GameSniperShot(CPlayerWeapons *pw, FLOAT fX, FLOAT fY, FLOAT fRange, FLOAT fDamage, FLOAT fImprecision) { return FALSE; }
+
 #endif

@@ -12,6 +12,7 @@
 #include "Entities/Common/Ammo.h"
 #include "Entities/Common/Weapons.h"
 #include "Entities/Common/WeaponData.h"
+#include "Entities/Common/HudGameData.h"
 
 extern INDEX hud_bShowWeapon;
 
@@ -217,8 +218,6 @@ static void Eject(CPlayerWeapons *pw, const sol::table &step)
   if (!bFound) FatalError("weapons.lua: unknown eject type %s", strType.c_str());
 
   CPlayer &pl = *pw->GetPlayer();
-  sol::optional<std::string> when = step["when"];
-  if (when && ((*when == "diving") != (pl.m_pstState == PST_DIVE))) return;
 
   CPlacement3D plShell;
   pw->CalcWeaponPosition(Vec3(step, "pos"), plShell, FALSE);
@@ -281,6 +280,14 @@ static void Smoke(CPlayerWeapons *pw, const sol::table &step)
   }
 }
 
+// { falloff, hotspot, volume, pitch }, or { coop = {...}, dm = {...} }
+static void SetParams(CSoundObject &so, const sol::table &t)
+{
+  sol::optional<sol::table> mode = t[GetSP()->sp_bCooperative ? "coop" : "dm"];
+  const sol::table &p = mode ? *mode : t;
+  so.Set3DParameters((FLOAT)p[1].get<double>(), (FLOAT)p[2].get<double>(), (FLOAT)p[3].get<double>(), (FLOAT)p[4].get<double>());
+}
+
 static CSoundObject &Channel(CPlayer &pl, const std::string &str)
 {
   // "free": the first weapon channel not playing (of 0 and 1)
@@ -311,6 +318,13 @@ static float RunListStep(CPlayerWeapons *pw, const char *strList, int iStep)
     return -1.0f;
   }
 
+  // when: the step only runs diving / dry (not diving) / zoomed / unzoomed (the sniper scope)
+  sol::optional<std::string> when = step["when"];
+  if (when) {
+    const bool bDiving = pl.m_pstState == PST_DIVE, bZoomed = HUD_GAME_WEAPON_SNIPING(pw) != FALSE;
+    if ((*when == "diving" && !bDiving) || (*when == "dry" && bDiving) || (*when == "zoomed" && !bZoomed) || (*when == "unzoomed" && bZoomed)) return 0.0f;
+  }
+
   // if_ammo: the step only runs while there is ammo for another shot
   if (step["if_ammo"].get_or(false) && !pw->HasAmmo((WeaponType)pw->m_iCurrentWeapon)) return 0.0f;
 
@@ -332,6 +346,14 @@ static float RunListStep(CPlayerWeapons *pw, const char *strList, int iStep)
       pw->FireBullets(fX, fY, pw->FireNumber(pwd->id, "range"), pw->FireNumber(pwd->id, "damage"),
         (INDEX)pw->FireNumber(pwd->id, "pellets"), Weapon_FirePattern(pwd->id),
         pw->FireNumber(pwd->id, "stretch"), pw->FireNumber(pwd->id, "jitter"));
+    } else if (strKind == "sniper") {
+      // through the scope: from the view's centre, with the zoomed_* numbers
+      const bool bZoomed = HUD_GAME_WEAPON_SNIPING(pw) != FALSE;
+      if (!WD_GameSniperShot(pw, bZoomed ? 0.0f : fX, bZoomed ? 0.0f : fY,
+          pw->FireNumber(pwd->id, bZoomed ? "zoomed_range" : "range"), pw->FireNumber(pwd->id, bZoomed ? "zoomed_damage" : "damage"),
+          pw->FireNumber(pwd->id, bZoomed ? "zoomed_imprecision" : "imprecision"))) {
+        FatalError("weapons.lua: this game has no sniper bullets");
+      }
     } else if (strKind == "machine") {
       pw->FireMachineBullet(fX, fY, pw->FireNumber(pwd->id, "range"), pw->FireNumber(pwd->id, "damage"),
         pw->FireNumber(pwd->id, "jitter"), pw->FireNumber(pwd->id, "size"));
@@ -358,11 +380,7 @@ static float RunListStep(CPlayerWeapons *pw, const char *strList, int iStep)
     try {
       CSoundObject &so = Channel(pl, step["channel"].get_or(std::string("weapon0")));
       // params: the channel's 3D falloff, hotspot, volume and pitch before it plays
-      sol::optional<sol::table> params = step["params"];
-      if (params) {
-        so.Set3DParameters((FLOAT)(*params)[1].get<double>(), (FLOAT)(*params)[2].get<double>(),
-          (FLOAT)(*params)[3].get<double>(), (FLOAT)(*params)[4].get<double>());
-      }
+      if (step["params"].valid()) SetParams(so, step["params"]);
       pw->PlaySound(so,
         CTFileName(CTString(step["sound"].get<std::string>().c_str())), SOF_3D|SOF_VOLUMETRIC|(step["loop"].get_or(false) ? SOF_LOOP : 0));
     } catch (const char *strError) {
@@ -370,9 +388,7 @@ static float RunListStep(CPlayerWeapons *pw, const char *strList, int iStep)
     }
   } else if (step["params"].valid()) {
     // a channel's 3D parameters alone (volume 0 mutes a looping sound)
-    sol::table params = step["params"];
-    Channel(pl, step["channel"].get_or(std::string("weapon0"))).Set3DParameters((FLOAT)params[1].get<double>(),
-      (FLOAT)params[2].get<double>(), (FLOAT)params[3].get<double>(), (FLOAT)params[4].get<double>());
+    SetParams(Channel(pl, step["channel"].get_or(std::string("weapon0"))), step["params"]);
   } else if (step["count_shots"].valid()) {
     // remember the ammo, so smoke can tell how many shots a burst took
     if (pwd->ammo >= 0) pw->m_iBulletsOnFireStart = *pw->AmmoCount(pwd->ammo);
@@ -475,7 +491,7 @@ static float RunListStep(CPlayerWeapons *pw, const char *strList, int iStep)
     }
     pw->ResetWeaponMovingOffset();
   } else if (step["wait"].valid()) {
-    return Number(pw, step["wait"]);
+    return Number(pw, step["wait"]) - (step["minus"].valid() ? Number(pw, step["minus"]) : 0.0f);
   } else if (step["wait_anim"].valid()) {
     // the rest of an animation: its length less `minus` (seconds already waited)
     const int iAnim = AnimOrFail(pw->m_moWeapon, ModeString(step["wait_anim"]));

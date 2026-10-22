@@ -29,8 +29,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "Models/Weapons/Cannon/Cannon.h"
 #include "Models/Weapons/Cannon/Body.h"
 // Mission Pack weapons
-#include "ModelsMP/Weapons/Sniper/Sniper.h"
-#include "ModelsMP/Weapons/Sniper/Body.h"
 #include "ModelsMP/Weapons/Flamer/Flamer.h"
 #include "ModelsMP/Weapons/Flamer/Body.h"
 #include "ModelsMP/Weapons/Flamer/FuelReservoir.h"
@@ -285,12 +283,6 @@ void CPlayerWeapons_Precache(ULONG ulAvailable)
 
 
 
-  if ( ulAvailable&(1<<(WEAPON_SNIPER-1)) ) {
-    pdec->PrecacheModel(MODEL_SNIPER          ); 
-    pdec->PrecacheModel(MODEL_SNIPER_BODY     ); 
-    pdec->PrecacheTexture(TEXTURE_SNIPER_BODY );   
-    pdec->PrecacheSound(SOUND_SNIPER_FIRE     ); 
-  }
 
   if ( ulAvailable&(1<<(WEAPON_MINIGUN-1)) ) {
     pdec->PrecacheModel(MODEL_MINIGUN          );     
@@ -438,7 +430,6 @@ static FLOAT afCannonPos[4] = { 0.0f, 0.0f, -0.74f};
 static FLOAT afTommygunShellPos[3] = { 0.2f, 0.0f, -0.31f};
 static FLOAT afMinigunShellPos[3] = { 0.2f, 0.0f, -0.31f};
 static FLOAT afMinigunShellPos3rdView[3] = { 0.2f, 0.2f, -0.31f};
-static FLOAT afSniperShellPos[3] = { 0.2f, 0.0f, -0.15f};
 
 static FLOAT afRightColtPipe[3] = { 0.07f, -0.05f, -0.26f};
 static FLOAT afMinigunPipe[3] = { -0.06f, 0.0f, -0.6f};
@@ -614,10 +605,6 @@ components:
 // ************** GRENADE LAUNCHER **************
 
 // ************** SNIPER **************
-110 model   MODEL_SNIPER                "ModelsMP\\Weapons\\Sniper\\Sniper.mdl",
-111 model   MODEL_SNIPER_BODY           "ModelsMP\\Weapons\\Sniper\\Body.mdl",
-112 texture TEXTURE_SNIPER_BODY         "ModelsMP\\Weapons\\Sniper\\Body.tex",
-113 sound   SOUND_SNIPER_FIRE           "ModelsMP\\Weapons\\Sniper\\Sounds\\Fire.wav",
 //114 sound   SOUND_SNIPER_RELOAD         "ModelsMP\\Weapons\\Sniper\\Sounds\\Reload.wav",
 //115 sound   SOUND_SNIPER_ZOOM           "ModelsMP\\Weapons\\Sniper\\Sounds\\Zoom.wav",
 
@@ -1357,9 +1344,6 @@ functions:
         case WEAPON_DOUBLECOLT: case WEAPON_COLT:
           ShowFlare(m_moWeapon, COLT_ATTACHMENT_COLT, COLTMAIN_ATTACHMENT_FLARE, 0.75f);
           break;
-        case WEAPON_SNIPER:
-          ShowFlare(m_moWeapon, SNIPER_ATTACHMENT_BODY, BODY_ATTACHMENT_FLARE, 0.5f);
-          break;
         case WEAPON_MINIGUN:
           ShowFlare(m_moWeapon, MINIGUN_ATTACHMENT_BODY, BODY_ATTACHMENT_FLARE, 1.25f);
           break;
@@ -1374,9 +1358,6 @@ functions:
       switch(m_iCurrentWeapon) {
         case WEAPON_DOUBLECOLT: case WEAPON_COLT:
           HideFlare(m_moWeapon, COLT_ATTACHMENT_COLT, COLTMAIN_ATTACHMENT_FLARE);
-          break;
-        case WEAPON_SNIPER:
-          HideFlare(m_moWeapon, SNIPER_ATTACHMENT_BODY, BODY_ATTACHMENT_FLARE);
           break;
         case WEAPON_MINIGUN:
           HideFlare(m_moWeapon, MINIGUN_ATTACHMENT_BODY, BODY_ATTACHMENT_FLARE);
@@ -1426,12 +1407,6 @@ functions:
         CModelObject &mo = m_moWeapon.GetAttachmentModel(COLT_ATTACHMENT_COLT)->amo_moModelObject;
         AddAttachmentToModel(this, mo, COLTMAIN_ATTACHMENT_FLARE, MODEL_FLARE01, TEXTURE_FLARE01, 0, 0, 0);
         m_moWeapon.PlayAnim(COLT_ANIM_WAIT1, 0);
-        break; }
-      case WEAPON_SNIPER: {
-        SetComponents(this, m_moWeapon, MODEL_SNIPER, TEXTURE_SNIPER_BODY, 0, 0, 0);
-        AddAttachmentToModel(this, m_moWeapon, SNIPER_ATTACHMENT_BODY, MODEL_SNIPER_BODY, TEXTURE_SNIPER_BODY, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        CModelObject &mo = m_moWeapon.GetAttachmentModel(SNIPER_ATTACHMENT_BODY)->amo_moModelObject;
-        AddAttachmentToModel(this, mo, BODY_ATTACHMENT_FLARE, MODEL_FLARE01, TEXTURE_FLARE01, 0, 0, 0);
         break; }
       case WEAPON_MINIGUN: {
         SetComponents(this, m_moWeapon, MODEL_MINIGUN, TEXTURE_HAND, 0, 0, 0);
@@ -2674,8 +2649,6 @@ functions:
         m_moWeaponSecond.PlayAnim(COLT_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE);
       case WEAPON_COLT:
         m_moWeapon.PlayAnim(COLT_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
-      case WEAPON_SNIPER:
-        m_moWeapon.PlayAnim(SNIPER_ANIM_WAIT01, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
       case WEAPON_MINIGUN:
         m_moWeapon.PlayAnim(MINIGUN_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
 /*
@@ -2739,13 +2712,6 @@ functions:
 
 
 
-  FLOAT SniperBoring(void) {
-    // play boring anim
-    INDEX iAnim;
-    iAnim = SNIPER_ANIM_WAIT01;
-    m_moWeapon.PlayAnim(iAnim, AOF_SMOOTHCHANGE);
-    return m_moWeapon.GetAnimLength(iAnim);
-  };
 
   FLOAT MiniGunBoring(void) {
     // play boring anim
@@ -3108,9 +3074,6 @@ procedures:
       case WEAPON_DOUBLECOLT: case WEAPON_COLT:
         m_iAnim = COLT_ANIM_DEACTIVATE;
         break;
-      case WEAPON_SNIPER:
-        m_iAnim = SNIPER_ANIM_DEACTIVATE;
-        break;
       case WEAPON_MINIGUN:
         m_iAnim = MINIGUN_ANIM_DEACTIVATE;
         break;
@@ -3195,10 +3158,6 @@ procedures:
         m_iAnim = COLT_ANIM_ACTIVATE;
         SetFlare(0, FLARE_REMOVE);
         SetFlare(1, FLARE_REMOVE);
-        break;
-      case WEAPON_SNIPER:
-        m_iAnim = SNIPER_ANIM_ACTIVATE;
-        SetFlare(0, FLARE_REMOVE);
         break;
       case WEAPON_MINIGUN: {
         CAttachmentModelObject *amo = m_moWeapon.GetAttachmentModel(MINIGUN_ATTACHMENT_BARRELS);
@@ -3347,7 +3306,6 @@ procedures:
           switch (m_iCurrentWeapon) {
             case WEAPON_COLT: call FireColt(); break;
             case WEAPON_DOUBLECOLT: call FireDoubleColt(); break;
-            case WEAPON_SNIPER: call FireSniper(); break;
             // a weapon weapons.lua describes in full
             default: { call FireData(); break; }
           }
@@ -3556,91 +3514,8 @@ procedures:
   // FireTommyGun was here (the tommygun is weapons.lua data); its states stay reserved
   retired 5 FireData;
 
-  // ***************** FIRE SNIPER *****************
-  FireSniper() {
-    if ((*AmmoOf(WEAPON_SNIPER))>0) {
-      // fire one bullet
-      if (m_bSniping) {
-        FireSniperBullet(0.0f, 0.0f, FireNumber(WEAPON_SNIPER, "zoomed_range"),
-          FireNumber(WEAPON_SNIPER, "zoomed_damage"), FireNumber(WEAPON_SNIPER, "zoomed_imprecision"));
-      }
-      else {
-        FireSniperBullet(wpn_fFX[WEAPON_SNIPER], wpn_fFY[WEAPON_SNIPER], FireNumber(WEAPON_SNIPER, "range"),
-          FireNumber(WEAPON_SNIPER, "damage"), FireNumber(WEAPON_SNIPER, "imprecision"));
-      }
-      m_tmLastSniperFire = _pTimer->CurrentTick();
-
-      SpawnRangeSound(50.0f);
-      DecAmmo((*AmmoOf(WEAPON_SNIPER)), 1);
-      if (!m_bSniping) {
-        SetFlare(0, FLARE_ADD);
-      }
-      PlayLightAnim(LIGHT_ANIM_COLT_SHOTGUN, 0);
-
-      // sound
-      CPlayer &pl = (CPlayer&)*m_penPlayer;
-      if (GetSP()->sp_bCooperative) {
-        pl.m_soWeapon0.Set3DParameters(50.0f, 5.0f, 1.5f, 1.0f);
-      } else if (TRUE) {
-        pl.m_soWeapon0.Set3DParameters(250.0f, 75.0f, 1.5f, 1.0f);
-      }
-      PlaySound(pl.m_soWeapon0, SOUND_SNIPER_FIRE, SOF_3D|SOF_VOLUMETRIC);
-      if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("SniperFire");}
-      
-      // animation
-      m_moWeapon.PlayAnim(SNIPER_ANIM_FIRE, 0);
-      
-      autowait(FireNumber(WEAPON_SNIPER, "shell_delay"));
-
-      // firing FX
-      CPlacement3D plShell;
-      CalcWeaponPosition(FLOAT3D(afSniperShellPos[0], afSniperShellPos[1], afSniperShellPos[2]), plShell, FALSE);
-      FLOATmatrix3D mRot;
-      MakeRotationMatrixFast(mRot, plShell.pl_OrientationAngle);
-      
-      if( hud_bShowWeapon)
-      {
-        CPlayer *penPlayer = GetPlayer();
-        ShellLaunchData &sld = penPlayer->m_asldData[penPlayer->m_iFirstEmptySLD];
-        sld.sld_vPos = plShell.pl_PositionVector;
-        FLOAT3D vSpeedRelative = FLOAT3D(FRnd()+2.0f, FRnd()+5.0f, -FRnd()-2.0f);
-        sld.sld_vSpeed = vSpeedRelative*mRot;
-        
-        const FLOATmatrix3D &m = penPlayer->GetRotationMatrix();
-        FLOAT3D vUp( m(1,2), m(2,2), m(3,2));
-        sld.sld_vUp = vUp;
-        sld.sld_tmLaunch = _pTimer->CurrentTick();
-        sld.sld_estType = ESL_BULLET;
-        // move to next shell position
-        penPlayer->m_iFirstEmptySLD = (penPlayer->m_iFirstEmptySLD+1) % MAX_FLYING_SHELLS;
-        
-        // bubble
-        if( penPlayer->m_pstState==PST_DIVE)
-        {
-          ShellLaunchData &sldBubble = penPlayer->m_asldData[penPlayer->m_iFirstEmptySLD];
-          CalcWeaponPosition(FLOAT3D(afTommygunShellPos[0], afTommygunShellPos[1], afTommygunShellPos[2]), plShell, FALSE);
-          MakeRotationMatrixFast(mRot, plShell.pl_OrientationAngle);
-          sldBubble.sld_vPos = plShell.pl_PositionVector;
-          sldBubble.sld_vUp = vUp;
-          sldBubble.sld_tmLaunch = _pTimer->CurrentTick();
-          sldBubble.sld_estType = ESL_BUBBLE;  
-          vSpeedRelative = FLOAT3D(0.3f, 0.0f, 0.0f);
-          sldBubble.sld_vSpeed = vSpeedRelative*mRot;
-          penPlayer->m_iFirstEmptySLD = (penPlayer->m_iFirstEmptySLD+1) % MAX_FLYING_SHELLS;
-        }
-      }
-      
-      autowait(FireNumber(WEAPON_SNIPER, "refire") - FireNumber(WEAPON_SNIPER, "shell_delay"));
-      
-      // no ammo -> change weapon
-      if ((*AmmoOf(WEAPON_SNIPER))<=0) { SelectNewWeapon(); }
-    } 
-    else {
-      ASSERTALWAYS("Sniper - Auto weapon change not working.");
-      m_bFireWeapon = m_bHasAmmo = FALSE;
-    }
-    return EEnd();
-  };
+  // FireSniper was here (the sniper is weapons.lua data); its states stay reserved
+  retired 7 FireData;
   
   
   // ***************** FIRE MINIGUN *****************
@@ -4330,7 +4205,6 @@ procedures:
     switch (m_iCurrentWeapon) {
       case WEAPON_COLT: fWait = ColtBoring(); break;
       case WEAPON_DOUBLECOLT: fWait = DoubleColtBoring(); break;
-      case WEAPON_SNIPER: fWait = SniperBoring(); break;
       case WEAPON_MINIGUN: fWait = MiniGunBoring(); break;
       case WEAPON_FLAMER: fWait = FlamerBoring(); break;
       case WEAPON_CHAINSAW: fWait = ChainsawBoring(); break;
