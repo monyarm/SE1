@@ -1,0 +1,8 @@
+# Entity classes that only exist at runtime: no level places them, so with original
+# saves and demos unsupported their serializer IDs are not frozen (golden-ids.py skips
+# them). golden-ids.py refuses a class here that a retail level places
+# (tools/level-classes.txt) or that a frozen class derives from. Add a class only when
+# a change needs it.
+CPlayer
+CPlayerAnimator
+CPlayerWeapons

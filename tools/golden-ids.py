@@ -13,6 +13,11 @@ Class IDs, property IDs (classID<<8 | propNum) and state/event codes are baked
 into worlds, savegames and network traffic. A changed row means saved content
 would break. Only *additions* are safe.
 
+Classes in tools/runtime-classes.txt (only created at runtime, never placed by a
+level) are not frozen: original saves and demos are unsupported, and levels can't hold
+them. Everything else stays frozen, levels' classes and their bases above all
+(tools/level-classes.txt lists what the retail levels place).
+
 Usage:
     tools/golden-ids.py dump  [file]        # write the table (default: stdout)
     tools/golden-ids.py check <baseline>    # fail if a baseline row changed
@@ -108,6 +113,28 @@ RETIRED_PROCEDURES = {
 }
 
 
+def runtime_classes(rows):
+    """The classes of tools/runtime-classes.txt, and an error if one of them is placed by
+    a retail level (tools/level-classes.txt) or is a base of a frozen class: its
+    properties and states are stored inside every placed entity of the derived class."""
+    def names(f):
+        return {l.strip() for l in (ROOT / "tools" / f).read_text().splitlines()
+                if l.strip() and not l.startswith("#")}
+    runtime = names("runtime-classes.txt")
+    placed = names("level-classes.txt")
+    base = {f[1]: f[3] for f in (r.split("\t") for r in rows) if f[0] == "class"}
+    for c in sorted(runtime):
+        if c[1:].lower() in placed:
+            return runtime, "%s is placed by a retail level" % c
+        for d in base:
+            b = base.get(d)
+            while b is not None and d not in runtime:
+                if b == c:
+                    return runtime, "%s is a base of frozen class %s" % (c, d)
+                b = base.get(b)
+    return runtime, None
+
+
 def retired(row):
     f = row.split("\t")
     if f[0] == "prop":
@@ -139,7 +166,11 @@ def main():
             for row in reused:
                 sys.stderr.write("  - " + row + "\n")
             return 1
-        missing = sorted(r for r in baseline - current if not retired(r))
+        runtime, err = runtime_classes(baseline | current)
+        if err:
+            sys.stderr.write("FAIL: tools/runtime-classes.txt: " + err + "\n")
+            return 1
+        missing = sorted(r for r in baseline - current if not retired(r) and r.split("\t")[1] not in runtime)
         added = sorted(current - baseline)
         if missing:
             sys.stderr.write(
@@ -150,7 +181,7 @@ def main():
             sys.stderr.write(
                 "  (if intentional and reviewed, re-dump the baseline)\n")
             return 1
-        print("OK: no baseline ID changed (%d added)" % len(added))
+        print("OK: no baseline ID changed (%d added; %d runtime classes not frozen)" % (len(added), len(runtime)))
         return 0
     sys.stderr.write("unknown mode '%s'\n" % mode)
     return 2
