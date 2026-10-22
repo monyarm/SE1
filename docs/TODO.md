@@ -196,7 +196,7 @@ plan. Ordered roughly by the recommended implementation sequence.
     made, so an updated or modified script or level can't break it. Loading the save
     runs those copies; scripts (and the level) are reloaded from the installed game
     and mods only when a level is loaded or changed (e.g. finishing the level).
-  - **A demo holds copies too, but fewer than a save**, so replaying it still exercises
+  - **A demo holds a copy of its level only** (no scripts), so replaying it exercises
     the current code and data: it is a behaviour check, not a time capsule.
   - Then the runtime-only retirements go (`PlayerWeapons` retired procedures, ammo
     `old_save`), and the minigun's spin can become steps.
