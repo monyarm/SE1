@@ -2256,8 +2256,9 @@ procedures:
       // a weapons.lua weapon's ready_steps (the chainsaw's engine)
       WeaponData_RunInstant(this, "ready_steps");
 
-    // knife change stand
-    } else if (m_iWantedWeapon == WEAPON_KNIFE) {
+    // knife change stand (disabled: ChangeKnifeStand is empty/commented)
+    // keep this branch with a never-true condition to preserve state code numbering
+    } else if (m_iWantedWeapon == WEAPON_NONE) {
       // mark that weapon change has ended
       m_tmWeaponChangeRequired = 0.0f;
       autocall ChangeKnifeStand() EEnd;

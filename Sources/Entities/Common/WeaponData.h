@@ -67,17 +67,14 @@ bool WeaponData_ItemFlare(int iWeapon, CModelObject *pmoTorso, bool bShow, bool 
 // the player's body animation set (`body`): 1 colt, 2 shotgun, 3 minigun; 0 if none
 int WeaponData_Stance(int iWeapon);
 
-// weapon-specific behavior fields
-// chainsaw's cut_shake scale (default 0.35 if not in data)
+// cut_shake.scale: how much the view shakes while the weapon cuts (0 if it doesn't)
 float WeaponData_CutShakeScale(int iWeapon);
-// check if weapon has zoom data (sniper-like weapons)
+// zoom: the scope's fovs, widest (unzoomed) first; ZoomDiscrete steps fFOV one level in
+// (iDirection > 0) or out, false if there was none to step to
 bool WeaponData_HasZoom(int iWeapon);
-// sniper's zoom data: returns true if weapon has zoom, fills vectors with FOV and magnification values
-bool WeaponData_GetZoomData(int iWeapon, std::vector<float> &afFOVs, std::vector<float> &aiLevels);
-// sniper zoom discrete: adjust FOV one level in given direction; returns true if weapon has zoom
-int WeaponData_ZoomDiscrete(int iWeapon, FLOAT &fFOV, int iDirection, int &bZoomChanged);
-// flamer's particle source offset (fx, fy in the view model); returns true if weapon has the data
-bool WeaponData_GetFlamerSource(int iWeapon, FLOAT &fX, FLOAT &fY);
+bool WeaponData_ZoomDiscrete(int iWeapon, FLOAT &fFOV, int iDirection);
+// the firing source (fx, fy) of the weapon flames come from; false if none shoots flames
+bool WeaponData_FlameSource(int iWeapon, FLOAT &fX, FLOAT &fY);
 
 // precache the assets of the available data-described weapons (bit id-1 of
 // ulAvailable): every model, texture and sound path their data names

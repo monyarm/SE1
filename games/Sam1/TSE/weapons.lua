@@ -345,10 +345,7 @@ t.sniper = {
     shell_delay = 1.0,
     refire = 1.35,
   },
-  zoom = {
-    fovs = { 90.0, 53.1, 28.0, 14.2 },
-    levels = { 1.0, 2.0, 4.0, 6.0 },
-  },
+  zoom = { 90.0, 53.1, 28.0, 14.2 }, -- the scope's fovs, unzoomed first
   view = { h = 4, p = 2.5, b = -0.5, x = 0.095, y = -0.26, z = -0.85, fov = 23, clip = 0.1, fx = 0, fy = 0 },
   icon = "wsniper",
   id = 13,

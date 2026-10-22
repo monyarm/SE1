@@ -948,84 +948,57 @@ int WeaponData_Stance(int iWeapon)
 float WeaponData_CutShakeScale(int iWeapon)
 {
   sol::table w;
-  if (!Weapon_Table(iWeapon, w)) return 0.35f;  // default
-  sol::optional<sol::table> cut_shake = w["cut_shake"];
-  if (!cut_shake) return 0.35f;  // default
-  return cut_shake->get_or("scale", 0.35f);
+  if (!Weapon_Table(iWeapon, w)) return 0.0f;
+  sol::optional<sol::table> shake = w["cut_shake"];
+  return shake ? (FLOAT)(*shake)["scale"].get_or(0.0) : 0.0f;
 }
 
 bool WeaponData_HasZoom(int iWeapon)
 {
   sol::table w;
-  if (!Weapon_Table(iWeapon, w)) return false;
-  sol::optional<sol::table> zoom = w["zoom"];
-  return zoom != sol::nil;
+  return Weapon_Table(iWeapon, w) && w["zoom"].get_type() == sol::type::table;
 }
 
-bool WeaponData_GetZoomData(int iWeapon, std::vector<float> &afFOVs, std::vector<float> &aiLevels)
+bool WeaponData_ZoomDiscrete(int iWeapon, FLOAT &fFOV, int iDirection)
 {
-  afFOVs.clear();
-  aiLevels.clear();
   sol::table w;
   if (!Weapon_Table(iWeapon, w)) return false;
   sol::optional<sol::table> zoom = w["zoom"];
   if (!zoom) return false;
-  sol::optional<sol::table> fovs = (*zoom)["fovs"];
-  sol::optional<sol::table> levels = (*zoom)["levels"];
-  if (!fovs || !levels) return false;
-  // copy fovs table to vector
-  for (size_t i = 1; i <= fovs->size(); i++) {
-    sol::optional<float> f = (*fovs)[i];
-    if (f) afFOVs.push_back(*f);
-  }
-  // copy levels table to vector
-  for (size_t i = 1; i <= levels->size(); i++) {
-    sol::optional<float> f = (*levels)[i];
-    if (f) aiLevels.push_back(*f);
-  }
-  return afFOVs.size() == aiLevels.size() && afFOVs.size() > 0;
-}
-
-bool WeaponData_GetFlamerSource(int iWeapon, FLOAT &fX, FLOAT &fY)
-{
-  sol::table w;
-  if (!Weapon_Table(iWeapon, w)) return false;
-  sol::optional<sol::table> view = w["view"];
-  if (!view) return false;
-  sol::optional<float> fx = (*view)["fx"];
-  sol::optional<float> fy = (*view)["fy"];
-  if (!fx || !fy) return false;
-  fX = *fx;
-  fY = *fy;
-  return true;
-}
-
-// sniper zoom: adjust FOV in one discrete zoom level; returns true if weapon has zoom data
-// iDirection > 0 = zoom in, <= 0 = zoom out; returns new FOV and sets bZoomChanged if it changed
-int WeaponData_ZoomDiscrete(int iWeapon, FLOAT &fFOV, int iDirection, int &bZoomChanged)
-{
-  bZoomChanged = FALSE;
-  std::vector<float> afFOVs, aiLevels;
-  if (!WeaponData_GetZoomData(iWeapon, afFOVs, aiLevels)) return FALSE;
-
-  if (iDirection > 0) {
-    // zoom in: find the first FOV smaller than current
-    for (size_t i = 0; i < afFOVs.size(); i++) {
-      if (afFOVs[i] < fFOV) {
-        fFOV = afFOVs[i];
-        bZoomChanged = TRUE;
-        break;
-      }
+  const int ct = (int)zoom->size();
+  // in: the first (widest first) fov narrower than now; out: the nearest wider one, but
+  // never back to the first, unzoomed fov (leaving the scope is the use key's job)
+  for (int i = iDirection > 0 ? 1 : ct; iDirection > 0 ? i <= ct : i > 1; i += iDirection > 0 ? 1 : -1) {
+    const FLOAT f = (FLOAT)(*zoom)[i].get<double>();
+    if (iDirection > 0 ? f < fFOV : f > fFOV) {
+      fFOV = f;
+      return true;
     }
-  } else {
-    // zoom out: find the last FOV larger than current
-    for (int i = (int)afFOVs.size() - 1; i >= 0; i--) {
-      if (afFOVs[i] > fFOV) {
-        fFOV = afFOVs[i];
-        bZoomChanged = TRUE;
-        break;
+  }
+  return false;
+}
+
+bool WeaponData_FlameSource(int iWeapon, FLOAT &fX, FLOAT &fY)
+{
+  // the weapon a flame comes from: the current one if it shoots flames, else the first
+  // that does (a flame keeps burning after a weapon change)
+  const std::vector<int> &aiOrder = Weapons_Order();
+  for (int k = -1; k < (int)aiOrder.size(); k++) {
+    const int id = k < 0 ? iWeapon : aiOrder[k];
+    sol::table w;
+    if (!Weapon_Table(id, w)) continue;
+    for (const char *strList : { "start_steps", "fire_steps", "stop_steps" }) {
+      sol::optional<sol::table> steps = w[strList];
+      for (size_t i = 1; steps && i <= steps->size(); i++) {
+        sol::optional<std::string> projectile = (*steps)[i]["projectile"];
+        if (projectile && *projectile == "flame") {
+          const WeaponDef *pwd = Weapon_ById(id);
+          fX = pwd->view[8];
+          fY = pwd->view[9];
+          return true;
+        }
       }
     }
   }
-  return TRUE;
+  return false;
 }

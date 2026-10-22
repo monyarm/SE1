@@ -8,7 +8,9 @@
 // "Entities/Common/HudGameData.h"; the TSE include layer shadows this file, so
 // the same HUD code sees the real sniper, serious-bomb and powerup state.
 
-// check if weapon has zoom data (sniper-like weapons)
+#include "Entities/Common/WeaponData.h"
+
+// a weapon with a scope (weapons.lua zoom)
 #define HUD_GAME_WEAPON_IS_SNIPER(pw) WeaponData_HasZoom((pw)->m_iCurrentWeapon)
 #define HUD_GAME_WEAPON_SNIPING(pw) ((pw)->m_bSniping)
 #define HUD_GAME_SNIPER_FOV(pw) ((pw)->m_fSniperFOV)

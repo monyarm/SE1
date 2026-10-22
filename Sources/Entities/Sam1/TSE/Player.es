@@ -4587,12 +4587,9 @@ functions:
       } else {
         UsePressed(ulNewButtons&PLACT_COMPUTER);
       }
-    // if USE is not detected due to doubleclick and player is holding a weapon with zoom data
-    } else if (ulNewButtons&PLACT_SNIPER_USE) {
-      CPlayerWeapons &pw = (CPlayerWeapons&)*m_penWeapons;
-      if (WeaponData_HasZoom(pw.m_iCurrentWeapon)) {
-        UsePressed(FALSE);
-      }
+    // if USE is not detected due to doubleclick and player is holding a weapon with zoom
+    } else if (ulNewButtons&PLACT_SNIPER_USE && WeaponData_HasZoom(((CPlayerWeapons&)*m_penWeapons).m_iCurrentWeapon)) {
+      UsePressed(FALSE);
     // if computer is pressed
     } else if (ulNewButtons&PLACT_COMPUTER) {
       ComputerPressed();

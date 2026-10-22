@@ -192,12 +192,6 @@ extern FLOAT wpn_fRecoilFactorZ[17];
 
 // sniper discrete zoom values - 4 (1x,2x,4x,6x)
 // synchronize this with sniper properties (properties 233-237)
-static INDEX iSniperDiscreteZoomLevels = 4;
-static FLOAT afSniperZoom[] =
-{
-      90.0f,1.0f, 53.1f, 2.0f, 28.0f,4.0f, 14.2f,6.0f, 
-       //7.2f,8.0f, 3.56f,10.0f ,1.8f,12.0f
-};
 
 // crosshair console variables
 static INDEX hud_bCrosshairFixed    = FALSE;
@@ -1826,28 +1820,9 @@ functions:
 
   // flamer source
   void GetFlamerSourcePlacement(CPlacement3D &plSource, CPlacement3D &plInFrontOfPipe) {
-    // find the flamer weapon that launches flames
+    // the firing source of the weapon the flames come from
     FLOAT fX = 0.0f, fY = 0.0f;
-    bool bFound = false;
-    // try to get flamer source from current weapon's data
-    if (WeaponData_GetFlamerSource(m_iCurrentWeapon, fX, fY)) {
-      bFound = true;
-    }
-    // if not in current weapon, search all weapons for the flamer
-    if (!bFound) {
-      const std::vector<int> &aiOrder = Weapons_Order();
-      for (size_t i = 0; i < aiOrder.size(); i++) {
-        if (WeaponData_GetFlamerSource(aiOrder[i], fX, fY)) {
-          bFound = true;
-          break;
-        }
-      }
-    }
-    // fallback to default position if not found
-    if (!bFound) {
-      fX = 0.0f;
-      fY = 0.0f;
-    }
+    WeaponData_FlameSource(m_iCurrentWeapon, fX, fY);
     CalcLerpedWeaponPosition(
       FLOAT3D(fX, fY, -0.15f),
       plSource, FALSE);
@@ -2642,35 +2617,10 @@ functions:
 
   BOOL SniperZoomDiscrete(INDEX iDirection, BOOL &bZoomChanged)
   {
-    bZoomChanged = FALSE;
-    bool bHasZoom = false;
-    // try to get zoom data from current weapon
-    if (WeaponData_ZoomDiscrete(m_iCurrentWeapon, m_fSniperFOV, iDirection, bZoomChanged)) {
-      bHasZoom = true;
+    // one step through the weapon's zoom levels (weapons.lua zoom)
+    bZoomChanged = WeaponData_ZoomDiscrete(m_iCurrentWeapon, m_fSniperFOV, iDirection);
+    if (bZoomChanged) {
       m_fSniperFOVlast = m_fSniperFOV;
-    } else {
-      // fallback to old array-based zoom for backwards compatibility or custom weapons
-      // zoom in one zoom level
-      if (iDirection>0) {
-        for (INDEX i=0; i<iSniperDiscreteZoomLevels ; i++) {
-          if (afSniperZoom[2*i]<m_fSniperFOV) {
-            m_fSniperFOV=afSniperZoom[2*i];
-            m_fSniperFOVlast=m_fSniperFOV;
-            bZoomChanged = TRUE;
-            break;
-          }
-        }
-      // zoom out one zoom level
-      } else {
-        for (INDEX i=iSniperDiscreteZoomLevels ; i>0; i--) {
-          if (afSniperZoom[2*i]>m_fSniperFOV) {
-            m_fSniperFOV=afSniperZoom[2*i];
-            m_fSniperFOVlast=m_fSniperFOV;
-            bZoomChanged = TRUE;
-            break;
-          }
-        }
-      }
     }
     if (m_fSniperFOV<90.0f) {
       m_bSniping = TRUE;
