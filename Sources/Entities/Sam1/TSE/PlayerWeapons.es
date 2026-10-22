@@ -26,9 +26,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "Models/Weapons/Knife/KnifeItem.h"
 #include "Models/Weapons/Colt/colt.h"
 #include "Models/Weapons/Colt/ColtMain.h"
-#include "Models/Weapons/DoubleShotgun/DoubleShotgun.h"
-#include "Models/Weapons/DoubleShotgun/Dshotgunbarrels.h"
-#include "Models/Weapons/DoubleShotgun/HandWithAmmo.h"
 #include "Models/Weapons/TommyGun/TommyGun.h"
 #include "Models/Weapons/TommyGun/Body.h"
 #include "Models/Weapons/MiniGun/minigun.h"
@@ -301,20 +298,6 @@ void CPlayerWeapons_Precache(ULONG ulAvailable)
   }
 
 
-  if ( ulAvailable&(1<<(WEAPON_DOUBLESHOTGUN-1)) ) {
-    pdec->PrecacheModel(MODEL_DOUBLESHOTGUN        ); 
-    pdec->PrecacheModel(MODEL_DS_HANDLE            ); 
-    pdec->PrecacheModel(MODEL_DS_BARRELS           ); 
-    pdec->PrecacheModel(MODEL_DS_AMMO              ); 
-    pdec->PrecacheModel(MODEL_DS_SWITCH            ); 
-    pdec->PrecacheModel(MODEL_DS_HANDWITHAMMO      ); 
-    pdec->PrecacheTexture(TEXTURE_DS_HANDLE        );   
-    pdec->PrecacheTexture(TEXTURE_DS_BARRELS       );   
-    pdec->PrecacheTexture(TEXTURE_DS_AMMO          );   
-    pdec->PrecacheTexture(TEXTURE_DS_SWITCH        );   
-    pdec->PrecacheSound(SOUND_DOUBLESHOTGUN_FIRE   ); 
-    pdec->PrecacheSound(SOUND_DOUBLESHOTGUN_RELOAD ); 
-  }
 
   if ( ulAvailable&(1<<(WEAPON_TOMMYGUN-1)) ) {
     pdec->PrecacheModel(MODEL_TOMMYGUN              );
@@ -474,7 +457,6 @@ void CPlayerWeapons_Init(void) {
 static FLOAT afKnifePos[4] = { -0.01f, 0.25f, 0.0f};
 static FLOAT afColtPos[4] = { -0.01f, 0.1f, 0.0f};
 static FLOAT afDoubleColtPos[4] = { -0.01f, 0.1f, 0.0f};
-static FLOAT afDoubleShotgunPos[4] = {  0.0f, 0.1f, 0.0f};
 static FLOAT afTommygunPos[4] = { 0.0f, 0.1f, 0.0f};
 static FLOAT afMinigunPos[4] = { 0.0f, -0.075f, 0.0f};
 static FLOAT afPipebombPos[4] = { 0.01f, 0.04f, -0.44f};
@@ -485,14 +467,12 @@ static FLOAT afCannonPos[4] = { 0.0f, 0.0f, -0.74f};
 */
 
 // extra weapon positions for shells dropout
-static FLOAT afDoubleShotgunShellPos[3] = { 0.0f, 0.0f, -0.5f};
 static FLOAT afTommygunShellPos[3] = { 0.2f, 0.0f, -0.31f};
 static FLOAT afMinigunShellPos[3] = { 0.2f, 0.0f, -0.31f};
 static FLOAT afMinigunShellPos3rdView[3] = { 0.2f, 0.2f, -0.31f};
 static FLOAT afSniperShellPos[3] = { 0.2f, 0.0f, -0.15f};
 
 static FLOAT afRightColtPipe[3] = { 0.07f, -0.05f, -0.26f};
-static FLOAT afDoubleShotgunPipe[3] = { 0.2f, 0.0f, -1.25f};
 static FLOAT afTommygunPipe[3] = { -0.06f, 0.1f, -0.6f};
 static FLOAT afMinigunPipe[3] = { -0.06f, 0.0f, -0.6f};
 static FLOAT afMinigunPipe3rdView[3] = { 0.25f, 0.3f, -2.5f};
@@ -653,18 +633,6 @@ components:
 // ************** SINGLE SHOTGUN ************
 
 // ************** DOUBLE SHOTGUN **************
- 50 model   MODEL_DOUBLESHOTGUN         "Models\\Weapons\\DoubleShotgun\\DoubleShotgun.mdl",
- 51 model   MODEL_DS_HANDLE             "Models\\Weapons\\DoubleShotgun\\Dshotgunhandle.mdl",
- 52 model   MODEL_DS_BARRELS            "Models\\Weapons\\DoubleShotgun\\Dshotgunbarrels.mdl",
- 53 model   MODEL_DS_AMMO               "Models\\Weapons\\DoubleShotgun\\Ammo.mdl",
- 54 model   MODEL_DS_SWITCH             "Models\\Weapons\\DoubleShotgun\\Switch.mdl",
- 55 model   MODEL_DS_HANDWITHAMMO       "Models\\Weapons\\DoubleShotgun\\HandWithAmmo.mdl",
- 56 texture TEXTURE_DS_HANDLE           "Models\\Weapons\\DoubleShotgun\\Handle.tex",
- 57 texture TEXTURE_DS_BARRELS          "Models\\Weapons\\DoubleShotgun\\Barrels.tex",
- 58 texture TEXTURE_DS_AMMO             "Models\\Weapons\\DoubleShotgun\\Ammo.tex",
- 59 texture TEXTURE_DS_SWITCH           "Models\\Weapons\\DoubleShotgun\\Switch.tex",
- 60 sound   SOUND_DOUBLESHOTGUN_FIRE    "Models\\Weapons\\DoubleShotgun\\Sounds\\Fire.wav",
- 61 sound   SOUND_DOUBLESHOTGUN_RELOAD  "Models\\Weapons\\DoubleShotgun\\Sounds\\Reload.wav",
 
 // ************** TOMMYGUN **************
  70 model   MODEL_TOMMYGUN              "Models\\Weapons\\TommyGun\\TommyGun.mdl",
@@ -925,7 +893,9 @@ functions:
     // DRAW WEAPON MODEL
     //  Double colt - second colt in mirror
     //  Double shotgun - hand with ammo
-    if( iWeaponData==WEAPON_DOUBLECOLT|| iWeaponData==WEAPON_DOUBLESHOTGUN )
+    // (or a weapons.lua weapon's model.second, mirrored or not)
+    const INDEX iSecond = WeaponData_Second(this);
+    if( iWeaponData==WEAPON_DOUBLECOLT || iSecond>0 )
     { 
       // prepare render model structure and projection
       CRenderModel rmMain;
@@ -946,7 +916,7 @@ functions:
                             AngleDeg(wpn_fB[iWeaponData]));
       CPlacement3D plWeaponMirror(f3d, a3d);
 
-      if( iWeaponData==WEAPON_DOUBLECOLT /*|| iWeaponData==WEAPON_PIPEBOMB*/) {
+      if( iWeaponData==WEAPON_DOUBLECOLT || iSecond==2 /*|| iWeaponData==WEAPON_PIPEBOMB*/) {
         FLOATmatrix3D mRotation;
         MakeRotationMatrixFast(mRotation, plView.pl_OrientationAngle);
         plWeaponMirror.pl_PositionVector(1) = -plWeaponMirror.pl_PositionVector(1);
@@ -1438,9 +1408,6 @@ functions:
         case WEAPON_DOUBLECOLT: case WEAPON_COLT:
           ShowFlare(m_moWeapon, COLT_ATTACHMENT_COLT, COLTMAIN_ATTACHMENT_FLARE, 0.75f);
           break;
-        case WEAPON_DOUBLESHOTGUN:
-          ShowFlare(m_moWeapon, DOUBLESHOTGUN_ATTACHMENT_BARRELS, DSHOTGUNBARRELS_ATTACHMENT_FLARE, 1.75f);
-          break;
         case WEAPON_TOMMYGUN:
           ShowFlare(m_moWeapon, TOMMYGUN_ATTACHMENT_BODY, BODY_ATTACHMENT_FLARE, 0.5f);
           break;
@@ -1461,9 +1428,6 @@ functions:
       switch(m_iCurrentWeapon) {
         case WEAPON_DOUBLECOLT: case WEAPON_COLT:
           HideFlare(m_moWeapon, COLT_ATTACHMENT_COLT, COLTMAIN_ATTACHMENT_FLARE);
-          break;
-        case WEAPON_DOUBLESHOTGUN:
-          HideFlare(m_moWeapon, DOUBLESHOTGUN_ATTACHMENT_BARRELS, DSHOTGUNBARRELS_ATTACHMENT_FLARE);
           break;
         case WEAPON_TOMMYGUN:
           HideFlare(m_moWeapon, TOMMYGUN_ATTACHMENT_BODY, BODY_ATTACHMENT_FLARE);
@@ -1526,18 +1490,6 @@ functions:
         CModelObject &mo = m_moWeapon.GetAttachmentModel(COLT_ATTACHMENT_COLT)->amo_moModelObject;
         AddAttachmentToModel(this, mo, COLTMAIN_ATTACHMENT_FLARE, MODEL_FLARE01, TEXTURE_FLARE01, 0, 0, 0);
         m_moWeapon.PlayAnim(COLT_ANIM_WAIT1, 0);
-        break; }
-      case WEAPON_DOUBLESHOTGUN: {
-        SetComponents(this, m_moWeapon, MODEL_DOUBLESHOTGUN, TEXTURE_HAND, 0, 0, 0);
-        AddAttachmentToModel(this, m_moWeapon, DOUBLESHOTGUN_ATTACHMENT_BARRELS, MODEL_DS_BARRELS, TEXTURE_DS_BARRELS, TEX_REFL_BWRIPLES01, TEX_SPEC_MEDIUM, 0);
-        AddAttachmentToModel(this, m_moWeapon, DOUBLESHOTGUN_ATTACHMENT_HANDLE, MODEL_DS_HANDLE, TEXTURE_DS_HANDLE, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddAttachmentToModel(this, m_moWeapon, DOUBLESHOTGUN_ATTACHMENT_SWITCH, MODEL_DS_SWITCH, TEXTURE_DS_SWITCH, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddAttachmentToModel(this, m_moWeapon, DOUBLESHOTGUN_ATTACHMENT_AMMO, MODEL_DS_AMMO, TEXTURE_DS_AMMO, 0 ,0, 0);
-        SetComponents(this, m_moWeaponSecond, MODEL_DS_HANDWITHAMMO, TEXTURE_HAND, 0, 0, 0);
-        CModelObject &mo = m_moWeapon.GetAttachmentModel(DOUBLESHOTGUN_ATTACHMENT_BARRELS)->amo_moModelObject;
-        AddAttachmentToModel(this, mo, DSHOTGUNBARRELS_ATTACHMENT_FLARE, MODEL_FLARE01, TEXTURE_FLARE01, 0, 0, 0);
-        m_moWeaponSecond.StretchModel(FLOAT3D(1,1,1));
-        m_moWeapon.PlayAnim(DOUBLESHOTGUN_ANIM_WAIT1, 0);
         break; }
       case WEAPON_TOMMYGUN: {
         SetComponents(this, m_moWeapon, MODEL_TOMMYGUN, TEXTURE_HAND, 0, 0, 0);
@@ -2834,8 +2786,6 @@ functions:
         m_moWeaponSecond.PlayAnim(COLT_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE);
       case WEAPON_COLT:
         m_moWeapon.PlayAnim(COLT_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
-      case WEAPON_DOUBLESHOTGUN:
-        m_moWeapon.PlayAnim(DOUBLESHOTGUN_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
       case WEAPON_TOMMYGUN:
         m_moWeapon.PlayAnim(TOMMYGUN_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
       case WEAPON_SNIPER:
@@ -2913,17 +2863,6 @@ functions:
   };
 
 
-  FLOAT DoubleShotgunBoring(void) {
-    // play boring anim
-    INDEX iAnim;
-    switch (IRnd()%3) {
-      case 0: iAnim = DOUBLESHOTGUN_ANIM_WAIT2; break;
-      case 1: iAnim = DOUBLESHOTGUN_ANIM_WAIT3; break;
-      case 2: iAnim = DOUBLESHOTGUN_ANIM_WAIT4; break;
-    }
-    m_moWeapon.PlayAnim(iAnim, AOF_SMOOTHCHANGE);
-    return m_moWeapon.GetAnimLength(iAnim);
-  };
 
   FLOAT TommyGunBoring(void) {
     // play boring anim
@@ -3319,9 +3258,6 @@ procedures:
       case WEAPON_DOUBLECOLT: case WEAPON_COLT:
         m_iAnim = COLT_ANIM_DEACTIVATE;
         break;
-      case WEAPON_DOUBLESHOTGUN:
-        m_iAnim = DOUBLESHOTGUN_ANIM_DEACTIVATE;
-        break;
       case WEAPON_TOMMYGUN:
         m_iAnim = TOMMYGUN_ANIM_DEACTIVATE;
         break;
@@ -3419,10 +3355,6 @@ procedures:
         m_iAnim = COLT_ANIM_ACTIVATE;
         SetFlare(0, FLARE_REMOVE);
         SetFlare(1, FLARE_REMOVE);
-        break;
-      case WEAPON_DOUBLESHOTGUN:
-        m_iAnim = DOUBLESHOTGUN_ANIM_ACTIVATE;
-        SetFlare(0, FLARE_REMOVE);
         break;
       case WEAPON_TOMMYGUN:
         m_iAnim = TOMMYGUN_ANIM_ACTIVATE;
@@ -3581,7 +3513,6 @@ procedures:
             case WEAPON_KNIFE: call SwingKnife(); break;
             case WEAPON_COLT: call FireColt(); break;
             case WEAPON_DOUBLECOLT: call FireDoubleColt(); break;
-            case WEAPON_DOUBLESHOTGUN: call FireDoubleShotgun(); break;
             case WEAPON_TOMMYGUN: call FireTommyGun(); break;
             case WEAPON_SNIPER: call FireSniper(); break;
             case WEAPON_LASER: call FireLaser(); break;
@@ -3834,95 +3765,8 @@ procedures:
   // stay reserved so the procedures below keep theirs, as saves and demos store them.
   retired 7 FireData;
 
-  // ***************** FIRE DOUBLESHOTGUN *****************
-  FireDoubleShotgun() {
-    // fire two shell
-    if ((*AmmoOf(WEAPON_DOUBLESHOTGUN))>1) {
-      GetAnimator()->FireAnimation(BODY_ANIM_SHOTGUN_FIRELONG, 0);
-      FireBullets(wpn_fFX[WEAPON_DOUBLESHOTGUN], wpn_fFY[WEAPON_DOUBLESHOTGUN],
-        FireNumber(WEAPON_DOUBLESHOTGUN, "range"), FireNumber(WEAPON_DOUBLESHOTGUN, "damage"), (INDEX)FireNumber(WEAPON_DOUBLESHOTGUN, "pellets"),
-        Weapon_FirePattern(WEAPON_DOUBLESHOTGUN), FireNumber(WEAPON_DOUBLESHOTGUN, "stretch"), FireNumber(WEAPON_DOUBLESHOTGUN, "jitter"));
-      DoRecoil();
-      SpawnRangeSound(70.0f);
-      if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Dblshotgun_fire");}
-      DecAmmo((*AmmoOf(WEAPON_DOUBLESHOTGUN)), 2);
-      SetFlare(0, FLARE_ADD);
-      PlayLightAnim(LIGHT_ANIM_COLT_SHOTGUN, 0);
-      m_moWeapon.PlayAnim(GetSP()->sp_bCooperative ? DOUBLESHOTGUN_ANIM_FIRE : DOUBLESHOTGUN_ANIM_FIREFAST, 0);
-      m_moWeaponSecond.PlayAnim(GetSP()->sp_bCooperative ? HANDWITHAMMO_ANIM_FIRE : HANDWITHAMMO_ANIM_FIREFAST, 0);
-      // sound
-      CPlayer &pl = (CPlayer&)*m_penPlayer;
-      pl.m_soWeapon0.Set3DParameters(50.0f, 5.0f, 1.5f, 1.0f);      // fire
-      PlaySound(pl.m_soWeapon0, SOUND_DOUBLESHOTGUN_FIRE, SOF_3D|SOF_VOLUMETRIC);
-
-      if( hud_bShowWeapon)
-      {
-        if( pl.m_pstState==PST_DIVE)
-        {
-          // bubble (pipe 1)
-          ShellLaunchData &sldBubble1 = pl.m_asldData[pl.m_iFirstEmptySLD];
-          CPlacement3D plShell;
-          CalcWeaponPosition(FLOAT3D(-0.11f, 0.1f, -0.3f), plShell, FALSE);
-          /*CalcWeaponPosition(FLOAT3D(afDoubleShotgunShellPos[0], 
-            afDoubleShotgunShellPos[1], afDoubleShotgunShellPos[2]), plShell, FALSE);*/
-          FLOATmatrix3D m;
-          MakeRotationMatrixFast(m, plShell.pl_OrientationAngle);
-          FLOAT3D vUp( m(1,2), m(2,2), m(3,2));
-          sldBubble1.sld_vPos = plShell.pl_PositionVector;
-          sldBubble1.sld_vUp = vUp;
-          sldBubble1.sld_tmLaunch = _pTimer->CurrentTick();
-          sldBubble1.sld_estType = ESL_BUBBLE;  
-          FLOAT3D vSpeedRelative = FLOAT3D(-0.1f, 0.0f, 0.01f);
-          sldBubble1.sld_vSpeed = vSpeedRelative*m;
-          pl.m_iFirstEmptySLD = (pl.m_iFirstEmptySLD+1) % MAX_FLYING_SHELLS;
-          ShellLaunchData &sldBubble2 = pl.m_asldData[pl.m_iFirstEmptySLD];
-          // bubble (pipe 2)
-          sldBubble2 = sldBubble1;
-          vSpeedRelative = FLOAT3D(0.1f, 0.0f, -0.2f);
-          sldBubble2.sld_vSpeed = vSpeedRelative*m;
-          pl.m_iFirstEmptySLD = (pl.m_iFirstEmptySLD+1) % MAX_FLYING_SHELLS;
-        }
-        else
-        {
-          // smoke (pipe 1)
-          ShellLaunchData &sldPipe1 = pl.m_asldData[pl.m_iFirstEmptySLD];
-          CPlacement3D plPipe;
-          CalcWeaponPosition(FLOAT3D(afDoubleShotgunPipe[0], afDoubleShotgunPipe[1], afDoubleShotgunPipe[2]), plPipe, FALSE);
-          FLOATmatrix3D m;
-          MakeRotationMatrixFast(m, plPipe.pl_OrientationAngle);
-          FLOAT3D vUp( m(1,2), m(2,2), m(3,2));
-          sldPipe1.sld_vPos = plPipe.pl_PositionVector;
-          sldPipe1.sld_vUp = vUp;
-          sldPipe1.sld_tmLaunch = _pTimer->CurrentTick();
-          sldPipe1.sld_estType = ESL_SHOTGUN_SMOKE;
-          FLOAT3D vSpeedRelative = FLOAT3D(-1, 0.0f, -12.5f);
-          sldPipe1.sld_vSpeed = vSpeedRelative*m;
-          pl.m_iFirstEmptySLD = (pl.m_iFirstEmptySLD+1) % MAX_FLYING_SHELLS;
-          // smoke (pipe 2)
-          ShellLaunchData &sldPipe2 = pl.m_asldData[pl.m_iFirstEmptySLD];
-          sldPipe2 = sldPipe1;
-          vSpeedRelative = FLOAT3D(1, 0.0f, -12.5f);
-          sldPipe2.sld_vSpeed = vSpeedRelative*m;
-          pl.m_iFirstEmptySLD = (pl.m_iFirstEmptySLD+1) % MAX_FLYING_SHELLS;
-        }
-      }
-
-      autowait(FireNumber(WEAPON_DOUBLESHOTGUN, "shell_delay"));
-      if ((*AmmoOf(WEAPON_DOUBLESHOTGUN))>=2) {
-        CPlayer &pl = (CPlayer&)*m_penPlayer;
-        PlaySound(pl.m_soWeapon1, SOUND_DOUBLESHOTGUN_RELOAD, SOF_3D|SOF_VOLUMETRIC);
-      }
-      autowait( m_moWeapon.GetAnimLength(
-        (GetSP()->sp_bCooperative ? DOUBLESHOTGUN_ANIM_FIRE : DOUBLESHOTGUN_ANIM_FIREFAST)) -
-        (FireNumber(WEAPON_DOUBLESHOTGUN, "shell_delay")) );
-      // no ammo -> change weapon
-      if ((*AmmoOf(WEAPON_DOUBLESHOTGUN))<=1) { SelectNewWeapon(); }
-    } else {
-      ASSERTALWAYS("DoubleShotgun - Auto weapon change not working.");
-      m_bFireWeapon = m_bHasAmmo = FALSE;
-    }
-    return EEnd();
-  };
+  // FireDoubleShotgun was here (the double shotgun is weapons.lua data); its states stay reserved
+  retired 7 FireData;
 
   // ***************** FIRE TOMMYGUN *****************
   TommyGunStart() {
@@ -4843,7 +4687,6 @@ procedures:
       case WEAPON_KNIFE: fWait = KnifeBoring(); break;
       case WEAPON_COLT: fWait = ColtBoring(); break;
       case WEAPON_DOUBLECOLT: fWait = DoubleColtBoring(); break;
-      case WEAPON_DOUBLESHOTGUN: fWait = DoubleShotgunBoring(); break;
       case WEAPON_TOMMYGUN: fWait = TommyGunBoring(); break;
       case WEAPON_SNIPER: fWait = SniperBoring(); break;
       case WEAPON_MINIGUN: fWait = MiniGunBoring(); break;

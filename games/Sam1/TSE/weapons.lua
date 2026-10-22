@@ -63,6 +63,13 @@ t.sniper = {
   start_mana = 10,
 }
 
+-- TSE's double shotgun is heard further away
+for _, step in ipairs(t.double_shotgun.fire_steps) do
+  if step.params then
+    step.params = { 50, 5, 1.5, 1 }
+  end
+end
+
 -- deathmatch values TFE didn't have
 t.knife.fire.damage = { coop = 100, dm = 50 }
 t.colt.fire.damage = { coop = 10, dm = 20 }

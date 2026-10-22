@@ -15,6 +15,8 @@ class CModelObject;
 
 // the view model (`model`), and its idle animation
 bool WeaponData_SetModel(CPlayerWeapons *pw);
+// the second view model (model.second): 0 none, 1 drawn as is, 2 mirrored; -1 if not data
+int WeaponData_Second(CPlayerWeapons *pw);
 bool WeaponData_IdleAnim(CPlayerWeapons *pw);
 // a random `anims.boring` animation; its length, or -1
 float WeaponData_Boring(CPlayerWeapons *pw);

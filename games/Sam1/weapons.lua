@@ -18,7 +18,8 @@
 --   out_of_ammo  the weapons tried, in order, when it runs dry
 --   model, flare, anims, draw, third_person, body, fire_steps: a weapon described in full, with no
 --                C++ of its own (see Sources/Entities/Common/WeaponData.h): its view
---                model and attachments by path (attachment numbers are the model's),
+--                model and attachments by path (attachment numbers are the model's;
+--                model.second is a second view model, mirror = true for a left hand),
 --                animation names, how a charged weapon's view model is drawn back,
 --                third-person model on the body, body stance
 --                (colt/shotgun/minigun) and the steps of a shot
@@ -188,6 +189,120 @@ weapons.types = {
     start_ammo = 10,
   },
   double_shotgun = {
+    model = {
+      model = "Models\\Weapons\\DoubleShotgun\\DoubleShotgun.mdl",
+      texture = "Models\\Weapons\\Hand.tex",
+      attachments = {
+        { -- barrels
+          at = 1,
+          model = "Models\\Weapons\\DoubleShotgun\\Dshotgunbarrels.mdl",
+          texture = "Models\\Weapons\\DoubleShotgun\\Barrels.tex",
+          reflection = "Models\\ReflectionTextures\\BWRiples01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+          attachments = {
+            { -- flare
+              at = 0,
+              model = "Models\\Effects\\Weapons\\Flare01\\Flare.mdl",
+              texture = "Models\\Effects\\Weapons\\Flare01\\Flare.tex",
+            },
+          },
+        },
+        { -- handle
+          at = 0,
+          model = "Models\\Weapons\\DoubleShotgun\\Dshotgunhandle.mdl",
+          texture = "Models\\Weapons\\DoubleShotgun\\Handle.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+        { -- switch
+          at = 2,
+          model = "Models\\Weapons\\DoubleShotgun\\Switch.mdl",
+          texture = "Models\\Weapons\\DoubleShotgun\\Switch.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+        { -- shells
+          at = 3,
+          model = "Models\\Weapons\\DoubleShotgun\\Ammo.mdl",
+          texture = "Models\\Weapons\\DoubleShotgun\\Ammo.tex",
+        },
+      },
+      -- the left hand, holding the next two shells
+      second = {
+        model = "Models\\Weapons\\DoubleShotgun\\HandWithAmmo.mdl",
+        texture = "Models\\Weapons\\Hand.tex",
+      },
+    },
+    flare = { path = { 1, 0 }, size = 1.75 },
+    anims = {
+      setup = "WAIT1",
+      idle = "WAIT1",
+      boring = { "WAIT2", "WAIT3", "WAIT4" },
+      bring_up = "ACTIVATE",
+      put_down = "DEACTIVATE",
+    },
+    third_person = {
+      at = 4, -- the body's double shotgun attachment
+      model = "Models\\Weapons\\DoubleShotgun\\DoubleShotgunItem.mdl",
+      texture = "Models\\Weapons\\DoubleShotgun\\Handle.tex",
+      attachments = {
+        { -- barrels
+          at = 1,
+          model = "Models\\Weapons\\DoubleShotgun\\Dshotgunbarrels.mdl",
+          texture = "Models\\Weapons\\DoubleShotgun\\Barrels.tex",
+          reflection = "Models\\ReflectionTextures\\BWRiples01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+          attachments = {
+            { -- flare
+              at = 0,
+              model = "Models\\Effects\\Weapons\\Flare02\\Flare.mdl",
+              texture = "Models\\Effects\\Weapons\\Flare02\\Flare.tex",
+            },
+          },
+        },
+        { -- handle
+          at = 0,
+          model = "Models\\Weapons\\DoubleShotgun\\Dshotgunhandle.mdl",
+          texture = "Models\\Weapons\\DoubleShotgun\\Handle.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+        { -- switch
+          at = 2,
+          model = "Models\\Weapons\\DoubleShotgun\\Switch.mdl",
+          texture = "Models\\Weapons\\DoubleShotgun\\Switch.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+      },
+      flare = { 1, 0 },
+    },
+    body = "shotgun",
+    fire_steps = {
+      { body_anim = "SHOTGUN_FIRELONG" },
+      { bullets = "pellets" },
+      { recoil = true },
+      { range_sound = 70 },
+      { ifeel = "Dblshotgun_fire" },
+      { ammo = 2 },
+      { flare = true },
+      { light = 4 },
+      { anim = { coop = "FIRE", dm = "FIREFAST" } },
+      { anim = { coop = "FIRE", dm = "FIREFAST" }, model = "second" },
+      {
+        sound = "Models\\Weapons\\DoubleShotgun\\Sounds\\Fire.wav",
+        channel = "weapon0",
+        params = { 25, 1, 1.5, 1 },
+      },
+      -- a bubble or a smoke puff from each pipe
+      { eject = "bubble", when = "diving", pos = { -0.11, 0.1, -0.3 }, speed = { -0.1, 0.0, 0.01 } },
+      { eject = "bubble", when = "diving", pos = { -0.11, 0.1, -0.3 }, speed = { 0.1, 0.0, -0.2 } },
+      { eject = "shotgun_smoke", when = "dry", pos = { 0.2, 0.0, -1.25 }, speed = { -1.0, 0.0, -12.5 } },
+      { eject = "shotgun_smoke", when = "dry", pos = { 0.2, 0.0, -1.25 }, speed = { 1.0, 0.0, -12.5 } },
+      { wait = "shell_delay" },
+      { sound = "Models\\Weapons\\DoubleShotgun\\Sounds\\Reload.wav", channel = "weapon1", if_ammo = true },
+      { wait_anim = { coop = "FIRE", dm = "FIREFAST" }, minus = "shell_delay" },
+    },
     fire = {
       shell_delay = { coop = 0.25, dm = 0.15 },
       pattern = {

@@ -108,6 +108,13 @@ bool WeaponData_SetModel(CPlayerWeapons *pw)
   try {
     SetPart(pw->m_moWeapon, model);
     Attach(pw->m_moWeapon, model);
+    sol::optional<sol::table> second = model["second"];
+    if (second) {
+      SetPart(pw->m_moWeaponSecond, *second);
+      Attach(pw->m_moWeaponSecond, *second);
+      sol::optional<bool> mirror = (*second)["mirror"];
+      pw->m_moWeaponSecond.StretchModel(FLOAT3D(mirror && *mirror ? -1.0f : 1.0f, 1.0f, 1.0f));
+    }
   } catch (const char *strError) {
     FatalError("weapons.lua: %s", strError);
   }
@@ -117,6 +124,15 @@ bool WeaponData_SetModel(CPlayerWeapons *pw)
     pw->m_moWeapon.PlayAnim(AnimOrFail(pw->m_moWeapon, ModeString(anims["setup"])), 0);
   }
   return true;
+}
+
+int WeaponData_Second(CPlayerWeapons *pw)
+{
+  sol::table model;
+  if (!Table(pw, "model", model)) return -1;
+  sol::optional<sol::table> second = model["second"];
+  if (!second) return 0;
+  return (*second)["mirror"].get_or(false) ? 2 : 1;
 }
 
 bool WeaponData_IdleAnim(CPlayerWeapons *pw)
@@ -265,6 +281,9 @@ float WeaponData_RunStep(CPlayerWeapons *pw, int iStep)
     return -1.0f;
   }
 
+  // if_ammo: the step only runs while there is ammo for another shot
+  if (step["if_ammo"].get_or(false) && !pw->HasAmmo((WeaponType)pw->m_iCurrentWeapon)) return 0.0f;
+
   if (step["body_anim"].valid()) {
     const int iAnim = Model_AnimByName(*pw->GetAnimator()->GetBody(), step["body_anim"].get<std::string>().c_str());
     if (iAnim >= 0) pw->GetAnimator()->FireAnimation(iAnim, 0);
@@ -294,10 +313,19 @@ float WeaponData_RunStep(CPlayerWeapons *pw, int iStep)
   } else if (step["recoil"].valid()) {
     pw->DoRecoil();
   } else if (step["anim"].valid()) {
-    pw->m_moWeapon.PlayAnim(AnimOrFail(pw->m_moWeapon, ModeString(step["anim"])), 0);
+    // model = "second": the second view model
+    CModelObject &mo = step["model"].get_or(std::string("")) == "second" ? pw->m_moWeaponSecond : pw->m_moWeapon;
+    mo.PlayAnim(AnimOrFail(mo, ModeString(step["anim"])), 0);
   } else if (step["sound"].valid()) {
     try {
-      pw->PlaySound(Channel(pl, step["channel"].get_or(std::string("weapon0"))),
+      CSoundObject &so = Channel(pl, step["channel"].get_or(std::string("weapon0")));
+      // params: the channel's 3D falloff, hotspot, volume and pitch before it plays
+      sol::optional<sol::table> params = step["params"];
+      if (params) {
+        so.Set3DParameters((FLOAT)(*params)[1].get<double>(), (FLOAT)(*params)[2].get<double>(),
+          (FLOAT)(*params)[3].get<double>(), (FLOAT)(*params)[4].get<double>());
+      }
+      pw->PlaySound(so,
         CTFileName(CTString(step["sound"].get<std::string>().c_str())), SOF_3D|SOF_VOLUMETRIC);
     } catch (const char *strError) {
       FatalError("weapons.lua: %s", strError);
@@ -349,8 +377,6 @@ float WeaponData_RunStep(CPlayerWeapons *pw, int iStep)
     }
     pw->ResetWeaponMovingOffset();
   } else if (step["wait"].valid()) {
-    // if_ammo: only when there is ammo left (else the weapon changes at once)
-    if (step["if_ammo"].get_or(false) && !pw->HasAmmo(pw->m_iCurrentWeapon)) return 0.0f;
     return Number(pw, step["wait"]);
   } else if (step["wait_anim"].valid()) {
     // the rest of an animation: its length less `minus` (seconds already waited)
@@ -463,6 +489,8 @@ static void PrecachePart(const sol::table &part)
   PrecacheTexture(part, "bump");
   sol::optional<sol::table> parts = part["attachments"];
   if (parts) for (size_t i = 1; i <= parts->size(); i++) PrecachePart((*parts)[i]);
+  sol::optional<sol::table> second = part["second"];
+  if (second) PrecachePart(*second);
 }
 
 void WeaponData_Precache(unsigned int ulAvailable, void (*pPrecacheProjectile)(int iType))
