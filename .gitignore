@@ -108,3 +108,6 @@ Sources/Entities/variants/*.h
 Sources/Entities/variants/*.cpp
 Sources/Entities/Sam1/TSE/variants/*.h
 Sources/Entities/Sam1/TSE/variants/*.cpp
+
+# HUD reference screenshots (tools/hudcmp.sh): retail HUD art, never commit
+tools/hudref/

@@ -11,7 +11,7 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   (e.g. `Entities/Sam1/TSE/`); build = base + overlay, file-level shadowing.
 - `games/` — game data: `games/base/`, `games/Sam1/{TFE,TSE}/game.toml`
   (`[game.tfe]` / `[game.tse]`), plus per-game `fixups.toml` and `netricsa/models/`.
-- `tools/` — dev harness only (`check.sh`, `smoke.sh`, `run.sh`, `se1-env.sh`,
+- `tools/` — dev harness only (`check.sh`, `smoke.sh`, `hudcmp.sh`, `run.sh`, `se1-env.sh`,
   `golden-ids.py`, `classify-entities.py`, `extract-compmodels.py`). Engine/tool
   sources live in `Sources/`, not here.
 - `docs/` — `FEATURES.md`, `BUGFIX.md`, `TODO.md`, `SPLITTING.md`, `CORPUS.md`,
@@ -32,6 +32,13 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   `[demo]` (e.g. `auto-demo0001`) plays a `Demos/*.dem` back via `+script` — a deeper
   entity/gameplay test. Needs `SE1_TFE_DATA` / `SE1_TSE_DATA` (Steam dirs by default).
   Modules load from beside the exe (or its `Debug/`).
+- Anything that opens a window (smoke, check.sh, manual runs) goes on an Xvfb display
+  (`Xvfb :99 -screen 0 1280x960x24 &` then `DISPLAY=:99`), never the user's screen.
+- `tools/hudcmp.sh ref|check [build-dir]` — HUD pixel comparison: every preset's frozen
+  preview on its own 2560x1440 Xvfb, with `ui_bPreviewFreeze` (clock pinned, no damage
+  shake). `ref` saves `tools/hudref/` (gitignored: it holds retail HUD art, never commit
+  it), `check` compares and keeps the diffs. A worktree build of an older commit runs with
+  its own `games/`, so references come from the last known-good build.
 - `tools/golden-ids.py dump|check <file>` — snapshots/verifies every entity classID,
   property `(classID<<8|propNum,type)` and state code from the generated `*_tables.h`;
   fails if any baseline ID changed (additions allowed). Protects serialized content.
@@ -94,6 +101,11 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   `Sources/External/lua51/` are vendored (don't replace them; see their READMEs).
 - `Sources/External/SDL2/` is upstream SDL — never edit.
 - Git signing is configured with no key: commit with `git commit --no-gpg-sign`.
+- **A crashed or killed build leaves truncated (often zero-byte) object files** that make
+  treats as up to date, so the next build links them and the modules fail to load with
+  undefined symbols (e.g. `_apenPlayers`). After any build crash, always delete them
+  before rebuilding: `find build -name '*.o' -size 0 -delete` (also any `*.o` newer than
+  the crash that `nm` shows as empty), then rebuild with fewer jobs (`-j2`).
 - Stale packaging files still reference the removed `Sam*` trees and
   `FIRST_ENCOUNTER` (`.github/workflows/cibuild.yml`, whose msbuild jobs name the deleted
   `.sln` files,
