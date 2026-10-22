@@ -3420,7 +3420,9 @@ void CLuaMenu::Initialize_t(void)
       lm_pState->pmgTitle->mg_lnNode.ln_Pred = NULL;
       gm_lhGadgets.AddTail(lm_pState->pmgTitle->mg_lnNode);
     }
-    Update();
+    // only the open menu now; another one is laid out when it opens, after its
+    // on_open (its items may read what on_open sets)
+    if (pgmCurrentMenu == this) Update();
     return;
   }
   static CTString strError;
