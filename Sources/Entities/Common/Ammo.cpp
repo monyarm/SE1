@@ -49,7 +49,16 @@ static void load(void)
     at.label = field<std::string>(d, at.key, "name");
     sol::optional<std::string> icon = d["icon"];
     at.icon = icon ? *icon : "";
-    at.stored = -1;
+    sol::optional<int> pack = d["pack"];
+    at.pack = pack ? *pack : at.max;
+    at.old_count = at.old_max = at.old_pack = -1;
+    sol::optional<sol::table> old = d["old_save"];
+    if (old) {
+      at.old_count = field<int>(*old, at.key, "count");
+      at.old_max = field<int>(*old, at.key, "max");
+    }
+    sol::optional<int> oldPack = d["old_pack"];
+    if (oldPack) at.old_pack = *oldPack;
     _aatTypes.push_back(at);
   }
   std::sort(_aatTypes.begin(), _aatTypes.end(), by_key_type);
@@ -100,7 +109,7 @@ static void load(void)
   char ach[64];
   for (size_t i = 0; i < _aatTypes.size(); i++) {
     const AmmoType &at = _aatTypes[i];
-    snprintf(ach, sizeof(ach), "|%d|%d|%d|", at.id, at.max, at.value);
+    snprintf(ach, sizeof(ach), "|%d|%d|%d|%d|%d|%d|%d|", at.id, at.max, at.value, at.pack, at.old_count, at.old_max, at.old_pack);
     strDump += "type|" + at.key + ach + at.label + "\n";
   }
   for (size_t i = 0; i < _aapPickups.size(); i++) {
@@ -128,15 +137,10 @@ void Ammo_Load(void)
   load();
 }
 
-void Ammo_BindStorage(const char *const *astrStored, int ctStored)
+int Ammo_TypeIndex(const std::string &key)
 {
   Ammo_Load();
-  for (size_t t = 0; t < _aatTypes.size(); t++) {
-    AmmoType &at = _aatTypes[t];
-    at.stored = -1;
-    for (int i = 0; i < ctStored; i++) if (at.key == astrStored[i]) at.stored = i;
-    if (at.stored < 0) FatalError("ammo.lua: this game has no storage for ammo type %s", at.key.c_str());
-  }
+  return type_index(key);
 }
 
 const std::vector<int> &Ammo_HudOrder(void) { return _aiHudOrder; }

@@ -68,6 +68,23 @@ def collect():
     return lines
 
 
+# Property numbers retired on purpose: the data moved out of properties (an entity's
+# Read_t loads old saves and levels through CEntity::GetRetiredProperty). They may
+# vanish from the baseline, and must never be declared again with another meaning.
+RETIRED = {
+    # ammo counts/maximums, now ammo.lua types (`old_save` maps them)
+    ("CPlayerWeapons", n) for n in range(40, 56)
+} | {
+    # AmmoPack per-type amounts, now ammo.lua types (`old_pack` maps them)
+    ("CAmmoPack", n) for n in range(10, 18)
+}
+
+
+def retired(row):
+    f = row.split("\t")
+    return f[0] == "prop" and (f[1], int(f[3])) in RETIRED
+
+
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "dump"
     if mode == "dump":
@@ -84,7 +101,13 @@ def main():
             return 2
         baseline = set(Path(sys.argv[2]).read_text().splitlines())
         current = collect()
-        missing = sorted(baseline - current)
+        reused = sorted(r for r in current if retired(r))
+        if reused:
+            sys.stderr.write("FAIL: retired property number(s) declared again:\n")
+            for row in reused:
+                sys.stderr.write("  - " + row + "\n")
+            return 1
+        missing = sorted(r for r in baseline - current if not retired(r))
         added = sorted(current - baseline)
         if missing:
             sys.stderr.write(

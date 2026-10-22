@@ -22,37 +22,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #define SURFACE_WATER 12
 #define SURFACE_RED_SAND 13
 
-// Max ammo
-#define MAX_BULLETS INDEX(500)
-#define MAX_SHELLS INDEX(100)
-#define MAX_ROCKETS INDEX(50)
-#define MAX_GRENADES INDEX(50)
-//#define MAX_NAPALM INDEX(250)
-#define MAX_ELECTRICITY INDEX(400)
-#define MAX_IRONBALLS INDEX(30)
-//#define MAX_NUKEBALLS INDEX(3)
-
-// Bit shifters for ammo
-#define AMMO_BULLETS      0
-#define AMMO_SHELLS       1
-#define AMMO_ROCKETS      2
-#define AMMO_GRENADES     3
-//#define AMMO_NAPALM       4
-#define AMMO_ELECTRICITY  5
-//#define AMMO_NUKEBALLS    6
-#define AMMO_IRONBALLS    7
-
-
-// Ammo mana Value
-#define AV_SHELLS         INDEX(70)
-#define AV_BULLETS        INDEX(10)
-#define AV_ROCKETS        INDEX(150)
-#define AV_GRENADES       INDEX(150)
-#define AV_ELECTRICITY    INDEX(250)
-#define AV_IRONBALLS      INDEX(700)
-//#define AV_NUKEBALLS      INDEX(1800)
-//#define AV_NAPALM         INDEX(200)
-
 enum EmptyShellType {
   ESL_BULLET = 0,
   ESL_SHOTGUN = 1,

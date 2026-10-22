@@ -79,7 +79,10 @@ merged into one `Sources/` and deleted — do not reintroduce them.
 - **Entity class IDs are frozen.** Every `.es` starts with a numeric class ID; property IDs
   are `(classID<<8)|propID` and are serialized into worlds/levels, savegames and network.
   Overlay `.es` files must stay byte-identical (never edit IDs); additive classes go in the
-  base, true variants shadow via the overlay.
+  base, true variants shadow via the overlay. The one exception: a property whose data
+  moved out of properties may be removed if the class's `Read_t` still loads it from old
+  saves/levels via `CEntity::GetRetiredProperty`; its number goes on the `RETIRED` list in
+  `tools/golden-ids.py` and is never declared again.
 - No **retail** Croteam/Serious Sam game data in the repo (`SE1_00.gro` etc. — it comes from
   installs). Croteam's engine resource bundle (`SE1_10.gro`) ships in their GPLv2 repo, so it
   is probably OK for *non-branded* base resources — but weigh carefully: art-under-GPL is

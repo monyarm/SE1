@@ -171,12 +171,8 @@ enum WeaponType {
 
 #include "Entities/Common/Ammo.h"
 #include "Entities/Common/Weapons.h"
+#include "Entities/AmmoPack.h"
 
-// The ammo types of ammo.lua this game has properties for, in the order of
-// CPlayerWeapons::AmmoCount() and AmmoMax().
-static const char *_astrAmmoStored[] = {
-  "bullets", "shells", "rockets", "grenades", "electricity", "ironballs"
-};
 
 // position of weapon model -- weapon 0 is never used
 static FLOAT wpn_fH[MAX_WEAPONS+1];
@@ -424,7 +420,6 @@ void CPlayerWeapons_Precache(ULONG ulAvailable)
 }
 
 void CPlayerWeapons_Init(void) {
-  Ammo_BindStorage(_astrAmmoStored, sizeof(_astrAmmoStored)/sizeof(_astrAmmoStored[0]));
   Weapons_Load();
 
   // declare weapon position controls
@@ -544,23 +539,8 @@ properties:
  33 FLOAT3D m_vRayHit     = FLOAT3D(0,0,0), // coordinates where ray hit
  34 FLOAT3D m_vRayHitLast = FLOAT3D(0,0,0), // for lerping
 
- // ammo for all weapons
- 40 INDEX m_iBullets        = 0,
- 41 INDEX m_iMaxBullets     = MAX_BULLETS,
- 42 INDEX m_iShells         = 0,
- 43 INDEX m_iMaxShells      = MAX_SHELLS,
- 44 INDEX m_iRockets        = 0,
- 45 INDEX m_iMaxRockets     = MAX_ROCKETS,
- 46 INDEX m_iGrenades       = 0,
- 47 INDEX m_iMaxGrenades    = MAX_GRENADES,
-// 48 INDEX m_iNapalm         = 0,
-// 49 INDEX m_iMaxNapalm      = MAX_NAPALM,
- 50 INDEX m_iElectricity    = 0,
- 51 INDEX m_iMaxElectricity = MAX_ELECTRICITY,
- 52 INDEX m_iIronBalls      = 0,
- 53 INDEX m_iMaxIronBalls   = MAX_IRONBALLS,
-// 54 INDEX m_iNukeBalls      = 0,
-// 55 INDEX m_iMaxNukeBalls   = MAX_NUKEBALLS,
+// 40-55: the ammo counts and maximums, now data (ammo.lua `old_save` maps old saves);
+// retired, never reuse these numbers
 
 // weapons specific
 // knife
@@ -593,6 +573,9 @@ properties:
 262 FLOAT m_tmDrawStartTime = 0.0f,
 
 {
+  // every ammo type's count and maximum, by Ammo_Types() index (see AmmoCount)
+  CStaticStackArray<INDEX> m_aiAmmo;
+  CStaticStackArray<INDEX> m_aiMaxAmmo;
   CEntity *penBullet;
   CPlacement3D plBullet;
   FLOAT3D vBulletDestination;
@@ -2058,29 +2041,77 @@ functions:
   // the count and the maximum of ammo type iType (an Ammo_Types() index)
   INDEX *AmmoCount(INDEX iType)
   {
-    switch (Ammo_Types()[iType].stored) {
-      case 0: return &m_iBullets;
-      case 1: return &m_iShells;
-      case 2: return &m_iRockets;
-      case 3: return &m_iGrenades;
-      case 4: return &m_iElectricity;
-      case 5: return &m_iIronBalls;
-    }
-    ASSERTALWAYS("ammo type without storage");
-    return NULL;
+    AmmoReady();
+    return &m_aiAmmo[iType];
   }
   INDEX *AmmoMax(INDEX iType)
   {
-    switch (Ammo_Types()[iType].stored) {
-      case 0: return &m_iMaxBullets;
-      case 1: return &m_iMaxShells;
-      case 2: return &m_iMaxRockets;
-      case 3: return &m_iMaxGrenades;
-      case 4: return &m_iMaxElectricity;
-      case 5: return &m_iMaxIronBalls;
+    AmmoReady();
+    return &m_aiMaxAmmo[iType];
+  }
+  // size the arrays for ammo.lua's types: none yet, unmodified maximums
+  void AmmoReady(void)
+  {
+    const INDEX ct = Ammo_Types().size();
+    while (m_aiAmmo.Count() < ct) {
+      m_aiMaxAmmo.Push() = Ammo_Types()[m_aiAmmo.Count()].max;
+      m_aiAmmo.Push() = 0;
     }
-    ASSERTALWAYS("ammo type without storage");
-    return NULL;
+  }
+  // the ammo count weapon iWeapon fires from
+  INDEX *AmmoOf(INDEX iWeapon)
+  {
+    static INDEX iNone = 0;
+    const WeaponDef *pwd = Weapon_ById(iWeapon);
+    if (pwd==NULL || pwd->ammo<0) { iNone = 0; return &iNone; }
+    return AmmoCount(pwd->ammo);
+  }
+
+  // the ammo is saved by type name, after the properties
+  void Write_t(CTStream *ostr) // throw char *
+  {
+    CRationalEntity::Write_t(ostr);
+    AmmoReady();
+    ostr->WriteID_t("AMMN");
+    (*ostr)<<m_aiAmmo.Count();
+    for (INDEX i=0; i<m_aiAmmo.Count(); i++) {
+      CTString strKey = Ammo_Types()[i].key.c_str();
+      (*ostr)<<strKey<<m_aiAmmo[i]<<m_aiMaxAmmo[i];
+    }
+  }
+  void Read_t(CTStream *istr) // throw char *
+  {
+    CRationalEntity::Read_t(istr);
+    m_aiAmmo.PopAll();
+    m_aiMaxAmmo.PopAll();
+    AmmoReady();
+    if (istr->PeekID_t()==CChunkID("AMMN")) {
+      istr->ExpectID_t("AMMN");
+      INDEX ct;
+      (*istr)>>ct;
+      for (INDEX i=0; i<ct; i++) {
+        CTString strKey;
+        INDEX iCount, iMax;
+        (*istr)>>strKey>>iCount>>iMax;
+        // a type no script defines any more is dropped
+        const INDEX iType = Ammo_TypeIndex((const char *)strKey);
+        if (iType>=0) { m_aiAmmo[iType] = iCount; m_aiMaxAmmo[iType] = iMax; }
+      }
+    } else {
+      // a save from before: the counts were properties, which ammo.lua names
+      for (INDEX i=0; i<m_aiAmmo.Count(); i++) {
+        const AmmoType &at = Ammo_Types()[i];
+        if (at.old_count>=0) { GetRetiredProperty(at.old_count, m_aiAmmo[i]); }
+        if (at.old_max>=0) { GetRetiredProperty(at.old_max, m_aiMaxAmmo[i]); }
+      }
+    }
+  }
+  export void Copy(CEntity &enOther, ULONG ulFlags)
+  {
+    CRationalEntity::Copy(enOther, ulFlags);
+    CPlayerWeapons *penOther = (CPlayerWeapons *)(&enOther);
+    m_aiAmmo = penOther->m_aiAmmo;
+    m_aiMaxAmmo = penOther->m_aiMaxAmmo;
   }
 
   // add default ammount of ammunition when receiving a weapon
@@ -2224,48 +2255,35 @@ functions:
 
     ASSERT(ee.ee_slEvent == EVENTCODE_EAmmoPackItem);
     EAmmoPackItem &eapi = (EAmmoPackItem &)ee;
-    if( (eapi.iShells>0 && m_iShells<m_iMaxShells) ||
-        (eapi.iBullets>0 && m_iBullets<m_iMaxBullets) ||
-        (eapi.iRockets>0 && m_iRockets<m_iMaxRockets) ||
-        (eapi.iGrenades>0 && m_iGrenades<m_iMaxGrenades) ||
-//        (eapi.iNapalm>0 && m_iNapalm<m_iMaxNapalm) ||
-        (eapi.iElectricity>0 && m_iElectricity<m_iMaxElectricity) ||
-        (eapi.iIronBalls>0 && m_iIronBalls<m_iMaxIronBalls)
-/*        || (eapi.iNukeBalls>0 && m_iNukeBalls<m_iMaxNukeBalls) */)
-    {
-      // add ammo from back pack
-      m_iShells+=eapi.iShells;
-      m_iBullets+=eapi.iBullets;
-      m_iRockets+=eapi.iRockets;
-      m_iGrenades+=eapi.iGrenades;
-//      m_iNapalm+=eapi.iNapalm;
-      m_iElectricity+=eapi.iElectricity;
-      m_iIronBalls+=eapi.iIronBalls;
-//      m_iNukeBalls+=eapi.iNukeBalls;
-      // make sure we don't have more ammo than maximum
-      ClampAllAmmo();
-
-      // preapare message string
-      CTString strMessage;
-      if( eapi.iShells != 0) {strMessage.PrintF("%s %d %s,", (const char*)strMessage, eapi.iShells, TRANS("Shells"));}
-      if( eapi.iBullets != 0) {strMessage.PrintF("%s %d %s,", (const char*)strMessage, eapi.iBullets, TRANS("Bullets"));}
-      if( eapi.iRockets != 0) {strMessage.PrintF("%s %d %s,", (const char*)strMessage, eapi.iRockets, TRANS("Rockets"));}
-      if( eapi.iGrenades != 0) {strMessage.PrintF("%s %d %s,", (const char*)strMessage, eapi.iGrenades, TRANS("Grenades"));}
-//      if( eapi.iNapalm != 0) {strMessage.PrintF("%s %d %s,", strMessage, eapi.iNapalm, TRANS("Napalm"));}
-      if( eapi.iElectricity != 0) {strMessage.PrintF("%s %d %s,", (const char*)strMessage, eapi.iElectricity, TRANS("Cells"));}
-      if( eapi.iIronBalls != 0) {strMessage.PrintF("%s %d %s,", (const char*)strMessage, eapi.iIronBalls, TRANS("Cannonballs"));}
-//      if( eapi.iNukeBalls != 0) {strMessage.PrintF("%s %d %s,", strMessage, eapi.iNukeBalls, TRANS("Nuke balls"));}
-
-      INDEX iLen = strlen(strMessage);
-      if( iLen>0 && strMessage[iLen-1]==',')
-      {
-        strMessage.DeleteChar(iLen-1);
-      };
-
-      ((CPlayer&)*m_penPlayer).ItemPicked(strMessage, 0);
-      return TRUE;
+    CAmmoPack *penPack = (CAmmoPack *)&*eapi.penPack;
+    // taken only when it gives something not yet full
+    BOOL bUseful = FALSE;
+    for (INDEX i=0; i<(INDEX)Ammo_Types().size(); i++) {
+      if (penPack->Amount(i)>0 && *AmmoCount(i)<*AmmoMax(i)) { bUseful = TRUE; }
     }
-    return FALSE;
+    if (!bUseful) {
+      return FALSE;
+    }
+    // add ammo from back pack, and list it in the message
+    CTString strMessage;
+    for (INDEX i=0; i<(INDEX)Ammo_Types().size(); i++) {
+      const INDEX iAmount = penPack->Amount(i);
+      *AmmoCount(i) += iAmount;
+      if (iAmount!=0) {
+        strMessage.PrintF("%s %d %s,", (const char*)strMessage, iAmount, TranslateConst(Ammo_Types()[i].label.c_str(), 0));
+      }
+    }
+    // make sure we don't have more ammo than maximum
+    ClampAllAmmo();
+
+    INDEX iLen = strlen(strMessage);
+    if( iLen>0 && strMessage[iLen-1]==',')
+    {
+      strMessage.DeleteChar(iLen-1);
+    };
+
+    ((CPlayer&)*m_penPlayer).ItemPicked(strMessage, 0);
+    return TRUE;
   }
 
   /*
@@ -2677,7 +2695,7 @@ functions:
         b3rdPersonView = FALSE;
       }
 
-      INDEX ctBulletsFired = ClampUp(m_iBulletsOnFireStart-m_iBullets, INDEX(200));
+      INDEX ctBulletsFired = ClampUp(m_iBulletsOnFireStart-(*AmmoOf(WEAPON_MINIGUN)), INDEX(200));
       for( INDEX iSmoke=0; iSmoke<ctBulletsFired/10; iSmoke++)
       {
         ShellLaunchData *psldSmoke = &pl.m_asldData[pl.m_iFirstEmptySLD];
@@ -3291,7 +3309,7 @@ procedures:
   // ***************** FIRE SINGLESHOTGUN *****************
   FireSingleShotgun() {
     // fire one shell
-    if (m_iShells>0) {
+    if ((*AmmoOf(WEAPON_SINGLESHOTGUN))>0) {
       GetAnimator()->FireAnimation(BODY_ANIM_SHOTGUN_FIRELONG, 0);
       FireBullets(wpn_fFX[WEAPON_SINGLESHOTGUN], wpn_fFY[WEAPON_SINGLESHOTGUN],
         FireNumber(WEAPON_SINGLESHOTGUN, "range"), FireNumber(WEAPON_SINGLESHOTGUN, "damage"), (INDEX)FireNumber(WEAPON_SINGLESHOTGUN, "pellets"),
@@ -3299,7 +3317,7 @@ procedures:
       DoRecoil();
       SpawnRangeSound(60.0f);
       if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Snglshotgun_fire");}
-      DecAmmo(m_iShells, 1);
+      DecAmmo((*AmmoOf(WEAPON_SINGLESHOTGUN)), 1);
       SetFlare(0, FLARE_ADD);
       PlayLightAnim(LIGHT_ANIM_COLT_SHOTGUN, 0);
       m_moWeapon.PlayAnim(GetSP()->sp_bCooperative ? SINGLESHOTGUN_ANIM_FIRE1 : SINGLESHOTGUN_ANIM_FIRE1FAST, 0);
@@ -3378,7 +3396,7 @@ procedures:
           (GetSP()->sp_bCooperative ? SINGLESHOTGUN_ANIM_FIRE1:SINGLESHOTGUN_ANIM_FIRE1FAST) ) -
           (GetSP()->sp_bCooperative ? 0.5f : 0.375f) );
       // no ammo -> change weapon
-      if (m_iShells<=0) { SelectNewWeapon(); }
+      if ((*AmmoOf(WEAPON_SINGLESHOTGUN))<=0) { SelectNewWeapon(); }
     } else {
       ASSERTALWAYS("SingleShotgun - Auto weapon change not working.");
       m_bFireWeapon = m_bHasAmmo = FALSE;
@@ -3389,7 +3407,7 @@ procedures:
   // ***************** FIRE DOUBLESHOTGUN *****************
   FireDoubleShotgun() {
     // fire two shell
-    if (m_iShells>1) {
+    if ((*AmmoOf(WEAPON_DOUBLESHOTGUN))>1) {
       GetAnimator()->FireAnimation(BODY_ANIM_SHOTGUN_FIRELONG, 0);
       FireBullets(wpn_fFX[WEAPON_DOUBLESHOTGUN], wpn_fFY[WEAPON_DOUBLESHOTGUN],
         FireNumber(WEAPON_DOUBLESHOTGUN, "range"), FireNumber(WEAPON_DOUBLESHOTGUN, "damage"), (INDEX)FireNumber(WEAPON_DOUBLESHOTGUN, "pellets"),
@@ -3397,7 +3415,7 @@ procedures:
       DoRecoil();
       SpawnRangeSound(70.0f);
       if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Dblshotgun_fire");}
-      DecAmmo(m_iShells, 2);
+      DecAmmo((*AmmoOf(WEAPON_DOUBLESHOTGUN)), 2);
       SetFlare(0, FLARE_ADD);
       PlayLightAnim(LIGHT_ANIM_COLT_SHOTGUN, 0);
       m_moWeapon.PlayAnim(GetSP()->sp_bCooperative ? DOUBLESHOTGUN_ANIM_FIRE : DOUBLESHOTGUN_ANIM_FIREFAST, 0);
@@ -3460,7 +3478,7 @@ procedures:
       }
 
       autowait(GetSP()->sp_bCooperative ? 0.25f : 0.15f);
-      if (m_iShells>=2) {
+      if ((*AmmoOf(WEAPON_DOUBLESHOTGUN))>=2) {
         CPlayer &pl = (CPlayer&)*m_penPlayer;
         PlaySound(pl.m_soWeapon1, SOUND_DOUBLESHOTGUN_RELOAD, SOF_3D|SOF_VOLUMETRIC);
       }
@@ -3468,7 +3486,7 @@ procedures:
         (GetSP()->sp_bCooperative ? DOUBLESHOTGUN_ANIM_FIRE : DOUBLESHOTGUN_ANIM_FIREFAST)) -
         (GetSP()->sp_bCooperative ? 0.25f : 0.15f) );
       // no ammo -> change weapon
-      if (m_iShells<=1) { SelectNewWeapon(); }
+      if ((*AmmoOf(WEAPON_DOUBLESHOTGUN))<=1) { SelectNewWeapon(); }
     } else {
       ASSERTALWAYS("DoubleShotgun - Auto weapon change not working.");
       m_bFireWeapon = m_bHasAmmo = FALSE;
@@ -3478,7 +3496,7 @@ procedures:
 
   // ***************** FIRE TOMMYGUN *****************
   TommyGunStart() {
-    m_iBulletsOnFireStart = m_iBullets;
+    m_iBulletsOnFireStart = (*AmmoOf(WEAPON_TOMMYGUN));
     CPlayer &pl = (CPlayer&)*m_penPlayer;
     PlaySound(pl.m_soWeapon0, SOUND_SILENCE, SOF_3D|SOF_VOLUMETRIC);      // stop possible sounds
     pl.m_soWeapon0.Set3DParameters(25.0f, 1.0f, 1.5f, 1.0f);      // fire
@@ -3493,7 +3511,7 @@ procedures:
     CPlayer &pl = (CPlayer&)*m_penPlayer;
     if( pl.m_pstState!=PST_DIVE && hud_bShowWeapon)
     {
-      INDEX ctBulletsFired = ClampUp(m_iBulletsOnFireStart-m_iBullets, INDEX(100));
+      INDEX ctBulletsFired = ClampUp(m_iBulletsOnFireStart-(*AmmoOf(WEAPON_TOMMYGUN)), INDEX(100));
       for( INDEX iSmoke=0; iSmoke<ctBulletsFired/6.0; iSmoke++)
       {
         ShellLaunchData *psldSmoke = &pl.m_asldData[pl.m_iFirstEmptySLD];
@@ -3521,12 +3539,12 @@ procedures:
 
   FireTommyGun() {
     // fire one bullet
-    if (m_iBullets>0) {
+    if ((*AmmoOf(WEAPON_TOMMYGUN))>0) {
       FireMachineBullet(wpn_fFX[WEAPON_TOMMYGUN], wpn_fFY[WEAPON_TOMMYGUN],
         FireNumber(WEAPON_TOMMYGUN, "range"), FireNumber(WEAPON_TOMMYGUN, "damage"), FireNumber(WEAPON_TOMMYGUN, "jitter"), FireNumber(WEAPON_TOMMYGUN, "size"));
       SpawnRangeSound(50.0f);
       if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Tommygun_fire");}
-      DecAmmo(m_iBullets, 1);
+      DecAmmo((*AmmoOf(WEAPON_TOMMYGUN)), 1);
       SetFlare(0, FLARE_ADD);
       m_moWeapon.PlayAnim(TOMMYGUN_ANIM_FIRE, AOF_LOOPING|AOF_NORESTART);
 
@@ -3569,7 +3587,7 @@ procedures:
 
       autowait(0.1f);
       // no ammo -> change weapon
-      if (m_iBullets<=0) { SelectNewWeapon(); }
+      if ((*AmmoOf(WEAPON_TOMMYGUN))<=0) { SelectNewWeapon(); }
     } else {
       ASSERTALWAYS("TommyGun - Auto weapon change not working.");
       m_bFireWeapon = m_bHasAmmo = FALSE;
@@ -3625,18 +3643,18 @@ procedures:
     PlaySound(pl.m_soWeapon1, SOUND_MINIGUN_ROTATE, SOF_3D|SOF_LOOP|SOF_VOLUMETRIC|SOF_SMOOTHCHANGE);
     if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Minigun_rotate");}
     // if firing
-    if(HoldingFire() && m_iBullets>0) {
+    if(HoldingFire() && (*AmmoOf(WEAPON_MINIGUN))>0) {
       // play fire sound
       PlaySound(pl.m_soWeapon0, SOUND_MINIGUN_FIRE, SOF_3D|SOF_LOOP|SOF_VOLUMETRIC);
       PlayLightAnim(LIGHT_ANIM_TOMMYGUN, AOF_LOOPING);
       GetAnimator()->FireAnimation(BODY_ANIM_MINIGUN_FIRESHORT, AOF_LOOPING);
     }
 
-    m_iBulletsOnFireStart = m_iBullets;
+    m_iBulletsOnFireStart = (*AmmoOf(WEAPON_MINIGUN));
     // while holding fire
     while (HoldingFire()) {
       // check for ammo pickup during empty spinning
-      if (!m_bHasAmmo && m_iBullets>0) {
+      if (!m_bHasAmmo && (*AmmoOf(WEAPON_MINIGUN))>0) {
         CPlayer &pl = (CPlayer&)*m_penPlayer;
         PlaySound(pl.m_soWeapon0, SOUND_MINIGUN_FIRE, SOF_3D|SOF_LOOP|SOF_VOLUMETRIC);
         if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Minigun_fire");}
@@ -3646,13 +3664,13 @@ procedures:
       }
 
       // if has ammo
-      if (m_iBullets>0) {
+      if ((*AmmoOf(WEAPON_MINIGUN))>0) {
         // fire a bullet
         FireMachineBullet(wpn_fFX[WEAPON_MINIGUN], wpn_fFY[WEAPON_MINIGUN],
           FireNumber(WEAPON_MINIGUN, "range"), FireNumber(WEAPON_MINIGUN, "damage"), FireNumber(WEAPON_MINIGUN, "jitter"), FireNumber(WEAPON_MINIGUN, "size"));
         DoRecoil();
         SpawnRangeSound(60.0f);
-        DecAmmo(m_iBullets, 1);
+        DecAmmo((*AmmoOf(WEAPON_MINIGUN)), 1);
         SetFlare(0, FLARE_ADD);
 
         /* add one empty bullet shell */
@@ -3748,14 +3766,14 @@ procedures:
     if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Minigun_rotatedown");}
 
     // while still spinning and should not fire
-    while ( m_aMiniGunSpeed>0 && (!HoldingFire() || m_iBullets<=0)) {
+    while ( m_aMiniGunSpeed>0 && (!HoldingFire() || (*AmmoOf(WEAPON_MINIGUN))<=0)) {
       autowait(MINIGUN_TICKTIME);
       // spin
       m_aMiniGunLast = m_aMiniGun;
       m_aMiniGun+=m_aMiniGunSpeed*MINIGUN_TICKTIME;
       m_aMiniGunSpeed-=MINIGUN_SPINDNACC*MINIGUN_TICKTIME;
 
-      if (m_iBullets<=0) {
+      if ((*AmmoOf(WEAPON_MINIGUN))<=0) {
         SelectNewWeapon();
       }
 
@@ -3773,7 +3791,7 @@ procedures:
     m_aMiniGunLast = m_aMiniGun;
 
     // if should fire
-    if (HoldingFire() && m_iBullets>0) {
+    if (HoldingFire() && (*AmmoOf(WEAPON_MINIGUN))>0) {
       // start spinup
       jump MiniGunSpinUp();
     }
@@ -3782,12 +3800,12 @@ procedures:
     ((CPlayerAnimator&)*((CPlayer&)*m_penPlayer).m_penAnimator).m_fLastActionTime = _pTimer->CurrentTick();
 
     // if out of ammo
-    if (m_iBullets<=0) { 
+    if ((*AmmoOf(WEAPON_MINIGUN))<=0) { 
       // can wait without changing while holding fire - specific for movie sequence
-      while(HoldingFire() && m_iBullets<=0) {
+      while(HoldingFire() && (*AmmoOf(WEAPON_MINIGUN))<=0) {
         autowait(0.1f);
       }
-      if (m_iBullets<=0) {
+      if ((*AmmoOf(WEAPON_MINIGUN))<=0) {
         // select new weapon
         SelectNewWeapon(); 
       }
@@ -3798,7 +3816,7 @@ procedures:
   // ***************** FIRE ROCKETLAUNCHER *****************
   FireRocketLauncher() {
     // fire one grenade
-    if (m_iRockets>0) {
+    if ((*AmmoOf(WEAPON_ROCKETLAUNCHER))>0) {
       GetAnimator()->FireAnimation(BODY_ANIM_MINIGUN_FIRELONG, 0);
       m_moWeapon.PlayAnim(ROCKETLAUNCHER_ANIM_FIRE, 0);
       FireRocket();
@@ -3806,7 +3824,7 @@ procedures:
       DoRecoil();
       SpawnRangeSound(20.0f);
       if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Rocketlauncher_fire");}
-      DecAmmo(m_iRockets, 1);
+      DecAmmo((*AmmoOf(WEAPON_ROCKETLAUNCHER)), 1);
       // sound
       CPlayer &pl = (CPlayer&)*m_penPlayer;
       if( pl.m_soWeapon0.IsPlaying())
@@ -3829,7 +3847,7 @@ procedures:
       pmo->StretchModel(FLOAT3D(1, 1, 1));
 
       // no ammo -> change weapon
-      if (m_iRockets<=0) { SelectNewWeapon(); }
+      if ((*AmmoOf(WEAPON_ROCKETLAUNCHER))<=0) { SelectNewWeapon(); }
     } else {
       ASSERTALWAYS("RocketLauncher - Auto weapon change not working.");
       m_bFireWeapon = m_bHasAmmo = FALSE;
@@ -3859,14 +3877,14 @@ procedures:
 
 
     // release spring and fire one grenade
-    if (m_iGrenades>0)
+    if ((*AmmoOf(WEAPON_GRENADELAUNCHER))>0)
     {
       // fire grenade
       INDEX iPower = INDEX((_pTimer->CurrentTick()-F_TEMP)/_pTimer->TickQuantum);
       FireGrenade( iPower);
       SpawnRangeSound(10.0f);
       if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Gnadelauncher");}
-      DecAmmo(m_iGrenades, 1);
+      DecAmmo((*AmmoOf(WEAPON_GRENADELAUNCHER)), 1);
       // sound
       CPlayer &pl = (CPlayer&)*m_penPlayer;
       PlaySound(pl.m_soWeapon0, SOUND_GRENADELAUNCHER_FIRE, SOF_3D|SOF_VOLUMETRIC);
@@ -3888,7 +3906,7 @@ procedures:
       ResetWeaponMovingOffset();
 
       // no ammo -> change weapon
-      if (m_iGrenades<=0)
+      if ((*AmmoOf(WEAPON_GRENADELAUNCHER))<=0)
       {
         SelectNewWeapon();
       }
@@ -3908,7 +3926,7 @@ procedures:
   // ***************** FIRE PIPEBOMB *****************
   FirePipeBomb() {
     // drop one pipebomb
-    if (m_iGrenades>=0) {
+    if ((*AmmoOf(WEAPON_GRENADELAUNCHER))>=0) {
       // fire bomb
       if (m_bPipeBombDropped) {
         m_bPipeBombDropped = FALSE;
@@ -3921,7 +3939,7 @@ procedures:
         CPlayer &pl = (CPlayer&)*m_penPlayer;
         PlaySound(pl.m_soWeapon0, SOUND_PIPEBOMB_FIRE, SOF_3D|SOF_VOLUMETRIC);
         // no ammo -> change weapon
-        if (m_iGrenades<=0) {
+        if ((*AmmoOf(WEAPON_GRENADELAUNCHER))<=0) {
           autowait(m_moWeaponSecond.GetAnimLength(HANDWITHSTICK_ANIM_STICKFIRE)-0.35f);
           SelectNewWeapon();
           return EEnd();
@@ -3950,7 +3968,7 @@ procedures:
         autowait(0.2f);
         // drop bomb
         DropPipebomb();
-        DecAmmo(m_iGrenades, 1);
+        DecAmmo((*AmmoOf(WEAPON_GRENADELAUNCHER)), 1);
         RemoveAttachmentFromModel(m_moWeapon, HANDWITHBOMB_ATTACHMENT_BOMB);
         autowait(0.2f);
         // open stick shield
@@ -3999,15 +4017,15 @@ procedures:
 
   FlamerFire() {
     // while holding fire
-    while (HoldingFire() && m_iNapalm>0) {
+    while (HoldingFire() && (*AmmoOf(WEAPON_FLAMER))>0) {
       // fire
       FireFlame();
-      DecAmmo(m_iNapalm, 1);
+      DecAmmo((*AmmoOf(WEAPON_FLAMER)), 1);
       SpawnRangeSound(30.0f);
       autowait(0.1f);
     }
 
-    if (m_iNapalm<=0) {
+    if ((*AmmoOf(WEAPON_FLAMER))<=0) {
       m_bHasAmmo = FALSE;
     }
 
@@ -4028,7 +4046,7 @@ procedures:
     m_moWeapon.PlayAnim(FLAMER_ANIM_FIREEND, 0);
     autowait(m_moWeapon.GetAnimLength(FLAMER_ANIM_FIREEND));
 
-    if (m_iNapalm<=0) {
+    if ((*AmmoOf(WEAPON_FLAMER))<=0) {
       // select new weapon
       SelectNewWeapon(); 
     }
@@ -4038,12 +4056,12 @@ procedures:
   // ***************** FIRE LASER *****************
   FireLaser() {
     // fire one cell
-    if (m_iElectricity>0) {
+    if ((*AmmoOf(WEAPON_LASER))>0) {
       autowait(0.1f);
       m_moWeapon.PlayAnim(LASER_ANIM_FIRE, AOF_LOOPING|AOF_NORESTART);
       FireLaserRay();
       if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Laser_fire");}
-      DecAmmo(m_iElectricity, 1);
+      DecAmmo((*AmmoOf(WEAPON_LASER)), 1);
       // sound
       SpawnRangeSound(20.0f);
       CPlayer &pl = (CPlayer&)*m_penPlayer;
@@ -4073,7 +4091,7 @@ procedures:
       // next barrel
       m_iLaserBarrel = (m_iLaserBarrel+1)&3;
       // no napalm -> change weapon
-      if (m_iElectricity<=0) { SelectNewWeapon(); }
+      if ((*AmmoOf(WEAPON_LASER))<=0) { SelectNewWeapon(); }
     } else {
       ASSERTALWAYS("Laser - Auto weapon change not working.");
       m_bFireWeapon = m_bHasAmmo = FALSE;
@@ -4110,13 +4128,13 @@ procedures:
 
   FireGhostBuster() {
     // fire one cell
-    if (m_iElectricity>0) {
+    if ((*AmmoOf(WEAPON_LASER))>0) {
       FireGhostBusterRay();
-      DecAmmo(m_iElectricity, 1);
+      DecAmmo((*AmmoOf(WEAPON_LASER)), 1);
       SpawnRangeSound(20.0f);
       autowait(0.05f);
       // no napalm -> change weapon
-      if (m_iElectricity<=0) { SelectNewWeapon(); }
+      if ((*AmmoOf(WEAPON_LASER))<=0) { SelectNewWeapon(); }
     } else {
       ASSERTALWAYS("GhostBuster - Auto weapon change not working.");
       m_bFireWeapon = m_bHasAmmo = FALSE;
@@ -4134,7 +4152,7 @@ procedures:
     F_OFFSET_CHG = 0.0f;
     m_fWeaponDrawPower = 0.0f;
     CPlayer &pl = (CPlayer&)*m_penPlayer;
-    if( m_iIronBalls&1)
+    if( (*AmmoOf(WEAPON_IRONCANNON))&1)
     {
       pl.m_soWeapon0.Set3DParameters(25.0f, 1.0f, 3.0f, 1.0f);
       PlaySound(pl.m_soWeapon0, SOUND_CANNON_PREPARE, SOF_3D|SOF_VOLUMETRIC);
@@ -4156,7 +4174,7 @@ procedures:
     }
     m_tmDrawStartTime = 0.0f;
     CPlayer &pl = (CPlayer&)*m_penPlayer;
-    if( m_iIronBalls&1)
+    if( (*AmmoOf(WEAPON_IRONCANNON))&1)
     {
       // turn off the sound
       pl.m_soWeapon0.Set3DParameters(25.0f, 1.0f, 0.0f, 1.0f);
@@ -4168,14 +4186,14 @@ procedures:
     }
     
     // fire one ball
-    if ( ((m_iIronBalls>0) && (m_iCurrentWeapon == WEAPON_IRONCANNON) ) /*||
+    if ( (((*AmmoOf(WEAPON_IRONCANNON))>0) && (m_iCurrentWeapon == WEAPON_IRONCANNON) ) /*||
          ((m_iNukeBalls>0) && (m_iCurrentWeapon == WEAPON_NUKECANNON) ) */)
     {
       INDEX iPower = INDEX((_pTimer->CurrentTick()-TM_START)/_pTimer->TickQuantum);
       GetAnimator()->FireAnimation(BODY_ANIM_MINIGUN_FIRELONG, 0);
 
       // adjust volume of cannon fireing acording to launch power
-      if( m_iIronBalls&1)
+      if( (*AmmoOf(WEAPON_IRONCANNON))&1)
       {
         pl.m_soWeapon2.Set3DParameters(100.0f, 25.0f, 2.0f+iPower*0.05f, 1.0f);
         PlaySound(pl.m_soWeapon2, SOUND_CANNON, SOF_3D|SOF_VOLUMETRIC);
@@ -4197,7 +4215,7 @@ procedures:
       {
       */
       if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Canon");}
-      DecAmmo(m_iIronBalls, 1);
+      DecAmmo((*AmmoOf(WEAPON_IRONCANNON)), 1);
 //      }
       SpawnRangeSound(30.0f);
 
@@ -4217,7 +4235,7 @@ procedures:
       ResetWeaponMovingOffset();
 
       // no cannon balls -> change weapon
-      if ( ((m_iIronBalls<=0) && (m_iCurrentWeapon == WEAPON_IRONCANNON) ) /*||
+      if ( (((*AmmoOf(WEAPON_IRONCANNON))<=0) && (m_iCurrentWeapon == WEAPON_IRONCANNON) ) /*||
            ((m_iNukeBalls<=0) && (m_iCurrentWeapon == WEAPON_NUKECANNON) ) */)
       {
         SelectNewWeapon();

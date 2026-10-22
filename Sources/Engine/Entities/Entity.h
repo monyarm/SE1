@@ -230,6 +230,11 @@ public:
 
   /* Read all properties from a stream. */
   void ReadProperties_t(CTStream &istrm);  // throw char *
+  /* The value a saved INDEX-like property of this entity's class had, when the
+     class no longer declares it: valid in the entity's own Read_t, right after its
+     properties were read, so data moved out of properties can still be loaded from
+     old saves and levels. iPropertyNumber is its number in the .es file. */
+  BOOL GetRetiredProperty(INDEX iPropertyNumber, INDEX &iValue);
   /* Write all properties to a stream. */
   void WriteProperties_t(CTStream &ostrm); // throw char *
   /* Copy entity properties from another entity of same class. */

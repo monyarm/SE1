@@ -45,8 +45,16 @@ plan. Ordered roughly by the recommended implementation sequence.
   exists).
   - **E1, ammo (done):** `games/Sam1/ammo.lua` (and TSE's layer) define the ammo
     types (max, mana value, name, take-ammo bit) and the pickups (what each gives).
-    Left in C++: which property holds each type, the pickups' models, and
-    `AmmoPack` (its per-type properties and editor defaults).
+    The player's ammo and `AmmoPack`'s amounts are no longer properties: they are
+    per-type arrays saved by type name (chunks `AMMN`, `APAK`), so a mod type needs
+    no C++. Old saves and levels still load: their numbers are read through
+    `CEntity::GetRetiredProperty`, mapped by each type's `old_save`/`old_pack`, and
+    the retired numbers are listed in `tools/golden-ids.py`. Left in C++: the
+    pickups' models.
+  - **WorldEditor is broken for ammo packs** until the dehardcoding is finished:
+    their per-type amounts have no static properties for its property sheet to edit,
+    and saving extra types into levels waits for the new level format. Editor support
+    (data-driven editable fields) is delegated to the editor work below.
   - **E2, weapon data (done for gameplay):** `games/Sam1/weapons.lua` with the
     TFE and TSE layers: ids, pickups, names and Netricsa messages, ammo type,
     starting ammo, the number-key slots, the next/previous order and the
@@ -73,9 +81,8 @@ plan. Ordered roughly by the recommended implementation sequence.
   - **E5, new weapons:** firing sequences as data (a step list: `anim`, `bullets`,
     `projectile`, `wait`, `eject`, ...) run by one generic procedure whose position is
     saved in properties; models, textures and sounds named by path in `weapons.lua` and
-    loaded at runtime, so new weapons need no ES component IDs. Comes with 8 spare
-    ammo count/max properties (new property IDs) for ammo types that have no named
-    property.
+    loaded at runtime, so new weapons need no ES component IDs. New ammo types need
+    nothing more: ammo is saved by type name.
 - **API surface.** Expose the Classics Patch API shape (the SE1 precedent) plus a
   BromScript-style `RegisterHook` entry point, with a minimal library set: Core,
   Shell, Timer, Message, World, Entities.

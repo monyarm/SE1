@@ -28,6 +28,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Templates/Stock_CAnimData.h>
 #include <Engine/Templates/Stock_CTextureData.h>
 #include <Engine/Templates/Stock_CModelData.h>
+#include <vector>
 #include <Engine/Templates/Stock_CSoundData.h>
 #include <Engine/Templates/Stock_CEntityClass.h>
 #include <Engine/Templates/StaticArray.cpp>
@@ -93,9 +94,25 @@ void CEntity::WriteEntityPointer_t(CTStream *ostrm, CEntityPointer pen)
 /*
  * Read all properties from a stream.
  */
+// The INDEX-like properties the last ReadProperties_t skipped (full ID, value).
+static std::vector<std::pair<ULONG, INDEX> > _aRetiredProperties;
+
+BOOL CEntity::GetRetiredProperty(INDEX iPropertyNumber, INDEX &iValue)
+{
+  const ULONG ulID = (ULONG(en_pecClass->ec_pdecDLLClass->dec_iID)<<8) + ULONG(iPropertyNumber);
+  for (size_t i = 0; i < _aRetiredProperties.size(); i++) {
+    if (_aRetiredProperties[i].first == ulID) {
+      iValue = _aRetiredProperties[i].second;
+      return TRUE;
+    }
+  }
+  return FALSE;
+}
+
 void CEntity::ReadProperties_t(CTStream &istrm) // throw char *
 {
   istrm.ExpectID_t("PRPS");  // 'properties'
+  _aRetiredProperties.clear();
   CDLLEntityClass *pdecDLLClass = en_pecClass->ec_pdecDLLClass;
   INDEX ctProperties;
   // read number of properties (note that this doesn't have to be same as number
@@ -143,9 +160,10 @@ void CEntity::ReadProperties_t(CTStream &istrm) // throw char *
       case CEntityProperty::EPT_ILLUMINATIONTYPE:
       case CEntityProperty::EPT_COLOR:
       case CEntityProperty::EPT_ANGLE: {
-        // skip INDEX
+        // skip INDEX, keeping it for GetRetiredProperty
         INDEX iDummy;
         istrm>>iDummy;
+        _aRetiredProperties.push_back(std::make_pair(ulID, iDummy));
 
       } break;
       // if it is FLOAT

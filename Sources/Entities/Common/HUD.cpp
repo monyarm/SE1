@@ -1666,14 +1666,17 @@ DECL_DLL void HUD_RenderPreview( INDEX iDrawportLo, INDEX iDrawportHi )
         1<<(WEAPON_KNIFE-1) | 1<<(WEAPON_COLT-1) | 1<<(WEAPON_SINGLESHOTGUN-1)
       | 1<<(WEAPON_TOMMYGUN-1)   | 1<<(WEAPON_ROCKETLAUNCHER-1);
     sppenPreviewWeapons->m_iColtBullets = 6;
-    sppenPreviewWeapons->m_iShells = 23;
-    sppenPreviewWeapons->m_iMaxShells = 60;
-    sppenPreviewWeapons->m_iBullets = 141;
-    sppenPreviewWeapons->m_iMaxBullets = 250;
-    sppenPreviewWeapons->m_iRockets = 7;
-    sppenPreviewWeapons->m_iMaxRockets = 15;
-    sppenPreviewWeapons->m_iGrenades = 0;
-    sppenPreviewWeapons->m_iMaxGrenades = 30;
+    // the ammo of each listed weapon: (weapon, count, maximum)
+    static const INDEX aiSample[][3] = {
+      { WEAPON_SINGLESHOTGUN, 23, 60 }, { WEAPON_TOMMYGUN, 141, 250 },
+      { WEAPON_ROCKETLAUNCHER, 7, 15 }, { WEAPON_GRENADELAUNCHER, 0, 30 },
+    };
+    for (INDEX i = 0; i < 4; i++) {
+      const WeaponDef *pwd = Weapon_ById(aiSample[i][0]);
+      if (pwd == NULL || pwd->ammo < 0) continue;
+      *sppenPreviewWeapons->AmmoCount(pwd->ammo) = aiSample[i][1];
+      *sppenPreviewWeapons->AmmoMax(pwd->ammo) = aiSample[i][2];
+    }
     sppenPreview->m_ctUnreadMessages = 3;
   }
 

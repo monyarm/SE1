@@ -17,6 +17,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 %{
 #include "Entities/StdH/StdH.h"
 #include "Models/Items/ItemHolder/ItemHolder.h"
+#include "Entities/Common/Ammo.h"
 %}
 
 uses "Entities/Item";
@@ -29,14 +30,7 @@ enum AmmoPackType {
 
 // event for sending through receive item
 event EAmmoPackItem {
-  INDEX iShells,                
-  INDEX iBullets,                
-  INDEX iRockets,                
-  INDEX iGrenades,                
-//  INDEX iNapalm,                
-  INDEX iElectricity,                
-  INDEX iIronBalls,                
-//  INDEX iNukeBalls,                
+  CEntityPointer penPack,   // the pack: its amounts are per ammo type (CAmmoPack::Amount)
 };
 
 class CAmmoPack : CItem {
@@ -46,14 +40,14 @@ thumbnail "Thumbnails\\AmmoPack.tbn";
 properties:
   1 enum AmmoPackType  m_aptPackType    "Type" 'Y' = APT_CUSTOM,     // pack type
 
- 10 INDEX m_iShells                "Shells"        'S'   = MAX_SHELLS,
- 11 INDEX m_iBullets               "Bullets"       'B'   = MAX_BULLETS, 
- 12 INDEX m_iRockets               "Rockets"       'C'   = MAX_ROCKETS, 
- 13 INDEX m_iGrenades              "Grenades"      'G'   = MAX_GRENADES,
-// 14 INDEX m_iNapalm                "Napalm"        'P'   = MAX_NAPALM,
- 15 INDEX m_iElectricity           "Electricity"   'E'   = MAX_ELECTRICITY,
- 16 INDEX m_iIronBalls             "Iron balls"    'I'   = MAX_IRONBALLS,
-// 17 INDEX m_iNukeBalls             "Nuke balls"    'U'   = MAX_NUKEBALLS,
+// 10-17: the amounts per ammo type, now data (ammo.lua `old_pack` maps old levels);
+// retired, never reuse these numbers
+
+{
+  // the amount of every ammo type, by Ammo_Types() index; empty until read or
+  // first used (a new pack then gets each type's `pack` amount)
+  CStaticStackArray<INDEX> m_aiAmount;
+}
 
 components:
   0 class   CLASS_BASE        "Classes\\Item.ecl",
@@ -74,6 +68,61 @@ components:
 213 sound SOUND_PICK             "Sounds\\Items\\Ammo.wav",
 
 functions:
+  // the amount of ammo type iType this pack gives
+  INDEX Amount(INDEX iType)
+  {
+    AmountReady();
+    return m_aiAmount[iType];
+  }
+  void AmountReady(void)
+  {
+    while (m_aiAmount.Count() < (INDEX)Ammo_Types().size()) {
+      m_aiAmount.Push() = Ammo_Types()[m_aiAmount.Count()].pack;
+    }
+  }
+
+  // the amounts are saved by type name, after the properties
+  void Write_t(CTStream *ostr) // throw char *
+  {
+    CItem::Write_t(ostr);
+    AmountReady();
+    ostr->WriteID_t("APAK");
+    (*ostr)<<m_aiAmount.Count();
+    for (INDEX i=0; i<m_aiAmount.Count(); i++) {
+      CTString strKey = Ammo_Types()[i].key.c_str();
+      (*ostr)<<strKey<<m_aiAmount[i];
+    }
+  }
+  void Read_t(CTStream *istr) // throw char *
+  {
+    CItem::Read_t(istr);
+    // what was read decides every type; one it doesn't name gives none
+    m_aiAmount.PopAll();
+    for (INDEX i=0; i<(INDEX)Ammo_Types().size(); i++) { m_aiAmount.Push() = 0; }
+    if (istr->PeekID_t()==CChunkID("APAK")) {
+      istr->ExpectID_t("APAK");
+      INDEX ct;
+      (*istr)>>ct;
+      for (INDEX i=0; i<ct; i++) {
+        CTString strKey;
+        INDEX iAmount;
+        (*istr)>>strKey>>iAmount;
+        const INDEX iType = Ammo_TypeIndex((const char *)strKey);
+        if (iType>=0) { m_aiAmount[iType] = iAmount; }
+      }
+    } else {
+      // a level or save from before: the amounts were properties, which ammo.lua names
+      for (INDEX i=0; i<m_aiAmount.Count(); i++) {
+        if (Ammo_Types()[i].old_pack>=0) { GetRetiredProperty(Ammo_Types()[i].old_pack, m_aiAmount[i]); }
+      }
+    }
+  }
+  export void Copy(CEntity &enOther, ULONG ulFlags)
+  {
+    CItem::Copy(enOther, ulFlags);
+    m_aiAmount = ((CAmmoPack *)&enOther)->m_aiAmount;
+  }
+
   void Precache(void) {
     PrecacheSound(SOUND_PICK);
   }
@@ -96,22 +145,13 @@ functions:
   {
     pes->es_ctCount = 1;
     pes->es_ctAmmount = 1;
-    // compile description
-//    pes->es_strName.PrintF("Back pack: %d Shells, %d Bullets, %d Rockets, %d Grenades, %d Napalm, %d Electricity, %d Iron balls, %d Nuke balls",
-//      m_iShells, m_iBullets, m_iRockets, m_iGrenades, m_iNapalm, m_iElectricity, m_iIronBalls, m_iNukeBalls); 
-    pes->es_strName.PrintF("Back pack: %d Shells, %d Bullets, %d Rockets, %d Grenades, %d Electricity, %d Iron balls",
-      m_iShells, m_iBullets, m_iRockets, m_iGrenades, m_iElectricity, m_iIronBalls); 
-
-    // calculate value
-    pes->es_fValue = 
-      m_iShells*AV_SHELLS + 
-      m_iBullets*AV_BULLETS + 
-      m_iRockets*AV_ROCKETS + 
-      m_iGrenades*AV_GRENADES + 
-//      m_iNapalm*AV_NAPALM + 
-      m_iElectricity*AV_ELECTRICITY + 
-      m_iIronBalls*AV_IRONBALLS /*+ 
-      m_iNukeBalls*AV_NUKEBALLS*/;
+    // compile description and value
+    pes->es_strName = "Back pack:";
+    pes->es_fValue = 0;
+    for (INDEX i=0; i<(INDEX)Ammo_Types().size(); i++) {
+      pes->es_strName.PrintF("%s %d %s,", (const char *)pes->es_strName, Amount(i), Ammo_Types()[i].label.c_str());
+      pes->es_fValue += Amount(i)*Ammo_Types()[i].value;
+    }
 
     pes->es_iScore = 0;
     return TRUE;
@@ -141,14 +181,11 @@ functions:
 
     m_fValue = 1.0f;
     m_fRespawnTime = 30.0f;
-    if( m_iShells != 0) {m_strDescription.PrintF("%s: Shells (%d)", (const char *) m_strDescription, m_iShells);}
-    if( m_iBullets != 0) {m_strDescription.PrintF("%s: Bullets (%d)", (const char *) m_strDescription, m_iBullets);}
-    if( m_iRockets != 0) {m_strDescription.PrintF("%s: Rockets (%d)", (const char *) m_strDescription, m_iRockets);}
-    if( m_iGrenades != 0) {m_strDescription.PrintF("%s: Grenades (%d)", (const char *) m_strDescription, m_iGrenades);}
-//    if( m_iNapalm != 0) {m_strDescription.PrintF("%s: Napalm (%d)", (const char *) m_strDescription, m_iNapalm);}
-    if( m_iElectricity != 0) {m_strDescription.PrintF("%s: Electricity (%d)", (const char *) m_strDescription, m_iElectricity);}
-    if( m_iIronBalls != 0) {m_strDescription.PrintF("%s: Iron balls (%d)", (const char *) m_strDescription, m_iIronBalls);}
-//    if( m_iNukeBalls != 0) {m_strDescription.PrintF("%s: Nuke balls (%d)", (const char *) m_strDescription, m_iNukeBalls);}
+    for (INDEX i=0; i<(INDEX)Ammo_Types().size(); i++) {
+      if (Amount(i) != 0) {
+        m_strDescription.PrintF("%s: %s (%d)", (const char *) m_strDescription, Ammo_Types()[i].label.c_str(), Amount(i));
+      }
+    }
   }
 
   void AdjustDifficulty(void)
@@ -177,14 +214,7 @@ procedures:
 
     // send ammo to entity
     EAmmoPackItem eAmmo;
-    eAmmo.iShells = m_iShells;
-    eAmmo.iBullets = m_iBullets;
-    eAmmo.iRockets = m_iRockets;
-    eAmmo.iGrenades = m_iGrenades;
-//    eAmmo.iNapalm = m_iNapalm;
-    eAmmo.iElectricity = m_iElectricity;
-    eAmmo.iIronBalls = m_iIronBalls;
-//    eAmmo.iNukeBalls = m_iNukeBalls;
+    eAmmo.penPack = this;
     // if health is received
     if (epass.penOther->ReceiveItem(eAmmo)) {
       // play the pickup sound
@@ -199,19 +229,10 @@ procedures:
   };
 
   Main() {
-    m_iShells = Clamp( m_iShells, INDEX(0), MAX_SHELLS);
-    m_iBullets = Clamp( m_iBullets, INDEX(0), MAX_BULLETS);
-    m_iRockets = Clamp( m_iRockets, INDEX(0), MAX_ROCKETS);
-    m_iGrenades = Clamp( m_iGrenades, INDEX(0), MAX_GRENADES);
-//    m_iNapalm = Clamp( m_iNapalm, INDEX(0), MAX_NAPALM);
-    m_iElectricity = Clamp( m_iElectricity, INDEX(0), MAX_ELECTRICITY);
-    m_iIronBalls = Clamp( m_iIronBalls, INDEX(0), MAX_IRONBALLS);
-//    m_iNukeBalls = Clamp( m_iNukeBalls, INDEX(0), MAX_NUKEBALLS);
-    
-    Initialize();     // initialize base class
-    StartModelAnim(ITEMHOLDER_ANIM_MEDIUMOSCILATION, AOF_LOOPING|AOF_NORESTART);
-    ForceCollisionBoxIndexChange(ITEMHOLDER_COLLISION_BOX_MEDIUM);
-    SetProperties();  // set properties
+    for (INDEX i=0; i<(INDEX)Ammo_Types().size(); i++) {
+      AmountReady();
+      m_aiAmount[i] = Clamp(m_aiAmount[i], INDEX(0), INDEX(Ammo_Types()[i].max));
+    }
 
     jump CItem::ItemLoop();
   };
