@@ -6,6 +6,7 @@
 --   max    the most a player can carry, before the ammo-quantity setting
 --   value  mana per unit picked up
 --   name   the pickup message
+--   icon   the HUD preset's texture key
 -- Pickups are the level items, found by `id`, their AmmoItemType number in level
 -- files. Each gives one type, multiplied by the ammo-quantity setting when it
 -- spawns, and is refused when the player is full. `per_pickup` marks the two
@@ -15,12 +16,12 @@
 local ammo = {}
 
 ammo.types = {
-  bullets = { id = 0, max = 500, value = 10, name = "Bullets" },
-  shells = { id = 1, max = 100, value = 70, name = "Shells" },
-  rockets = { id = 2, max = 50, value = 150, name = "Rockets" },
-  grenades = { id = 3, max = 50, value = 150, name = "Grenades" },
-  electricity = { id = 5, max = 400, value = 250, name = "Cells" },
-  ironballs = { id = 7, max = 30, value = 700, name = "Cannonballs" },
+  bullets = { id = 0, max = 500, value = 10, name = "Bullets", icon = "abullets" },
+  shells = { id = 1, max = 100, value = 70, name = "Shells", icon = "ashells" },
+  rockets = { id = 2, max = 50, value = 150, name = "Rockets", icon = "arockets" },
+  grenades = { id = 3, max = 50, value = 150, name = "Grenades", icon = "agrenades" },
+  electricity = { id = 5, max = 400, value = 250, name = "Cells", icon = "aelectricity" },
+  ironballs = { id = 7, max = 30, value = 700, name = "Cannonballs", icon = "aironball" },
 }
 
 ammo.pickups = {
@@ -43,5 +44,8 @@ ammo.pickups = {
     gives = { shells = 20, bullets = 200, rockets = 5 },
   },
 }
+
+-- the HUD's ammo list, left to right
+ammo.hud_order = { "shells", "bullets", "rockets", "grenades", "electricity", "ironballs" }
 
 return ammo

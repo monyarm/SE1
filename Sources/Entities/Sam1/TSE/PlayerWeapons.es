@@ -67,8 +67,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 extern INDEX hud_bShowWeapon;
 
-extern const INDEX aiWeaponsRemap[19] = { 0,  1,  10,  2,  3,  4,  5,  6,  7,
-                                          8,  9,  11, 13, 12, 14, 15, 16, 17, 18 };
 #ifdef PLATFORM_UNIX
 extern "C" __attribute__ ((visibility("default"))) FLOAT _fWeaponFOVAdjuster;
 extern "C" __attribute__ ((visibility("default"))) FLOAT _fGlobalFOV;
@@ -475,7 +473,7 @@ void CPlayerWeapons_Precache(ULONG ulAvailable)
 }
 
 void CPlayerWeapons_Init(void) {
-  Ammo_Load(_astrAmmoStored, sizeof(_astrAmmoStored)/sizeof(_astrAmmoStored[0]));
+  Ammo_BindStorage(_astrAmmoStored, sizeof(_astrAmmoStored)/sizeof(_astrAmmoStored[0]));
   Weapons_Load();
 
   // declare weapon position controls

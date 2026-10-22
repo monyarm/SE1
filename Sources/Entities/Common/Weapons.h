@@ -24,6 +24,8 @@ struct WeaponDef {
   int start_mana;       // mana per unit of that ammo
   int upgrade;          // id given instead when it is picked up again, 0 for none
   bool starting;        // every player has it
+  std::string icon;     // the HUD preset's texture key
+  bool hud_row;         // shown in the weapon-change row
   std::vector<int> out_of_ammo;   // ids tried, in order, when it runs dry
 };
 

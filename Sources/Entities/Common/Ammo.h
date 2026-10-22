@@ -18,7 +18,8 @@ struct AmmoType {
   int max;            // before the ammo-quantity setting
   int value;          // mana per unit
   std::string label;  // name, the pickup message (`name` is an ECC keyword)
-  int stored;         // index in the caller's list of stored types (Ammo_Load)
+  std::string icon;   // the HUD preset's texture key
+  int stored;         // index in the list of stored types (Ammo_BindStorage)
 };
 
 // A level item, found by its AmmoItemType number.
@@ -33,9 +34,13 @@ struct AmmoPickup {
   std::vector<std::pair<int, int> > gives;   // (Ammo_Types() index, amount)
 };
 
-// Loads ammo.lua (once; FatalError when it is missing or wrong). `astrStored`
-// lists the types the caller has properties for; every type must be one of them.
-void Ammo_Load(const char *const *astrStored, int ctStored);
+// Loads ammo.lua (once; FatalError when it is missing or wrong).
+void Ammo_Load(void);
+// `astrStored` lists the types the player has properties for, in the order of
+// CPlayerWeapons::AmmoCount(); every type must be one of them.
+void Ammo_BindStorage(const char *const *astrStored, int ctStored);
+// The types the HUD's ammo list shows, left to right (Ammo_Types() indices).
+const std::vector<int> &Ammo_HudOrder(void);
 // Sorted by key.
 const std::vector<AmmoType> &Ammo_Types(void);
 // The pickup with this id (FatalError when there is none).

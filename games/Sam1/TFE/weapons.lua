@@ -14,6 +14,9 @@ t.rocket_launcher.out_of_ammo = weapons.list({ "rocket_launcher", "grenade_launc
 t.grenade_launcher.out_of_ammo = t.rocket_launcher.out_of_ammo
 t.laser.out_of_ammo = weapons.list({ "laser" }, basic)
 
+-- Slots are the controls' ctl_bSelectWeapon[n], not keys: TFE's controls bind key 7
+-- to slot 8 and key 8 to slot 9, so slot 7 stays empty (TFE has no flamethrower;
+-- TSE added it and renumbered its slots and controls).
 weapons.slots = {
   { "knife" },
   { "double_colt", "colt" },

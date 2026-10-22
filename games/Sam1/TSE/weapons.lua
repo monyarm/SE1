@@ -6,12 +6,14 @@ local t = weapons.types
 t.laser.id = 12
 t.iron_cannon.id = 14
 t.chainsaw = {
+  icon = "wchainsaw",
   id = 10,
   item = 11,
   name = "'Bonecracker' P-LAH Chainsaw",
   message = "DataMP\\Messages\\Weapons\\chainsaw.txt",
 }
 t.flamer = {
+  icon = "wflamer",
   id = 11,
   item = 9,
   name = "XOP Flamethrower",
@@ -21,6 +23,7 @@ t.flamer = {
   start_mana = 15,
 }
 t.sniper = {
+  icon = "wsniper",
   id = 13,
   item = 8,
   name = "RAPTOR 16mm Sniper",

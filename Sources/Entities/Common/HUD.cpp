@@ -17,6 +17,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Script/Se1Lua.h>
 #include <sol/sol.hpp>
 #include <stdint.h>
+#include <map>
 #include "Entities/StdH/StdH.h"
 #include "Game/SEColors.h"
 
@@ -24,6 +25,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include <Entities/Player.h>
 #include <Entities/PlayerWeapons.h>
+#include "Entities/Common/Ammo.h"
+#include "Entities/Common/Weapons.h"
 #include <Entities/MusicHolder.h>
 #include <Entities/EnemyBase.h>
 #include <Entities/EnemyCounter.h>
@@ -159,30 +162,8 @@ static INDEX _iArmorIconCount = 0;
 // `[layout.armor] cuts`: armor above cut i uses icon i+1
 static std::vector<FLOAT> _afArmorCuts;
 
-// ammo textures                    
-static CTextureObject _toAShells;
-static CTextureObject _toABullets;
-static CTextureObject _toARockets;
-static CTextureObject _toAGrenades;
-static CTextureObject _toANapalm;
-static CTextureObject _toAElectricity;
-static CTextureObject _toAIronBall;
-static CTextureObject _toASniperBullets;
+// serious bomb icon; the ammo and weapon icons come from ammo.lua and weapons.lua
 static CTextureObject _toASeriousBomb;
-// weapon textures
-static CTextureObject _toWKnife;
-static CTextureObject _toWColt;
-static CTextureObject _toWSingleShotgun;
-static CTextureObject _toWDoubleShotgun;
-static CTextureObject _toWTommygun;
-static CTextureObject _toWSniper;
-static CTextureObject _toWChainsaw;
-static CTextureObject _toWMinigun;
-static CTextureObject _toWRocketLauncher;
-static CTextureObject _toWGrenadeLauncher;
-static CTextureObject _toWFlamer;
-static CTextureObject _toWLaser;
-static CTextureObject _toWIronCannon;
 
 // powerup textures (ORDER IS THE SAME AS IN PLAYER.ES!)
 #define MAX_POWERUPS 4
@@ -209,102 +190,28 @@ struct ColorTransitionTable {
 static struct ColorTransitionTable _cttHUD;
 
 
-// ammo's info structure
+// an ammo type's state on the HUD, by Ammo_Types() index
 struct AmmoInfo {
-  CTextureObject    *ai_ptoAmmo;
-  struct WeaponInfo *ai_pwiWeapon1;
-  struct WeaponInfo *ai_pwiWeapon2;
+  CTextureObject *ai_ptoAmmo;
   INDEX ai_iAmmoAmmount;
   INDEX ai_iMaxAmmoAmmount;
   INDEX ai_iLastAmmoAmmount;
   TIME  ai_tmAmmoChanged;
   BOOL  ai_bHasWeapon;
 };
+static std::vector<AmmoInfo> _aaiAmmo;
 
-// weapons' info structure
-struct WeaponInfo {
-  enum WeaponType  wi_wtWeapon;
-  CTextureObject  *wi_ptoWeapon;
-  struct AmmoInfo *wi_paiAmmo;
-  BOOL wi_bHasWeapon;
-};
+// the ammo and weapon icons, by the preset texture key ammo.lua and weapons.lua name
+static std::map<std::string, CTextureObject> _mapIcons;
 
-extern struct WeaponInfo _awiWeapons[18];
-static struct AmmoInfo _aaiAmmo[8] = {
-  { &_toAShells,        NULL, NULL, 0, 0, 0, -9, FALSE }, //  0
-  { &_toABullets,       NULL, NULL, 0, 0, 0, -9, FALSE }, //  1
-  { &_toARockets,       NULL, NULL, 0, 0, 0, -9, FALSE }, //  2
-  { &_toAGrenades,      NULL, NULL, 0, 0, 0, -9, FALSE }, //  3
-  { &_toANapalm,        NULL, NULL, 0, 0, 0, -9, FALSE }, //  4
-  { &_toAElectricity,   NULL, NULL, 0, 0, 0, -9, FALSE }, //  5
-  { &_toAIronBall,      NULL, NULL, 0, 0, 0, -9, FALSE }, //  6
-  { &_toASniperBullets, NULL, NULL, 0, 0, 0, -9, FALSE }, //  7
-};
-static const INDEX aiAmmoRemap[8] = { 0, 1, 2, 3, 4, 7, 5, 6 };
-
-struct WeaponInfo _awiWeapons[18];
+static CTextureObject *HUD_Icon(const std::string &strKey)
+{
+  if (strKey.empty()) return NULL;
+  std::map<std::string, CTextureObject>::iterator it = _mapIcons.find(strKey);
+  return it == _mapIcons.end() ? NULL : &it->second;
+}
 
 #include "Entities/Common/HudGameData.h"
-
-// Build the weapon/ammo map from this game's enum. The shared entries use enum
-// names both games have; the chainsaw/flamer/sniper slots come from the game
-// data header (empty for TFE), so no per-game table is compiled here.
-static BOOL _bWeaponTableReady = FALSE;
-static void HUD_InitWeaponTable(void)
-{
-  if (_bWeaponTableReady) return;
-  for (INDEX i = 0; i < 18; i++) {
-    _awiWeapons[i].wi_wtWeapon = WEAPON_NONE;
-    _awiWeapons[i].wi_ptoWeapon = NULL;
-    _awiWeapons[i].wi_paiAmmo = NULL;
-    _awiWeapons[i].wi_bHasWeapon = FALSE;
-  }
-  _awiWeapons[WEAPON_KNIFE].wi_wtWeapon = WEAPON_KNIFE;
-  _awiWeapons[WEAPON_KNIFE].wi_ptoWeapon = &_toWKnife;
-  _awiWeapons[WEAPON_COLT].wi_wtWeapon = WEAPON_COLT;
-  _awiWeapons[WEAPON_COLT].wi_ptoWeapon = &_toWColt;
-  _awiWeapons[WEAPON_DOUBLECOLT].wi_wtWeapon = WEAPON_DOUBLECOLT;
-  _awiWeapons[WEAPON_DOUBLECOLT].wi_ptoWeapon = &_toWColt;
-  _awiWeapons[WEAPON_SINGLESHOTGUN].wi_wtWeapon = WEAPON_SINGLESHOTGUN;
-  _awiWeapons[WEAPON_SINGLESHOTGUN].wi_ptoWeapon = &_toWSingleShotgun;
-  _awiWeapons[WEAPON_SINGLESHOTGUN].wi_paiAmmo = &_aaiAmmo[0];
-  _awiWeapons[WEAPON_DOUBLESHOTGUN].wi_wtWeapon = WEAPON_DOUBLESHOTGUN;
-  _awiWeapons[WEAPON_DOUBLESHOTGUN].wi_ptoWeapon = &_toWDoubleShotgun;
-  _awiWeapons[WEAPON_DOUBLESHOTGUN].wi_paiAmmo = &_aaiAmmo[0];
-  _awiWeapons[WEAPON_TOMMYGUN].wi_wtWeapon = WEAPON_TOMMYGUN;
-  _awiWeapons[WEAPON_TOMMYGUN].wi_ptoWeapon = &_toWTommygun;
-  _awiWeapons[WEAPON_TOMMYGUN].wi_paiAmmo = &_aaiAmmo[1];
-  _awiWeapons[WEAPON_MINIGUN].wi_wtWeapon = WEAPON_MINIGUN;
-  _awiWeapons[WEAPON_MINIGUN].wi_ptoWeapon = &_toWMinigun;
-  _awiWeapons[WEAPON_MINIGUN].wi_paiAmmo = &_aaiAmmo[1];
-  _awiWeapons[WEAPON_ROCKETLAUNCHER].wi_wtWeapon = WEAPON_ROCKETLAUNCHER;
-  _awiWeapons[WEAPON_ROCKETLAUNCHER].wi_ptoWeapon = &_toWRocketLauncher;
-  _awiWeapons[WEAPON_ROCKETLAUNCHER].wi_paiAmmo = &_aaiAmmo[2];
-  _awiWeapons[WEAPON_GRENADELAUNCHER].wi_wtWeapon = WEAPON_GRENADELAUNCHER;
-  _awiWeapons[WEAPON_GRENADELAUNCHER].wi_ptoWeapon = &_toWGrenadeLauncher;
-  _awiWeapons[WEAPON_GRENADELAUNCHER].wi_paiAmmo = &_aaiAmmo[3];
-  _awiWeapons[WEAPON_LASER].wi_wtWeapon = WEAPON_LASER;
-  _awiWeapons[WEAPON_LASER].wi_ptoWeapon = &_toWLaser;
-  _awiWeapons[WEAPON_LASER].wi_paiAmmo = &_aaiAmmo[5];
-  _awiWeapons[WEAPON_IRONCANNON].wi_wtWeapon = WEAPON_IRONCANNON;
-  _awiWeapons[WEAPON_IRONCANNON].wi_ptoWeapon = &_toWIronCannon;
-  _awiWeapons[WEAPON_IRONCANNON].wi_paiAmmo = &_aaiAmmo[6];
-
-  HUD_GAME_EXTRA_WEAPONS
-
-  _aaiAmmo[0].ai_pwiWeapon1 = &_awiWeapons[WEAPON_SINGLESHOTGUN];
-  _aaiAmmo[0].ai_pwiWeapon2 = &_awiWeapons[WEAPON_DOUBLESHOTGUN];
-  _aaiAmmo[1].ai_pwiWeapon1 = &_awiWeapons[WEAPON_TOMMYGUN];
-  _aaiAmmo[1].ai_pwiWeapon2 = &_awiWeapons[WEAPON_MINIGUN];
-  _aaiAmmo[2].ai_pwiWeapon1 = &_awiWeapons[WEAPON_ROCKETLAUNCHER];
-  _aaiAmmo[3].ai_pwiWeapon1 = &_awiWeapons[WEAPON_GRENADELAUNCHER];
-  _aaiAmmo[5].ai_pwiWeapon1 = &_awiWeapons[WEAPON_LASER];
-  _aaiAmmo[6].ai_pwiWeapon1 = &_awiWeapons[WEAPON_IRONCANNON];
-
-  HUD_GAME_EXTRA_AMMO
-
-  _bWeaponTableReady = TRUE;
-}
 
 
 // compare functions for qsort()
@@ -408,7 +315,9 @@ static COLOR AddShaker( PIX const pixAmmount, INDEX const iCurrentValue, INDEX &
     // in case of loading (timer got reseted)
     tmChanged = ClampUp( tmChanged, tmNow);
   }
-  
+  // a frozen preview shows the HUD at rest: its clock never moves past a change
+  if (ui_bPreviewFreeze) return NONE;
+
   // no shaker?
   const TIME tmDelta = tmNow - tmChanged;
   if( tmDelta > SHAKE_TIME) return NONE;
@@ -822,33 +731,20 @@ static void HUD_DrawSniperMask( void )
 // fill weapon and ammo table with current state
 static void FillWeaponAmmoTables(void)
 {
+  // InitHUD sizes this; if it stopped early the icons are missing, not the counts
+  Weapons_Load();
+  if (_aaiAmmo.size() != Ammo_Types().size()) _aaiAmmo.resize(Ammo_Types().size(), AmmoInfo());
   // ammo quantities
-  _aaiAmmo[0].ai_iAmmoAmmount    = _penWeapons->m_iShells;
-  _aaiAmmo[0].ai_iMaxAmmoAmmount = _penWeapons->m_iMaxShells;
-  _aaiAmmo[1].ai_iAmmoAmmount    = _penWeapons->m_iBullets;
-  _aaiAmmo[1].ai_iMaxAmmoAmmount = _penWeapons->m_iMaxBullets;
-  _aaiAmmo[2].ai_iAmmoAmmount    = _penWeapons->m_iRockets;
-  _aaiAmmo[2].ai_iMaxAmmoAmmount = _penWeapons->m_iMaxRockets;
-  _aaiAmmo[3].ai_iAmmoAmmount    = _penWeapons->m_iGrenades;
-  _aaiAmmo[3].ai_iMaxAmmoAmmount = _penWeapons->m_iMaxGrenades;
-  HUD_GameFillAmmo(_penWeapons, _aaiAmmo);
-  _aaiAmmo[5].ai_iAmmoAmmount    = _penWeapons->m_iElectricity;
-  _aaiAmmo[5].ai_iMaxAmmoAmmount = _penWeapons->m_iMaxElectricity;
-  _aaiAmmo[6].ai_iAmmoAmmount    = _penWeapons->m_iIronBalls;
-  _aaiAmmo[6].ai_iMaxAmmoAmmount = _penWeapons->m_iMaxIronBalls;
-
-  // prepare ammo table for weapon possesion
-  INDEX i, iAvailableWeapons = _penWeapons->m_iAvailableWeapons;
-  for( i=0; i<8; i++) _aaiAmmo[i].ai_bHasWeapon = FALSE;
-  // weapon possesion
-  for( i=WEAPON_NONE+1; i<WEAPON_LAST; i++)
-  {
-    if( _awiWeapons[i].wi_wtWeapon!=WEAPON_NONE)
-    {
-      // regular weapons
-      _awiWeapons[i].wi_bHasWeapon = (iAvailableWeapons&(1<<(_awiWeapons[i].wi_wtWeapon-1)));
-      if( _awiWeapons[i].wi_paiAmmo!=NULL) _awiWeapons[i].wi_paiAmmo->ai_bHasWeapon |= _awiWeapons[i].wi_bHasWeapon;
-    }
+  for (INDEX i = 0; i < (INDEX)_aaiAmmo.size(); i++) {
+    _aaiAmmo[i].ai_iAmmoAmmount    = *_penWeapons->AmmoCount(i);
+    _aaiAmmo[i].ai_iMaxAmmoAmmount = *_penWeapons->AmmoMax(i);
+    _aaiAmmo[i].ai_bHasWeapon = FALSE;
+  }
+  // an ammo type counts as owned when a weapon using it is
+  const INDEX iAvailableWeapons = _penWeapons->m_iAvailableWeapons;
+  for (size_t i = 0; i < Weapons_Order().size(); i++) {
+    const WeaponDef *pwd = Weapon_ById(Weapons_Order()[i]);
+    if (pwd->ammo >= 0 && (iAvailableWeapons&(1<<(pwd->id-1)))) _aaiAmmo[pwd->ammo].ai_bHasWeapon = TRUE;
   }
 }
 
@@ -1185,7 +1081,7 @@ static void HUD_LuaBuildApi(sol::state &L)
       else if (str == "ammo")  { piLast = &penLast->m_iLastAmmo;   ptmChanged = &penLast->m_tmAmmoChanged; }
     } else if (slot.is<double>()) {
       const INDEX i = (INDEX)slot.as<double>();
-      if (i >= 0 && i < 8) { piLast = &_aaiAmmo[i].ai_iLastAmmoAmmount; ptmChanged = &_aaiAmmo[i].ai_tmAmmoChanged; }
+      if (i >= 0 && i < (INDEX)_aaiAmmo.size()) { piLast = &_aaiAmmo[i].ai_iLastAmmoAmmount; ptmChanged = &_aaiAmmo[i].ai_tmAmmoChanged; }
     }
     FLOAT fMoverX = 0, fMoverY = 0;
     COLOR col = NONE;
@@ -1251,22 +1147,25 @@ static sol::table HUD_LuaPlayer(sol::state_view L, const CPlayer *penOwner)
   p["top_health"] = TOP_HEALTH;
   p["top_armor"] = TOP_ARMOR;
 
-  const INDEX iCurrent = _penWeapons->m_iCurrentWeapon;
-  const INDEX iWanted = _penWeapons->m_iWantedWeapon;
-  CTextureObject *ptoAmmo = _awiWeapons[iCurrent].wi_paiAmmo != NULL ? _awiWeapons[iCurrent].wi_paiAmmo->ai_ptoAmmo : NULL;
-  p["weapon_tex"] = HUD_LuaTex(L, _awiWeapons[iCurrent].wi_ptoWeapon);
-  p["wanted_tex"] = HUD_LuaTex(L, _awiWeapons[iWanted].wi_ptoWeapon);
+  const WeaponDef *pwdCurrent = Weapon_ById(_penWeapons->m_iCurrentWeapon);
+  const WeaponDef *pwdWanted = Weapon_ById(_penWeapons->m_iWantedWeapon);
+  CTextureObject *ptoWeapon = pwdCurrent != NULL ? HUD_Icon(pwdCurrent->icon) : NULL;
+  CTextureObject *ptoWanted = pwdWanted != NULL ? HUD_Icon(pwdWanted->icon) : NULL;
+  CTextureObject *ptoAmmo = pwdCurrent != NULL && pwdCurrent->ammo >= 0 ? _aaiAmmo[pwdCurrent->ammo].ai_ptoAmmo : NULL;
+  p["weapon_tex"] = HUD_LuaTex(L, ptoWeapon);
+  p["wanted_tex"] = HUD_LuaTex(L, ptoWanted);
   p["ammo_tex"] = HUD_LuaTex(L, ptoAmmo);
   p["has_ammo_weapon"] = ptoAmmo != NULL;
-  p["has_weapon"] = _awiWeapons[iCurrent].wi_ptoWeapon != NULL;
+  p["has_weapon"] = ptoWeapon != NULL;
   p["ammo"] = (double)_penWeapons->GetAmmo();
   p["max_ammo"] = (double)_penWeapons->GetMaxAmmo();
   p["infinite_ammo"] = GetSP()->sp_bInfiniteAmmo != 0;
 
   // the ammo list, in the order it is drawn from the right
   sol::table ammo = L.create_table();
-  for (INDEX ii = 7, n = 1; ii >= 0; ii--) {
-    const INDEX i = aiAmmoRemap[ii];
+  const std::vector<int> &aiHud = Ammo_HudOrder();
+  for (INDEX ii = (INDEX)aiHud.size()-1, n = 1; ii >= 0; ii--) {
+    const INDEX i = aiHud[ii];
     const AmmoInfo &ai = _aaiAmmo[i];
     sol::table a = L.create_table();
     a["slot"] = i;
@@ -1274,20 +1173,21 @@ static sol::table HUD_LuaPlayer(sol::state_view L, const CPlayer *penOwner)
     a["amount"] = ai.ai_iAmmoAmmount;
     a["max"] = ai.ai_iMaxAmmoAmmount;
     a["has_weapon"] = ai.ai_bHasWeapon != 0;
-    a["current"] = ptoAmmo == ai.ai_ptoAmmo;
+    a["current"] = ptoAmmo != NULL && ptoAmmo == ai.ai_ptoAmmo;
     ammo[n++] = a;
   }
   p["ammo_list"] = ammo;
 
   // the weapons the player has, in the weapon-change row's order
   sol::table weapons = L.create_table();
-  for (INDEX ii = WEAPON_NONE+1, n = 1; ii < WEAPON_LAST; ii++) {
-    const WeaponInfo &wi = _awiWeapons[aiWeaponsRemap[ii]];
-    if (wi.wi_wtWeapon == WEAPON_NONE || wi.wi_wtWeapon == WEAPON_DOUBLECOLT || !wi.wi_bHasWeapon) continue;
+  for (INDEX ii = 0, n = 1; ii < (INDEX)Weapons_Order().size(); ii++) {
+    const WeaponDef *pwd = Weapon_ById(Weapons_Order()[ii]);
+    if (!pwd->hud_row || !(_penWeapons->m_iAvailableWeapons&(1<<(pwd->id-1)))) continue;
+    CTextureObject *pto = HUD_Icon(pwd->icon);
     sol::table w = L.create_table();
-    w["tex"] = HUD_LuaTex(L, wi.wi_ptoWeapon);
-    w["wanted"] = wi.wi_ptoWeapon == _awiWeapons[iWanted].wi_ptoWeapon;
-    w["empty"] = wi.wi_paiAmmo != NULL && wi.wi_paiAmmo->ai_iAmmoAmmount == 0;
+    w["tex"] = HUD_LuaTex(L, pto);
+    w["wanted"] = pto == ptoWanted;
+    w["empty"] = pwd->ammo >= 0 && _aaiAmmo[pwd->ammo].ai_iAmmoAmmount == 0;
     weapons[n++] = w;
   }
   p["weapons"] = weapons;
@@ -1585,7 +1485,6 @@ extern void InitHUD(void)
   const BOOL bUiPreset = HUD_ResolvePresetForDraw(up);
   _strHudLoadedPreset = bUiPreset ? up.name : std::string();
   if (!bUiPreset) CPrintF("[hud] no ui/hud preset resolved; HUD textures stay unloaded\n");
-  HUD_InitWeaponTable();
   _upHudGameDefault = Se1UiPreset();
   SE_ConfigGetUiDefault("hud", _upHudGameDefault);
   try {
@@ -1620,30 +1519,28 @@ extern void InitHUD(void)
       HUD_LoadPresetTexture(_atoArmor[0], up, "armor");
       _iArmorIconCount = 1;
     }
-    // initialize ammo textures                    
-    HUD_LoadPresetTexture(_toAShells, up, "ashells");
-    HUD_LoadPresetTexture(_toABullets, up, "abullets");
-    HUD_LoadPresetTexture(_toARockets, up, "arockets");
-    HUD_LoadPresetTexture(_toAGrenades, up, "agrenades");
-    HUD_LoadPresetTexture(_toANapalm, up, "anapalm");
-    HUD_LoadPresetTexture(_toAElectricity, up, "aelectricity");
-    HUD_LoadPresetTexture(_toAIronBall, up, "aironball");
-    HUD_LoadOptionalTexture(_toASniperBullets, up, "asniperbullets");
     HUD_LoadOptionalTexture(_toASeriousBomb, up, "aseriousbomb");
-    // initialize weapon textures
-    HUD_LoadPresetTexture(_toWKnife, up, "wknife");
-    HUD_LoadPresetTexture(_toWColt, up, "wcolt");
-    HUD_LoadPresetTexture(_toWSingleShotgun, up, "wsingleshotgun");
-    HUD_LoadPresetTexture(_toWDoubleShotgun, up, "wdoubleshotgun");
-    HUD_LoadPresetTexture(_toWTommygun, up, "wtommygun");
-    HUD_LoadPresetTexture(_toWMinigun, up, "wminigun");
-    HUD_LoadPresetTexture(_toWRocketLauncher, up, "wrocketlauncher");
-    HUD_LoadPresetTexture(_toWGrenadeLauncher, up, "wgrenadelauncher");
-    HUD_LoadPresetTexture(_toWLaser, up, "wlaser");
-    HUD_LoadPresetTexture(_toWIronCannon, up, "wironcannon");
-    HUD_LoadOptionalTexture(_toWChainsaw, up, "wchainsaw");
-    HUD_LoadOptionalTexture(_toWSniper, up, "wsniper");
-    HUD_LoadPresetTexture(_toWFlamer, up, "wflamer");
+    // the ammo and weapon icons ammo.lua and weapons.lua name
+    Weapons_Load();
+    _mapIcons.clear();
+    _aaiAmmo.resize(Ammo_Types().size());
+    for (size_t i = 0; i < Ammo_Types().size(); i++) {
+      AmmoInfo &ai = _aaiAmmo[i];
+      ai.ai_ptoAmmo = NULL;
+      ai.ai_iAmmoAmmount = ai.ai_iMaxAmmoAmmount = ai.ai_iLastAmmoAmmount = 0;
+      ai.ai_tmAmmoChanged = -9;
+      ai.ai_bHasWeapon = FALSE;
+      const std::string &strIcon = Ammo_Types()[i].icon;
+      if (strIcon.empty()) continue;
+      if (_mapIcons.find(strIcon) == _mapIcons.end()) HUD_LoadPresetTexture(_mapIcons[strIcon], up, strIcon.c_str());
+      ai.ai_ptoAmmo = &_mapIcons[strIcon];
+    }
+    for (size_t i = 0; i < Weapons_Order().size(); i++) {
+      const std::string &strIcon = Weapon_ById(Weapons_Order()[i])->icon;
+      if (!strIcon.empty() && _mapIcons.find(strIcon) == _mapIcons.end()) {
+        HUD_LoadPresetTexture(_mapIcons[strIcon], up, strIcon.c_str());
+      }
+    }
     // initialize powerup textures (DO NOT CHANGE ORDER!)
     HUD_LoadOptionalTexture(_atoPowerups[0], up, "powerup1");
     HUD_LoadOptionalTexture(_atoPowerups[1], up, "powerup2");
@@ -1668,29 +1565,10 @@ extern void InitHUD(void)
     HUD_ForceTexture(_toMana);
     for (INDEX i=0; i<_iArmorIconCount; i++) HUD_ForceTexture(_atoArmor[i]);
 
-    HUD_ForceTexture(_toAShells);
-    HUD_ForceTexture(_toABullets);
-    HUD_ForceTexture(_toARockets);
-    HUD_ForceTexture(_toAGrenades);
-    HUD_ForceTexture(_toANapalm);
-    HUD_ForceTexture(_toAElectricity);
-    HUD_ForceTexture(_toAIronBall);
-    HUD_ForceTexture(_toASniperBullets);
     HUD_ForceTexture(_toASeriousBomb);
-
-    HUD_ForceTexture(_toWKnife);
-    HUD_ForceTexture(_toWColt);
-    HUD_ForceTexture(_toWSingleShotgun);
-    HUD_ForceTexture(_toWDoubleShotgun);
-    HUD_ForceTexture(_toWTommygun);
-    HUD_ForceTexture(_toWRocketLauncher);
-    HUD_ForceTexture(_toWGrenadeLauncher);
-    HUD_ForceTexture(_toWChainsaw);
-    HUD_ForceTexture(_toWLaser);
-    HUD_ForceTexture(_toWIronCannon);
-    HUD_ForceTexture(_toWSniper);
-    HUD_ForceTexture(_toWMinigun);
-    HUD_ForceTexture(_toWFlamer);
+    for (std::map<std::string, CTextureObject>::iterator it = _mapIcons.begin(); it != _mapIcons.end(); ++it) {
+      HUD_ForceTexture(it->second);
+    }
     
     HUD_ForceTexture(_atoPowerups[0]);
     HUD_ForceTexture(_atoPowerups[1]);

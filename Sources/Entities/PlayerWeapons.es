@@ -424,7 +424,7 @@ void CPlayerWeapons_Precache(ULONG ulAvailable)
 }
 
 void CPlayerWeapons_Init(void) {
-  Ammo_Load(_astrAmmoStored, sizeof(_astrAmmoStored)/sizeof(_astrAmmoStored[0]));
+  Ammo_BindStorage(_astrAmmoStored, sizeof(_astrAmmoStored)/sizeof(_astrAmmoStored[0]));
   Weapons_Load();
 
   // declare weapon position controls

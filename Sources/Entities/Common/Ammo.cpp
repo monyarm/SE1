@@ -7,6 +7,7 @@
 
 static std::vector<AmmoType> _aatTypes;
 static std::vector<AmmoPickup> _aapPickups;
+static std::vector<int> _aiHudOrder;
 static bool _bLoaded = false;
 
 static bool by_key_type(const AmmoType &a, const AmmoType &b) { return a.key < b.key; }
@@ -26,7 +27,7 @@ template<class T> static T field(const sol::table &t, const std::string &key, co
   return *o;
 }
 
-static void load(const char *const *astrStored, int ctStored)
+static void load(void)
 {
   SE_LuaRandomSeed(1);
   sol::object result;
@@ -46,9 +47,9 @@ static void load(const char *const *astrStored, int ctStored)
     at.max = field<int>(d, at.key, "max");
     at.value = field<int>(d, at.key, "value");
     at.label = field<std::string>(d, at.key, "name");
+    sol::optional<std::string> icon = d["icon"];
+    at.icon = icon ? *icon : "";
     at.stored = -1;
-    for (int i = 0; i < ctStored; i++) if (at.key == astrStored[i]) at.stored = i;
-    if (at.stored < 0) FatalError("ammo.lua: this game has no storage for ammo type %s", at.key.c_str());
     _aatTypes.push_back(at);
   }
   std::sort(_aatTypes.begin(), _aatTypes.end(), by_key_type);
@@ -84,12 +85,22 @@ static void load(const char *const *astrStored, int ctStored)
     }
   }
 
+  sol::optional<sol::table> hud = t["hud_order"];
+  if (hud) {
+    for (size_t i = 1; i <= hud->size(); i++) {
+      const std::string key = (*hud)[i].get<std::string>();
+      const int iType = type_index(key);
+      if (iType < 0) FatalError("ammo.lua: hud_order names unknown ammo type %s", key.c_str());
+      _aiHudOrder.push_back(iType);
+    }
+  }
+
   // the checksum the network check compares between server and clients
   std::string strDump;
   char ach[64];
   for (size_t i = 0; i < _aatTypes.size(); i++) {
     const AmmoType &at = _aatTypes[i];
-    snprintf(ach, sizeof(ach), "|%d|%d|%d|%d|", at.id, at.max, at.value, at.stored);
+    snprintf(ach, sizeof(ach), "|%d|%d|%d|", at.id, at.max, at.value);
     strDump += "type|" + at.key + ach + at.label + "\n";
   }
   for (size_t i = 0; i < _aapPickups.size(); i++) {
@@ -110,12 +121,25 @@ static void load(const char *const *astrStored, int ctStored)
   CPrintF("ammo.lua: %d types, %d pickups, CRC %08x\n", (int)_aatTypes.size(), (int)_aapPickups.size(), ulCRC);
 }
 
-void Ammo_Load(const char *const *astrStored, int ctStored)
+void Ammo_Load(void)
 {
   if (_bLoaded) return;
   _bLoaded = true;
-  load(astrStored, ctStored);
+  load();
 }
+
+void Ammo_BindStorage(const char *const *astrStored, int ctStored)
+{
+  Ammo_Load();
+  for (size_t t = 0; t < _aatTypes.size(); t++) {
+    AmmoType &at = _aatTypes[t];
+    at.stored = -1;
+    for (int i = 0; i < ctStored; i++) if (at.key == astrStored[i]) at.stored = i;
+    if (at.stored < 0) FatalError("ammo.lua: this game has no storage for ammo type %s", at.key.c_str());
+  }
+}
+
+const std::vector<int> &Ammo_HudOrder(void) { return _aiHudOrder; }
 
 const std::vector<AmmoType> &Ammo_Types(void) { return _aatTypes; }
 

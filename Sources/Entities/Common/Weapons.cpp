@@ -74,6 +74,8 @@ static void load(void)
     wd.start_ammo = opt<int>(d, "start_ammo", 0);
     wd.start_mana = opt<int>(d, "start_mana", wd.ammo >= 0 ? Ammo_Types()[wd.ammo].value : 0);
     wd.starting = opt<bool>(d, "starting", false);
+    wd.icon = opt<std::string>(d, "icon", "");
+    wd.hud_row = opt<bool>(d, "hud_row", true);
     wd.upgrade = 0;
     _awdWeapons.push_back(wd);
   }
@@ -136,6 +138,7 @@ static void load(void)
 
 void Weapons_Load(void)
 {
+  Ammo_Load();
   if (_bLoaded) return;
   _bLoaded = true;
   load();
