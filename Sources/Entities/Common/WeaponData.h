@@ -25,6 +25,8 @@ bool WeaponData_Flare(CPlayerWeapons *pw, bool bShow);
 // the shot: `fire_steps`; RunStep does one and returns the seconds to wait after it
 int WeaponData_StepCount(CPlayerWeapons *pw);
 float WeaponData_RunStep(CPlayerWeapons *pw, int iStep);
+// show again every attachment a `show` step may have hidden (a shot cut short)
+void WeaponData_ShowAll(CPlayerWeapons *pw);
 
 // the third-person model (`third_person`), attached to the player's torso model
 bool WeaponData_SetItem(int iWeapon, CModelObject *pmoTorso);

@@ -111,8 +111,11 @@ bool WeaponData_SetModel(CPlayerWeapons *pw)
   } catch (const char *strError) {
     FatalError("weapons.lua: %s", strError);
   }
+  // the animation the stock code started with the model, if any
   sol::table anims;
-  if (Table(pw, "anims", anims)) pw->m_moWeapon.PlayAnim(AnimOrFail(pw->m_moWeapon, ModeString(anims["idle"])), 0);
+  if (Table(pw, "anims", anims) && anims["setup"].valid()) {
+    pw->m_moWeapon.PlayAnim(AnimOrFail(pw->m_moWeapon, ModeString(anims["setup"])), 0);
+  }
   return true;
 }
 
@@ -226,6 +229,8 @@ static void Eject(CPlayerWeapons *pw, const sol::table &step)
 
 static CSoundObject &Channel(CPlayer &pl, const std::string &str)
 {
+  // "free": the first weapon channel not playing (of 0 and 1)
+  if (str == "free") return pl.m_soWeapon0.IsPlaying() ? pl.m_soWeapon1 : pl.m_soWeapon0;
   if (str == "weapon1") return pl.m_soWeapon1;
   if (str == "weapon2") return pl.m_soWeapon2;
   if (str == "weapon3") return pl.m_soWeapon3;
@@ -285,6 +290,17 @@ float WeaponData_RunStep(CPlayerWeapons *pw, int iStep)
     }
   } else if (step["eject"].valid()) {
     Eject(pw, step);
+  } else if (step["projectile"].valid()) {
+    // the stock launchers (each aims from its own weapon's firing source)
+    const std::string str = step["projectile"].get<std::string>();
+    if (str == "rocket") pw->FireRocket();
+    else if (str == "laser") pw->FireLaserRay();
+    else FatalError("weapons.lua: unknown projectile %s", str.c_str());
+  } else if (step["show"].valid()) {
+    // show or hide a view-model attachment (path from the model)
+    CAttachmentModelObject *pamo = AttachmentAt(&pw->m_moWeapon, step["show"].get<sol::table>());
+    const FLOAT f = step["visible"].get_or(true) ? 1.0f : 0.0f;
+    if (pamo != NULL) pamo->amo_moModelObject.StretchModel(FLOAT3D(f, f, f));
   } else if (step["wait"].valid()) {
     return Number(pw, step["wait"]);
   } else if (step["wait_anim"].valid()) {
@@ -295,6 +311,18 @@ float WeaponData_RunStep(CPlayerWeapons *pw, int iStep)
     FatalError("weapons.lua: weapon %d's fire step %d has no known kind", pw->m_iCurrentWeapon, iStep + 1);
   }
   return 0.0f;
+}
+
+void WeaponData_ShowAll(CPlayerWeapons *pw)
+{
+  sol::table steps;
+  if (!Table(pw, "fire_steps", steps)) return;
+  for (int i = 1; i <= (int)steps.size(); i++) {
+    sol::table step = steps[i];
+    if (!step["show"].valid()) continue;
+    CAttachmentModelObject *pamo = AttachmentAt(&pw->m_moWeapon, step["show"].get<sol::table>());
+    if (pamo != NULL) pamo->amo_moModelObject.StretchModel(FLOAT3D(1, 1, 1));
+  }
 }
 
 static bool ItemTable(int iWeapon, sol::table &item)

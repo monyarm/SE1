@@ -34,7 +34,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "Models/Weapons/MiniGun/minigun.h"
 #include "Models/Weapons/MiniGun/Body.h"
 #include "Models/Weapons/GrenadeLauncher/GrenadeLauncher.h"
-#include "Models/Weapons/RocketLauncher/RocketLauncher.h"
 #include "Models/Weapons/Laser/Laser.h"
 #include "Models/Weapons/Laser/Barrel.h"
 #include "Models/Weapons/Cannon/Cannon.h"
@@ -342,16 +341,6 @@ void CPlayerWeapons_Precache(ULONG ulAvailable)
     pdec->PrecacheSound(SOUND_MINIGUN_CLICK    );     
   }
                                          
-  if ( ulAvailable&(1<<(WEAPON_ROCKETLAUNCHER-1)) ) {
-    pdec->PrecacheModel(MODEL_ROCKETLAUNCHER     );   
-    pdec->PrecacheModel(MODEL_RL_BODY            );   
-    pdec->PrecacheModel(MODEL_RL_ROTATINGPART    );   
-    pdec->PrecacheModel(MODEL_RL_ROCKET          );   
-    pdec->PrecacheTexture(TEXTURE_RL_BODY        );     
-    pdec->PrecacheTexture(TEXTURE_RL_ROCKET      );     
-    pdec->PrecacheSound(SOUND_ROCKETLAUNCHER_FIRE);   
-    pdec->PrecacheClass(CLASS_PROJECTILE, PRT_ROCKET);
-  }                                        
 
   if ( ulAvailable&(1<<(WEAPON_GRENADELAUNCHER-1)) ) {
     pdec->PrecacheModel(MODEL_GRENADELAUNCHER       ); 
@@ -491,11 +480,9 @@ void CPlayerWeapons_Init(void) {
 static FLOAT afKnifePos[4] = { -0.01f, 0.25f, 0.0f};
 static FLOAT afColtPos[4] = { -0.01f, 0.1f, 0.0f};
 static FLOAT afDoubleColtPos[4] = { -0.01f, 0.1f, 0.0f};
-static FLOAT afSingleShotgunPos[4] = { 0.0f, 0.1f, 0.0f};
 static FLOAT afDoubleShotgunPos[4] = {  0.0f, 0.1f, 0.0f};
 static FLOAT afTommygunPos[4] = { 0.0f, 0.1f, 0.0f};
 static FLOAT afMinigunPos[4] = { 0.0f, -0.075f, 0.0f};
-static FLOAT afRocketLauncherPos[4] = { -0.175f, 0.19f, -0.23f};
 static FLOAT afGrenadeLauncherPos[4] = { 0.0f, 0.16f, -1.42f};
 static FLOAT afPipebombPos[4] = { 0.01f, 0.04f, -0.44f};
 static FLOAT afFlamerPos[4] = { 0.0f, 0.18f, -0.62f};
@@ -706,14 +693,6 @@ components:
  89 sound   SOUND_MINIGUN_CLICK         "Models\\Weapons\\MiniGun\\Sounds\\Click.wav",
 
 // ************** ROCKET LAUNCHER **************
- 90 model   MODEL_ROCKETLAUNCHER        "Models\\Weapons\\RocketLauncher\\RocketLauncher.mdl",
- 91 model   MODEL_RL_BODY               "Models\\Weapons\\RocketLauncher\\Body.mdl",
- 92 texture TEXTURE_RL_BODY             "Models\\Weapons\\RocketLauncher\\Body.tex",
- 93 model   MODEL_RL_ROTATINGPART       "Models\\Weapons\\RocketLauncher\\RotatingPart.mdl",
- 94 texture TEXTURE_RL_ROTATINGPART     "Models\\Weapons\\RocketLauncher\\RotatingPart.tex",
- 95 model   MODEL_RL_ROCKET             "Models\\Weapons\\RocketLauncher\\Projectile\\Rocket.mdl",
- 96 texture TEXTURE_RL_ROCKET           "Models\\Weapons\\RocketLauncher\\Projectile\\Rocket.tex",
- 97 sound   SOUND_ROCKETLAUNCHER_FIRE   "Models\\Weapons\\RocketLauncher\\Sounds\\_Fire.wav",
 
 // ************** GRENADE LAUNCHER **************
 100 model   MODEL_GRENADELAUNCHER       "Models\\Weapons\\GrenadeLauncher\\GrenadeLauncher.mdl",
@@ -1606,14 +1585,6 @@ functions:
         CModelObject &mo = m_moWeapon.GetAttachmentModel(MINIGUN_ATTACHMENT_BODY)->amo_moModelObject;
         AddAttachmentToModel(this, mo, BODY_ATTACHMENT_FLARE, MODEL_FLARE01, TEXTURE_FLARE01, 0, 0, 0);
         break; }
-      case WEAPON_ROCKETLAUNCHER:
-        SetComponents(this, m_moWeapon, MODEL_ROCKETLAUNCHER, TEXTURE_RL_BODY, 0, 0, 0);
-        AddAttachmentToModel(this, m_moWeapon, ROCKETLAUNCHER_ATTACHMENT_BODY, MODEL_RL_BODY, TEXTURE_RL_BODY, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddAttachmentToModel(this, m_moWeapon, ROCKETLAUNCHER_ATTACHMENT_ROTATINGPART, MODEL_RL_ROTATINGPART, TEXTURE_RL_ROTATINGPART, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddAttachmentToModel(this, m_moWeapon, ROCKETLAUNCHER_ATTACHMENT_ROCKET1, MODEL_RL_ROCKET, TEXTURE_RL_ROCKET, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddAttachmentToModel(this, m_moWeapon, ROCKETLAUNCHER_ATTACHMENT_ROCKET2, MODEL_RL_ROCKET, TEXTURE_RL_ROCKET, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddAttachmentToModel(this, m_moWeapon, ROCKETLAUNCHER_ATTACHMENT_ROCKET3, MODEL_RL_ROCKET, TEXTURE_RL_ROCKET, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        break;
       case WEAPON_GRENADELAUNCHER:
         SetComponents(this, m_moWeapon, MODEL_GRENADELAUNCHER, TEXTURE_GL_BODY, 0, 0, 0);
         AddAttachmentToModel(this, m_moWeapon, GRENADELAUNCHER_ATTACHMENT_BODY, MODEL_GL_BODY, TEXTURE_GL_BODY, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
@@ -2902,8 +2873,6 @@ functions:
         m_moWeapon.PlayAnim(SNIPER_ANIM_WAIT01, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
       case WEAPON_MINIGUN:
         m_moWeapon.PlayAnim(MINIGUN_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
-      case WEAPON_ROCKETLAUNCHER:
-        m_moWeapon.PlayAnim(ROCKETLAUNCHER_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
       case WEAPON_GRENADELAUNCHER:
         m_moWeapon.PlayAnim(GRENADELAUNCHER_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
 /*
@@ -3020,11 +2989,6 @@ functions:
     return m_moWeapon.GetAnimLength(iAnim);
   };
 
-  FLOAT RocketLauncherBoring(void) {
-    // play boring anim
-    m_moWeapon.PlayAnim(ROCKETLAUNCHER_ANIM_WAIT2, AOF_SMOOTHCHANGE);
-    return m_moWeapon.GetAnimLength(ROCKETLAUNCHER_ANIM_WAIT2);
-  };
 
   FLOAT GrenadeLauncherBoring(void) {
     // play boring anim
@@ -3405,9 +3369,6 @@ procedures:
       case WEAPON_MINIGUN:
         m_iAnim = MINIGUN_ANIM_DEACTIVATE;
         break;
-      case WEAPON_ROCKETLAUNCHER:
-        m_iAnim = ROCKETLAUNCHER_ANIM_DEACTIVATE;
-        break;
       case WEAPON_GRENADELAUNCHER:
         m_iAnim = GRENADELAUNCHER_ANIM_DEACTIVATE;
         break;
@@ -3518,9 +3479,6 @@ procedures:
         m_iAnim = MINIGUN_ANIM_ACTIVATE;
         SetFlare(0, FLARE_REMOVE);
         break; }
-      case WEAPON_ROCKETLAUNCHER:
-        m_iAnim = ROCKETLAUNCHER_ANIM_ACTIVATE;
-        break;
       case WEAPON_GRENADELAUNCHER:
         m_iAnim = GRENADELAUNCHER_ANIM_ACTIVATE;
         break;
@@ -3670,7 +3628,6 @@ procedures:
             case WEAPON_DOUBLESHOTGUN: call FireDoubleShotgun(); break;
             case WEAPON_TOMMYGUN: call FireTommyGun(); break;
             case WEAPON_SNIPER: call FireSniper(); break;
-            case WEAPON_ROCKETLAUNCHER: call FireRocketLauncher(); break;
             case WEAPON_GRENADELAUNCHER: call FireGrenadeLauncher(); break;
             case WEAPON_LASER: call FireLaser(); break;
             // a weapon weapons.lua describes in full
@@ -4418,47 +4375,8 @@ procedures:
     jump Idle();
   };
 
-  // ***************** FIRE ROCKETLAUNCHER *****************
-  FireRocketLauncher() {
-    // fire one grenade
-    if ((*AmmoOf(WEAPON_ROCKETLAUNCHER))>0) {
-      GetAnimator()->FireAnimation(BODY_ANIM_MINIGUN_FIRELONG, 0);
-      m_moWeapon.PlayAnim(ROCKETLAUNCHER_ANIM_FIRE, 0);
-      FireRocket();
-
-      DoRecoil();
-      SpawnRangeSound(20.0f);
-      if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Rocketlauncher_fire");}
-      DecAmmo((*AmmoOf(WEAPON_ROCKETLAUNCHER)), 1);
-      // sound
-      CPlayer &pl = (CPlayer&)*m_penPlayer;
-      if( pl.m_soWeapon0.IsPlaying())
-      {
-        PlaySound(pl.m_soWeapon1, SOUND_ROCKETLAUNCHER_FIRE, SOF_3D|SOF_VOLUMETRIC);
-      }
-      else
-      {
-        PlaySound(pl.m_soWeapon0, SOUND_ROCKETLAUNCHER_FIRE, SOF_3D|SOF_VOLUMETRIC);
-      }
-
-      autowait(FireNumber(WEAPON_ROCKETLAUNCHER, "fire_delay"));
-
-      CModelObject *pmo = &(m_moWeapon.GetAttachmentModel(ROCKETLAUNCHER_ATTACHMENT_ROCKET1)->amo_moModelObject);
-      pmo->StretchModel(FLOAT3D(0, 0, 0));
-
-      autowait(m_moWeapon.GetAnimLength(ROCKETLAUNCHER_ANIM_FIRE)-FireNumber(WEAPON_ROCKETLAUNCHER, "fire_delay"));
-
-      CModelObject *pmo = &(m_moWeapon.GetAttachmentModel(ROCKETLAUNCHER_ATTACHMENT_ROCKET1)->amo_moModelObject);
-      pmo->StretchModel(FLOAT3D(1, 1, 1));
-
-      // no ammo -> change weapon
-      if ((*AmmoOf(WEAPON_ROCKETLAUNCHER))<=0) { SelectNewWeapon(); }
-    } else {
-      ASSERTALWAYS("RocketLauncher - Auto weapon change not working.");
-      m_bFireWeapon = m_bHasAmmo = FALSE;
-    }
-    return EEnd();
-  };
+  // FireRocketLauncher was here (the rocket launcher is weapons.lua data); its states stay reserved
+  retired 7 FireData;
 
   // ***************** FIRE GRENADELAUNCHER *****************
   FireGrenadeLauncher()
@@ -5038,7 +4956,6 @@ procedures:
       case WEAPON_TOMMYGUN: fWait = TommyGunBoring(); break;
       case WEAPON_SNIPER: fWait = SniperBoring(); break;
       case WEAPON_MINIGUN: fWait = MiniGunBoring(); break;
-      case WEAPON_ROCKETLAUNCHER: fWait = RocketLauncherBoring(); break;
       case WEAPON_GRENADELAUNCHER: fWait = GrenadeLauncherBoring(); break;
       case WEAPON_FLAMER: fWait = FlamerBoring(); break;
       case WEAPON_CHAINSAW: fWait = ChainsawBoring(); break;
@@ -5106,10 +5023,7 @@ procedures:
   Stopped()
   {
     // make sure we restore all rockets if we are holding the rocket launcher
-    if (m_iCurrentWeapon==WEAPON_ROCKETLAUNCHER) {
-      CModelObject *pmo = &(m_moWeapon.GetAttachmentModel(ROCKETLAUNCHER_ATTACHMENT_ROCKET1)->amo_moModelObject);
-      if (pmo) { pmo->StretchModel(FLOAT3D(1, 1, 1)); }
-    }
+    WeaponData_ShowAll(this);
     // kill all possible sounds, animations, etc
     ResetWeaponMovingOffset();
     CPlayer &pl = (CPlayer&)*m_penPlayer;

@@ -101,7 +101,13 @@ weapons.types = {
       },
     },
     flare = { path = { 1, 0 }, size = 1.0 },
-    anims = { idle = "WAIT1", boring = { "WAIT2", "WAIT3" }, bring_up = "ACTIVATE", put_down = "DEACTIVATE" },
+    anims = {
+      setup = "WAIT1",
+      idle = "WAIT1",
+      boring = { "WAIT2", "WAIT3" },
+      bring_up = "ACTIVATE",
+      put_down = "DEACTIVATE",
+    },
     third_person = {
       at = 3, -- the body's single shotgun attachment
       model = "Models\\Weapons\\SingleShotgun\\SingleShotgunItem.mdl",
@@ -252,6 +258,112 @@ weapons.types = {
     start_ammo = 100,
   },
   rocket_launcher = {
+    model = {
+      model = "Models\\Weapons\\RocketLauncher\\RocketLauncher.mdl",
+      texture = "Models\\Weapons\\RocketLauncher\\Body.tex",
+      attachments = { -- body, rotating part, three rockets
+        {
+          at = 0,
+          model = "Models\\Weapons\\RocketLauncher\\Body.mdl",
+          texture = "Models\\Weapons\\RocketLauncher\\Body.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+        {
+          at = 1,
+          model = "Models\\Weapons\\RocketLauncher\\RotatingPart.mdl",
+          texture = "Models\\Weapons\\RocketLauncher\\RotatingPart.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+        {
+          at = 2,
+          model = "Models\\Weapons\\RocketLauncher\\Projectile\\Rocket.mdl",
+          texture = "Models\\Weapons\\RocketLauncher\\Projectile\\Rocket.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+        {
+          at = 3,
+          model = "Models\\Weapons\\RocketLauncher\\Projectile\\Rocket.mdl",
+          texture = "Models\\Weapons\\RocketLauncher\\Projectile\\Rocket.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+        {
+          at = 4,
+          model = "Models\\Weapons\\RocketLauncher\\Projectile\\Rocket.mdl",
+          texture = "Models\\Weapons\\RocketLauncher\\Projectile\\Rocket.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+      },
+    },
+    anims = { idle = "WAIT1", boring = { "WAIT2" }, bring_up = "ACTIVATE", put_down = "DEACTIVATE" },
+    third_person = {
+      at = 11, -- the body's rocket launcher attachment
+      model = "Models\\Weapons\\RocketLauncher\\RocketLauncherItem.mdl",
+      texture = "Models\\Weapons\\RocketLauncher\\Body.tex",
+      attachments = { -- body, rotating part, four rockets
+        {
+          at = 0,
+          model = "Models\\Weapons\\RocketLauncher\\Body.mdl",
+          texture = "Models\\Weapons\\RocketLauncher\\Body.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+        {
+          at = 1,
+          model = "Models\\Weapons\\RocketLauncher\\RotatingPart.mdl",
+          texture = "Models\\Weapons\\RocketLauncher\\RotatingPart.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+        {
+          at = 2,
+          model = "Models\\Weapons\\RocketLauncher\\Projectile\\Rocket.mdl",
+          texture = "Models\\Weapons\\RocketLauncher\\Projectile\\Rocket.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+        {
+          at = 3,
+          model = "Models\\Weapons\\RocketLauncher\\Projectile\\Rocket.mdl",
+          texture = "Models\\Weapons\\RocketLauncher\\Projectile\\Rocket.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+        {
+          at = 4,
+          model = "Models\\Weapons\\RocketLauncher\\Projectile\\Rocket.mdl",
+          texture = "Models\\Weapons\\RocketLauncher\\Projectile\\Rocket.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+        {
+          at = 5,
+          model = "Models\\Weapons\\RocketLauncher\\Projectile\\Rocket.mdl",
+          texture = "Models\\Weapons\\RocketLauncher\\Projectile\\Rocket.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+      },
+    },
+    body = "minigun",
+    fire_steps = {
+      { body_anim = "MINIGUN_FIRELONG" },
+      { anim = "FIRE" },
+      { projectile = "rocket" },
+      { recoil = true },
+      { range_sound = 20 },
+      { ifeel = "Rocketlauncher_fire" },
+      { ammo = 1 },
+      { sound = "Models\\Weapons\\RocketLauncher\\Sounds\\_Fire.wav", channel = "free" },
+      { wait = "fire_delay" },
+      { show = { 2 }, visible = false }, -- the rocket leaves the tube
+      { wait_anim = "FIRE", minus = "fire_delay" },
+      { show = { 2 }, visible = true },
+    },
     fire = { fire_delay = 0.05 },
     view = {
       h = 2,

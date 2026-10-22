@@ -86,6 +86,7 @@ RETIRED = {
 # in the .es), so the codes after them keep their meaning; their rows may vanish.
 RETIRED_PROCEDURES = {
     ("CPlayerWeapons", "FireSingleShotgun"),   # the single shotgun is weapons.lua data
+    ("CPlayerWeapons", "FireRocketLauncher"),  # the rocket launcher too
 }
 
 
