@@ -227,6 +227,15 @@ static void Eject(CPlayerWeapons *pw, const sol::table &step)
   pl.m_iFirstEmptySLD = (pl.m_iFirstEmptySLD+1) % MAX_FLYING_SHELLS;
 }
 
+// a `projectile` step's stock projectile type, -1 if unknown
+static int ProjectileType(const std::string &str)
+{
+  if (str == "rocket") return PRT_ROCKET;
+  if (str == "grenade") return PRT_GRENADE;
+  if (str == "laser") return PRT_LASER_RAY;
+  return -1;
+}
+
 static CSoundObject &Channel(CPlayer &pl, const std::string &str)
 {
   // "free": the first weapon channel not playing (of 0 and 1)
@@ -244,9 +253,14 @@ float WeaponData_RunStep(CPlayerWeapons *pw, int iStep)
   sol::table step = steps[iStep + 1];
   CPlayer &pl = *pw->GetPlayer();
   const WeaponDef *pwd = Weapon_ById(pw->m_iCurrentWeapon);
+  // a looping step sets m_iFireRepeat to stay; anything else moves on
+  const INDEX iRepeat = pw->m_iFireRepeat;
+  pw->m_iFireRepeat = 0;
+  const FLOAT tmNow = _pTimer->CurrentTick();
+  const FLOAT tmTick = _pTimer->TickQuantum;
 
   // the first step checks there is ammo for the shot
-  if (iStep == 0 && pwd != NULL && pwd->ammo >= 0 && *pw->AmmoCount(pwd->ammo) < pwd->min_ammo) {
+  if (iStep == 0 && iRepeat == 0 && pwd != NULL && pwd->ammo >= 0 && *pw->AmmoCount(pwd->ammo) < pwd->min_ammo) {
     pw->m_bFireWeapon = pw->m_bHasAmmo = FALSE;
     return -1.0f;
   }
@@ -293,15 +307,50 @@ float WeaponData_RunStep(CPlayerWeapons *pw, int iStep)
   } else if (step["projectile"].valid()) {
     // the stock launchers (each aims from its own weapon's firing source)
     const std::string str = step["projectile"].get<std::string>();
+    if (ProjectileType(str) < 0) FatalError("weapons.lua: unknown projectile %s", str.c_str());
     if (str == "rocket") pw->FireRocket();
     else if (str == "laser") pw->FireLaserRay();
-    else FatalError("weapons.lua: unknown projectile %s", str.c_str());
+    // power: the ticks since a charge step began
+    else if (str == "grenade") pw->FireGrenade(INDEX((tmNow - pw->m_aMiniGunSpeed)/tmTick));
   } else if (step["show"].valid()) {
     // show or hide a view-model attachment (path from the model)
     CAttachmentModelObject *pamo = AttachmentAt(&pw->m_moWeapon, step["show"].get<sol::table>());
     const FLOAT f = step["visible"].get_or(true) ? 1.0f : 0.0f;
     if (pamo != NULL) pamo->amo_moModelObject.StretchModel(FLOAT3D(f, f, f));
+  } else if (step["charge"].valid()) {
+    // pull back while fire is held, at most `charge` seconds; one tick per run
+    if (iRepeat == 0) {
+      pw->m_aMiniGun = pw->m_aMiniGunSpeed = tmNow;   // start (and the power's)
+      pw->m_aMiniGunLast = 0.0f;                       // the pull per tick
+      pw->m_fWeaponDrawPower = 0.0f;
+      pw->m_tmDrawStartTime = tmNow;
+    } else {
+      const INDEX iPower = INDEX((tmNow - pw->m_aMiniGun)/tmTick);
+      pw->m_aMiniGunLast = 0.125f/(iPower + 2);
+      pw->m_fWeaponDrawPowerOld = pw->m_fWeaponDrawPower;
+      pw->m_fWeaponDrawPower += pw->m_aMiniGunLast;
+    }
+    if (pw->HoldingFire() && tmNow - pw->m_aMiniGun < Number(pw, step["charge"])) {
+      pw->m_iFireRepeat = iRepeat + 1;
+      return tmTick;
+    }
+    pw->m_tmDrawStartTime = 0.0f;
+  } else if (step["release"].valid()) {
+    // spring back, faster each tick, then clear the draw
+    if (iRepeat == 0) pw->m_aMiniGun = tmNow;
+    pw->m_fWeaponDrawPowerOld = pw->m_fWeaponDrawPower;
+    if (iRepeat > 0) {
+      pw->m_fWeaponDrawPower = ClampDn(pw->m_fWeaponDrawPower - pw->m_aMiniGunLast, 0.0f);
+      pw->m_aMiniGunLast *= 10;
+    }
+    if (pw->m_fWeaponDrawPower > 0.0f) {
+      pw->m_iFireRepeat = iRepeat + 1;
+      return tmTick;
+    }
+    pw->ResetWeaponMovingOffset();
   } else if (step["wait"].valid()) {
+    // if_ammo: only when there is ammo left (else the weapon changes at once)
+    if (step["if_ammo"].get_or(false) && !pw->HasAmmo(pw->m_iCurrentWeapon)) return 0.0f;
     return Number(pw, step["wait"]);
   } else if (step["wait_anim"].valid()) {
     // the rest of an animation: its length less `minus` (seconds already waited)
@@ -311,6 +360,24 @@ float WeaponData_RunStep(CPlayerWeapons *pw, int iStep)
     FatalError("weapons.lua: weapon %d's fire step %d has no known kind", pw->m_iCurrentWeapon, iStep + 1);
   }
   return 0.0f;
+}
+
+bool WeaponData_DrawOffset(CPlayerWeapons *pw, FLOAT3D &vPos)
+{
+  sol::table draw;
+  if (!Table(pw, "draw", draw)) return false;
+  const FLOAT fMove = Lerp(pw->m_fWeaponDrawPowerOld, pw->m_fWeaponDrawPower, _pTimer->GetLerpFactor());
+  sol::optional<sol::table> part = draw["part"];
+  CAttachmentModelObject *pamo = part ? AttachmentAt(&pw->m_moWeapon, *part) : NULL;
+  if (pamo != NULL) pamo->amo_plRelative.pl_PositionVector(3) = fMove;
+  vPos(3) += fMove*(FLOAT)draw["push"].get_or(1.0);
+  if (pw->m_tmDrawStartTime != 0.0f) {
+    const FLOAT tmPassed = _pTimer->GetLerpedCurrentTick() - pw->m_tmDrawStartTime;
+    const FLOAT fShake = (FLOAT)draw["shake"].get_or(1.0);
+    vPos(1) += Sin(tmPassed*360.0f*10)*0.0125f*tmPassed/fShake;
+    vPos(2) += Sin(tmPassed*270.0f*8)*0.01f*tmPassed/fShake;
+  }
+  return true;
 }
 
 void WeaponData_ShowAll(CPlayerWeapons *pw)
@@ -398,7 +465,7 @@ static void PrecachePart(const sol::table &part)
   if (parts) for (size_t i = 1; i <= parts->size(); i++) PrecachePart((*parts)[i]);
 }
 
-void WeaponData_Precache(unsigned int ulAvailable)
+void WeaponData_Precache(unsigned int ulAvailable, void (*pPrecacheProjectile)(int iType))
 {
   CTmpPrecachingNow tpn;
   for (size_t i = 0; i < Weapons_Order().size(); i++) {
@@ -416,6 +483,8 @@ void WeaponData_Precache(unsigned int ulAvailable)
         for (size_t s = 1; s <= steps->size(); s++) {
           sol::optional<std::string> sound = (*steps)[s]["sound"];
           if (sound) _apsdPrecached.push_back(_pSoundStock->Obtain_t(CTFileName(CTString(sound->c_str()))));
+          sol::optional<std::string> projectile = (*steps)[s]["projectile"];
+          if (projectile && ProjectileType(*projectile) >= 0) pPrecacheProjectile(ProjectileType(*projectile));
         }
       }
     } catch (const char *strError) {

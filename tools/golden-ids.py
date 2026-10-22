@@ -87,6 +87,7 @@ RETIRED = {
 RETIRED_PROCEDURES = {
     ("CPlayerWeapons", "FireSingleShotgun"),   # the single shotgun is weapons.lua data
     ("CPlayerWeapons", "FireRocketLauncher"),  # the rocket launcher too
+    ("CPlayerWeapons", "FireGrenadeLauncher"),  # and the grenade launcher
 }
 
 

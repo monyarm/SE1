@@ -30,7 +30,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "Models/Weapons/TommyGun/Body.h"
 #include "Models/Weapons/MiniGun/minigun.h"
 #include "Models/Weapons/MiniGun/Body.h"
-#include "Models/Weapons/GrenadeLauncher/GrenadeLauncher.h"
 //#include "Models/Weapons/PipeBomb/HandWithStick.h"
 //#include "Models/Weapons/PipeBomb/HandWithBomb.h"
 //#include "Models/Weapons/Flamer/Flamer.h"
@@ -225,10 +224,15 @@ CTFileName fn6 = CTFILENAME("Textures\\Interface\\Crosshairs\\Crosshair6.tex");
 CTFileName fn7 = CTFILENAME("Textures\\Interface\\Crosshairs\\Crosshair7.tex");
 
 
+static void PrecacheProjectile(int iType)
+{
+  CPlayerWeapons_DLLClass.PrecacheClass(CLASS_PROJECTILE, iType);
+}
+
 void CPlayerWeapons_Precache(ULONG ulAvailable)
 {
   // the weapons weapons.lua describes in full name their own assets
-  WeaponData_Precache(ulAvailable);
+  WeaponData_Precache(ulAvailable, PrecacheProjectile);
 
   CDLLEntityClass *pdec = &CPlayerWeapons_DLLClass;
 
@@ -310,16 +314,6 @@ void CPlayerWeapons_Precache(ULONG ulAvailable)
   }
                                          
 
-  if ( ulAvailable&(1<<(WEAPON_GRENADELAUNCHER-1)) ) {
-    pdec->PrecacheModel(MODEL_GRENADELAUNCHER       ); 
-    pdec->PrecacheModel(MODEL_GL_BODY               ); 
-    pdec->PrecacheModel(MODEL_GL_MOVINGPART         ); 
-    pdec->PrecacheModel(MODEL_GL_GRENADE            ); 
-    pdec->PrecacheTexture(TEXTURE_GL_BODY           );   
-    pdec->PrecacheTexture(TEXTURE_GL_MOVINGPART     );
-    pdec->PrecacheSound(SOUND_GRENADELAUNCHER_FIRE ); 
-    pdec->PrecacheClass(CLASS_PROJECTILE, PRT_GRENADE);
-  }
 
 /*
   if ( ulAvailable&(1<<(WEAPON_PIPEBOMB-1)) ) {
@@ -435,7 +429,6 @@ static FLOAT afDoubleColtPos[4] = { -0.01f, 0.1f, 0.0f};
 static FLOAT afDoubleShotgunPos[4] = {  0.0f, 0.1f, 0.0f};
 static FLOAT afTommygunPos[4] = { 0.0f, 0.1f, 0.0f};
 static FLOAT afMinigunPos[4] = { 0.0f, -0.075f, 0.0f};
-static FLOAT afGrenadeLauncherPos[4] = { 0.0f, 0.16f, -1.42f};
 static FLOAT afPipebombPos[4] = { 0.01f, 0.04f, -0.44f};
 static FLOAT afFlamerPos[4] = { 0.0f, 0.18f, -0.62f};
 static FLOAT afLaserPos[4] = {  0.0f, -0.095f, -0.65f};
@@ -545,6 +538,7 @@ properties:
 
 301 INDEX m_iFireStep = 0,       // the fire step running (data-driven weapons, FireData)
 302 FLOAT m_fFireWait = 0.0f,    // and the wait after it
+303 INDEX m_iFireRepeat = 0,     // times the step has repeated (a step that loops per tick)
 300 FLOAT m_fShotDamage = 1.0f,   // this shot\'s damage scale (hooks.lua on_fire)
 
 {
@@ -627,13 +621,6 @@ components:
 // ************** ROCKET LAUNCHER **************
 
 // ************** GRENADE LAUNCHER **************
-100 model   MODEL_GRENADELAUNCHER       "Models\\Weapons\\GrenadeLauncher\\GrenadeLauncher.mdl",
-101 model   MODEL_GL_BODY               "Models\\Weapons\\GrenadeLauncher\\Body.mdl",
-102 model   MODEL_GL_MOVINGPART         "Models\\Weapons\\GrenadeLauncher\\MovingPipe.mdl",
-103 model   MODEL_GL_GRENADE            "Models\\Weapons\\GrenadeLauncher\\GrenadeBack.mdl",
-104 texture TEXTURE_GL_BODY             "Models\\Weapons\\GrenadeLauncher\\Body.tex",
-105 texture TEXTURE_GL_MOVINGPART       "Models\\Weapons\\GrenadeLauncher\\MovingPipe.tex",
-106 sound   SOUND_GRENADELAUNCHER_FIRE  "Models\\Weapons\\GrenadeLauncher\\Sounds\\_Fire.wav",
 
 /*
 // ************** PIPEBOMB **************
@@ -881,20 +868,8 @@ functions:
     fYOffset += (fXOffset * fXOffset) * 30.0f;
     plPos(1) += fXOffset;
     plPos(2) += fYOffset;
-    // apply grenade launcher pumping
-    if( m_iCurrentWeapon == WEAPON_GRENADELAUNCHER)
-    {
-      // obtain moving part attachment
-      CAttachmentModelObject *amo = m_moWeapon.GetAttachmentModel(GRENADELAUNCHER_ATTACHMENT_MOVING_PART);
-      FLOAT fLerpedMovement = Lerp(m_fWeaponDrawPowerOld, m_fWeaponDrawPower, _pTimer->GetLerpFactor());
-      amo->amo_plRelative.pl_PositionVector(3) = fLerpedMovement;
-      plPos(3) += fLerpedMovement/2.0f;
-      if( m_tmDrawStartTime != 0.0f)
-      {
-        FLOAT tmPassed = _pTimer->GetLerpedCurrentTick()-m_tmDrawStartTime;
-        plPos(1) += Sin(tmPassed*360.0f*10)*0.0125f*tmPassed/6.0f;
-        plPos(2) += Sin(tmPassed*270.0f*8)*0.01f*tmPassed/6.0f;
-      }
+    // a charged weapon's draw (`draw` in weapons.lua)
+    if (WeaponData_DrawOffset(this, plPos)) {
     }
     // apply cannon draw
     else if( m_iCurrentWeapon == WEAPON_IRONCANNON /*||
@@ -1399,12 +1374,6 @@ functions:
         CModelObject &mo = m_moWeapon.GetAttachmentModel(MINIGUN_ATTACHMENT_BODY)->amo_moModelObject;
         AddAttachmentToModel(this, mo, BODY_ATTACHMENT_FLARE, MODEL_FLARE01, TEXTURE_FLARE01, 0, 0, 0);
         break; }
-      case WEAPON_GRENADELAUNCHER:
-        SetComponents(this, m_moWeapon, MODEL_GRENADELAUNCHER, TEXTURE_GL_BODY, 0, 0, 0);
-        AddAttachmentToModel(this, m_moWeapon, GRENADELAUNCHER_ATTACHMENT_BODY, MODEL_GL_BODY, TEXTURE_GL_BODY, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddAttachmentToModel(this, m_moWeapon, GRENADELAUNCHER_ATTACHMENT_MOVING_PART, MODEL_GL_MOVINGPART, TEXTURE_GL_MOVINGPART, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddAttachmentToModel(this, m_moWeapon, GRENADELAUNCHER_ATTACHMENT_GRENADE, MODEL_GL_GRENADE, TEXTURE_GL_MOVINGPART, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        break;
 /*
       case WEAPON_PIPEBOMB:
         SetComponents(this, m_moWeapon, MODEL_PIPEBOMB_HAND, TEXTURE_HAND, 0, 0, 0);
@@ -2362,8 +2331,6 @@ functions:
         m_moWeapon.PlayAnim(TOMMYGUN_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
       case WEAPON_MINIGUN:
         m_moWeapon.PlayAnim(MINIGUN_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
-      case WEAPON_GRENADELAUNCHER:
-        m_moWeapon.PlayAnim(GRENADELAUNCHER_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
 /*
       case WEAPON_PIPEBOMB:
         if (m_bPipeBombDropped) {
@@ -2470,11 +2437,6 @@ functions:
   };
 
 
-  FLOAT GrenadeLauncherBoring(void) {
-    // play boring anim
-    m_moWeapon.PlayAnim(GRENADELAUNCHER_ANIM_WAIT2, AOF_SMOOTHCHANGE);
-    return m_moWeapon.GetAnimLength(GRENADELAUNCHER_ANIM_WAIT2);
-  };
 
 /*
   FLOAT PipeBombBoring(void) {
@@ -2765,9 +2727,6 @@ procedures:
       case WEAPON_MINIGUN:
         m_iAnim = MINIGUN_ANIM_DEACTIVATE;
         break;
-      case WEAPON_GRENADELAUNCHER:
-        m_iAnim = GRENADELAUNCHER_ANIM_DEACTIVATE;
-        break;
 /*      case WEAPON_PIPEBOMB:
         m_iAnim = HANDWITHBOMB_ANIM_DEACTIVATE;
         break;
@@ -2866,9 +2825,6 @@ procedures:
         m_iAnim = MINIGUN_ANIM_ACTIVATE;
         SetFlare(0, FLARE_REMOVE);
         break; }
-      case WEAPON_GRENADELAUNCHER:
-        m_iAnim = GRENADELAUNCHER_ANIM_ACTIVATE;
-        break;
 /*
       case WEAPON_PIPEBOMB:
         m_iAnim = HANDWITHBOMB_ANIM_ACTIVATE;
@@ -3010,7 +2966,6 @@ procedures:
             case WEAPON_DOUBLECOLT: call FireDoubleColt(); break;
             case WEAPON_DOUBLESHOTGUN: call FireDoubleShotgun(); break;
             case WEAPON_TOMMYGUN: call FireTommyGun(); break;
-            case WEAPON_GRENADELAUNCHER: call FireGrenadeLauncher(); break;
 //            case WEAPON_PIPEBOMB: call FirePipeBomb(); break;
             case WEAPON_LASER: call FireLaser(); break;
 //            case WEAPON_GHOSTBUSTER: call FireGhostBuster(); break;
@@ -3680,72 +3635,8 @@ procedures:
   // FireRocketLauncher was here (the rocket launcher is weapons.lua data); its states stay reserved
   retired 7 FireData;
 
-  // ***************** FIRE GRENADELAUNCHER *****************
-  FireGrenadeLauncher()
-  {
-    TM_START = _pTimer->CurrentTick();
-    // remember time for spring release
-    F_TEMP = _pTimer->CurrentTick();
-
-    F_OFFSET_CHG = 0.0f;
-    m_fWeaponDrawPower = 0.0f;
-    m_tmDrawStartTime = _pTimer->CurrentTick();
-    while (HoldingFire() && ((_pTimer->CurrentTick()-TM_START)<0.75f) )
-    {
-      autowait(_pTimer->TickQuantum);
-      INDEX iPower = INDEX((_pTimer->CurrentTick()-TM_START)/_pTimer->TickQuantum);
-      F_OFFSET_CHG = 0.125f/(iPower+2);
-      m_fWeaponDrawPowerOld = m_fWeaponDrawPower;
-      m_fWeaponDrawPower += F_OFFSET_CHG;
-    }
-    m_tmDrawStartTime = 0.0f;
-
-
-    // release spring and fire one grenade
-    if ((*AmmoOf(WEAPON_GRENADELAUNCHER))>0)
-    {
-      // fire grenade
-      INDEX iPower = INDEX((_pTimer->CurrentTick()-F_TEMP)/_pTimer->TickQuantum);
-      FireGrenade( iPower);
-      SpawnRangeSound(10.0f);
-      if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Gnadelauncher");}
-      DecAmmo((*AmmoOf(WEAPON_GRENADELAUNCHER)), 1);
-      // sound
-      CPlayer &pl = (CPlayer&)*m_penPlayer;
-      PlaySound(pl.m_soWeapon0, SOUND_GRENADELAUNCHER_FIRE, SOF_3D|SOF_VOLUMETRIC);
-      GetAnimator()->FireAnimation(BODY_ANIM_MINIGUN_FIRELONG, 0);
-
-      // release spring
-      TM_START = _pTimer->CurrentTick();
-      m_fWeaponDrawPowerOld = m_fWeaponDrawPower;
-      while (m_fWeaponDrawPower>0.0f)
-      {
-        autowait(_pTimer->TickQuantum);
-        m_fWeaponDrawPowerOld = m_fWeaponDrawPower;
-        m_fWeaponDrawPower -= F_OFFSET_CHG;
-        m_fWeaponDrawPower = ClampDn( m_fWeaponDrawPower, 0.0f);
-        F_OFFSET_CHG = F_OFFSET_CHG*10;
-      }
-
-      // reset moving part's offset
-      ResetWeaponMovingOffset();
-
-      // no ammo -> change weapon
-      if ((*AmmoOf(WEAPON_GRENADELAUNCHER))<=0)
-      {
-        SelectNewWeapon();
-      }
-      else if( TRUE)
-      {
-        autowait(FireNumber(WEAPON_GRENADELAUNCHER, "refire"));
-      }
-    } else {
-      ASSERTALWAYS("GrenadeLauncher - Auto weapon change not working.");
-      m_bFireWeapon = m_bHasAmmo = FALSE;
-    }
-
-    return EEnd();
-  };
+  // FireGrenadeLauncher was here (the grenade launcher is weapons.lua data); its states stay reserved
+  retired 16 FireData;
 
 /*
   // ***************** FIRE PIPEBOMB *****************
@@ -4162,7 +4053,6 @@ procedures:
       case WEAPON_DOUBLESHOTGUN: fWait = DoubleShotgunBoring(); break;
       case WEAPON_TOMMYGUN: fWait = TommyGunBoring(); break;
       case WEAPON_MINIGUN: fWait = MiniGunBoring(); break;
-      case WEAPON_GRENADELAUNCHER: fWait = GrenadeLauncherBoring(); break;
 //      case WEAPON_PIPEBOMB: fWait = PipeBombBoring(); break;
 //      case WEAPON_FLAMER: fWait = FlamerBoring(); break;
       case WEAPON_LASER: fWait = LaserBoring(); break;
@@ -4309,9 +4199,11 @@ procedures:
   // a shot of a weapon weapons.lua describes in full: its fire steps, in order
   FireData() {
     m_iFireStep = 0;
+    m_iFireRepeat = 0;
     while (m_iFireStep < WeaponData_StepCount(this)) {
       m_fFireWait = WeaponData_RunStep(this, m_iFireStep);
-      m_iFireStep++;
+      // a looping step stays (m_iFireRepeat counts its runs)
+      if (m_iFireRepeat == 0) { m_iFireStep++; }
       if (m_fFireWait < 0.0f) {
         return EEnd();
       }

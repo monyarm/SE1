@@ -27,6 +27,8 @@ int WeaponData_StepCount(CPlayerWeapons *pw);
 float WeaponData_RunStep(CPlayerWeapons *pw, int iStep);
 // show again every attachment a `show` step may have hidden (a shot cut short)
 void WeaponData_ShowAll(CPlayerWeapons *pw);
+// a charged weapon's view-model offset while drawn (`draw`: part, push, shake)
+bool WeaponData_DrawOffset(CPlayerWeapons *pw, FLOAT3D &vPos);
 
 // the third-person model (`third_person`), attached to the player's torso model
 bool WeaponData_SetItem(int iWeapon, CModelObject *pmoTorso);
@@ -37,7 +39,8 @@ int WeaponData_Stance(int iWeapon);
 
 // precache the assets of the available data-described weapons (bit id-1 of
 // ulAvailable): every model, texture and sound path their data names
-void WeaponData_Precache(unsigned int ulAvailable);
+// and, through pPrecacheProjectile, the projectile classes their steps launch
+void WeaponData_Precache(unsigned int ulAvailable, void (*pPrecacheProjectile)(int iType));
 
 // an animation of a model by name (case-insensitive), -1 if it has none
 int Model_AnimByName(CModelObject &mo, const char *strName);

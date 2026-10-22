@@ -30,7 +30,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "Models/Weapons/TommyGun/Body.h"
 #include "Models/Weapons/MiniGun/MiniGunItem.h"
 #include "Models/Weapons/MiniGun/Body.h"
-#include "Models/Weapons/GrenadeLauncher/GrenadeLauncherItem.h"
 //#include "Models/Weapons/Pipebomb/StickItem.h"
 //#include "Models/Weapons/Flamer/FlamerItem.h"
 #include "Models/Weapons/Laser/LaserItem.h"
@@ -145,14 +144,6 @@ void CPlayerAnimator_Precache(ULONG ulAvailable)
   }
                                          
 
-  if ( ulAvailable&(1<<(WEAPON_GRENADELAUNCHER-1)) ) {
-    pdec->PrecacheModel(MODEL_GRENADELAUNCHER       ); 
-    pdec->PrecacheModel(MODEL_GL_BODY               ); 
-    pdec->PrecacheModel(MODEL_GL_MOVINGPART         ); 
-    pdec->PrecacheModel(MODEL_GL_GRENADE            ); 
-    pdec->PrecacheTexture(TEXTURE_GL_BODY           );   
-    pdec->PrecacheTexture(TEXTURE_GL_MOVINGPART     );   
-  }
 
 /*
   if ( ulAvailable&(1<<(WEAPON_PIPEBOMB-1)) ) {
@@ -300,12 +291,6 @@ components:
  99 texture TEXTURE_MG_BARRELS          "Models\\Weapons\\MiniGun\\Barrels.tex",
 
 // ************** GRENADE LAUNCHER **************
-100 model   MODEL_GRENADELAUNCHER       "Models\\Weapons\\GrenadeLauncher\\GrenadeLauncherItem.mdl",
-101 model   MODEL_GL_BODY               "Models\\Weapons\\GrenadeLauncher\\Body.mdl",
-102 model   MODEL_GL_MOVINGPART         "Models\\Weapons\\GrenadeLauncher\\MovingPipe.mdl",
-103 model   MODEL_GL_GRENADE            "Models\\Weapons\\GrenadeLauncher\\GrenadeBack.mdl",
-104 texture TEXTURE_GL_BODY             "Models\\Weapons\\GrenadeLauncher\\Body.tex",
-105 texture TEXTURE_GL_MOVINGPART       "Models\\Weapons\\GrenadeLauncher\\MovingPipe.tex",
 
 /*
 // ************** PIPEBOMB **************
@@ -573,14 +558,6 @@ functions:
         break;
 
     // *********** GRENADE LAUNCHER ***********
-      case WEAPON_GRENADELAUNCHER:
-        AddWeaponAttachment(BODY_ATTACHMENT_GRENADE_LAUNCHER, MODEL_GRENADELAUNCHER, TEXTURE_GL_BODY, 0, 0, 0);
-        SetAttachment(BODY_ATTACHMENT_GRENADE_LAUNCHER);
-        AddWeaponAttachment(GRENADELAUNCHERITEM_ATTACHMENT_BODY, MODEL_GL_BODY, TEXTURE_GL_BODY, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddWeaponAttachment(GRENADELAUNCHERITEM_ATTACHMENT_MOVING_PART, MODEL_GL_MOVINGPART, TEXTURE_GL_MOVINGPART, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddWeaponAttachment(GRENADELAUNCHERITEM_ATTACHMENT_GRENADE, MODEL_GL_GRENADE, TEXTURE_GL_MOVINGPART, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        break;
-
 /*    // *********** PIPEBOMB ***********
       case WEAPON_PIPEBOMB:
         AddWeaponAttachment(BODY_ATTACHMENT_COLT_RIGHT, MODEL_PIPEBOMB_STICK, TEXTURE_PB_STICK, 0, 0, 0);
@@ -1158,7 +1135,7 @@ functions:
         case WEAPON_LASER: // case WEAPON_FLAMER: case WEAPON_GHOSTBUSTER:
           iAnim += BODY_ANIM_SHOTGUN_SWIM_STAND-BODY_ANIM_SHOTGUN_STAND;
           break;
-        case WEAPON_MINIGUN: case WEAPON_GRENADELAUNCHER:
+        case WEAPON_MINIGUN: 
         case WEAPON_IRONCANNON: // case WEAPON_NUKECANNON:
           iAnim += BODY_ANIM_MINIGUN_SWIM_STAND-BODY_ANIM_MINIGUN_STAND;
           break;
@@ -1207,7 +1184,7 @@ functions:
         if (m_bSwim) { iShotgun += BODY_ANIM_SHOTGUN_SWIM_STAND-BODY_ANIM_SHOTGUN_STAND; }
         SetBodyAnimation(iShotgun, ulFlags);
         break;
-      case WEAPON_MINIGUN: case WEAPON_GRENADELAUNCHER:
+      case WEAPON_MINIGUN: 
       case WEAPON_IRONCANNON: // case WEAPON_NUKECANNON:
         if (m_bSwim) { iMinigun+=BODY_ANIM_MINIGUN_SWIM_STAND-BODY_ANIM_MINIGUN_STAND; }
         SetBodyAnimation(iMinigun, ulFlags);
@@ -1281,9 +1258,6 @@ functions:
         break;
       case WEAPON_MINIGUN:
         pmoModel->RemoveAttachmentModel(BODY_ATTACHMENT_MINIGUN);
-        break;
-      case WEAPON_GRENADELAUNCHER:
-        pmoModel->RemoveAttachmentModel(BODY_ATTACHMENT_GRENADE_LAUNCHER);
         break;
 /*
       case WEAPON_PIPEBOMB:

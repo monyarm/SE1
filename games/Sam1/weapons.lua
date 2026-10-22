@@ -16,10 +16,11 @@
 --   icon         the HUD preset's texture key; hud_row = false keeps it out of the
 --                weapon-change row (the double colt shares the colt's icon)
 --   out_of_ammo  the weapons tried, in order, when it runs dry
---   model, flare, anims, third_person, body, fire_steps: a weapon described in full, with no
+--   model, flare, anims, draw, third_person, body, fire_steps: a weapon described in full, with no
 --                C++ of its own (see Sources/Entities/Common/WeaponData.h): its view
 --                model and attachments by path (attachment numbers are the model's),
---                animation names, third-person model on the body, body stance
+--                animation names, how a charged weapon's view model is drawn back,
+--                third-person model on the body, body stance
 --                (colt/shotgun/minigun) and the steps of a shot
 --   view         the view model's angles (h, p, b), position (x, y, z), fov and clip
 --                distance, and the firing source (fx, fy) its shots start from
@@ -386,7 +387,77 @@ weapons.types = {
     start_ammo = 5,
   },
   grenade_launcher = {
-    fire = { refire = 0.25, launch_speed = 20, power_speed = 5 },
+    model = {
+      model = "Models\\Weapons\\GrenadeLauncher\\GrenadeLauncher.mdl",
+      texture = "Models\\Weapons\\GrenadeLauncher\\Body.tex",
+      attachments = {
+        { -- body
+          at = 1,
+          model = "Models\\Weapons\\GrenadeLauncher\\Body.mdl",
+          texture = "Models\\Weapons\\GrenadeLauncher\\Body.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+        { -- moving pipe
+          at = 2,
+          model = "Models\\Weapons\\GrenadeLauncher\\MovingPipe.mdl",
+          texture = "Models\\Weapons\\GrenadeLauncher\\MovingPipe.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+        { -- grenade
+          at = 0,
+          model = "Models\\Weapons\\GrenadeLauncher\\GrenadeBack.mdl",
+          texture = "Models\\Weapons\\GrenadeLauncher\\MovingPipe.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+      },
+    },
+    anims = { idle = "WAIT1", boring = { "WAIT2" }, bring_up = "ACTIVATE", put_down = "DEACTIVATE" },
+    -- held fire pulls the moving pipe back (charge); the view model follows half as far
+    draw = { part = { 2 }, push = 0.5, shake = 6 },
+    third_person = {
+      at = 8, -- the body's grenade launcher attachment
+      model = "Models\\Weapons\\GrenadeLauncher\\GrenadeLauncherItem.mdl",
+      texture = "Models\\Weapons\\GrenadeLauncher\\Body.tex",
+      attachments = {
+        { -- body
+          at = 1,
+          model = "Models\\Weapons\\GrenadeLauncher\\Body.mdl",
+          texture = "Models\\Weapons\\GrenadeLauncher\\Body.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+        { -- moving pipe
+          at = 2,
+          model = "Models\\Weapons\\GrenadeLauncher\\MovingPipe.mdl",
+          texture = "Models\\Weapons\\GrenadeLauncher\\MovingPipe.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+        { -- grenade
+          at = 0,
+          model = "Models\\Weapons\\GrenadeLauncher\\GrenadeBack.mdl",
+          texture = "Models\\Weapons\\GrenadeLauncher\\MovingPipe.tex",
+          reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+          specular = "Models\\SpecularTextures\\Medium.tex",
+        },
+      },
+    },
+    body = "minigun",
+    fire_steps = {
+      { charge = "charge_time" }, -- a grenade flies further the longer it was charged
+      { projectile = "grenade" },
+      { range_sound = 10 },
+      { ifeel = "Gnadelauncher" },
+      { ammo = 1 },
+      { sound = "Models\\Weapons\\GrenadeLauncher\\Sounds\\_Fire.wav", channel = "weapon0" },
+      { body_anim = "MINIGUN_FIRELONG" },
+      { release = true },
+      { wait = "refire", if_ammo = true },
+    },
+    fire = { refire = 0.25, launch_speed = 20, power_speed = 5, charge_time = 0.75 },
     view = { h = 2, p = 6, b = 0, x = 0.14, y = -0.41, z = -0.335001, fov = 44.5, clip = 0.1, fx = 0, fy = 0 },
     icon = "wgrenadelauncher",
     id = 9,
