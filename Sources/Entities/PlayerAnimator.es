@@ -21,7 +21,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "Models/Player/SeriousSam/Body.h"
 #include "Models/Player/SeriousSam/Head.h"
 
-#include "Models/Weapons/Knife/KnifeItem.h"
 #include "Models/Weapons/Colt/ColtItem.h"
 #include "Models/Weapons/Colt/ColtMain.h"
 #include "Models/Weapons/MiniGun/MiniGunItem.h"
@@ -96,10 +95,6 @@ void CPlayerAnimator_Precache(ULONG ulAvailable)
   CPlayerWeaponsEffects_Precache();
 
   // precache weapons player has
-  if ( ulAvailable&(1<<(WEAPON_KNIFE-1)) ) {
-    pdec->PrecacheModel(MODEL_KNIFE                 );
-    pdec->PrecacheTexture(TEXTURE_KNIFE);
-  }
 
   if ( ulAvailable&(1<<(WEAPON_COLT-1)) ) {
     pdec->PrecacheModel(MODEL_COLT                  );
@@ -226,8 +221,6 @@ properties:
 components:
   1 class   CLASS_REMINDER              "Classes\\Reminder.ecl",
 // ************** KNIFE **************
- 20 model   MODEL_KNIFE                 "Models\\Weapons\\Knife\\KnifeItem.mdl",
- 22 texture TEXTURE_KNIFE               "Models\\Weapons\\Knife\\KnifeItem.tex",
  
 // ************** COLT **************
  30 model   MODEL_COLT                  "Models\\Weapons\\Colt\\ColtItem.mdl",
@@ -443,11 +436,6 @@ functions:
     pmoModel = &(pl.GetModelObject()->GetAttachmentModel(PLAYER_ATTACHMENT_TORSO)->amo_moModelObject);
     switch (iWeapon) {
     // *********** KNIFE ***********
-      case WEAPON_KNIFE:
-        AddWeaponAttachment(BODY_ATTACHMENT_KNIFE, MODEL_KNIFE,
-                            TEXTURE_KNIFE, TEX_REFL_BWRIPLES02, TEX_SPEC_WEAK, 0);
-        break;
-
     // *********** DOUBLE COLT ***********
       case WEAPON_DOUBLECOLT:
         AddWeaponAttachment(BODY_ATTACHMENT_COLT_LEFT, MODEL_COLT, TEXTURE_COLTMAIN, 0, 0, 0);
@@ -1052,7 +1040,7 @@ functions:
       switch (iWeapon) {
         case WEAPON_NONE:
           break;
-        case WEAPON_KNIFE: case WEAPON_COLT: case WEAPON_DOUBLECOLT: //case WEAPON_PIPEBOMB:
+        case WEAPON_COLT: case WEAPON_DOUBLECOLT: //case WEAPON_PIPEBOMB:
           iAnim += BODY_ANIM_COLT_SWIM_STAND-BODY_ANIM_COLT_STAND;
           break;
         case WEAPON_MINIGUN: 
@@ -1095,7 +1083,7 @@ functions:
       case WEAPON_NONE:
         SetBodyAnimation(iNone, ulFlags);
         break;
-      case WEAPON_KNIFE: case WEAPON_COLT: case WEAPON_DOUBLECOLT: // case WEAPON_PIPEBOMB:
+      case WEAPON_COLT: case WEAPON_DOUBLECOLT: // case WEAPON_PIPEBOMB:
         if (m_bSwim) { iColt += BODY_ANIM_COLT_SWIM_STAND-BODY_ANIM_COLT_STAND; }
         SetBodyAnimation(iColt, ulFlags);
         break;
@@ -1155,9 +1143,6 @@ functions:
     pmoModel = &(pl.GetModelObject()->GetAttachmentModel(PLAYER_ATTACHMENT_TORSO)->amo_moModelObject);
     switch (m_iWeaponLast) {
       case WEAPON_NONE:
-      case WEAPON_KNIFE:
-        pmoModel->RemoveAttachmentModel(BODY_ATTACHMENT_KNIFE);
-        break;
       case WEAPON_DOUBLECOLT:
         pmoModel->RemoveAttachmentModel(BODY_ATTACHMENT_COLT_LEFT);
         // reset to player body

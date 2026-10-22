@@ -22,8 +22,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include "Entities/Player.h"
 #include "Entities/Bullet.h"
-#include "Models/Weapons/Knife/Knife.h"
-#include "Models/Weapons/Knife/KnifeItem.h"
 #include "Models/Weapons/Colt/colt.h"
 #include "Models/Weapons/Colt/ColtMain.h"
 #include "Models/Weapons/MiniGun/minigun.h"
@@ -271,15 +269,6 @@ void CPlayerWeapons_Precache(ULONG ulAvailable)
   pdec->PrecacheSound(SOUND_SILENCE);
 
   // precache other weapons if available
-  if ( ulAvailable&(1<<(WEAPON_KNIFE-1)) ) {
-    pdec->PrecacheModel(MODEL_KNIFE                 );
-    pdec->PrecacheModel(MODEL_KNIFEITEM             );
-    pdec->PrecacheTexture(TEXTURE_KNIFEITEM         );
-    pdec->PrecacheSound(SOUND_KNIFE_BACK            );
-    pdec->PrecacheSound(SOUND_KNIFE_HIGH            );
-    pdec->PrecacheSound(SOUND_KNIFE_LONG            );
-    pdec->PrecacheSound(SOUND_KNIFE_LOW             );
-  }
 
   if ( ulAvailable&(1<<(WEAPON_COLT-1)) ) {
     pdec->PrecacheModel(MODEL_COLT                  );
@@ -589,13 +578,6 @@ components:
  10 texture TEXTURE_HAND                "Models\\Weapons\\Hand.tex",
 
 // ************** KNIFE **************
- 20 model   MODEL_KNIFEITEM             "Models\\Weapons\\Knife\\KnifeItem.mdl",
- 21 texture TEXTURE_KNIFEITEM           "Models\\Weapons\\Knife\\KnifeItem.tex",
- 22 model   MODEL_KNIFE                 "Models\\Weapons\\Knife\\Knife.mdl",
- 23 sound   SOUND_KNIFE_BACK            "Models\\Weapons\\Knife\\Sounds\\Back.wav",
- 24 sound   SOUND_KNIFE_HIGH            "Models\\Weapons\\Knife\\Sounds\\High.wav",
- 25 sound   SOUND_KNIFE_LONG            "Models\\Weapons\\Knife\\Sounds\\Long.wav",
- 26 sound   SOUND_KNIFE_LOW             "Models\\Weapons\\Knife\\Sounds\\Low.wav",
  
 // ************** COLT **************
  30 model   MODEL_COLT                  "Models\\Weapons\\Colt\\Colt.mdl",
@@ -1427,13 +1409,6 @@ functions:
       case WEAPON_NONE:
         break;
       // knife
-      case WEAPON_KNIFE:
-        SetComponents(this, m_moWeapon, MODEL_KNIFE, TEXTURE_HAND, 0, 0, 0);
-        AddAttachmentToModel(this, m_moWeapon, KNIFE_ATTACHMENT_KNIFEITEM, MODEL_KNIFEITEM, 
-                             TEXTURE_KNIFEITEM, TEX_REFL_BWRIPLES02, TEX_SPEC_WEAK, 0);
-        m_moWeapon.PlayAnim(KNIFE_ANIM_WAIT1, 0);
-        break;
-      // colt
       case WEAPON_DOUBLECOLT: {
         SetComponents(this, m_moWeaponSecond, MODEL_COLT, TEXTURE_HAND, 0, 0, 0);
         AddAttachmentToModel(this, m_moWeaponSecond, COLT_ATTACHMENT_BULLETS, MODEL_COLTBULLETS, TEXTURE_COLTBULLETS, TEX_REFL_LIGHTBLUEMETAL01, TEX_SPEC_MEDIUM, 0);
@@ -2695,13 +2670,6 @@ functions:
     switch(m_iCurrentWeapon) {
       case WEAPON_NONE:
         break;
-      case WEAPON_KNIFE:
-        switch (m_iKnifeStand) {
-          case 1: m_moWeapon.PlayAnim(KNIFE_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
-          case 3: m_moWeapon.PlayAnim(KNIFE_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
-          default: ASSERTALWAYS("Unknown knife stand.");
-        }
-        break;
       case WEAPON_DOUBLECOLT:
         m_moWeaponSecond.PlayAnim(COLT_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE);
       case WEAPON_COLT:
@@ -2740,16 +2708,6 @@ functions:
   /*
    *  >>>---   WEAPON BORING   ---<<<
    */
-  FLOAT KnifeBoring(void) {
-    // play boring anim
-    INDEX iAnim;
-    switch (m_iKnifeStand) {
-      case 1: iAnim = KNIFE_ANIM_WAIT1; break;
-      case 3: iAnim = KNIFE_ANIM_WAIT1; break;
-    }
-    m_moWeapon.PlayAnim(iAnim, AOF_SMOOTHCHANGE);
-    return m_moWeapon.GetAnimLength(iAnim);
-  };
 
   FLOAT ColtBoring(void) {
     // play boring anim
@@ -3147,13 +3105,6 @@ procedures:
       case WEAPON_NONE:
         break;
       // knife have different stands
-      case WEAPON_KNIFE: 
-        if (m_iKnifeStand==1) {
-          m_iAnim = KNIFE_ANIM_PULLOUT;
-        } else if (m_iKnifeStand==3) {
-          m_iAnim = KNIFE_ANIM_PULLOUT;
-        }
-        break;
       case WEAPON_DOUBLECOLT: case WEAPON_COLT:
         m_iAnim = COLT_ANIM_DEACTIVATE;
         break;
@@ -3240,10 +3191,6 @@ procedures:
     SetCurrentWeaponModel();
     // start current weapon bring up animation
     switch (m_iCurrentWeapon) {
-      case WEAPON_KNIFE: 
-        m_iAnim = KNIFE_ANIM_PULL;
-        m_iKnifeStand = 1;
-        break;
       case WEAPON_COLT: case WEAPON_DOUBLECOLT:
         m_iAnim = COLT_ANIM_ACTIVATE;
         SetFlare(0, FLARE_REMOVE);
@@ -3398,7 +3345,6 @@ procedures:
         on (EBegin) : {
           // fire one shot
           switch (m_iCurrentWeapon) {
-            case WEAPON_KNIFE: call SwingKnife(); break;
             case WEAPON_COLT: call FireColt(); break;
             case WEAPON_DOUBLECOLT: call FireDoubleColt(); break;
             case WEAPON_SNIPER: call FireSniper(); break;
@@ -3424,57 +3370,8 @@ procedures:
   };
 
     
-  // ***************** SWING KNIFE *****************
-  SwingKnife() {
-    INDEX iSwing;
-
-    // animator swing
-    GetAnimator()->FireAnimation(BODY_ANIM_KNIFE_ATTACK, 0);
-    // sound
-    CPlayer &pl = (CPlayer&)*m_penPlayer;
-    // depending on stand choose random attack
-    switch (m_iKnifeStand) {
-      case 1:
-        iSwing = IRnd()%2;
-        switch (iSwing) {
-          case 0: m_iAnim = KNIFE_ANIM_ATTACK01; m_fAnimWaitTime = 0.25f;
-            PlaySound(pl.m_soWeapon0, SOUND_KNIFE_BACK, SOF_3D|SOF_VOLUMETRIC);
-            if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Knife_back");}
-            break;
-          case 1: m_iAnim = KNIFE_ANIM_ATTACK02; m_fAnimWaitTime = 0.35f;
-            PlaySound(pl.m_soWeapon1, SOUND_KNIFE_BACK, SOF_3D|SOF_VOLUMETRIC);
-            if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Knife_back");}
-            break;
-        }
-        break;
-      case 3:
-        iSwing = IRnd()%2;
-        switch (iSwing) {
-          case 0: m_iAnim = KNIFE_ANIM_ATTACK01; m_fAnimWaitTime = 0.50f;
-            PlaySound(pl.m_soWeapon1, SOUND_KNIFE_BACK, SOF_3D|SOF_VOLUMETRIC);
-            if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Knife_back");}
-            break;
-          case 1: m_iAnim = KNIFE_ANIM_ATTACK02; m_fAnimWaitTime = 0.50f;
-            PlaySound(pl.m_soWeapon3, SOUND_KNIFE_BACK, SOF_3D|SOF_VOLUMETRIC);
-            if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Knife_back");}
-            break;
-        }
-        break;
-    }
-    m_moWeapon.PlayAnim(m_iAnim, 0);
-    if (CutWithKnife(0, 0, FireNumber(WEAPON_KNIFE, "range"), FireNumber(WEAPON_KNIFE, "wide"), FireNumber(WEAPON_KNIFE, "thickness"), FireNumber(WEAPON_KNIFE, "damage"))) {
-      autowait(m_fAnimWaitTime);
-    } else if (TRUE) {
-      autowait(m_fAnimWaitTime/2);
-      CutWithKnife(0, 0, FireNumber(WEAPON_KNIFE, "range"), FireNumber(WEAPON_KNIFE, "wide"), FireNumber(WEAPON_KNIFE, "thickness"), FireNumber(WEAPON_KNIFE, "damage"));
-      autowait(m_fAnimWaitTime/2);
-    }
-
-    if (m_moWeapon.GetAnimLength(m_iAnim)-m_fAnimWaitTime>=_pTimer->TickQuantum) {
-      autowait(m_moWeapon.GetAnimLength(m_iAnim)-m_fAnimWaitTime);
-    }
-    return EEnd();
-  };
+  // SwingKnife was here (the knife is weapons.lua data); its states stay reserved
+  retired 13 FireData;
   
   // ***************** FIRE COLT *****************
   FireColt() {
@@ -4431,7 +4328,6 @@ procedures:
     // select new mode change animation
     FLOAT fWait = 0.0f;
     switch (m_iCurrentWeapon) {
-      case WEAPON_KNIFE: fWait = KnifeBoring(); break;
       case WEAPON_COLT: fWait = ColtBoring(); break;
       case WEAPON_DOUBLECOLT: fWait = DoubleColtBoring(); break;
       case WEAPON_SNIPER: fWait = SniperBoring(); break;

@@ -388,6 +388,37 @@ static float RunListStep(CPlayerWeapons *pw, const char *strList, int iStep)
     else if (str == "laser") pw->FireLaserRay();
     // power: the ticks since a charge step began
     else if (str == "grenade") pw->FireGrenade(INDEX((tmNow - pw->m_aMiniGunSpeed)/tmTick));
+  } else if (step["swing"].valid()) {
+    // a random one of the swings: its animation (kept in m_iAnim), the time until it
+    // cuts (m_fAnimWaitTime), its sound and force-feedback effect
+    sol::table swings = step["swing"];
+    sol::table swing = swings[1 + pw->IRnd() % swings.size()];
+    pw->m_iAnim = AnimOrFail(pw->m_moWeapon, swing["anim"].get<std::string>());
+    pw->m_fAnimWaitTime = (FLOAT)swing["wait"].get_or(0.0);
+    if (swing["sound"].valid()) {
+      try {
+        pw->PlaySound(Channel(pl, swing["channel"].get_or(std::string("weapon0"))),
+          CTFileName(CTString(swing["sound"].get<std::string>().c_str())), SOF_3D|SOF_VOLUMETRIC);
+      } catch (const char *strError) {
+        FatalError("weapons.lua: %s", strError);
+      }
+    }
+    if (swing["ifeel"].valid() && _pNetwork->IsPlayerLocal(pw->m_penPlayer)) IFeel_PlayEffect(swing["ifeel"].get<std::string>().c_str());
+    pw->m_moWeapon.PlayAnim(pw->m_iAnim, 0);
+  } else if (step["melee"].valid()) {
+    // cut (fire numbers range, wide, thickness, damage); a miss tries again halfway
+    // through the swing's wait
+    const BOOL bHit = pw->CutWithKnife(0, 0, pw->FireNumber(pwd->id, "range"), pw->FireNumber(pwd->id, "wide"),
+      pw->FireNumber(pwd->id, "thickness"), pw->FireNumber(pwd->id, "damage"));
+    if (iRepeat == 0 && !bHit) {
+      pw->m_iFireRepeat = 1;
+      return pw->m_fAnimWaitTime/2;
+    }
+    return iRepeat == 0 ? pw->m_fAnimWaitTime : pw->m_fAnimWaitTime/2;
+  } else if (step["swing_rest"].valid()) {
+    // the rest of the swing's animation, if a tick or more
+    const FLOAT fRest = pw->m_moWeapon.GetAnimLength(pw->m_iAnim) - pw->m_fAnimWaitTime;
+    return fRest >= _pTimer->TickQuantum ? fRest : 0.0f;
   } else if (step["barrel"].valid()) {
     // the barrel firing (`barrels`, m_iLaserBarrel): its animation and sound, then the next one
     sol::table barrels;
@@ -616,6 +647,11 @@ void WeaponData_Precache(unsigned int ulAvailable, void (*pPrecacheProjectile)(i
           sol::optional<sol::table> barrel = (*steps)[s]["barrel"];
           sol::optional<std::string> barrelSound = barrel ? (*barrel)["sound"] : sol::optional<std::string>();
           if (barrelSound) _apsdPrecached.push_back(_pSoundStock->Obtain_t(CTFileName(CTString(barrelSound->c_str()))));
+          sol::optional<sol::table> swings = (*steps)[s]["swing"];
+          for (size_t i = 1; swings && i <= swings->size(); i++) {
+            sol::optional<std::string> swingSound = (*swings)[i]["sound"];
+            if (swingSound) _apsdPrecached.push_back(_pSoundStock->Obtain_t(CTFileName(CTString(swingSound->c_str()))));
+          }
           sol::optional<std::string> projectile = (*steps)[s]["projectile"];
           if (projectile && ProjectileType(*projectile) >= 0) pPrecacheProjectile(ProjectileType(*projectile));
         }
