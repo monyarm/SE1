@@ -95,6 +95,7 @@ EXP_FLT (({DIGIT}+("."({DIGIT}*)?)?)("E"|"e")("+"|"-")?{DIGIT}+)
 
 "call"      {RETURN(k_call     );}
 "jump"      {RETURN(k_jump     );}
+"retired"   {RETURN(k_retired  );}
 "stop"      {RETURN(k_stop     );}
 "resume"    {RETURN(k_resume   );}
 "pass"      {RETURN(k_pass     );}

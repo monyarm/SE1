@@ -40,8 +40,9 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   it), `check` compares and keeps the diffs. A worktree build of an older commit runs with
   its own `games/`, so references come from the last known-good build.
 - `tools/golden-ids.py dump|check <file>` — snapshots/verifies every entity classID,
-  property `(classID<<8|propNum,type)` and state code from the generated `*_tables.h`;
-  fails if any baseline ID changed (additions allowed). Protects serialized content.
+  property `(classID<<8|propNum,type)` and state code (with the procedure it runs) from the
+  generated `*_tables.h`; fails if any baseline ID changed (additions allowed). Protects
+  serialized content; `check.sh` runs it against `tools/golden-ids.txt`.
 - `tools/classify-entities.py` — buckets the base-vs-TSE `.es` files (identical/additive/
   conflict) for the entity layer merge.
 - Raw CMake: `cmake -S . -B build $SE1_CMAKE_FLAGS && cmake --build build -j`. Needs
@@ -82,7 +83,11 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   base, true variants shadow via the overlay. The one exception: a property whose data
   moved out of properties may be removed if the class's `Read_t` still loads it from old
   saves/levels via `CEntity::GetRetiredProperty`; its number goes on the `RETIRED` list in
-  `tools/golden-ids.py` and is never declared again.
+  `tools/golden-ids.py` and is never declared again. Procedures are numbered in file
+  order (state codes, saved too), so a removed procedure leaves `retired N Target;` in its
+  place (ECC reserves its N codes and points them at `Target`) and its name goes on
+  `RETIRED_PROCEDURES`. `check.sh` runs `golden-ids.py check tools/golden-ids.txt` (the
+  original layout, with each state code's procedure).
 - No **retail** Croteam/Serious Sam game data in the repo (`SE1_00.gro` etc. — it comes from
   installs). Croteam's engine resource bundle (`SE1_10.gro`) ships in their GPLv2 repo, so it
   is probably OK for *non-branded* base resources — but weigh carefully: art-under-GPL is

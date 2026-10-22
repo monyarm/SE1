@@ -36,8 +36,8 @@ RE_PROP = re.compile(
     r"CEntityProperty\(\s*CEntityProperty::EPT_(\w+)\s*,\s*[^,]*,\s*"
     r"\(0x([0-9a-fA-F]+)<<8\)\+(\d+)")
 RE_HANDLER = re.compile(
-    r"\{\s*(0x[0-9a-fA-F]+|\d+)\s*,\s*-?\d+\s*,\s*"
-    r"CEntity::pEventHandler\(&(\w+)::")
+    r"\{\s*(0x[0-9a-fA-F]+|\d+)\s*,\s*[^,]+,\s*"
+    r"CEntity::pEventHandler\(&(\w+)::\s*(\w+)\)")
 
 
 def collect():
@@ -61,10 +61,12 @@ def collect():
                 continue
             for ptype, cid, num in RE_PROP.findall(text):
                 lines.add("prop\t%s\t0x%s\t%s\t%s" % (name, cid, num, ptype))
-            for code, cls in RE_HANDLER.findall(text):
+            for code, cls, handler in RE_HANDLER.findall(text):
                 if not code.startswith("0x"):
                     code = "0x%08x" % int(code)
-                lines.add("state\t%s\t%s" % (cls, code))
+                # the procedure (and handler index) a code runs, so renumbering fails too
+                name = re.sub(r"^H0x[0-9a-fA-F]+_", "", handler)
+                lines.add("state\t%s\t%s\t%s" % (cls, code, name))
     return lines
 
 
@@ -80,9 +82,20 @@ RETIRED = {
 }
 
 
+# Procedures removed on purpose: their state codes stay reserved (`retired N Target;`
+# in the .es), so the codes after them keep their meaning; their rows may vanish.
+RETIRED_PROCEDURES = {
+    ("CPlayerWeapons", "FireSingleShotgun"),   # the single shotgun is weapons.lua data
+}
+
+
 def retired(row):
     f = row.split("\t")
-    return f[0] == "prop" and (f[1], int(f[3])) in RETIRED
+    if f[0] == "prop":
+        return (f[1], int(f[3])) in RETIRED
+    if f[0] == "state" and len(f) > 3:
+        return (f[1], re.sub(r"_\d+$", "", f[3])) in RETIRED_PROCEDURES
+    return False
 
 
 def main():
@@ -101,7 +114,7 @@ def main():
             return 2
         baseline = set(Path(sys.argv[2]).read_text().splitlines())
         current = collect()
-        reused = sorted(r for r in current if retired(r))
+        reused = sorted(r for r in current if retired(r) and r.startswith("prop"))
         if reused:
             sys.stderr.write("FAIL: retired property number(s) declared again:\n")
             for row in reused:

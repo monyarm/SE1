@@ -229,6 +229,7 @@ void DeclareFeatureProperties(void)
 %token k_stop
 %token k_resume
 %token k_pass
+%token k_retired
 
 /* special data types */
 %token k_CTString
@@ -982,6 +983,30 @@ any_type
 procedure_list
   : { $$ = "";}
   | procedure_list procedure_implementation {$$ = $1+$2;}
+  | procedure_list retired_states {$$ = $1+$2;}
+  ;
+
+/* `retired N Target;` where a removed procedure was: keeps its N state IDs (the
+   procedure and its handlers), so the procedures after it keep theirs, as saved games
+   and demos store them; a saved state among them resumes in procedure Target. */
+retired_states
+  : k_retired c_int identifier ';' {
+    int ctStates = atoi($2.strString);
+    if (ctStates <= 0) {
+      yyerror("'retired' needs a positive number of states");
+    }
+    for (int i = 0; i < ctStates; i++) {
+      int iID = CreateID();
+      char strName[256];
+      sprintf(strName, "H0x%08x_Retired", iID);
+      AddHandlerFunction(strName, iID);
+      fprintf(_fImplementation,
+        "BOOL %s::%s(const CEntityEvent &__eeInput) {\n"
+        "  Jump(0x%08x, STATE_%s_%s, TRUE, EVoid()); return TRUE;\n}\n",
+        _strCurrentClass, strName, iID, _strCurrentClass, RemoveLineDirective($3.strString));
+    }
+    $$ = "";
+  }
   ;
 
 opt_override

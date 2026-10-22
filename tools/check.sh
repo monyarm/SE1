@@ -64,6 +64,14 @@ run "list-content tse"    --game tse --list-content
 run "dump-config"         --dump-config
 run "lua-selftest"        --lua-selftest
 
+# serializer IDs (class, property and state codes) against the original layout:
+# a changed or renumbered one breaks saved games, levels and demos
+if python3 "$ROOT/tools/golden-ids.py" check "$ROOT/tools/golden-ids.txt" >/tmp/se1-golden.out 2>&1; then
+  echo "PASS serializer IDs: $(tail -1 /tmp/se1-golden.out)"
+else
+  cat /tmp/se1-golden.out; die "serializer IDs changed (tools/golden-ids.py)"
+fi
+
 # Shipped scripts are formatted (stylua.toml) and lint-clean (.luacheckrc).
 for tool in stylua luacheck; do
   command -v "$tool" >/dev/null 2>&1 \
