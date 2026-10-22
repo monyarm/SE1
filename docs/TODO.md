@@ -50,8 +50,9 @@ plan. Ordered roughly by the recommended implementation sequence.
   - **E2, weapon data (done for gameplay):** `games/Sam1/weapons.lua` with the
     TFE and TSE layers: ids, pickups, names and Netricsa messages, ammo type,
     starting ammo, the number-key slots, the next/previous order and the
-    out-of-ammo fallbacks, and the HUD's icons, ammo-list order and weapon row.
-    Left: view positions (`WeaponPositions.h`) and recoil.
+    out-of-ammo fallbacks, the HUD's icons, ammo-list order and weapon row, and
+    each weapon's view-model placement and firing source (was `WeaponPositions.h`).
+    Recoil needs nothing: Croteam left it all commented out.
   - **E3, firing numbers:** damage, pellets, spread, range and delays out of the
     `Fire*` literals.
   - **E4, hooks** (`on_pickup` …) that run per tick: lockstep-safe bindings only,

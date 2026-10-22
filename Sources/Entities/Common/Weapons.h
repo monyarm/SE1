@@ -26,6 +26,10 @@ struct WeaponDef {
   bool starting;        // every player has it
   std::string icon;     // the HUD preset's texture key
   bool hud_row;         // shown in the weapon-change row
+  // the view model's place (`view` in weapons.lua): angles h, p, b; position x, y, z;
+  // fov; clip distance; and the firing source fx, fy, which projectiles start from
+  bool has_view;
+  float view[10];
   std::vector<int> out_of_ammo;   // ids tried, in order, when it runs dry
 };
 

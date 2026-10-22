@@ -479,7 +479,15 @@ void CPlayerWeapons_Init(void) {
   // declare weapon position controls
   _pShell->DeclareSymbol("user INDEX wpn_iCurrent;", &wpn_iCurrent);
 
-  #include "Common/WeaponPositions.h"
+  // the view model's place and firing source, from weapons.lua
+  for (INDEX i=0; i<(INDEX)Weapons_Order().size(); i++) {
+    const WeaponDef *pwd = Weapon_ById(Weapons_Order()[i]);
+    if (!pwd->has_view) { continue; }
+    wpn_fH[pwd->id] = pwd->view[0];  wpn_fP[pwd->id] = pwd->view[1];  wpn_fB[pwd->id] = pwd->view[2];
+    wpn_fX[pwd->id] = pwd->view[3];  wpn_fY[pwd->id] = pwd->view[4];  wpn_fZ[pwd->id] = pwd->view[5];
+    wpn_fFOV[pwd->id] = pwd->view[6];  wpn_fClip[pwd->id] = pwd->view[7];
+    wpn_fFX[pwd->id] = pwd->view[8];  wpn_fFY[pwd->id] = pwd->view[9];
+  }
   
   // declare crosshair and its coordinates
   _pShell->DeclareSymbol("persistent user INDEX hud_bCrosshairFixed;",    &hud_bCrosshairFixed);

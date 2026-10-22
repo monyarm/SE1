@@ -16,6 +16,8 @@
 --   icon         the HUD preset's texture key; hud_row = false keeps it out of the
 --                weapon-change row (the double colt shares the colt's icon)
 --   out_of_ammo  the weapons tried, in order, when it runs dry
+--   view         the view model's angles (h, p, b), position (x, y, z), fov and clip
+--                distance, and the firing source (fx, fy) its shots start from
 -- `slots` are the controls' ctl_bSelectWeapon[n] (strongest first; pressing it
 -- again flips between them), which each game's default controls bind to keys, and
 -- `order` is the next/previous weapon order and the weapon row's.
@@ -23,8 +25,14 @@
 local weapons = {}
 
 weapons.types = {
-  knife = { id = 1, icon = "wknife", starting = true },
+  knife = {
+    id = 1,
+    icon = "wknife",
+    starting = true,
+    view = { h = -1, p = 10, b = 6, x = 0.23, y = -0.28, z = -0.44, fov = 41.5, clip = 0.1, fx = 0, fy = 0 },
+  },
   colt = {
+    view = { h = -1, p = 0, b = 0, x = 0.19, y = -0.21, z = -0.1, fov = 57, clip = 0.1, fx = 0, fy = 0 },
     icon = "wcolt",
     id = 2,
     item = 1,
@@ -34,8 +42,15 @@ weapons.types = {
     starting = true,
     upgrade = "double_colt",
   },
-  double_colt = { id = 3, icon = "wcolt", clip = 6, hud_row = false },
+  double_colt = {
+    id = 3,
+    icon = "wcolt",
+    clip = 6,
+    hud_row = false,
+    view = { h = -1, p = 0, b = 0, x = 0.19, y = -0.21, z = -0.1, fov = 57, clip = 0.1, fx = 0, fy = 0 },
+  },
   single_shotgun = {
+    view = { h = 2, p = 2, b = 0, x = 0.12, y = -0.22, z = -0.34, fov = 41, clip = 0.1, fx = 0, fy = 0 },
     icon = "wsingleshotgun",
     id = 4,
     item = 2,
@@ -45,6 +60,7 @@ weapons.types = {
     start_ammo = 10,
   },
   double_shotgun = {
+    view = { h = 2, p = 1, b = 0, x = 0.13, y = -0.21, z = -0.364, fov = 52.5, clip = 0.1, fx = 0, fy = 0 },
     icon = "wdoubleshotgun",
     id = 5,
     item = 3,
@@ -55,6 +71,7 @@ weapons.types = {
     start_ammo = 20,
   },
   tommygun = {
+    view = { h = 4, p = 3, b = 0, x = 0.121, y = -0.213, z = -0.285, fov = 49, clip = 0.1, fx = 0, fy = 0 },
     icon = "wtommygun",
     id = 6,
     item = 4,
@@ -64,6 +81,7 @@ weapons.types = {
     start_ammo = 50,
   },
   minigun = {
+    view = { h = 2, p = 0, b = 0, x = 0.137, y = -0.24, z = -0.328, fov = 66.9, clip = 0.1, fx = 0, fy = 0 },
     icon = "wminigun",
     id = 7,
     item = 5,
@@ -73,6 +91,18 @@ weapons.types = {
     start_ammo = 100,
   },
   rocket_launcher = {
+    view = {
+      h = 2,
+      p = 1,
+      b = 0,
+      x = 0.17,
+      y = -0.325,
+      z = -0.24,
+      fov = 66,
+      clip = 0.1,
+      fx = -0.1,
+      fy = 0.11,
+    },
     icon = "wrocketlauncher",
     id = 8,
     item = 6,
@@ -82,6 +112,7 @@ weapons.types = {
     start_ammo = 5,
   },
   grenade_launcher = {
+    view = { h = 2, p = 6, b = 0, x = 0.14, y = -0.41, z = -0.335001, fov = 44.5, clip = 0.1, fx = 0, fy = 0 },
     icon = "wgrenadelauncher",
     id = 9,
     item = 7,
@@ -92,6 +123,18 @@ weapons.types = {
     start_mana = 100,
   },
   laser = {
+    view = {
+      h = 1,
+      p = 3,
+      b = 0,
+      x = 0.141,
+      y = -0.174,
+      z = -0.175,
+      fov = 70.5,
+      clip = 0.1,
+      fx = -0.1,
+      fy = -0.4,
+    },
     icon = "wlaser",
     item = 10,
     name = "XL2 Lasergun",
@@ -101,6 +144,18 @@ weapons.types = {
     start_mana = 15,
   },
   iron_cannon = {
+    view = {
+      h = 2.5,
+      p = 6,
+      b = 0,
+      x = 0.225,
+      y = -0.345,
+      z = -0.57,
+      fov = 57,
+      clip = 0.1,
+      fx = 0.25,
+      fy = -0.5,
+    },
     icon = "wironcannon",
     item = 12,
     name = "SBC Cannon",

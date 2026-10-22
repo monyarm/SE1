@@ -76,6 +76,16 @@ static void load(void)
     wd.starting = opt<bool>(d, "starting", false);
     wd.icon = opt<std::string>(d, "icon", "");
     wd.hud_row = opt<bool>(d, "hud_row", true);
+    static const char *astrView[10] = { "h", "p", "b", "x", "y", "z", "fov", "clip", "fx", "fy" };
+    sol::optional<sol::table> view = d["view"];
+    wd.has_view = (bool)view;
+    for (int i = 0; i < 10; i++) {
+      wd.view[i] = 0.0f;
+      if (!view) continue;
+      sol::optional<double> f = (*view)[astrView[i]];
+      if (!f) FatalError("weapons.lua: %s's view needs %s", wd.key.c_str(), astrView[i]);
+      wd.view[i] = (float)*f;
+    }
     wd.upgrade = 0;
     _awdWeapons.push_back(wd);
   }
@@ -120,6 +130,7 @@ static void load(void)
     snprintf(ach, sizeof(ach), "|%d|%d|%d|%d|%d|%d|%d|%d|%d|", wd.id, wd.item, wd.ammo, wd.min_ammo, wd.clip,
       wd.start_ammo, wd.start_mana, wd.upgrade, (int)wd.starting);
     strDump += wd.key + ach + wd.label + "|" + wd.message;
+    for (int v = 0; v < 10; v++) { snprintf(ach, sizeof(ach), "|%.9g", wd.view[v]); strDump += ach; }
     for (size_t j = 0; j < wd.out_of_ammo.size(); j++) { snprintf(ach, sizeof(ach), "|%d", wd.out_of_ammo[j]); strDump += ach; }
     strDump += "\n";
   }

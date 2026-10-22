@@ -5,7 +5,11 @@ local t = weapons.types
 
 t.laser.id = 12
 t.iron_cannon.id = 14
+-- TSE moved the cannon's view model
+t.iron_cannon.view =
+  { h = 2.5, p = 6, b = 0, x = 0.17, y = -0.3, z = -0.625, fov = 50, clip = 0.1, fx = 0.25, fy = -0.5 }
 t.chainsaw = {
+  view = { h = 5, p = 6, b = -1, x = 0.125, y = -0.29, z = -0.405, fov = 73.5, clip = 0.1, fx = 0, fy = 0 },
   icon = "wchainsaw",
   id = 10,
   item = 11,
@@ -13,6 +17,18 @@ t.chainsaw = {
   message = "DataMP\\Messages\\Weapons\\chainsaw.txt",
 }
 t.flamer = {
+  view = {
+    h = 4.6,
+    p = 2.8,
+    b = 0,
+    x = 0.204,
+    y = -0.306,
+    z = -0.57,
+    fov = 50,
+    clip = 0.1,
+    fx = 0.05,
+    fy = 0.03,
+  },
   icon = "wflamer",
   id = 11,
   item = 9,
@@ -23,6 +39,7 @@ t.flamer = {
   start_mana = 15,
 }
 t.sniper = {
+  view = { h = 4, p = 2.5, b = -0.5, x = 0.095, y = -0.26, z = -0.85, fov = 23, clip = 0.1, fx = 0, fy = 0 },
   icon = "wsniper",
   id = 13,
   item = 8,

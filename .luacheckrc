@@ -17,4 +17,4 @@ read_globals = {
   "game_types", "custom_level", "level_title", "validate_level",
   "video_adapters", "video_aspects", "video_resolutions", "video_current", "video_apply",
 }
-max_line_length = 110
+max_line_length = false -- stylua owns the width (its 110 is a target, not a limit)
