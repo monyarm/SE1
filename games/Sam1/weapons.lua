@@ -47,6 +47,11 @@
 --                the chainsaw is per second. Delays in seconds: shell_delay (until the
 --                shell is ejected), refire, fire_delay, start_delay; pattern: the
 --                pellets' x, y pairs.
+--   zoom         (sniper) discrete zoom levels: `fovs` is a table of field-of-view
+--                angles in descending order, and `levels` is the corresponding zoom
+--                magnification for each FOV (used by the HUD and for unzoomed flare).
+--   cut_shake    (chainsaw) the scale applied to player's shake when cutting (a ratio
+--                of the pre-defined shake offset, default 0.35).
 -- `slots` are the controls' ctl_bSelectWeapon[n] (strongest first; pressing it
 -- again flips between them), which each game's default controls bind to keys, and
 -- `order` is the next/previous weapon order and the weapon row's.

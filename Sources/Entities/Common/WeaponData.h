@@ -65,6 +65,16 @@ bool WeaponData_ItemFlare(int iWeapon, CModelObject *pmoTorso, bool bShow, bool 
 // the player's body animation set (`body`): 1 colt, 2 shotgun, 3 minigun; 0 if none
 int WeaponData_Stance(int iWeapon);
 
+// weapon-specific behavior fields
+// chainsaw's cut_shake scale (default 0.35 if not in data)
+float WeaponData_CutShakeScale(int iWeapon);
+// sniper's zoom data: returns true if weapon has zoom, fills vectors with FOV and magnification values
+bool WeaponData_GetZoomData(int iWeapon, std::vector<float> &afFOVs, std::vector<float> &aiLevels);
+// sniper zoom discrete: adjust FOV one level in given direction; returns true if weapon has zoom
+bool WeaponData_ZoomDiscrete(int iWeapon, FLOAT &fFOV, int iDirection, bool &bZoomChanged);
+// flamer's particle source offset (fx, fy in the view model); returns true if weapon has the data
+bool WeaponData_GetFlamerSource(int iWeapon, FLOAT &fX, FLOAT &fY);
+
 // precache the assets of the available data-described weapons (bit id-1 of
 // ulAvailable): every model, texture and sound path their data names
 // and, through pPrecacheProjectile, the projectile classes their steps launch

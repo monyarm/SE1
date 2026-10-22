@@ -634,10 +634,11 @@ functions:
 
     // added: chainsaw shaking
     CPlacement3D plWeapon;
-    if (m_iCurrentWeapon==WEAPON_CHAINSAW) {
-      CPlayer *plPlayer = (CPlayer*) m_penPlayer.ep_pen; 
-      plWeapon = CPlacement3D ( FLOAT3D(wpn_fX[iWeaponData]+plPlayer->m_fChainsawShakeDX*0.35f,
-                                        wpn_fY[iWeaponData]+plPlayer->m_fChainsawShakeDY*0.35f,
+    FLOAT fShakeScale = WeaponData_CutShakeScale(m_iCurrentWeapon);
+    if (fShakeScale > 0.0f) {
+      CPlayer *plPlayer = (CPlayer*) m_penPlayer.ep_pen;
+      plWeapon = CPlacement3D ( FLOAT3D(wpn_fX[iWeaponData]+plPlayer->m_fChainsawShakeDX*fShakeScale,
+                                        wpn_fY[iWeaponData]+plPlayer->m_fChainsawShakeDY*fShakeScale,
                                         wpn_fZ[iWeaponData]),
                                 ANGLE3D(AngleDeg(wpn_fH[iWeaponData]),
                                         AngleDeg(wpn_fP[iWeaponData]),
@@ -1825,8 +1826,30 @@ functions:
 
   // flamer source
   void GetFlamerSourcePlacement(CPlacement3D &plSource, CPlacement3D &plInFrontOfPipe) {
+    // find the flamer weapon that launches flames
+    FLOAT fX = 0.0f, fY = 0.0f;
+    bool bFound = false;
+    // try to get flamer source from current weapon's data
+    if (WeaponData_GetFlamerSource(m_iCurrentWeapon, fX, fY)) {
+      bFound = true;
+    }
+    // if not in current weapon, search all weapons for the flamer
+    if (!bFound) {
+      const std::vector<int> &aiOrder = Weapons_Order();
+      for (size_t i = 0; i < aiOrder.size(); i++) {
+        if (WeaponData_GetFlamerSource(aiOrder[i], fX, fY)) {
+          bFound = true;
+          break;
+        }
+      }
+    }
+    // fallback to default position if not found
+    if (!bFound) {
+      fX = 0.0f;
+      fY = 0.0f;
+    }
     CalcLerpedWeaponPosition(
-      FLOAT3D(wpn_fFX[WEAPON_FLAMER],wpn_fFY[WEAPON_FLAMER], -0.15f), 
+      FLOAT3D(fX, fY, -0.15f),
       plSource, FALSE);
     plInFrontOfPipe=plSource;
     FLOAT3D vFront;
@@ -2620,28 +2643,36 @@ functions:
   BOOL SniperZoomDiscrete(INDEX iDirection, BOOL &bZoomChanged)
   {
     bZoomChanged = FALSE;
-    // zoom in one zoom level
-    if (iDirection>0) {
-      for (INDEX i=0; i<iSniperDiscreteZoomLevels ; i++) {
-        if (afSniperZoom[2*i]<m_fSniperFOV) {
-          m_fSniperFOV=afSniperZoom[2*i];
-          m_fSniperFOVlast=m_fSniperFOV;
-          bZoomChanged = TRUE;
-          break;
-        }
-      }
-    // zoom out one zoom level
+    bool bHasZoom = false;
+    // try to get zoom data from current weapon
+    if (WeaponData_ZoomDiscrete(m_iCurrentWeapon, m_fSniperFOV, iDirection, bZoomChanged)) {
+      bHasZoom = true;
+      m_fSniperFOVlast = m_fSniperFOV;
     } else {
-      for (INDEX i=iSniperDiscreteZoomLevels ; i>0; i--) {
-        if (afSniperZoom[2*i]>m_fSniperFOV) {
-          m_fSniperFOV=afSniperZoom[2*i];
-          m_fSniperFOVlast=m_fSniperFOV; 
-          bZoomChanged = TRUE;
-          break;
+      // fallback to old array-based zoom for backwards compatibility or custom weapons
+      // zoom in one zoom level
+      if (iDirection>0) {
+        for (INDEX i=0; i<iSniperDiscreteZoomLevels ; i++) {
+          if (afSniperZoom[2*i]<m_fSniperFOV) {
+            m_fSniperFOV=afSniperZoom[2*i];
+            m_fSniperFOVlast=m_fSniperFOV;
+            bZoomChanged = TRUE;
+            break;
+          }
+        }
+      // zoom out one zoom level
+      } else {
+        for (INDEX i=iSniperDiscreteZoomLevels ; i>0; i--) {
+          if (afSniperZoom[2*i]>m_fSniperFOV) {
+            m_fSniperFOV=afSniperZoom[2*i];
+            m_fSniperFOVlast=m_fSniperFOV;
+            bZoomChanged = TRUE;
+            break;
+          }
         }
       }
     }
-    if (m_fSniperFOV<90.0f) { 
+    if (m_fSniperFOV<90.0f) {
       m_bSniping = TRUE;
     }
     else {
@@ -2694,8 +2725,9 @@ procedures:
       // a weapons.lua weapon's ready_steps (the chainsaw's engine)
       WeaponData_RunInstant(this, "ready_steps");
 
-    // knife change stand
-    } else if (m_iWantedWeapon == WEAPON_KNIFE) {
+    // knife change stand (disabled: ChangeKnifeStand is empty/commented)
+    // keep this branch with a never-true condition to preserve state code numbering
+    } else if (m_iWantedWeapon == WEAPON_NONE) {
       // mark that weapon change has ended
       m_tmWeaponChangeRequired = 0.0f;
       autocall ChangeKnifeStand() EEnd;

@@ -130,6 +130,7 @@ t.chainsaw = {
     { third_anim = "DEFAULT", part = { 1, 0 } },
   },
   fire = { range = 3, wide = 2, thickness = 1, damage = { coop = 200, dm = 250 } },
+  cut_shake = { scale = 0.35 },
   view = { h = 5, p = 6, b = -1, x = 0.125, y = -0.29, z = -0.405, fov = 73.5, clip = 0.1, fx = 0, fy = 0 },
   icon = "wchainsaw",
   id = 10,
@@ -343,6 +344,10 @@ t.sniper = {
     zoomed_imprecision = 0,
     shell_delay = 1.0,
     refire = 1.35,
+  },
+  zoom = {
+    fovs = { 90.0, 53.1, 28.0, 14.2 },
+    levels = { 1.0, 2.0, 4.0, 6.0 },
   },
   view = { h = 4, p = 2.5, b = -0.5, x = 0.095, y = -0.26, z = -0.85, fov = 23, clip = 0.1, fx = 0, fy = 0 },
   icon = "wsniper",

@@ -2370,8 +2370,9 @@ functions:
     if (!GetSP()->sp_bCooperative) {
       aFOV = 90.0f;
     }
-    // if sniper active
-    if (((CPlayerWeapons&)*m_penWeapons).m_iCurrentWeapon==WEAPON_SNIPER)
+    // if current weapon has zoom data, apply it
+    std::vector<float> afFOVs, aiLevels;
+    if (WeaponData_GetZoomData(((CPlayerWeapons&)*m_penWeapons).m_iCurrentWeapon, afFOVs, aiLevels))
     {
       aFOV = Lerp(((CPlayerWeapons&)*m_penWeapons).m_fSniperFOVlast,
                   ((CPlayerWeapons&)*m_penWeapons).m_fSniperFOV,
@@ -3523,11 +3524,12 @@ functions:
     else if (!bSomethingToUse)
     {
       CPlayerWeapons *penWeapon = GetPlayerWeapons();
-     
-      // penWeapon->m_iWantedWeapon==WEAPON_SNIPER) =>
+
+      // check if the current and wanted weapon have zoom data
       // make sure that weapon transition is not in progress
-      if (penWeapon->m_iCurrentWeapon==WEAPON_SNIPER && 
-          penWeapon->m_iWantedWeapon==WEAPON_SNIPER) {
+      std::vector<float> afFOVs, aiLevels;
+      if (WeaponData_GetZoomData(penWeapon->m_iCurrentWeapon, afFOVs, aiLevels) &&
+          WeaponData_GetZoomData(penWeapon->m_iWantedWeapon, afFOVs, aiLevels)) {
         if (m_ulFlags&PLF_ISZOOMING) {
           m_ulFlags&=~PLF_ISZOOMING;
           penWeapon->m_bSniping = FALSE;
@@ -3680,9 +3682,10 @@ functions:
     m_ulLastButtons = ulButtonsNow;         // remember last buttons
     en_plLastViewpoint = en_plViewpoint;    // remember last view point for lerping
 
-    // sniper zooming
+    // sniper zooming (weapons with zoom data)
     CPlayerWeapons *penWeapon = GetPlayerWeapons();
-    if (penWeapon->m_iCurrentWeapon == WEAPON_SNIPER)
+    std::vector<float> afFOVs, aiLevels;
+    if (WeaponData_GetZoomData(penWeapon->m_iCurrentWeapon, afFOVs, aiLevels))
     {
       if (bUseButtonHeld && m_ulFlags&PLF_ISZOOMING)
       {
@@ -4578,14 +4581,20 @@ functions:
 
     // if use is pressed
     if (ulNewButtons&PLACT_USE) {
-      if (((CPlayerWeapons&)*m_penWeapons).m_iCurrentWeapon==WEAPON_SNIPER) {
+      CPlayerWeapons &pw = (CPlayerWeapons&)*m_penWeapons;
+      std::vector<float> afFOVs, aiLevels;
+      if (WeaponData_GetZoomData(pw.m_iCurrentWeapon, afFOVs, aiLevels)) {
         UsePressed(FALSE);
       } else {
         UsePressed(ulNewButtons&PLACT_COMPUTER);
       }
-    // if USE is not detected due to doubleclick and player is holding sniper
-    } else if (ulNewButtons&PLACT_SNIPER_USE && ((CPlayerWeapons&)*m_penWeapons).m_iCurrentWeapon==WEAPON_SNIPER) {
-      UsePressed(FALSE);
+    // if USE is not detected due to doubleclick and player is holding a weapon with zoom data
+    } else if (ulNewButtons&PLACT_SNIPER_USE) {
+      CPlayerWeapons &pw = (CPlayerWeapons&)*m_penWeapons;
+      std::vector<float> afFOVs, aiLevels;
+      if (WeaponData_GetZoomData(pw.m_iCurrentWeapon, afFOVs, aiLevels)) {
+        UsePressed(FALSE);
+      }
     // if computer is pressed
     } else if (ulNewButtons&PLACT_COMPUTER) {
       ComputerPressed();
@@ -4625,9 +4634,11 @@ functions:
 
   void ApplySniperZoom( BOOL bZoomIn )
   {
-    // do nothing if not holding sniper and if not in sniping mode
-    if (((CPlayerWeapons&)*m_penWeapons).m_iCurrentWeapon!=WEAPON_SNIPER ||
-      ((CPlayerWeapons&)*m_penWeapons).m_bSniping==FALSE) {
+    CPlayerWeapons &pw = (CPlayerWeapons&)*m_penWeapons;
+    // do nothing if not holding a weapon with zoom data and if not in sniping mode
+    std::vector<float> afFOVs, aiLevels;
+    if (!WeaponData_GetZoomData(pw.m_iCurrentWeapon, afFOVs, aiLevels) ||
+      pw.m_bSniping==FALSE) {
       return;
     }
     BOOL bZoomChanged;

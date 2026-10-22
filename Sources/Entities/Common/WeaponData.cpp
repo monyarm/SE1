@@ -944,3 +944,80 @@ int WeaponData_Stance(int iWeapon)
   const std::string str = w["body"].get_or(std::string());
   return str == "colt" ? 1 : str == "shotgun" ? 2 : str == "minigun" ? 3 : 0;
 }
+
+float WeaponData_CutShakeScale(int iWeapon)
+{
+  sol::table w;
+  if (!Weapon_Table(iWeapon, w)) return 0.35f;  // default
+  sol::optional<sol::table> cut_shake = w["cut_shake"];
+  if (!cut_shake) return 0.35f;  // default
+  return cut_shake->get_or("scale", 0.35f);
+}
+
+bool WeaponData_GetZoomData(int iWeapon, std::vector<float> &afFOVs, std::vector<float> &aiLevels)
+{
+  afFOVs.clear();
+  aiLevels.clear();
+  sol::table w;
+  if (!Weapon_Table(iWeapon, w)) return false;
+  sol::optional<sol::table> zoom = w["zoom"];
+  if (!zoom) return false;
+  sol::optional<sol::table> fovs = (*zoom)["fovs"];
+  sol::optional<sol::table> levels = (*zoom)["levels"];
+  if (!fovs || !levels) return false;
+  // copy fovs table to vector
+  for (size_t i = 1; i <= fovs->size(); i++) {
+    sol::optional<float> f = (*fovs)[i];
+    if (f) afFOVs.push_back(*f);
+  }
+  // copy levels table to vector
+  for (size_t i = 1; i <= levels->size(); i++) {
+    sol::optional<float> f = (*levels)[i];
+    if (f) aiLevels.push_back(*f);
+  }
+  return afFOVs.size() == aiLevels.size() && afFOVs.size() > 0;
+}
+
+bool WeaponData_GetFlamerSource(int iWeapon, FLOAT &fX, FLOAT &fY)
+{
+  sol::table w;
+  if (!Weapon_Table(iWeapon, w)) return false;
+  sol::optional<sol::table> view = w["view"];
+  if (!view) return false;
+  sol::optional<float> fx = (*view)["fx"];
+  sol::optional<float> fy = (*view)["fy"];
+  if (!fx || !fy) return false;
+  fX = *fx;
+  fY = *fy;
+  return true;
+}
+
+// sniper zoom: adjust FOV in one discrete zoom level; returns true if weapon has zoom data
+// iDirection > 0 = zoom in, <= 0 = zoom out; returns new FOV and sets bZoomChanged if it changed
+bool WeaponData_ZoomDiscrete(int iWeapon, FLOAT &fFOV, int iDirection, bool &bZoomChanged)
+{
+  bZoomChanged = false;
+  std::vector<float> afFOVs, aiLevels;
+  if (!WeaponData_GetZoomData(iWeapon, afFOVs, aiLevels)) return false;
+
+  if (iDirection > 0) {
+    // zoom in: find the first FOV smaller than current
+    for (size_t i = 0; i < afFOVs.size(); i++) {
+      if (afFOVs[i] < fFOV) {
+        fFOV = afFOVs[i];
+        bZoomChanged = true;
+        break;
+      }
+    }
+  } else {
+    // zoom out: find the last FOV larger than current
+    for (int i = (int)afFOVs.size() - 1; i >= 0; i--) {
+      if (afFOVs[i] > fFOV) {
+        fFOV = afFOVs[i];
+        bZoomChanged = true;
+        break;
+      }
+    }
+  }
+  return true;
+}

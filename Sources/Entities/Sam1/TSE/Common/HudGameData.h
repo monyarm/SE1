@@ -8,7 +8,12 @@
 // "Entities/Common/HudGameData.h"; the TSE include layer shadows this file, so
 // the same HUD code sees the real sniper, serious-bomb and powerup state.
 
-#define HUD_GAME_WEAPON_IS_SNIPER(pw) ((pw)->m_iCurrentWeapon == WEAPON_SNIPER)
+// check if weapon has zoom data (sniper-like weapons)
+static inline BOOL HUD_GAME_WEAPON_IS_SNIPER_IMPL(CPlayerWeapons *pw) {
+  std::vector<float> afFOVs, aiLevels;
+  return WeaponData_GetZoomData(pw->m_iCurrentWeapon, afFOVs, aiLevels);
+}
+#define HUD_GAME_WEAPON_IS_SNIPER(pw) HUD_GAME_WEAPON_IS_SNIPER_IMPL(pw)
 #define HUD_GAME_WEAPON_SNIPING(pw) ((pw)->m_bSniping)
 #define HUD_GAME_SNIPER_FOV(pw) ((pw)->m_fSniperFOV)
 #define HUD_GAME_SNIPER_FOV_LAST(pw) ((pw)->m_fSniperFOVlast)
