@@ -22,7 +22,9 @@
 --                thickness; pellets, stretch and jitter; machine-gun jitter and bullet
 --                size; the sniper's imprecision and zoomed_* values. Each is a number
 --                or { coop = ..., dm = ... } (cooperative and deathmatch). Damage of
---                the chainsaw is per second.
+--                the chainsaw is per second. Delays in seconds: shell_delay (until the
+--                shell is ejected), refire, fire_delay, start_delay; pattern: the
+--                pellets' x, y pairs.
 -- `slots` are the controls' ctl_bSelectWeapon[n] (strongest first; pressing it
 -- again flips between them), which each game's default controls bind to keys, and
 -- `order` is the next/previous weapon order and the weapon row's.
@@ -58,7 +60,15 @@ weapons.types = {
     view = { h = -1, p = 0, b = 0, x = 0.19, y = -0.21, z = -0.1, fov = 57, clip = 0.1, fx = 0, fy = 0 },
   },
   single_shotgun = {
-    fire = { range = 500, damage = 10, pellets = 7, stretch = 0.2, jitter = 0.03 },
+    fire = {
+      shell_delay = { coop = 0.5, dm = 0.375 },
+      pattern = { -0.3, 0.1, 0.0, 0.1, 0.3, 0.1, -0.4, -0.1, -0.1, -0.1, 0.1, -0.1, 0.4, -0.1 },
+      range = 500,
+      damage = 10,
+      pellets = 7,
+      stretch = 0.2,
+      jitter = 0.03,
+    },
     view = { h = 2, p = 2, b = 0, x = 0.12, y = -0.22, z = -0.34, fov = 41, clip = 0.1, fx = 0, fy = 0 },
     icon = "wsingleshotgun",
     id = 4,
@@ -69,7 +79,44 @@ weapons.types = {
     start_ammo = 10,
   },
   double_shotgun = {
-    fire = { range = 500, damage = 10, pellets = 14, stretch = 0.3, jitter = 0.03 },
+    fire = {
+      shell_delay = { coop = 0.25, dm = 0.15 },
+      pattern = {
+        -0.3,
+        0.15,
+        0.0,
+        0.15,
+        0.3,
+        0.15,
+        -0.4,
+        0.05,
+        -0.1,
+        0.05,
+        0.1,
+        0.05,
+        0.4,
+        0.05,
+        -0.3,
+        -0.05,
+        0.0,
+        -0.05,
+        0.3,
+        -0.05,
+        -0.4,
+        -0.15,
+        -0.1,
+        -0.15,
+        0.1,
+        -0.15,
+        0.4,
+        -0.15,
+      },
+      range = 500,
+      damage = 10,
+      pellets = 14,
+      stretch = 0.3,
+      jitter = 0.03,
+    },
     view = { h = 2, p = 1, b = 0, x = 0.13, y = -0.21, z = -0.364, fov = 52.5, clip = 0.1, fx = 0, fy = 0 },
     icon = "wdoubleshotgun",
     id = 5,
@@ -81,7 +128,7 @@ weapons.types = {
     start_ammo = 20,
   },
   tommygun = {
-    fire = { range = 500, damage = 10, jitter = 0.01, size = 0.5 },
+    fire = { refire = 0.1, range = 500, damage = 10, jitter = 0.01, size = 0.5 },
     view = { h = 4, p = 3, b = 0, x = 0.121, y = -0.213, z = -0.285, fov = 49, clip = 0.1, fx = 0, fy = 0 },
     icon = "wtommygun",
     id = 6,
@@ -103,6 +150,7 @@ weapons.types = {
     start_ammo = 100,
   },
   rocket_launcher = {
+    fire = { fire_delay = 0.05 },
     view = {
       h = 2,
       p = 1,
@@ -124,6 +172,7 @@ weapons.types = {
     start_ammo = 5,
   },
   grenade_launcher = {
+    fire = { refire = 0.25 },
     view = { h = 2, p = 6, b = 0, x = 0.14, y = -0.41, z = -0.335001, fov = 44.5, clip = 0.1, fx = 0, fy = 0 },
     icon = "wgrenadelauncher",
     id = 9,
@@ -135,6 +184,7 @@ weapons.types = {
     start_mana = 100,
   },
   laser = {
+    fire = { refire = 0.1 },
     view = {
       h = 1,
       p = 3,

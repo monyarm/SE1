@@ -91,6 +91,11 @@ static void load(void)
     if (fire) {
       for (auto &&fv : *fire) {
         const std::string strKey = fv.first.as<std::string>();
+        if (strKey == "pattern") {
+          sol::table t = fv.second.as<sol::table>();
+          for (size_t i = 1; i <= t.size(); i++) wd.pattern.push_back((float)t[i].get<double>());
+          continue;
+        }
         if (fv.second.is<double>()) {
           const float f = (float)fv.second.as<double>();
           wd.fire[strKey] = std::make_pair(f, f);
@@ -101,6 +106,13 @@ static void load(void)
           wd.fire[strKey] = std::make_pair((float)*coop, (float)*dm);
         } else {
           FatalError("weapons.lua: %s's fire.%s must be a number or { coop, dm }", wd.key.c_str(), strKey.c_str());
+        }
+      }
+      std::map<std::string, std::pair<float, float> >::const_iterator itPellets = wd.fire.find("pellets");
+      if (itPellets != wd.fire.end()) {
+        const float fPellets = itPellets->second.first > itPellets->second.second ? itPellets->second.first : itPellets->second.second;
+        if (wd.pattern.size() < (size_t)fPellets * 2) {
+          FatalError("weapons.lua: %s's fire.pattern needs an x, y pair for each of its %d pellets", wd.key.c_str(), (int)fPellets);
         }
       }
     }
@@ -149,6 +161,7 @@ static void load(void)
       wd.start_ammo, wd.start_mana, wd.upgrade, (int)wd.starting);
     strDump += wd.key + ach + wd.label + "|" + wd.message;
     for (int v = 0; v < 10; v++) { snprintf(ach, sizeof(ach), "|%.9g", wd.view[v]); strDump += ach; }
+    for (size_t p = 0; p < wd.pattern.size(); p++) { snprintf(ach, sizeof(ach), "|p%.9g", wd.pattern[p]); strDump += ach; }
     for (std::map<std::string, std::pair<float, float> >::const_iterator it = wd.fire.begin(); it != wd.fire.end(); ++it) {
       snprintf(ach, sizeof(ach), "=%.9g/%.9g", it->second.first, it->second.second);
       strDump += "|" + it->first + ach;
@@ -196,6 +209,13 @@ float Weapon_Fire(int id, const char *strKey, bool bCooperative)
   std::map<std::string, std::pair<float, float> >::const_iterator it = pwd->fire.find(strKey);
   if (it == pwd->fire.end()) FatalError("weapons.lua: %s needs fire.%s", pwd->key.c_str(), strKey);
   return bCooperative ? it->second.first : it->second.second;
+}
+
+float *Weapon_FirePattern(int id)
+{
+  const WeaponDef *pwd = Weapon_ById(id);
+  if (pwd == NULL || pwd->pattern.empty()) FatalError("weapons.lua: weapon %d needs fire.pattern", id);
+  return const_cast<float *>(&pwd->pattern[0]);
 }
 
 const std::vector<int> &Weapons_Order(void) { return _aiOrder; }

@@ -65,9 +65,10 @@ plan. Ordered roughly by the recommended implementation sequence.
     range, damage, pellets, spread, jitter, bullet size, melee reach and the sniper's
     zoomed values, each a number or `{ coop, dm }`. Left: projectile damage (it lives
     in `Projectile.es`), the shotgun pellet patterns and the fire timings.
-  - **E3, remaining:** the literal fire delays (with `{ coop, dm }` pairs) and the
-    shotgun pellet patterns join the fire tables; waits on animation length stay, since
-    they follow the model.
+  - **E3, remaining (done):** the fixed fire delays (`shell_delay`, `refire`,
+    `fire_delay`, `start_delay`, with `{ coop, dm }` pairs) and the shotgun pellet
+    patterns are in the fire tables; waits on animation length stay, since they
+    follow the model.
   - **Projectiles:** `projectiles.lua` for the player weapons' projectiles (rocket,
     grenade, laser bolt, cannonball, flame): damage, speed and the like. Enemy
     projectile types stay in `Projectile.es` until enemies are dehardcoded.

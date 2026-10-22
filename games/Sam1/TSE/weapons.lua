@@ -18,6 +18,7 @@ t.chainsaw = {
   message = "DataMP\\Messages\\Weapons\\chainsaw.txt",
 }
 t.flamer = {
+  fire = { start_delay = 0.05, refire = 0.1 },
   view = {
     h = 4.6,
     p = 2.8,
@@ -47,6 +48,8 @@ t.sniper = {
     zoomed_range = 1500,
     zoomed_damage = { coop = 300, dm = 90 },
     zoomed_imprecision = 0,
+    shell_delay = 1.0,
+    refire = 1.35,
   },
   view = { h = 4, p = 2.5, b = -0.5, x = 0.095, y = -0.26, z = -0.85, fov = 23, clip = 0.1, fx = 0, fy = 0 },
   icon = "wsniper",

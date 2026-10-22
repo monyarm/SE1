@@ -197,17 +197,6 @@ extern FLOAT wpn_fRecoilFactorP[17];
 extern FLOAT wpn_fRecoilFactorZ[17];
 
 // bullet positions
-static FLOAT afSingleShotgunPellets[] =
-{     -0.3f,+0.1f,    +0.0f,+0.1f,   +0.3f,+0.1f,
-  -0.4f,-0.1f,  -0.1f,-0.1f,  +0.1f,-0.1f,  +0.4f,-0.1f
-};
-static FLOAT afDoubleShotgunPellets[] =
-{
-      -0.3f,+0.15f, +0.0f,+0.15f, +0.3f,+0.15f,
-  -0.4f,+0.05f, -0.1f,+0.05f, +0.1f,+0.05f, +0.4f,+0.05f,
-      -0.3f,-0.05f, +0.0f,-0.05f, +0.3f,-0.05f,
-  -0.4f,-0.15f, -0.1f,-0.15f, +0.1f,-0.15f, +0.4f,-0.15f
-};
 
 
 // crosshair console variables
@@ -3313,7 +3302,7 @@ procedures:
       GetAnimator()->FireAnimation(BODY_ANIM_SHOTGUN_FIRELONG, 0);
       FireBullets(wpn_fFX[WEAPON_SINGLESHOTGUN], wpn_fFY[WEAPON_SINGLESHOTGUN],
         FireNumber(WEAPON_SINGLESHOTGUN, "range"), FireNumber(WEAPON_SINGLESHOTGUN, "damage"), (INDEX)FireNumber(WEAPON_SINGLESHOTGUN, "pellets"),
-        afSingleShotgunPellets, FireNumber(WEAPON_SINGLESHOTGUN, "stretch"), FireNumber(WEAPON_SINGLESHOTGUN, "jitter"));
+        Weapon_FirePattern(WEAPON_SINGLESHOTGUN), FireNumber(WEAPON_SINGLESHOTGUN, "stretch"), FireNumber(WEAPON_SINGLESHOTGUN, "jitter"));
       DoRecoil();
       SpawnRangeSound(60.0f);
       if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Snglshotgun_fire");}
@@ -3364,7 +3353,7 @@ procedures:
         }
       }
 
-      autowait(GetSP()->sp_bCooperative ? 0.5f : 0.375);
+      autowait(FireNumber(WEAPON_SINGLESHOTGUN, "shell_delay"));
       /* drop shell */
 
       /* add one empty bullet shell */
@@ -3394,7 +3383,7 @@ procedures:
       /* drop shell */
         autowait(m_moWeapon.GetAnimLength(
           (GetSP()->sp_bCooperative ? SINGLESHOTGUN_ANIM_FIRE1:SINGLESHOTGUN_ANIM_FIRE1FAST) ) -
-          (GetSP()->sp_bCooperative ? 0.5f : 0.375f) );
+          FireNumber(WEAPON_SINGLESHOTGUN, "shell_delay") );
       // no ammo -> change weapon
       if ((*AmmoOf(WEAPON_SINGLESHOTGUN))<=0) { SelectNewWeapon(); }
     } else {
@@ -3411,7 +3400,7 @@ procedures:
       GetAnimator()->FireAnimation(BODY_ANIM_SHOTGUN_FIRELONG, 0);
       FireBullets(wpn_fFX[WEAPON_DOUBLESHOTGUN], wpn_fFY[WEAPON_DOUBLESHOTGUN],
         FireNumber(WEAPON_DOUBLESHOTGUN, "range"), FireNumber(WEAPON_DOUBLESHOTGUN, "damage"), (INDEX)FireNumber(WEAPON_DOUBLESHOTGUN, "pellets"),
-        afDoubleShotgunPellets, FireNumber(WEAPON_DOUBLESHOTGUN, "stretch"), FireNumber(WEAPON_DOUBLESHOTGUN, "jitter"));
+        Weapon_FirePattern(WEAPON_DOUBLESHOTGUN), FireNumber(WEAPON_DOUBLESHOTGUN, "stretch"), FireNumber(WEAPON_DOUBLESHOTGUN, "jitter"));
       DoRecoil();
       SpawnRangeSound(70.0f);
       if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Dblshotgun_fire");}
@@ -3477,14 +3466,14 @@ procedures:
         }
       }
 
-      autowait(GetSP()->sp_bCooperative ? 0.25f : 0.15f);
+      autowait(FireNumber(WEAPON_DOUBLESHOTGUN, "shell_delay"));
       if ((*AmmoOf(WEAPON_DOUBLESHOTGUN))>=2) {
         CPlayer &pl = (CPlayer&)*m_penPlayer;
         PlaySound(pl.m_soWeapon1, SOUND_DOUBLESHOTGUN_RELOAD, SOF_3D|SOF_VOLUMETRIC);
       }
       autowait( m_moWeapon.GetAnimLength(
         (GetSP()->sp_bCooperative ? DOUBLESHOTGUN_ANIM_FIRE : DOUBLESHOTGUN_ANIM_FIREFAST)) -
-        (GetSP()->sp_bCooperative ? 0.25f : 0.15f) );
+        (FireNumber(WEAPON_DOUBLESHOTGUN, "shell_delay")) );
       // no ammo -> change weapon
       if ((*AmmoOf(WEAPON_DOUBLESHOTGUN))<=1) { SelectNewWeapon(); }
     } else {
@@ -3585,7 +3574,7 @@ procedures:
         }
       }
 
-      autowait(0.1f);
+      autowait(FireNumber(WEAPON_TOMMYGUN, "refire"));
       // no ammo -> change weapon
       if ((*AmmoOf(WEAPON_TOMMYGUN))<=0) { SelectNewWeapon(); }
     } else {
@@ -3836,12 +3825,12 @@ procedures:
         PlaySound(pl.m_soWeapon0, SOUND_ROCKETLAUNCHER_FIRE, SOF_3D|SOF_VOLUMETRIC);
       }
 
-      autowait(0.05f);
+      autowait(FireNumber(WEAPON_ROCKETLAUNCHER, "fire_delay"));
 
       CModelObject *pmo = &(m_moWeapon.GetAttachmentModel(ROCKETLAUNCHER_ATTACHMENT_ROCKET1)->amo_moModelObject);
       pmo->StretchModel(FLOAT3D(0, 0, 0));
 
-      autowait(m_moWeapon.GetAnimLength(ROCKETLAUNCHER_ANIM_FIRE)-0.05f);
+      autowait(m_moWeapon.GetAnimLength(ROCKETLAUNCHER_ANIM_FIRE)-FireNumber(WEAPON_ROCKETLAUNCHER, "fire_delay"));
 
       CModelObject *pmo = &(m_moWeapon.GetAttachmentModel(ROCKETLAUNCHER_ATTACHMENT_ROCKET1)->amo_moModelObject);
       pmo->StretchModel(FLOAT3D(1, 1, 1));
@@ -3912,7 +3901,7 @@ procedures:
       }
       else if( TRUE)
       {
-        autowait(0.25f);
+        autowait(FireNumber(WEAPON_GRENADELAUNCHER, "refire"));
       }
     } else {
       ASSERTALWAYS("GrenadeLauncher - Auto weapon change not working.");
@@ -4057,7 +4046,7 @@ procedures:
   FireLaser() {
     // fire one cell
     if ((*AmmoOf(WEAPON_LASER))>0) {
-      autowait(0.1f);
+      autowait(FireNumber(WEAPON_LASER, "refire"));
       m_moWeapon.PlayAnim(LASER_ANIM_FIRE, AOF_LOOPING|AOF_NORESTART);
       FireLaserRay();
       if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Laser_fire");}
