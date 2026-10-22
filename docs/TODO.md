@@ -57,10 +57,25 @@ plan. Ordered roughly by the recommended implementation sequence.
     range, damage, pellets, spread, jitter, bullet size, melee reach and the sniper's
     zoomed values, each a number or `{ coop, dm }`. Left: projectile damage (it lives
     in `Projectile.es`), the shotgun pellet patterns and the fire timings.
-  - **E4, hooks** (`on_pickup` …) that run per tick: lockstep-safe bindings only,
-    `math.random` reseeded from the entity's generator.
-  - **E5, firing sequences as data:** a step list (`anim`, `bullets`, `wait`,
-    `eject`) run by one generic procedure, its position saved in properties.
+  - **E3, remaining:** the literal fire delays (with `{ coop, dm }` pairs) and the
+    shotgun pellet patterns join the fire tables; waits on animation length stay, since
+    they follow the model.
+  - **Projectiles:** `projectiles.lua` for the player weapons' projectiles (rocket,
+    grenade, laser bolt, cannonball, flame): damage, speed and the like. Enemy
+    projectile types stay in `Projectile.es` until enemies are dehardcoded.
+  - **E4, hooks:** `on_pickup` (ammo and weapon pickups: what is given, or refuse),
+    `on_fire` (per shot: change damage/spread or skip it) and `on_damage` (damage dealt
+    or taken by players only). A hook gets a read-only snapshot (health, armor, ammo,
+    weapon, game mode, the entity's random generator) and returns a result; it may
+    also call a few lockstep-safe actions (give or take ammo, play a sound, show a
+    pickup message). One function per hook: a layer that defines it wraps the one
+    below with `base_script()`, like data.
+  - **E5, new weapons:** firing sequences as data (a step list: `anim`, `bullets`,
+    `projectile`, `wait`, `eject`, ...) run by one generic procedure whose position is
+    saved in properties; models, textures and sounds named by path in `weapons.lua` and
+    loaded at runtime, so new weapons need no ES component IDs. Comes with 8 spare
+    ammo count/max properties (new property IDs) for ammo types that have no named
+    property.
 - **API surface.** Expose the Classics Patch API shape (the SE1 precedent) plus a
   BromScript-style `RegisterHook` entry point, with a minimal library set: Core,
   Shell, Timer, Message, World, Entities.
