@@ -53,6 +53,9 @@ const WeaponDef *Weapon_ByItem(int item);
 // A number from weapon `id`'s fire table, for cooperative or deathmatch;
 // FatalError when the weapon or the number is missing.
 float Weapon_Fire(int id, const char *strKey, bool bCooperative);
+// Weapon `id`'s whole definition from weapons.lua (model, item, anims, body, fire
+// steps ... that the data-driven weapon code reads); FALSE when there is none.
+bool Weapon_Table(int id, sol::table &t);
 // Weapon `id`'s pellet pattern (x, y pairs; FatalError when it has none).
 float *Weapon_FirePattern(int id);
 // The ids in cycling (and weapon-row) order.

@@ -173,6 +173,7 @@ enum WeaponType {
 #include "Entities/Common/Weapons.h"
 #include "Entities/Common/Projectiles.h"
 #include "Entities/Common/Hooks.h"
+#include "Entities/Common/WeaponData.h"
 #include "Entities/AmmoPack.h"
 
 
@@ -464,14 +465,12 @@ static FLOAT afCannonPos[4] = { 0.0f, 0.0f, -0.74f};
 */
 
 // extra weapon positions for shells dropout
-static FLOAT afSingleShotgunShellPos[3] = { 0.2f, 0.0f, -0.31f};
 static FLOAT afDoubleShotgunShellPos[3] = { 0.0f, 0.0f, -0.5f};
 static FLOAT afTommygunShellPos[3] = { 0.2f, 0.0f, -0.31f};
 static FLOAT afMinigunShellPos[3] = { 0.2f, 0.0f, -0.31f};
 static FLOAT afMinigunShellPos3rdView[3] = { 0.2f, 0.2f, -0.31f};
 
 static FLOAT afRightColtPipe[3] = { 0.07f, -0.05f, -0.26f};
-static FLOAT afSingleShotgunPipe[3] = { 0.2f, 0.0f, -1.25f};
 static FLOAT afDoubleShotgunPipe[3] = { 0.2f, 0.0f, -1.25f};
 static FLOAT afTommygunPipe[3] = { -0.06f, 0.1f, -0.6f};
 static FLOAT afMinigunPipe[3] = { -0.06f, 0.0f, -0.6f};
@@ -565,6 +564,8 @@ properties:
 261 FLOAT m_fWeaponDrawPower = 0,
 262 FLOAT m_tmDrawStartTime = 0.0f,
 
+301 INDEX m_iFireStep = 0,       // the fire step running (data-driven weapons, FireData)
+302 FLOAT m_fFireWait = 0.0f,    // and the wait after it
 300 FLOAT m_fShotDamage = 1.0f,   // this shot\'s damage scale (hooks.lua on_fire)
 
 {
@@ -1324,9 +1325,6 @@ functions:
         case WEAPON_DOUBLECOLT: case WEAPON_COLT:
           ShowFlare(m_moWeapon, COLT_ATTACHMENT_COLT, COLTMAIN_ATTACHMENT_FLARE, 0.75f);
           break;
-        case WEAPON_SINGLESHOTGUN:
-          ShowFlare(m_moWeapon, SINGLESHOTGUN_ATTACHMENT_BARRELS, BARRELS_ATTACHMENT_FLARE, 1.0f);
-          break;
         case WEAPON_DOUBLESHOTGUN:
           ShowFlare(m_moWeapon, DOUBLESHOTGUN_ATTACHMENT_BARRELS, DSHOTGUNBARRELS_ATTACHMENT_FLARE, 1.75f);
           break;
@@ -1336,15 +1334,17 @@ functions:
         case WEAPON_MINIGUN:
           ShowFlare(m_moWeapon, MINIGUN_ATTACHMENT_BODY, BODY_ATTACHMENT_FLARE, 1.25f);
           break;
+        // a weapon weapons.lua describes in full
+        default: {
+          WeaponData_Flare(this, true);
+          break;
+        }
       }
     // remove
     } else if (pen->m_iFlare==FLARE_REMOVE) {
       switch(m_iCurrentWeapon) {
         case WEAPON_DOUBLECOLT: case WEAPON_COLT:
           HideFlare(m_moWeapon, COLT_ATTACHMENT_COLT, COLTMAIN_ATTACHMENT_FLARE);
-          break;
-        case WEAPON_SINGLESHOTGUN:
-          HideFlare(m_moWeapon, SINGLESHOTGUN_ATTACHMENT_BARRELS, BARRELS_ATTACHMENT_FLARE);
           break;
         case WEAPON_DOUBLESHOTGUN:
           HideFlare(m_moWeapon, DOUBLESHOTGUN_ATTACHMENT_BARRELS, DSHOTGUNBARRELS_ATTACHMENT_FLARE);
@@ -1355,6 +1355,11 @@ functions:
         case WEAPON_MINIGUN:
           HideFlare(m_moWeapon, MINIGUN_ATTACHMENT_BODY, BODY_ATTACHMENT_FLARE);
           break;
+        // a weapon weapons.lua describes in full
+        default: {
+          WeaponData_Flare(this, false);
+          break;
+        }
       }
     } else {
       ASSERT(FALSE);
@@ -1402,15 +1407,6 @@ functions:
         CModelObject &mo = m_moWeapon.GetAttachmentModel(COLT_ATTACHMENT_COLT)->amo_moModelObject;
         AddAttachmentToModel(this, mo, COLTMAIN_ATTACHMENT_FLARE, MODEL_FLARE01, TEXTURE_FLARE01, 0, 0, 0);
         m_moWeapon.PlayAnim(COLT_ANIM_WAIT1, 0);
-        break; }
-      case WEAPON_SINGLESHOTGUN: {
-        SetComponents(this, m_moWeapon, MODEL_SINGLESHOTGUN, TEXTURE_HAND, 0, 0, 0);
-        AddAttachmentToModel(this, m_moWeapon, SINGLESHOTGUN_ATTACHMENT_BARRELS, MODEL_SS_BARRELS, TEXTURE_SS_BARRELS, TEX_REFL_DARKMETAL, TEX_SPEC_WEAK, 0);
-        AddAttachmentToModel(this, m_moWeapon, SINGLESHOTGUN_ATTACHMENT_HANDLE, MODEL_SS_HANDLE, TEXTURE_SS_HANDLE, TEX_REFL_DARKMETAL, TEX_SPEC_MEDIUM, 0);
-        AddAttachmentToModel(this, m_moWeapon, SINGLESHOTGUN_ATTACHMENT_SLIDER, MODEL_SS_SLIDER, TEXTURE_SS_BARRELS, TEX_REFL_DARKMETAL, TEX_SPEC_MEDIUM, 0);
-        CModelObject &mo = m_moWeapon.GetAttachmentModel(SINGLESHOTGUN_ATTACHMENT_BARRELS)->amo_moModelObject;
-        AddAttachmentToModel(this, mo, BARRELS_ATTACHMENT_FLARE, MODEL_FLARE01, TEXTURE_FLARE01, 0, 0, 0);
-        m_moWeapon.PlayAnim(SINGLESHOTGUN_ANIM_WAIT1, 0);
         break; }
       case WEAPON_DOUBLESHOTGUN: {
         SetComponents(this, m_moWeapon, MODEL_DOUBLESHOTGUN, TEXTURE_HAND, 0, 0, 0);
@@ -1505,6 +1501,11 @@ functions:
 //        AddAttachmentToModel(this, m_moWeapon, CANNON_ATTACHMENT_NUKEBOX, MODEL_CN_NUKEBOX, TEXTURE_CANNON, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
 //        AddAttachmentToModel(this, m_moWeapon, CANNON_ATTACHMENT_LIGHT, MODEL_CN_LIGHT, TEXTURE_CANNON, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
         break;
+      // a weapon weapons.lua describes in full
+      default: {
+        WeaponData_SetModel(this);
+        break;
+      }
     }
   };
 
@@ -2399,8 +2400,6 @@ functions:
         m_moWeaponSecond.PlayAnim(COLT_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE);
       case WEAPON_COLT:
         m_moWeapon.PlayAnim(COLT_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
-      case WEAPON_SINGLESHOTGUN:
-        m_moWeapon.PlayAnim(SINGLESHOTGUN_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
       case WEAPON_DOUBLESHOTGUN:
         m_moWeapon.PlayAnim(DOUBLESHOTGUN_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
       case WEAPON_TOMMYGUN:
@@ -2431,8 +2430,11 @@ functions:
       case WEAPON_IRONCANNON:
 //      case WEAPON_NUKECANNON:
         m_moWeapon.PlayAnim(CANNON_ANIM_WAIT01, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
-      default:
-        ASSERTALWAYS("Unknown weapon.");
+      // a weapon weapons.lua describes in full
+      default: {
+        WeaponData_IdleAnim(this);
+        break;
+      }
     }
   };
 
@@ -2477,16 +2479,6 @@ functions:
     }
   };
 
-  FLOAT SingleShotgunBoring(void) {
-    // play boring anim
-    INDEX iAnim;
-    switch (IRnd()%2) {
-      case 0: iAnim = SINGLESHOTGUN_ANIM_WAIT2; break;
-      case 1: iAnim = SINGLESHOTGUN_ANIM_WAIT3; break;
-    }
-    m_moWeapon.PlayAnim(iAnim, AOF_SMOOTHCHANGE);
-    return m_moWeapon.GetAnimLength(iAnim);
-  };
 
   FLOAT DoubleShotgunBoring(void) {
     // play boring anim
@@ -2815,9 +2807,6 @@ procedures:
       case WEAPON_DOUBLECOLT: case WEAPON_COLT:
         m_iAnim = COLT_ANIM_DEACTIVATE;
         break;
-      case WEAPON_SINGLESHOTGUN:
-        m_iAnim = SINGLESHOTGUN_ANIM_DEACTIVATE;
-        break;
       case WEAPON_DOUBLESHOTGUN:
         m_iAnim = DOUBLESHOTGUN_ANIM_DEACTIVATE;
         break;
@@ -2852,7 +2841,8 @@ procedures:
 //      case WEAPON_NUKECANNON:
         m_iAnim = CANNON_ANIM_DEACTIVATE;
         break;
-      default: ASSERTALWAYS("Unknown weapon.");
+      // a weapon weapons.lua describes in full
+      default: { m_iAnim = WeaponData_Anim(this, "put_down"); ASSERT(m_iAnim>=0); break; }
     }
     // start animator
     CPlayerAnimator &plan = (CPlayerAnimator&)*((CPlayer&)*m_penPlayer).m_penAnimator;
@@ -2916,10 +2906,6 @@ procedures:
         SetFlare(0, FLARE_REMOVE);
         SetFlare(1, FLARE_REMOVE);
         break;
-      case WEAPON_SINGLESHOTGUN:
-        m_iAnim = SINGLESHOTGUN_ANIM_ACTIVATE;
-        SetFlare(0, FLARE_REMOVE);
-        break;
       case WEAPON_DOUBLESHOTGUN:
         m_iAnim = DOUBLESHOTGUN_ANIM_ACTIVATE;
         SetFlare(0, FLARE_REMOVE);
@@ -2962,7 +2948,8 @@ procedures:
         break;
       case WEAPON_NONE:
         break;
-      default: ASSERTALWAYS("Unknown weapon.");
+      // a weapon weapons.lua describes in full
+      default: { m_iAnim = WeaponData_Anim(this, "bring_up"); ASSERT(m_iAnim>=0); SetFlare(0, FLARE_REMOVE); break; }
     }
     // start animator
     CPlayerAnimator &plan = (CPlayerAnimator&)*((CPlayer&)*m_penPlayer).m_penAnimator;
@@ -3078,7 +3065,6 @@ procedures:
             case WEAPON_KNIFE: call SwingKnife(); break;
             case WEAPON_COLT: call FireColt(); break;
             case WEAPON_DOUBLECOLT: call FireDoubleColt(); break;
-            case WEAPON_SINGLESHOTGUN: call FireSingleShotgun(); break;
             case WEAPON_DOUBLESHOTGUN: call FireDoubleShotgun(); break;
             case WEAPON_TOMMYGUN: call FireTommyGun(); break;
             case WEAPON_ROCKETLAUNCHER: call FireRocketLauncher(); break;
@@ -3086,7 +3072,8 @@ procedures:
 //            case WEAPON_PIPEBOMB: call FirePipeBomb(); break;
             case WEAPON_LASER: call FireLaser(); break;
 //            case WEAPON_GHOSTBUSTER: call FireGhostBuster(); break;
-            default: ASSERTALWAYS("Unknown weapon.");
+            // a weapon weapons.lua describes in full
+            default: { call FireData(); break; }
           }
           resume;
         }
@@ -3335,102 +3322,9 @@ procedures:
   };
 
   // ***************** FIRE SINGLESHOTGUN *****************
-  FireSingleShotgun() {
-    // fire one shell
-    if ((*AmmoOf(WEAPON_SINGLESHOTGUN))>0) {
-      GetAnimator()->FireAnimation(BODY_ANIM_SHOTGUN_FIRELONG, 0);
-      FireBullets(wpn_fFX[WEAPON_SINGLESHOTGUN], wpn_fFY[WEAPON_SINGLESHOTGUN],
-        FireNumber(WEAPON_SINGLESHOTGUN, "range"), FireNumber(WEAPON_SINGLESHOTGUN, "damage"), (INDEX)FireNumber(WEAPON_SINGLESHOTGUN, "pellets"),
-        Weapon_FirePattern(WEAPON_SINGLESHOTGUN), FireNumber(WEAPON_SINGLESHOTGUN, "stretch"), FireNumber(WEAPON_SINGLESHOTGUN, "jitter"));
-      DoRecoil();
-      SpawnRangeSound(60.0f);
-      if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Snglshotgun_fire");}
-      DecAmmo((*AmmoOf(WEAPON_SINGLESHOTGUN)), 1);
-      SetFlare(0, FLARE_ADD);
-      PlayLightAnim(LIGHT_ANIM_COLT_SHOTGUN, 0);
-      m_moWeapon.PlayAnim(GetSP()->sp_bCooperative ? SINGLESHOTGUN_ANIM_FIRE1 : SINGLESHOTGUN_ANIM_FIRE1FAST, 0);
-      // sound
-      CPlayer &pl = (CPlayer&)*m_penPlayer;
-      PlaySound(pl.m_soWeapon0, SOUND_SINGLESHOTGUN_FIRE, SOF_3D|SOF_VOLUMETRIC);
-      
-      if( hud_bShowWeapon)
-      {
-        if( pl.m_pstState==PST_DIVE)
-        {
-          // bubble
-          ShellLaunchData &sldBubble = pl.m_asldData[pl.m_iFirstEmptySLD];
-          CPlacement3D plShell;
-          CalcWeaponPosition(FLOAT3D(afSingleShotgunShellPos[0], 
-            afSingleShotgunShellPos[1], afSingleShotgunShellPos[2]), plShell, FALSE);
-          FLOATmatrix3D m;
-          MakeRotationMatrixFast(m, plShell.pl_OrientationAngle);
-          FLOAT3D vUp( m(1,2), m(2,2), m(3,2));
-          sldBubble.sld_vPos = plShell.pl_PositionVector;
-          sldBubble.sld_vUp = vUp;
-          sldBubble.sld_tmLaunch = _pTimer->CurrentTick();
-          sldBubble.sld_estType = ESL_BUBBLE;  
-          FLOAT3D vSpeedRelative = FLOAT3D(0.3f, 0.0f, 0.0f);
-          sldBubble.sld_vSpeed = vSpeedRelative*m;
-          pl.m_iFirstEmptySLD = (pl.m_iFirstEmptySLD+1) % MAX_FLYING_SHELLS;
-        }
-        else
-        {
-          // smoke
-          ShellLaunchData &sldPipe1 = pl.m_asldData[pl.m_iFirstEmptySLD];
-          CPlacement3D plPipe;
-          CalcWeaponPosition(FLOAT3D(afSingleShotgunPipe[0], afSingleShotgunPipe[1], afSingleShotgunPipe[2]), plPipe, FALSE);
-          FLOATmatrix3D m;
-          MakeRotationMatrixFast(m, plPipe.pl_OrientationAngle);
-          FLOAT3D vUp( m(1,2), m(2,2), m(3,2));
-          sldPipe1.sld_vPos = plPipe.pl_PositionVector;
-          sldPipe1.sld_vUp = vUp;
-          sldPipe1.sld_tmLaunch = _pTimer->CurrentTick();
-          sldPipe1.sld_estType = ESL_SHOTGUN_SMOKE;
-          FLOAT3D vSpeedRelative = FLOAT3D(0, 0.0f, -12.5f);
-          sldPipe1.sld_vSpeed = vSpeedRelative*m;
-          pl.m_iFirstEmptySLD = (pl.m_iFirstEmptySLD+1) % MAX_FLYING_SHELLS;
-        }
-      }
-
-      autowait(FireNumber(WEAPON_SINGLESHOTGUN, "shell_delay"));
-      /* drop shell */
-
-      /* add one empty bullet shell */
-      CPlacement3D plShell;
-      CalcWeaponPosition(FLOAT3D(afSingleShotgunShellPos[0], afSingleShotgunShellPos[1], afSingleShotgunShellPos[2]), plShell, FALSE);
-
-      FLOATmatrix3D mRot;
-      MakeRotationMatrixFast(mRot, plShell.pl_OrientationAngle);
-
-      if( hud_bShowWeapon)
-      {
-        CPlayer *penPlayer = GetPlayer();
-        ShellLaunchData &sld = penPlayer->m_asldData[penPlayer->m_iFirstEmptySLD];
-        sld.sld_vPos = plShell.pl_PositionVector;
-        FLOAT3D vSpeedRelative = FLOAT3D(FRnd()+2.0f, FRnd()+5.0f, -FRnd()-2.0f);
-        sld.sld_vSpeed = vSpeedRelative*mRot;
-
-        const FLOATmatrix3D &m = penPlayer->GetRotationMatrix();
-        FLOAT3D vUp( m(1,2), m(2,2), m(3,2));
-        sld.sld_vUp = vUp;
-        sld.sld_tmLaunch = _pTimer->CurrentTick();
-        sld.sld_estType = ESL_SHOTGUN;
-        // move to next shell position
-        penPlayer->m_iFirstEmptySLD = (penPlayer->m_iFirstEmptySLD+1) % MAX_FLYING_SHELLS;
-      }
-
-      /* drop shell */
-        autowait(m_moWeapon.GetAnimLength(
-          (GetSP()->sp_bCooperative ? SINGLESHOTGUN_ANIM_FIRE1:SINGLESHOTGUN_ANIM_FIRE1FAST) ) -
-          FireNumber(WEAPON_SINGLESHOTGUN, "shell_delay") );
-      // no ammo -> change weapon
-      if ((*AmmoOf(WEAPON_SINGLESHOTGUN))<=0) { SelectNewWeapon(); }
-    } else {
-      ASSERTALWAYS("SingleShotgun - Auto weapon change not working.");
-      m_bFireWeapon = m_bHasAmmo = FALSE;
-    }
-    return EEnd();
-  };
+  // FireSingleShotgun was here: the single shotgun is data now (FireData). Its state IDs
+  // stay reserved so the procedures below keep theirs, as saves and demos store them.
+  retired 7 FireData;
 
   // ***************** FIRE DOUBLESHOTGUN *****************
   FireDoubleShotgun() {
@@ -4362,7 +4256,6 @@ procedures:
       case WEAPON_KNIFE: fWait = KnifeBoring(); break;
       case WEAPON_COLT: fWait = ColtBoring(); break;
       case WEAPON_DOUBLECOLT: fWait = DoubleColtBoring(); break;
-      case WEAPON_SINGLESHOTGUN: fWait = SingleShotgunBoring(); break;
       case WEAPON_DOUBLESHOTGUN: fWait = DoubleShotgunBoring(); break;
       case WEAPON_TOMMYGUN: fWait = TommyGunBoring(); break;
       case WEAPON_MINIGUN: fWait = MiniGunBoring(); break;
@@ -4373,7 +4266,8 @@ procedures:
       case WEAPON_LASER: fWait = LaserBoring(); break;
 //      case WEAPON_GHOSTBUSTER: fWait = GhostBusterBoring(); break;
       case WEAPON_IRONCANNON: /*case WEAPON_NUKECANNON:*/ fWait = CannonBoring(); break;
-      default: ASSERTALWAYS("Unknown weapon.");
+      // a weapon weapons.lua describes in full
+      default: { fWait = WeaponData_Boring(this); ASSERT(fWait>=0.0f); break; }
     }
     if (fWait > 0.0f) { autowait(fWait); }
 
@@ -4508,5 +4402,23 @@ procedures:
     Destroy();
 
     return;
+  };
+
+  // a shot of a weapon weapons.lua describes in full: its fire steps, in order
+  FireData() {
+    m_iFireStep = 0;
+    while (m_iFireStep < WeaponData_StepCount(this)) {
+      m_fFireWait = WeaponData_RunStep(this, m_iFireStep);
+      m_iFireStep++;
+      if (m_fFireWait < 0.0f) {
+        return EEnd();
+      }
+      if (m_fFireWait > 0.0f) {
+        autowait(m_fFireWait);
+      }
+    }
+    // no ammo -> change weapon
+    if (!HasAmmo(m_iCurrentWeapon)) { SelectNewWeapon(); }
+    return EEnd();
   };
 };

@@ -1,0 +1,39 @@
+#ifndef SE_INCL_WEAPONDATA_H
+#define SE_INCL_WEAPONDATA_H
+#ifdef PRAGMA_ONCE
+  #pragma once
+#endif
+
+// Weapons that weapons.lua describes in full (their `model`, `anims`, `third_person`, `body`
+// and `fire` steps): the per-weapon code the stock weapons have in C++, done from the
+// data. Assets are named by path and load from the installed game. Each function
+// returns FALSE (or -1) when the weapon isn't described that way, so the caller keeps
+// its C++ case.
+
+class CPlayerWeapons;
+class CModelObject;
+
+// the view model (`model`), and its idle animation
+bool WeaponData_SetModel(CPlayerWeapons *pw);
+bool WeaponData_IdleAnim(CPlayerWeapons *pw);
+// a random `anims.boring` animation; its length, or -1
+float WeaponData_Boring(CPlayerWeapons *pw);
+// `anims.<strWhich>` (bring_up, put_down) of the view model, or -1
+int WeaponData_Anim(CPlayerWeapons *pw, const char *strWhich);
+// show or hide the muzzle flare (`flare`)
+bool WeaponData_Flare(CPlayerWeapons *pw, bool bShow);
+// the shot: `fire_steps`; RunStep does one and returns the seconds to wait after it
+int WeaponData_StepCount(CPlayerWeapons *pw);
+float WeaponData_RunStep(CPlayerWeapons *pw, int iStep);
+
+// the third-person model (`third_person`), attached to the player's torso model
+bool WeaponData_SetItem(int iWeapon, CModelObject *pmoTorso);
+bool WeaponData_RemoveItem(int iWeapon, CModelObject *pmoTorso);
+bool WeaponData_ItemFlare(int iWeapon, CModelObject *pmoTorso, bool bShow);
+// the player's body animation set (`body`): 1 colt, 2 shotgun, 3 minigun; 0 if none
+int WeaponData_Stance(int iWeapon);
+
+// an animation of a model by name (case-insensitive), -1 if it has none
+int Model_AnimByName(CModelObject &mo, const char *strName);
+
+#endif

@@ -1,0 +1,350 @@
+#include "Entities/StdH/StdH.h"
+#include <Engine/Script/Se1Lua.h>
+#include <sol/sol.hpp>
+#include <Entities/Player.h>
+#include <Entities/PlayerWeapons.h>
+#include <Entities/PlayerAnimator.h>
+#include "Entities/Common/Ammo.h"
+#include "Entities/Common/Weapons.h"
+#include "Entities/Common/WeaponData.h"
+
+extern INDEX hud_bShowWeapon;
+
+#define WD_FLARE_ADD 2   // PlayerWeapons.es FLARE_ADD
+
+int Model_AnimByName(CModelObject &mo, const char *strName)
+{
+  for (INDEX i = 0; i < mo.GetAnimsCt(); i++) {
+    CAnimInfo ai;
+    mo.GetAnimInfo(i, ai);
+    if (stricmp(ai.ai_AnimName, strName) == 0) return i;
+  }
+  return -1;
+}
+
+static bool Table(CPlayerWeapons *pw, const char *strField, sol::table &t)
+{
+  sol::table w;
+  if (!Weapon_Table(pw->m_iCurrentWeapon, w)) return false;
+  sol::optional<sol::table> o = w[strField];
+  if (!o) return false;
+  t = *o;
+  return true;
+}
+
+// a string, or { coop = ..., dm = ... } where the game modes differ
+static std::string ModeString(const sol::object &o)
+{
+  if (o.is<std::string>()) return o.as<std::string>();
+  if (o.is<sol::table>()) {
+    sol::table t = o.as<sol::table>();
+    sol::optional<std::string> s = t[GetSP()->sp_bCooperative ? "coop" : "dm"];
+    if (s) return *s;
+  }
+  return "";
+}
+
+static int AnimOrFail(CModelObject &mo, const std::string &strName)
+{
+  const int iAnim = Model_AnimByName(mo, strName.c_str());
+  if (iAnim < 0) FatalError("weapons.lua: the model has no animation %s", strName.c_str());
+  return iAnim;
+}
+
+static void SetTexture(CTextureObject &to, const sol::table &t, const char *strField)
+{
+  sol::optional<std::string> s = t[strField];
+  if (s) to.SetData_t(CTFileName(CTString(s->c_str())));
+  else to.SetData(NULL);
+}
+
+// a model and its textures from a part table { model, texture, reflection, specular, bump }
+static void SetPart(CModelObject &mo, const sol::table &t)
+{
+  sol::optional<std::string> model = t["model"];
+  if (!model) FatalError("weapons.lua: a model part needs `model`");
+  mo.SetData_t(CTFileName(CTString(model->c_str())));
+  SetTexture(mo.mo_toTexture, t, "texture");
+  SetTexture(mo.mo_toReflection, t, "reflection");
+  SetTexture(mo.mo_toSpecular, t, "specular");
+  SetTexture(mo.mo_toBump, t, "bump");
+}
+
+// a part's `attachments`, in order: { at = n, model ..., attachments = { ... } }
+static void Attach(CModelObject &mo, const sol::table &t)
+{
+  sol::optional<sol::table> parts = t["attachments"];
+  if (!parts) return;
+  for (size_t i = 1; i <= parts->size(); i++) {
+    sol::table part = (*parts)[i];
+    sol::optional<int> at = part["at"];
+    if (!at) FatalError("weapons.lua: an attachment needs `at`");
+    CModelObject &moPart = mo.AddAttachmentModel(*at)->amo_moModelObject;
+    SetPart(moPart, part);
+    Attach(moPart, part);
+  }
+}
+
+// the attachment a path { a, b, ... } leads to under mo, or NULL
+static CAttachmentModelObject *AttachmentAt(CModelObject *pmo, const sol::table &path)
+{
+  CAttachmentModelObject *pamo = NULL;
+  for (size_t i = 1; i <= path.size() && pmo != NULL; i++) {
+    pamo = pmo->GetAttachmentModel(path[i].get<int>());
+    pmo = pamo != NULL ? &pamo->amo_moModelObject : NULL;
+  }
+  return pamo;
+}
+
+bool WeaponData_SetModel(CPlayerWeapons *pw)
+{
+  sol::table model;
+  if (!Table(pw, "model", model)) return false;
+  try {
+    SetPart(pw->m_moWeapon, model);
+    Attach(pw->m_moWeapon, model);
+  } catch (const char *strError) {
+    FatalError("weapons.lua: %s", strError);
+  }
+  sol::table anims;
+  if (Table(pw, "anims", anims)) pw->m_moWeapon.PlayAnim(AnimOrFail(pw->m_moWeapon, ModeString(anims["idle"])), 0);
+  return true;
+}
+
+bool WeaponData_IdleAnim(CPlayerWeapons *pw)
+{
+  sol::table anims;
+  if (!Table(pw, "anims", anims)) return false;
+  pw->m_moWeapon.PlayAnim(AnimOrFail(pw->m_moWeapon, ModeString(anims["idle"])), AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE);
+  return true;
+}
+
+float WeaponData_Boring(CPlayerWeapons *pw)
+{
+  sol::table anims;
+  if (!Table(pw, "anims", anims)) return -1.0f;
+  sol::optional<sol::table> boring = anims["boring"];
+  if (!boring || boring->size() == 0) return 0.0f;
+  const int iAnim = AnimOrFail(pw->m_moWeapon, (*boring)[1 + pw->IRnd() % boring->size()].get<std::string>());
+  pw->m_moWeapon.PlayAnim(iAnim, AOF_SMOOTHCHANGE);
+  return pw->m_moWeapon.GetAnimLength(iAnim);
+}
+
+int WeaponData_Anim(CPlayerWeapons *pw, const char *strWhich)
+{
+  sol::table anims;
+  if (!Table(pw, "anims", anims)) return -1;
+  return AnimOrFail(pw->m_moWeapon, ModeString(anims[strWhich]));
+}
+
+bool WeaponData_Flare(CPlayerWeapons *pw, bool bShow)
+{
+  sol::table flare;
+  if (!Table(pw, "flare", flare)) return false;
+  sol::optional<sol::table> path = flare["path"];
+  CAttachmentModelObject *pamo = path ? AttachmentAt(&pw->m_moWeapon, *path) : NULL;
+  if (pamo == NULL) return true;
+  if (bShow) {
+    const float fSize = flare["size"].get_or(1.0);
+    pamo->amo_plRelative.pl_OrientationAngle(3) = (rand()*360.0f)/(float)(RAND_MAX);
+    pamo->amo_moModelObject.StretchModel(FLOAT3D(fSize, fSize, fSize));
+  } else {
+    pamo->amo_moModelObject.StretchModel(FLOAT3D(0, 0, 0));
+  }
+  return true;
+}
+
+int WeaponData_StepCount(CPlayerWeapons *pw)
+{
+  sol::table steps;
+  return Table(pw, "fire_steps", steps) ? (int)steps.size() : 0;
+}
+
+static FLOAT3D Vec3(const sol::table &t, const char *strField)
+{
+  sol::optional<sol::table> v = t[strField];
+  if (!v) return FLOAT3D(0, 0, 0);
+  return FLOAT3D((FLOAT)(*v)[1].get<double>(), (FLOAT)(*v)[2].get<double>(), (FLOAT)(*v)[3].get<double>());
+}
+
+// a fire-table number, or a plain number
+static FLOAT Number(CPlayerWeapons *pw, const sol::object &o)
+{
+  if (o.is<std::string>()) return pw->FireNumber(pw->m_iCurrentWeapon, o.as<std::string>().c_str());
+  return o.is<double>() ? (FLOAT)o.as<double>() : 0.0f;
+}
+
+// an empty shell, smoke puff or bubble the HUD draws: { eject = type, pos, speed,
+// jitter (times a random 0..1 added per axis), up = "player" | "weapon", when }
+static void Eject(CPlayerWeapons *pw, const sol::table &step)
+{
+  static const struct { const char *str; EmptyShellType est; } aTypes[] = {
+    { "bullet", ESL_BULLET }, { "shotgun", ESL_SHOTGUN }, { "bubble", ESL_BUBBLE },
+    { "bullet_smoke", ESL_BULLET_SMOKE }, { "shotgun_smoke", ESL_SHOTGUN_SMOKE }, { "colt_smoke", ESL_COLT_SMOKE },
+  };
+  const std::string strType = step["eject"].get<std::string>();
+  EmptyShellType est = ESL_BULLET;
+  bool bFound = false;
+  for (size_t i = 0; i < sizeof(aTypes)/sizeof(aTypes[0]); i++) {
+    if (strType == aTypes[i].str) { est = aTypes[i].est; bFound = true; }
+  }
+  if (!bFound) FatalError("weapons.lua: unknown eject type %s", strType.c_str());
+
+  CPlayer &pl = *pw->GetPlayer();
+  sol::optional<std::string> when = step["when"];
+  if (when && ((*when == "diving") != (pl.m_pstState == PST_DIVE))) return;
+
+  CPlacement3D plShell;
+  pw->CalcWeaponPosition(Vec3(step, "pos"), plShell, FALSE);
+  FLOATmatrix3D m;
+  MakeRotationMatrixFast(m, plShell.pl_OrientationAngle);
+  if (!hud_bShowWeapon) return;
+
+  ShellLaunchData &sld = pl.m_asldData[pl.m_iFirstEmptySLD];
+  sld.sld_vPos = plShell.pl_PositionVector;
+  const FLOAT3D vSpeed = Vec3(step, "speed");
+  sol::optional<sol::table> jitter = step["jitter"];
+  FLOAT3D vSpeedRelative = vSpeed;
+  if (jitter) {
+    const FLOAT3D vJitter = Vec3(step, "jitter");
+    // one expression, so the three random numbers come in the order the stock code took them
+    vSpeedRelative = FLOAT3D(pw->FRnd()*vJitter(1)+vSpeed(1), pw->FRnd()*vJitter(2)+vSpeed(2), pw->FRnd()*vJitter(3)+vSpeed(3));
+  }
+  sld.sld_vSpeed = vSpeedRelative*m;
+  const std::string strUp = step["up"].get_or(std::string("weapon"));
+  const FLOATmatrix3D &mUp = strUp == "player" ? pl.GetRotationMatrix() : m;
+  sld.sld_vUp = FLOAT3D(mUp(1,2), mUp(2,2), mUp(3,2));
+  sld.sld_tmLaunch = _pTimer->CurrentTick();
+  sld.sld_estType = est;
+  pl.m_iFirstEmptySLD = (pl.m_iFirstEmptySLD+1) % MAX_FLYING_SHELLS;
+}
+
+static CSoundObject &Channel(CPlayer &pl, const std::string &str)
+{
+  if (str == "weapon1") return pl.m_soWeapon1;
+  if (str == "weapon2") return pl.m_soWeapon2;
+  if (str == "weapon3") return pl.m_soWeapon3;
+  return pl.m_soWeapon0;
+}
+
+float WeaponData_RunStep(CPlayerWeapons *pw, int iStep)
+{
+  sol::table steps;
+  if (!Table(pw, "fire_steps", steps) || iStep < 0 || iStep >= (int)steps.size()) return -1.0f;
+  sol::table step = steps[iStep + 1];
+  CPlayer &pl = *pw->GetPlayer();
+  const WeaponDef *pwd = Weapon_ById(pw->m_iCurrentWeapon);
+
+  // the first step checks there is ammo for the shot
+  if (iStep == 0 && pwd != NULL && pwd->ammo >= 0 && *pw->AmmoCount(pwd->ammo) < pwd->min_ammo) {
+    pw->m_bFireWeapon = pw->m_bHasAmmo = FALSE;
+    return -1.0f;
+  }
+
+  if (step["body_anim"].valid()) {
+    const int iAnim = Model_AnimByName(*pw->GetAnimator()->GetBody(), step["body_anim"].get<std::string>().c_str());
+    if (iAnim >= 0) pw->GetAnimator()->FireAnimation(iAnim, 0);
+  } else if (step["bullets"].valid()) {
+    const FLOAT fX = pwd->view[8], fY = pwd->view[9];
+    const std::string strKind = step["bullets"].get<std::string>();
+    if (strKind == "pellets") {
+      pw->FireBullets(fX, fY, pw->FireNumber(pwd->id, "range"), pw->FireNumber(pwd->id, "damage"),
+        (INDEX)pw->FireNumber(pwd->id, "pellets"), Weapon_FirePattern(pwd->id),
+        pw->FireNumber(pwd->id, "stretch"), pw->FireNumber(pwd->id, "jitter"));
+    } else if (strKind == "machine") {
+      pw->FireMachineBullet(fX, fY, pw->FireNumber(pwd->id, "range"), pw->FireNumber(pwd->id, "damage"),
+        pw->FireNumber(pwd->id, "jitter"), pw->FireNumber(pwd->id, "size"));
+    } else {
+      pw->FireOneBullet(fX, fY, pw->FireNumber(pwd->id, "range"), pw->FireNumber(pwd->id, "damage"));
+    }
+  } else if (step["range_sound"].valid()) {
+    pw->SpawnRangeSound(Number(pw, step["range_sound"]));
+  } else if (step["ifeel"].valid()) {
+    if (_pNetwork->IsPlayerLocal(pw->m_penPlayer)) IFeel_PlayEffect(step["ifeel"].get<std::string>().c_str());
+  } else if (step["ammo"].valid()) {
+    if (pwd->ammo >= 0 && !GetSP()->sp_bInfiniteAmmo) *pw->AmmoCount(pwd->ammo) -= (INDEX)Number(pw, step["ammo"]);
+  } else if (step["flare"].valid()) {
+    pw->SetFlare(0, WD_FLARE_ADD);
+  } else if (step["light"].valid()) {
+    pw->PlayLightAnim((INDEX)step["light"].get<int>(), 0);
+  } else if (step["recoil"].valid()) {
+    pw->DoRecoil();
+  } else if (step["anim"].valid()) {
+    pw->m_moWeapon.PlayAnim(AnimOrFail(pw->m_moWeapon, ModeString(step["anim"])), 0);
+  } else if (step["sound"].valid()) {
+    try {
+      pw->PlaySound(Channel(pl, step["channel"].get_or(std::string("weapon0"))),
+        CTFileName(CTString(step["sound"].get<std::string>().c_str())), SOF_3D|SOF_VOLUMETRIC);
+    } catch (const char *strError) {
+      FatalError("weapons.lua: %s", strError);
+    }
+  } else if (step["eject"].valid()) {
+    Eject(pw, step);
+  } else if (step["wait"].valid()) {
+    return Number(pw, step["wait"]);
+  } else if (step["wait_anim"].valid()) {
+    // the rest of an animation: its length less `minus` (seconds already waited)
+    const int iAnim = AnimOrFail(pw->m_moWeapon, ModeString(step["wait_anim"]));
+    return pw->m_moWeapon.GetAnimLength(iAnim) - (step["minus"].valid() ? Number(pw, step["minus"]) : 0.0f);
+  } else {
+    FatalError("weapons.lua: weapon %d's fire step %d has no known kind", pw->m_iCurrentWeapon, iStep + 1);
+  }
+  return 0.0f;
+}
+
+static bool ItemTable(int iWeapon, sol::table &item)
+{
+  sol::table w;
+  if (!Weapon_Table(iWeapon, w)) return false;
+  sol::optional<sol::table> o = w["third_person"];
+  if (!o) return false;
+  item = *o;
+  return true;
+}
+
+bool WeaponData_SetItem(int iWeapon, CModelObject *pmoTorso)
+{
+  sol::table item;
+  if (!ItemTable(iWeapon, item)) return false;
+  try {
+    CModelObject &mo = pmoTorso->AddAttachmentModel(item["at"].get<int>())->amo_moModelObject;
+    SetPart(mo, item);
+    Attach(mo, item);
+  } catch (const char *strError) {
+    FatalError("weapons.lua: %s", strError);
+  }
+  return true;
+}
+
+bool WeaponData_RemoveItem(int iWeapon, CModelObject *pmoTorso)
+{
+  sol::table item;
+  if (!ItemTable(iWeapon, item)) return false;
+  pmoTorso->RemoveAttachmentModel(item["at"].get<int>());
+  return true;
+}
+
+bool WeaponData_ItemFlare(int iWeapon, CModelObject *pmoTorso, bool bShow)
+{
+  sol::table item;
+  if (!ItemTable(iWeapon, item)) return false;
+  sol::optional<sol::table> flare = item["flare"];
+  CAttachmentModelObject *pamoItem = pmoTorso->GetAttachmentModel(item["at"].get<int>());
+  CAttachmentModelObject *pamo = (flare && pamoItem != NULL) ? AttachmentAt(&pamoItem->amo_moModelObject, *flare) : NULL;
+  if (pamo == NULL) return true;
+  if (bShow) {
+    pamo->amo_plRelative.pl_OrientationAngle(3) = (rand()*360.0f)/(float)(RAND_MAX);
+    pamo->amo_moModelObject.StretchModel(FLOAT3D(1, 1, 1));
+  } else {
+    pamo->amo_moModelObject.StretchModel(FLOAT3D(0, 0, 0));
+  }
+  return true;
+}
+
+int WeaponData_Stance(int iWeapon)
+{
+  sol::table w;
+  if (!Weapon_Table(iWeapon, w)) return 0;
+  const std::string str = w["body"].get_or(std::string());
+  return str == "colt" ? 1 : str == "shotgun" ? 2 : str == "minigun" ? 3 : 0;
+}

@@ -16,7 +16,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 406
 %{
 #include "Entities/StdH/StdH.h"
-
+#include "Entities/Common/WeaponData.h"
 #include "Models/Player/SeriousSam/Player.h"
 #include "Models/Player/SeriousSam/Body.h"
 #include "Models/Player/SeriousSam/Head.h"
@@ -570,19 +570,6 @@ functions:
         AddWeaponAttachment(COLTMAIN_ATTACHMENT_FLARE, MODEL_FLARE02, TEXTURE_FLARE02, 0, 0, 0);
         break;
 
-    // *********** SINGLE SHOTGUN ***********
-      case WEAPON_SINGLESHOTGUN:
-        AddWeaponAttachment(BODY_ATTACHMENT_SINGLE_SHOTGUN, MODEL_SINGLESHOTGUN, TEXTURE_SS_HANDLE, 0, 0, 0);
-        SetAttachment(BODY_ATTACHMENT_SINGLE_SHOTGUN);
-        AddWeaponAttachment(SINGLESHOTGUNITEM_ATTACHMENT_BARRELS, MODEL_SS_BARRELS,
-                            TEXTURE_SS_BARRELS, TEX_REFL_DARKMETAL, TEX_SPEC_WEAK, 0);
-        AddWeaponAttachment(SINGLESHOTGUNITEM_ATTACHMENT_HANDLE, MODEL_SS_HANDLE,
-                            TEXTURE_SS_HANDLE, TEX_REFL_DARKMETAL, TEX_SPEC_MEDIUM, 0);
-        AddWeaponAttachment(SINGLESHOTGUNITEM_ATTACHMENT_SLIDER, MODEL_SS_SLIDER,
-                            TEXTURE_SS_BARRELS, TEX_REFL_DARKMETAL, TEX_SPEC_MEDIUM, 0);
-        SetAttachment(SINGLESHOTGUNITEM_ATTACHMENT_BARRELS);
-        AddWeaponAttachment(BARRELS_ATTACHMENT_FLARE, MODEL_FLARE02, TEXTURE_FLARE02, 0, 0, 0);
-        break;
 
     // *********** DOUBLE SHOTGUN ***********
       case WEAPON_DOUBLESHOTGUN:
@@ -707,6 +694,11 @@ functions:
 //        AddWeaponAttachment(CANNON_ATTACHMENT_NUKEBOX, MODEL_CN_NUKEBOX, TEXTURE_CANNON, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
 //        AddWeaponAttachment(CANNON_ATTACHMENT_LIGHT, MODEL_CN_LIGHT, TEXTURE_CANNON, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
         break;
+      // a weapon weapons.lua describes in full
+      default: {
+        WeaponData_SetItem(iWeapon, pmoModel);
+        break;
+      }
     }
     // sync apperances
     SyncWeapon();
@@ -1209,7 +1201,7 @@ functions:
         case WEAPON_KNIFE: case WEAPON_COLT: case WEAPON_DOUBLECOLT: //case WEAPON_PIPEBOMB:
           iAnim += BODY_ANIM_COLT_SWIM_STAND-BODY_ANIM_COLT_STAND;
           break;
-        case WEAPON_SINGLESHOTGUN: case WEAPON_DOUBLESHOTGUN: case WEAPON_TOMMYGUN:
+        case WEAPON_DOUBLESHOTGUN: case WEAPON_TOMMYGUN:
         case WEAPON_LASER: // case WEAPON_FLAMER: case WEAPON_GHOSTBUSTER:
           iAnim += BODY_ANIM_SHOTGUN_SWIM_STAND-BODY_ANIM_SHOTGUN_STAND;
           break;
@@ -1217,6 +1209,15 @@ functions:
         case WEAPON_IRONCANNON: // case WEAPON_NUKECANNON:
           iAnim += BODY_ANIM_MINIGUN_SWIM_STAND-BODY_ANIM_MINIGUN_STAND;
           break;
+        // a weapon weapons.lua describes in full
+        default: {
+          switch (WeaponData_Stance(iWeapon)) {
+            case 1: iAnim += BODY_ANIM_COLT_SWIM_STAND-BODY_ANIM_COLT_STAND; break;
+            case 2: iAnim += BODY_ANIM_SHOTGUN_SWIM_STAND-BODY_ANIM_SHOTGUN_STAND; break;
+            case 3: iAnim += BODY_ANIM_MINIGUN_SWIM_STAND-BODY_ANIM_MINIGUN_STAND; break;
+          }
+          break;
+        }
       }
     }
     m_bAttacking = FALSE;
@@ -1248,7 +1249,7 @@ functions:
         if (m_bSwim) { iColt += BODY_ANIM_COLT_SWIM_STAND-BODY_ANIM_COLT_STAND; }
         SetBodyAnimation(iColt, ulFlags);
         break;
-      case WEAPON_SINGLESHOTGUN: case WEAPON_DOUBLESHOTGUN: case WEAPON_TOMMYGUN:
+      case WEAPON_DOUBLESHOTGUN: case WEAPON_TOMMYGUN:
       case WEAPON_LASER: // case WEAPON_FLAMER: case WEAPON_GHOSTBUSTER:
         if (m_bSwim) { iShotgun += BODY_ANIM_SHOTGUN_SWIM_STAND-BODY_ANIM_SHOTGUN_STAND; }
         SetBodyAnimation(iShotgun, ulFlags);
@@ -1258,7 +1259,24 @@ functions:
         if (m_bSwim) { iMinigun+=BODY_ANIM_MINIGUN_SWIM_STAND-BODY_ANIM_MINIGUN_STAND; }
         SetBodyAnimation(iMinigun, ulFlags);
         break;
-      default: ASSERTALWAYS("Player Animator - Unknown weapon");
+      // a weapon weapons.lua describes in full
+      default: {
+        switch (WeaponData_Stance(iWeapon)) {
+          case 1:
+            if (m_bSwim) { iColt += BODY_ANIM_COLT_SWIM_STAND-BODY_ANIM_COLT_STAND; }
+            SetBodyAnimation(iColt, ulFlags);
+            break;
+          case 2:
+            if (m_bSwim) { iShotgun += BODY_ANIM_SHOTGUN_SWIM_STAND-BODY_ANIM_SHOTGUN_STAND; }
+            SetBodyAnimation(iShotgun, ulFlags);
+            break;
+          case 3:
+            if (m_bSwim) { iMinigun+=BODY_ANIM_MINIGUN_SWIM_STAND-BODY_ANIM_MINIGUN_STAND; }
+            SetBodyAnimation(iMinigun, ulFlags);
+            break;
+          default: ASSERTALWAYS("Player Animator - Unknown weapon");
+        }
+      }
     }
   };
 
@@ -1302,9 +1320,6 @@ functions:
       case WEAPON_COLT:
         pmoModel->RemoveAttachmentModel(BODY_ATTACHMENT_COLT_RIGHT);
         break;
-      case WEAPON_SINGLESHOTGUN:
-        pmoModel->RemoveAttachmentModel(BODY_ATTACHMENT_SINGLE_SHOTGUN);
-        break;
       case WEAPON_DOUBLESHOTGUN:
         pmoModel->RemoveAttachmentModel(BODY_ATTACHMENT_DOUBLE_SHOTGUN);
         break;
@@ -1343,8 +1358,10 @@ functions:
 //      case WEAPON_NUKECANNON:
         pmoModel->RemoveAttachmentModel(BODY_ATTACHMENT_CANNON);
         break;
-      default:
-        ASSERT(FALSE);
+      // a weapon weapons.lua describes in full
+      default: {
+        if (!WeaponData_RemoveItem(m_iWeaponLast, pmoModel)) { ASSERT(FALSE); }
+      }
     }
     // sync apperances
     SyncWeapon();
@@ -1484,9 +1501,6 @@ functions:
         case WEAPON_DOUBLECOLT: case WEAPON_COLT:
           ShowFlare(BODY_ATTACHMENT_COLT_RIGHT, COLTITEM_ATTACHMENT_BODY, COLTMAIN_ATTACHMENT_FLARE);
           break;
-        case WEAPON_SINGLESHOTGUN:
-          ShowFlare(BODY_ATTACHMENT_SINGLE_SHOTGUN, SINGLESHOTGUNITEM_ATTACHMENT_BARRELS, BARRELS_ATTACHMENT_FLARE);
-          break;
         case WEAPON_DOUBLESHOTGUN:
           ShowFlare(BODY_ATTACHMENT_DOUBLE_SHOTGUN, DOUBLESHOTGUNITEM_ATTACHMENT_BARRELS, DSHOTGUNBARRELS_ATTACHMENT_FLARE);
           break;
@@ -1496,6 +1510,11 @@ functions:
         case WEAPON_MINIGUN:
           ShowFlare(BODY_ATTACHMENT_MINIGUN, MINIGUNITEM_ATTACHMENT_BODY, BODY_ATTACHMENT_FLARE);
           break;
+        // a weapon weapons.lua describes in full
+        default: {
+          WeaponData_ItemFlare(iWeapon, &(((CPlayer&)*m_penPlayer).GetModelObject()->GetAttachmentModel(PLAYER_ATTACHMENT_TORSO)->amo_moModelObject), true);
+          break;
+        }
       }
     // remove
     } else if (m_iFlare==FLARE_REMOVE &&
@@ -1503,9 +1522,6 @@ functions:
       switch(iWeapon) {
         case WEAPON_DOUBLECOLT: case WEAPON_COLT:
           HideFlare(BODY_ATTACHMENT_COLT_RIGHT, COLTITEM_ATTACHMENT_BODY, COLTMAIN_ATTACHMENT_FLARE);
-          break;
-        case WEAPON_SINGLESHOTGUN:
-          HideFlare(BODY_ATTACHMENT_SINGLE_SHOTGUN, SINGLESHOTGUNITEM_ATTACHMENT_BARRELS, BARRELS_ATTACHMENT_FLARE);
           break;
         case WEAPON_DOUBLESHOTGUN:
           HideFlare(BODY_ATTACHMENT_DOUBLE_SHOTGUN, DOUBLESHOTGUNITEM_ATTACHMENT_BARRELS, DSHOTGUNBARRELS_ATTACHMENT_FLARE);
@@ -1516,6 +1532,11 @@ functions:
         case WEAPON_MINIGUN:
           HideFlare(BODY_ATTACHMENT_MINIGUN, MINIGUNITEM_ATTACHMENT_BODY, BODY_ATTACHMENT_FLARE);
           break;
+        // a weapon weapons.lua describes in full
+        default: {
+          WeaponData_ItemFlare(iWeapon, &(((CPlayer&)*m_penPlayer).GetModelObject()->GetAttachmentModel(PLAYER_ATTACHMENT_TORSO)->amo_moModelObject), false);
+          break;
+        }
       }
     }
   };

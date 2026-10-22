@@ -13,6 +13,7 @@ static int _aiById[MAX_WEAPON_ID + 1];       // index in _awdWeapons, -1 for non
 static std::vector<int> _aiOrder;
 static std::vector<std::vector<int> > _aaiSlots;
 static unsigned int _ulMask = 0, _ulStartMask = 0;
+static std::map<int, sol::table> _mapTables;   // id -> its weapons.lua table
 static bool _bLoaded = false;
 
 static bool by_key(const WeaponDef &a, const WeaponDef &b) { return a.key < b.key; }
@@ -122,6 +123,7 @@ static void load(void)
       }
     }
     wd.upgrade = 0;
+    _mapTables[wd.id] = d;
     _awdWeapons.push_back(wd);
   }
   std::sort(_awdWeapons.begin(), _awdWeapons.end(), by_key);
@@ -214,6 +216,14 @@ float Weapon_Fire(int id, const char *strKey, bool bCooperative)
   std::map<std::string, std::pair<float, float> >::const_iterator it = pwd->fire.find(strKey);
   if (it == pwd->fire.end()) FatalError("weapons.lua: %s needs fire.%s", pwd->key.c_str(), strKey);
   return bCooperative ? it->second.first : it->second.second;
+}
+
+bool Weapon_Table(int id, sol::table &t)
+{
+  std::map<int, sol::table>::const_iterator it = _mapTables.find(id);
+  if (it == _mapTables.end()) return false;
+  t = it->second;
+  return true;
 }
 
 float *Weapon_FirePattern(int id)

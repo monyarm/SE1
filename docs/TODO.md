@@ -85,11 +85,18 @@ plan. Ordered roughly by the recommended implementation sequence.
     sequence first. Prediction copies skip hooks. Which hooks exist joins the network
     checksum, but not their code: the mod-list check (see Network consistency) has to
     cover that.
-  - **E5, new weapons:** firing sequences as data (a step list: `anim`, `bullets`,
-    `projectile`, `wait`, `eject`, ...) run by one generic procedure whose position is
-    saved in properties; models, textures and sounds named by path in `weapons.lua` and
-    loaded at runtime, so new weapons need no ES component IDs. New ammo types need
-    nothing more: ammo is saved by type name.
+  - **E5, weapons described in full (started):** a weapon whose `weapons.lua` entry
+    has `model`, `flare`, `anims`, `third_person`, `body` and `fire_steps` needs no C++
+    of its own: its view and third-person models load by path from the installed game,
+    animations are found by name, and one procedure (`FireData`, its position in
+    properties) runs its fire steps (`body_anim`, `bullets`, `range_sound`, `ifeel`,
+    `ammo`, `flare`, `light`, `recoil`, `anim`, `sound`, `eject`, `wait`,
+    `wait_anim`). The per-weapon switches fall back to the data
+    (`Sources/Entities/Common/WeaponData.h`). Done: the single shotgun. Next: the
+    other stock weapons one by one, deleting their C++ cases; then `give_weapon` as a
+    hook action. Still C++: precaching (the stock weapons' components still precache
+    their assets; a weapon that exists only in data loads them on first use), and body
+    stances beyond the colt/shotgun/minigun sets.
 - **API surface.** Expose the Classics Patch API shape (the SE1 precedent) plus a
   BromScript-style `RegisterHook` entry point, with a minimal library set: Core,
   Shell, Timer, Message, World, Entities.
