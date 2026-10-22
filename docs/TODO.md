@@ -173,17 +173,27 @@ plan. Ordered roughly by the recommended implementation sequence.
 
 ## Save format
 
-- **Our own save format, with a shim for classic saves.** Savegames (and demos and
-  network state) store entity class IDs, property IDs and procedure state codes, so
-  today every removed property or procedure must be retired in place
-  (`GetRetiredProperty`, ECC `retired N Target;`, `tools/golden-ids.py`). Once the rest
-  of the entity dehardcoding is finished, give saves a format of our own: entities and
-  their state by name (class, field, state), not by frozen number. Classic saves keep
-  loading through a one-way shim that maps the old numbers (the `golden-ids.txt`
-  layout: class IDs, property IDs, state codes and the procedure each ran) onto the new
-  names and states. Then the retired property and procedure placeholders can go, and
-  `golden-ids` checks the shim's table instead of the live layout. Levels follow with the
-  new level format; demos and network have to be considered together with it.
+- **Our own save format; original saves and demos are not supported (the OpenMW way).**
+  Saves, demos and the network join state store entity property IDs and procedure
+  state codes, so today every removed property or procedure is retired in place
+  (`GetRetiredProperty`, ECC `retired N Target;`, `tools/golden-ids.py`). Levels use
+  the same world-state stream (placed entities are stored running), so classes placed
+  in levels keep their frozen IDs and state codes and the fallbacks for them; original
+  levels keep loading. Runtime-only classes (player, weapons, animator, projectiles,
+  effects) stop being frozen:
+  - `golden-ids` splits level classes (checked) from runtime classes (not).
+  - ECC emits each property's member name and, per state code, its procedure, resume
+    ordinal and a hash of the procedure's source.
+  - Saves get a new world-state version: properties by member name, state frames by
+    (procedure, ordinal, hash). A frame whose hash changed restarts its procedure
+    from the entry (or pops to the nearest frame that still exists, or `Main`); a
+    changed Lua step list restarts at step 0. Progress lives in properties, as
+    `FireData` does. Loading an original save says it isn't supported.
+  - Our own demos (TFE and TSE, recorded by this build, kept in the repo as test
+    data) replace the retail ones in `tools/smoke.sh`/`check.sh`; re-record them
+    when a runtime class changes incompatibly.
+  - Then the runtime-only retirements go (`PlayerWeapons` retired procedures, ammo
+    `old_save`), and the minigun's spin can become steps.
 
 ## Single game module + feature toggles
 
