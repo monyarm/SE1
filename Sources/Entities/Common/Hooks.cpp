@@ -38,6 +38,20 @@ static sol::table HookContext(sol::state &L, CPlayer *pen)
     pw->ClampAllAmmo();
     return true;
   };
+  ctx["give_weapon"] = [](const std::string &key) {
+    if (_penHookPlayer == NULL) return false;
+    for (size_t i = 0; i < Weapons_Order().size(); i++) {
+      const WeaponDef *pwd = Weapon_ById(Weapons_Order()[i]);
+      if (pwd->key != key) continue;
+      CPlayerWeapons *pw = _penHookPlayer->GetPlayerWeapons();
+      const bool bNew = !(pw->m_iAvailableWeapons & (1 << (pwd->id - 1)));
+      pw->m_iAvailableWeapons |= 1 << (pwd->id - 1);
+      if (bNew) pw->AddDefaultAmmoForWeapon(pwd->id, 0);
+      pw->Precache();
+      return true;
+    }
+    return false;
+  };
   ctx["message"] = [](const std::string &text) {
     if (_penHookPlayer != NULL) _penHookPlayer->ItemPicked(CTString(text.c_str()), 0);
   };

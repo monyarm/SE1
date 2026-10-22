@@ -1,6 +1,11 @@
 #include "Entities/StdH/StdH.h"
 #include <Engine/Script/Se1Lua.h>
 #include <sol/sol.hpp>
+#include <algorithm>
+#include <Engine/Entities/Precaching.h>
+#include <Engine/Templates/Stock_CModelData.h>
+#include <Engine/Templates/Stock_CTextureData.h>
+#include <Engine/Templates/Stock_CSoundData.h>
 #include <Entities/Player.h>
 #include <Entities/PlayerWeapons.h>
 #include <Entities/PlayerAnimator.h>
@@ -339,6 +344,56 @@ bool WeaponData_ItemFlare(int iWeapon, CModelObject *pmoTorso, bool bShow)
     pamo->amo_moModelObject.StretchModel(FLOAT3D(0, 0, 0));
   }
   return true;
+}
+
+// references held for the life of the process, like a class's components
+static std::vector<CModelData *> _apmdPrecached;
+static std::vector<CTextureData *> _aptdPrecached;
+static std::vector<CSoundData *> _apsdPrecached;
+static std::vector<int> _aiPrecached;   // weapon ids done
+
+static void PrecacheTexture(const sol::table &t, const char *strField)
+{
+  sol::optional<std::string> s = t[strField];
+  if (s) _aptdPrecached.push_back(_pTextureStock->Obtain_t(CTFileName(CTString(s->c_str()))));
+}
+
+static void PrecachePart(const sol::table &part)
+{
+  sol::optional<std::string> model = part["model"];
+  if (model) _apmdPrecached.push_back(_pModelStock->Obtain_t(CTFileName(CTString(model->c_str()))));
+  PrecacheTexture(part, "texture");
+  PrecacheTexture(part, "reflection");
+  PrecacheTexture(part, "specular");
+  PrecacheTexture(part, "bump");
+  sol::optional<sol::table> parts = part["attachments"];
+  if (parts) for (size_t i = 1; i <= parts->size(); i++) PrecachePart((*parts)[i]);
+}
+
+void WeaponData_Precache(unsigned int ulAvailable)
+{
+  CTmpPrecachingNow tpn;
+  for (size_t i = 0; i < Weapons_Order().size(); i++) {
+    const int id = Weapons_Order()[i];
+    if (!(ulAvailable & (1u << (id - 1)))) continue;
+    if (std::find(_aiPrecached.begin(), _aiPrecached.end(), id) != _aiPrecached.end()) continue;
+    sol::table w;
+    if (!Weapon_Table(id, w)) continue;
+    _aiPrecached.push_back(id);
+    try {
+      sol::optional<sol::table> model = w["model"], third = w["third_person"], steps = w["fire_steps"];
+      if (model) PrecachePart(*model);
+      if (third) PrecachePart(*third);
+      if (steps) {
+        for (size_t s = 1; s <= steps->size(); s++) {
+          sol::optional<std::string> sound = (*steps)[s]["sound"];
+          if (sound) _apsdPrecached.push_back(_pSoundStock->Obtain_t(CTFileName(CTString(sound->c_str()))));
+        }
+      }
+    } catch (const char *strError) {
+      CPrintF("weapons.lua: precaching weapon %d: %s\n", id, strError);
+    }
+  }
 }
 
 int WeaponData_Stance(int iWeapon)

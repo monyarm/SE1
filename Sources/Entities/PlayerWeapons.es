@@ -23,8 +23,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "Models/Weapons/Knife/KnifeItem.h"
 #include "Models/Weapons/Colt/colt.h"
 #include "Models/Weapons/Colt/ColtMain.h"
-#include "Models/Weapons/SingleShotgun/SingleShotGun.h"
-#include "Models/Weapons/SingleShotgun/Barrels.h"
 #include "Models/Weapons/DoubleShotgun/DoubleShotgun.h"
 #include "Models/Weapons/DoubleShotgun/Dshotgunbarrels.h"
 #include "Models/Weapons/DoubleShotgun/HandWithAmmo.h"
@@ -230,6 +228,9 @@ CTFileName fn7 = CTFILENAME("Textures\\Interface\\Crosshairs\\Crosshair7.tex");
 
 void CPlayerWeapons_Precache(ULONG ulAvailable)
 {
+  // the weapons weapons.lua describes in full name their own assets
+  WeaponData_Precache(ulAvailable);
+
   CDLLEntityClass *pdec = &CPlayerWeapons_DLLClass;
 
   // precache general stuff always
@@ -271,15 +272,6 @@ void CPlayerWeapons_Precache(ULONG ulAvailable)
     pdec->PrecacheSound(SOUND_COLT_RELOAD           );
   }
 
-  if ( ulAvailable&(1<<(WEAPON_SINGLESHOTGUN-1)) ) {
-    pdec->PrecacheModel(MODEL_SINGLESHOTGUN     );    
-    pdec->PrecacheModel(MODEL_SS_SLIDER         );    
-    pdec->PrecacheModel(MODEL_SS_HANDLE         );    
-    pdec->PrecacheModel(MODEL_SS_BARRELS        );    
-    pdec->PrecacheTexture(TEXTURE_SS_HANDLE     );    
-    pdec->PrecacheTexture(TEXTURE_SS_BARRELS    );    
-    pdec->PrecacheSound(SOUND_SINGLESHOTGUN_FIRE);    
-  }
 
   if ( ulAvailable&(1<<(WEAPON_DOUBLESHOTGUN-1)) ) {
     pdec->PrecacheModel(MODEL_DOUBLESHOTGUN        ); 
@@ -610,13 +602,6 @@ components:
  38 sound   SOUND_COLT_RELOAD           "Models\\Weapons\\Colt\\Sounds\\Reload.wav",
 
 // ************** SINGLE SHOTGUN ************
- 40 model   MODEL_SINGLESHOTGUN         "Models\\Weapons\\SingleShotgun\\SingleShotgun.mdl",
- 41 model   MODEL_SS_SLIDER             "Models\\Weapons\\SingleShotgun\\Slider.mdl",
- 42 model   MODEL_SS_HANDLE             "Models\\Weapons\\SingleShotgun\\Handle.mdl",
- 43 model   MODEL_SS_BARRELS            "Models\\Weapons\\SingleShotgun\\Barrels.mdl",
- 44 texture TEXTURE_SS_HANDLE           "Models\\Weapons\\SingleShotgun\\Handle.tex",
- 45 texture TEXTURE_SS_BARRELS          "Models\\Weapons\\SingleShotgun\\Barrels.tex",
- 46 sound   SOUND_SINGLESHOTGUN_FIRE    "Models\\Weapons\\SingleShotgun\\Sounds\\_Fire.wav",
 
 // ************** DOUBLE SHOTGUN **************
  50 model   MODEL_DOUBLESHOTGUN         "Models\\Weapons\\DoubleShotgun\\DoubleShotgun.mdl",

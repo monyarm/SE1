@@ -33,6 +33,10 @@ bool WeaponData_ItemFlare(int iWeapon, CModelObject *pmoTorso, bool bShow);
 // the player's body animation set (`body`): 1 colt, 2 shotgun, 3 minigun; 0 if none
 int WeaponData_Stance(int iWeapon);
 
+// precache the assets of the available data-described weapons (bit id-1 of
+// ulAvailable): every model, texture and sound path their data names
+void WeaponData_Precache(unsigned int ulAvailable);
+
 // an animation of a model by name (case-insensitive), -1 if it has none
 int Model_AnimByName(CModelObject &mo, const char *strName);
 

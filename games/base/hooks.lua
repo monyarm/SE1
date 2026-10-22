@@ -7,6 +7,6 @@
 --   on_damage(ctx, damage)  damage = { amount, type, dealt, other_is_player }, for
 --                           damage the player deals or takes; return the new amount
 -- ctx = { health, armor, weapon, coop, ammo = { type = n }, max_ammo = { ... },
---         give_ammo(type, n), message(text), play_sound(path) }
+--         give_ammo(type, n), give_weapon(key), message(text), play_sound(path) }
 -- Hooks run on every machine in step: use only ctx and math.random.
 return {}
