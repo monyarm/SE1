@@ -46,4 +46,24 @@ static inline BOOL WD_GameSniperShot(CPlayerWeapons *pw, FLOAT fX, FLOAT fY, FLO
   return TRUE;
 }
 
+// and its flamer: a flame, the stream's start / stop times, and the last flame's link
+static inline BOOL WD_GameFlame(CPlayerWeapons *pw) {
+  pw->FireFlame();
+  return TRUE;
+}
+static inline void WD_GameFlameTimes(CPlayerWeapons *pw, BOOL bStart) {
+  if (bStart) {
+    pw->m_tmFlamerStart = _pTimer->CurrentTick();
+    pw->m_tmFlamerStop = 1e9;
+  } else {
+    pw->m_tmFlamerStop = _pTimer->CurrentTick();
+  }
+}
+static inline void WD_GameFlameUnlink(CPlayerWeapons *pw) {
+  if (pw->m_penFlame!=NULL && !(pw->m_penFlame->GetFlags()&ENF_DELETED)) {
+    ((CProjectile&)*pw->m_penFlame).m_penParticles = NULL;
+    pw->m_penFlame = NULL;
+  }
+}
+
 #endif

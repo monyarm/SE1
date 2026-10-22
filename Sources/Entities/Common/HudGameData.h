@@ -28,5 +28,9 @@ static inline void HUD_GamePreviewSample(CPlayer *p, TIME tmNow) {}
 // weapons.lua's sniper shot (WeaponData.cpp): TFE has no sniper bullet, so a script
 // asking for one fails
 static inline BOOL WD_GameSniperShot(CPlayerWeapons *pw, FLOAT fX, FLOAT fY, FLOAT fRange, FLOAT fDamage, FLOAT fImprecision) { return FALSE; }
+// and its flamer (TFE has none)
+static inline BOOL WD_GameFlame(CPlayerWeapons *pw) { return FALSE; }
+static inline void WD_GameFlameTimes(CPlayerWeapons *pw, BOOL bStart) {}
+static inline void WD_GameFlameUnlink(CPlayerWeapons *pw) {}
 
 #endif

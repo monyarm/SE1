@@ -16,7 +16,7 @@
 --   icon         the HUD preset's texture key; hud_row = false keeps it out of the
 --                weapon-change row (the double colt shares the colt's icon)
 --   out_of_ammo  the weapons tried, in order, when it runs dry
---   model, flare, anims, draw, barrels, third_person, body, start_steps, fire_steps, stop_steps: a
+--   model, flare, anims, draw, barrels, change_after_stop, third_person, body, start_steps, fire_steps, stop_steps: a
 --                weapon described in full, with no
 --                C++ of its own (see Sources/Entities/Common/WeaponData.h): its view
 --                model and attachments by path (attachment numbers are the model's;

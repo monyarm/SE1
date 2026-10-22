@@ -28,11 +28,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "Models/Weapons/MiniGun/Body.h"
 #include "Models/Weapons/Cannon/Cannon.h"
 #include "Models/Weapons/Cannon/Body.h"
-// Mission Pack weapons
-#include "ModelsMP/Weapons/Flamer/Flamer.h"
-#include "ModelsMP/Weapons/Flamer/Body.h"
-#include "ModelsMP/Weapons/Flamer/FuelReservoir.h"
-#include "ModelsMP/Weapons/Flamer/Flame.h"  
+// Mission Pack weapons  
 #include "ModelsMP/Weapons/ChainSaw/ChainSaw.h"
 #include "ModelsMP/Weapons/ChainSaw/ChainsawForPlayer.h"
 #include "ModelsMP/Weapons/ChainSaw/Body.h"
@@ -332,19 +328,6 @@ void CPlayerWeapons_Precache(ULONG ulAvailable)
     pdec->PrecacheSound(SOUND_CS_IDLE      );
   }
 
-  if ( ulAvailable&(1<<(WEAPON_FLAMER-1)) ) {
-    pdec->PrecacheModel(MODEL_FLAMER      );
-    pdec->PrecacheModel(MODEL_FL_BODY     );
-    pdec->PrecacheModel(MODEL_FL_RESERVOIR);
-    pdec->PrecacheModel(MODEL_FL_FLAME    );
-    pdec->PrecacheTexture(TEXTURE_FL_BODY );  
-    pdec->PrecacheTexture(TEXTURE_FL_FLAME);  
-    pdec->PrecacheTexture(TEXTURE_FL_FUELRESERVOIR);  
-    pdec->PrecacheSound(SOUND_FL_FIRE     );
-    pdec->PrecacheSound(SOUND_FL_START    );
-    pdec->PrecacheSound(SOUND_FL_STOP     );
-    pdec->PrecacheClass(CLASS_PROJECTILE, PRT_FLAME);
-  }
 
 
 /*
@@ -420,7 +403,6 @@ static FLOAT afColtPos[4] = { -0.01f, 0.1f, 0.0f};
 static FLOAT afDoubleColtPos[4] = { -0.01f, 0.1f, 0.0f};
 static FLOAT afMinigunPos[4] = { 0.0f, -0.075f, 0.0f};
 static FLOAT afPipebombPos[4] = { 0.01f, 0.04f, -0.44f};
-static FLOAT afFlamerPos[4] = { 0.0f, 0.18f, -0.62f};
 static FLOAT afLaserPos[4] = {  0.0f, -0.095f, -0.65f};
 static FLOAT afGhostBusterPos[4] = { 0.0f, 0.0f, -0.74f};
 static FLOAT afCannonPos[4] = { 0.0f, 0.0f, -0.74f};
@@ -623,16 +605,6 @@ components:
 120 sound   SOUND_PIPEBOMB_THROW        "Models\\Weapons\\Pipebomb\\Sounds\\Throw.wav",
 */
 // ************** FLAMER **************
-130 model   MODEL_FLAMER                "ModelsMP\\Weapons\\Flamer\\Flamer.mdl",
-131 model   MODEL_FL_BODY               "ModelsMP\\Weapons\\Flamer\\Body.mdl",
-132 model   MODEL_FL_RESERVOIR          "ModelsMP\\Weapons\\Flamer\\FuelReservoir.mdl",
-133 model   MODEL_FL_FLAME              "ModelsMP\\Weapons\\Flamer\\Flame.mdl",
-134 texture TEXTURE_FL_BODY             "ModelsMP\\Weapons\\Flamer\\Body.tex",
-135 texture TEXTURE_FL_FLAME            "ModelsMP\\Effects\\Flame\\Flame.tex",
-136 sound   SOUND_FL_FIRE               "ModelsMP\\Weapons\\Flamer\\Sounds\\Fire.wav",
-137 sound   SOUND_FL_START              "ModelsMP\\Weapons\\Flamer\\Sounds\\Start.wav",
-138 sound   SOUND_FL_STOP               "ModelsMP\\Weapons\\Flamer\\Sounds\\Stop.wav",
-139 texture TEXTURE_FL_FUELRESERVOIR    "ModelsMP\\Weapons\\Flamer\\FuelReservoir.tex",
 
 
 // ************** LASER **************
@@ -1427,12 +1399,6 @@ functions:
         m_moWeaponSecond.StretchModel(FLOAT3D(1,1,1));
         break;
         */
-      case WEAPON_FLAMER:
-        SetComponents(this, m_moWeapon, MODEL_FLAMER, TEXTURE_HAND, 0, 0, 0);
-        AddAttachmentToModel(this, m_moWeapon, FLAMER_ATTACHMENT_BODY, MODEL_FL_BODY, TEXTURE_FL_BODY, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddAttachmentToModel(this, m_moWeapon, FLAMER_ATTACHMENT_FUEL, MODEL_FL_RESERVOIR, TEXTURE_FL_FUELRESERVOIR, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddAttachmentToModel(this, m_moWeapon, FLAMER_ATTACHMENT_FLAME, MODEL_FL_FLAME, TEXTURE_FL_FLAME, 0, 0, 0);
-        break;
       case WEAPON_CHAINSAW: {
         SetComponents(this, m_moWeapon, MODEL_CHAINSAW, TEXTURE_HAND, 0, 0, 0);
         AddAttachmentToModel(this, m_moWeapon, CHAINSAW_ATTACHMENT_CHAINSAW, MODEL_CS_BODY, TEXTURE_CS_BODY, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
@@ -2659,8 +2625,6 @@ functions:
           m_moWeapon.PlayAnim(HANDWITHBOMB_ANIM_BOMBWAIT2, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE);
           m_moWeaponSecond.PlayAnim(HANDWITHSTICK_ANIM_STICKWAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
         }*/
-      case WEAPON_FLAMER:
-        m_moWeapon.PlayAnim(FLAMER_ANIM_WAIT01, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
       case WEAPON_CHAINSAW:
         m_moWeapon.PlayAnim(CHAINSAW_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
 /*
@@ -2760,18 +2724,6 @@ functions:
     }
   };*/
 
-  FLOAT FlamerBoring(void) {
-    // play boring anim
-    INDEX iAnim;
-    switch (IRnd()%4) {
-      case 0: iAnim = FLAMER_ANIM_WAIT02; break;
-      case 1: iAnim = FLAMER_ANIM_WAIT03; break;
-      case 2: iAnim = FLAMER_ANIM_WAIT04; break;
-      case 3: iAnim = FLAMER_ANIM_WAIT05; break;
-    }
-    m_moWeapon.PlayAnim(iAnim, AOF_SMOOTHCHANGE);
-    return m_moWeapon.GetAnimLength(iAnim);
-  };
   
   FLOAT ChainsawBoring(void) {
     // play boring anim
@@ -3080,9 +3032,6 @@ procedures:
 /*      case WEAPON_PIPEBOMB:
         m_iAnim = HANDWITHBOMB_ANIM_DEACTIVATE;
         break;*/
-      case WEAPON_FLAMER:
-        m_iAnim = FLAMER_ANIM_DEACTIVATE;
-        break;
       case WEAPON_CHAINSAW: {
         CPlayer &pl = (CPlayer&)*m_penPlayer;
         PlaySound(pl.m_soWeaponAmbient, SOUND_CS_BRINGDOWN, SOF_3D|SOF_VOLUMETRIC|SOF_SMOOTHCHANGE);                
@@ -3168,9 +3117,6 @@ procedures:
 /*    case WEAPON_PIPEBOMB:
         m_iAnim = HANDWITHBOMB_ANIM_ACTIVATE;
         break;*/
-      case WEAPON_FLAMER:
-        m_iAnim = FLAMER_ANIM_ACTIVATE;
-        break;
       case WEAPON_CHAINSAW: {
         m_iAnim = CHAINSAW_ANIM_ACTIVATE;
         CPlayer &pl = (CPlayer&)*m_penPlayer;
@@ -3275,8 +3221,9 @@ procedures:
     // start weapon firing animation for continuous firing
     if (m_iCurrentWeapon==WEAPON_MINIGUN) {
       jump MiniGunSpinUp();
-    } else if (m_iCurrentWeapon==WEAPON_FLAMER) {
-      jump FlamerStart();
+    // (the flamer's branch was here; ECC numbers Fire()'s states by its if chain, so it stays)
+    } else if (m_iCurrentWeapon==WEAPON_NONE) {
+      NOTHING;
   } else if (m_iCurrentWeapon==WEAPON_CHAINSAW) {
       jump ChainsawFire();
 /*  } else if (m_iCurrentWeapon==WEAPON_GHOSTBUSTER) {
@@ -3320,7 +3267,6 @@ procedures:
     // stop weapon firing animation for continuous firing
     switch (m_iCurrentWeapon) {
       case WEAPON_MINIGUN: { jump MiniGunSpinDown(); break; }
-      case WEAPON_FLAMER: { jump FlamerStop(); break; }
 //      case WEAPON_GHOSTBUSTER: { jump GhostBusterStop(); break; }
       // and a weapons.lua weapon's stop_steps
       default: { jump FireDataStop(); }
@@ -3820,67 +3766,14 @@ procedures:
     return EEnd();
   };*/
 
-  // ***************** FIRE FLAMER *****************
-  FlamerStart() {
-    m_tmFlamerStart=_pTimer->CurrentTick();
-    m_tmFlamerStop=1e9;
-    
-    m_moWeapon.PlayAnim(FLAMER_ANIM_FIRESTART, 0);
-    autowait(m_moWeapon.GetAnimLength(FLAMER_ANIM_FIRESTART));
-    // play fire sound
-    CPlayer &pl = (CPlayer&)*m_penPlayer;
-    pl.m_soWeapon0.Set3DParameters(50.0f, 5.0f, 2.0f, 0.31f);
-    pl.m_soWeapon2.Set3DParameters(50.0f, 5.0f, 2.0f, 0.3f);
-    PlaySound(pl.m_soWeapon0, SOUND_FL_FIRE, SOF_3D|SOF_LOOP|SOF_VOLUMETRIC);
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("FlamethrowerFire");}
-    PlaySound(pl.m_soWeapon2, SOUND_FL_START, SOF_3D|SOF_VOLUMETRIC);
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("FlamethrowerStart");}
-    FireFlame();
-    DecAmmo((*AmmoOf(WEAPON_FLAMER)), 1);
-    autowait(FireNumber(WEAPON_FLAMER, "start_delay"));
-    jump FlamerFire();
-  };
+  // FlamerStart was here (the flamer is weapons.lua data); its states stay reserved
+  retired 5 FireDataStart;
 
-  FlamerFire() {
-    // while holding fire
-    while (HoldingFire() && (*AmmoOf(WEAPON_FLAMER))>0) {
-      // fire
-      FireFlame();
-      DecAmmo((*AmmoOf(WEAPON_FLAMER)), 1);
-      SpawnRangeSound(30.0f);
-      autowait(FireNumber(WEAPON_FLAMER, "refire"));
-    }
+  // FlamerFire was here (the flamer is weapons.lua data); its states stay reserved
+  retired 5 FireData;
 
-    if ((*AmmoOf(WEAPON_FLAMER))<=0) {
-      m_bHasAmmo = FALSE;
-    }
-
-    jump FlamerStop();
-  };
-
-  FlamerStop() {
-    m_tmFlamerStop=_pTimer->CurrentTick();
-    CPlayer &pl = (CPlayer&)*m_penPlayer;
-    PlaySound(pl.m_soWeapon0, SOUND_FL_STOP, SOF_3D|SOF_VOLUMETRIC|SOF_SMOOTHCHANGE);
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_StopEffect("FlamethrowerFire");}
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("FlamethrowerStop");}
-    //PlaySound(pl.m_soWeapon1, SOUND_FL_STOP, SOF_3D|SOF_VOLUMETRIC|SOF_SMOOTHCHANGE);
-    FireFlame();
-    // link last flame with nothing (if not NULL or deleted)
-    if (m_penFlame!=NULL && !(m_penFlame->GetFlags()&ENF_DELETED)) {
-      ((CProjectile&)*m_penFlame).m_penParticles = NULL;
-      m_penFlame = NULL;
-    }
-
-    m_moWeapon.PlayAnim(FLAMER_ANIM_FIREEND, 0);
-    autowait(m_moWeapon.GetAnimLength(FLAMER_ANIM_FIREEND));
-
-    if ((*AmmoOf(WEAPON_FLAMER))<=0) {
-      // select new weapon
-      SelectNewWeapon(); 
-    }
-    jump Idle();
-  };
+  // FlamerStop was here (the flamer is weapons.lua data); its states stay reserved
+  retired 3 FireDataStop;
   
   // ***************** FIRE CHAINSAW *****************
   ChainsawFire() {
@@ -4206,7 +4099,6 @@ procedures:
       case WEAPON_COLT: fWait = ColtBoring(); break;
       case WEAPON_DOUBLECOLT: fWait = DoubleColtBoring(); break;
       case WEAPON_MINIGUN: fWait = MiniGunBoring(); break;
-      case WEAPON_FLAMER: fWait = FlamerBoring(); break;
       case WEAPON_CHAINSAW: fWait = ChainsawBoring(); break;
       case WEAPON_IRONCANNON: fWait = CannonBoring(); break;
       // a weapon weapons.lua describes in full
@@ -4363,20 +4255,35 @@ procedures:
         autowait(m_fFireWait);
       }
     }
-    // no ammo -> change weapon
-    if (!HasAmmo(m_iCurrentWeapon)) { SelectNewWeapon(); }
+    // no ammo -> change weapon (or after the stop_steps)
+    if (!HasAmmo(m_iCurrentWeapon) && !WeaponData_ChangeAfterStop(this)) { SelectNewWeapon(); }
     return EEnd();
   };
 
   // a weapons.lua weapon's start_steps, when fire is pressed
   FireDataStart() {
-    WeaponData_RunList(this, "start_steps");
+    m_iFireStep = 0;
+    m_iFireRepeat = 0;
+    while (m_iFireStep < WeaponData_ListCount(this, "start_steps")) {
+      m_fFireWait = WeaponData_RunListStep(this, "start_steps", m_iFireStep);
+      if (m_iFireRepeat == 0) { m_iFireStep++; }
+      if (m_fFireWait < 0.0f) { return EEnd(); }
+      if (m_fFireWait > 0.0f) { autowait(m_fFireWait); }
+    }
     return EEnd();
   };
 
   // and its stop_steps, when the burst ends
   FireDataStop() {
-    WeaponData_RunList(this, "stop_steps");
+    m_iFireStep = 0;
+    m_iFireRepeat = 0;
+    while (m_iFireStep < WeaponData_ListCount(this, "stop_steps")) {
+      m_fFireWait = WeaponData_RunListStep(this, "stop_steps", m_iFireStep);
+      if (m_iFireRepeat == 0) { m_iFireStep++; }
+      if (m_fFireWait < 0.0f) { jump Idle(); }
+      if (m_fFireWait > 0.0f) { autowait(m_fFireWait); }
+    }
+    if (WeaponData_ChangeAfterStop(this) && !HasAmmo(m_iCurrentWeapon)) { SelectNewWeapon(); }
     jump Idle();
   };
 };

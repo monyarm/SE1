@@ -3690,20 +3690,35 @@ procedures:
         autowait(m_fFireWait);
       }
     }
-    // no ammo -> change weapon
-    if (!HasAmmo(m_iCurrentWeapon)) { SelectNewWeapon(); }
+    // no ammo -> change weapon (or after the stop_steps)
+    if (!HasAmmo(m_iCurrentWeapon) && !WeaponData_ChangeAfterStop(this)) { SelectNewWeapon(); }
     return EEnd();
   };
 
   // a weapons.lua weapon's start_steps, when fire is pressed
   FireDataStart() {
-    WeaponData_RunList(this, "start_steps");
+    m_iFireStep = 0;
+    m_iFireRepeat = 0;
+    while (m_iFireStep < WeaponData_ListCount(this, "start_steps")) {
+      m_fFireWait = WeaponData_RunListStep(this, "start_steps", m_iFireStep);
+      if (m_iFireRepeat == 0) { m_iFireStep++; }
+      if (m_fFireWait < 0.0f) { return EEnd(); }
+      if (m_fFireWait > 0.0f) { autowait(m_fFireWait); }
+    }
     return EEnd();
   };
 
   // and its stop_steps, when the burst ends
   FireDataStop() {
-    WeaponData_RunList(this, "stop_steps");
+    m_iFireStep = 0;
+    m_iFireRepeat = 0;
+    while (m_iFireStep < WeaponData_ListCount(this, "stop_steps")) {
+      m_fFireWait = WeaponData_RunListStep(this, "stop_steps", m_iFireStep);
+      if (m_iFireRepeat == 0) { m_iFireStep++; }
+      if (m_fFireWait < 0.0f) { jump Idle(); }
+      if (m_fFireWait > 0.0f) { autowait(m_fFireWait); }
+    }
+    if (WeaponData_ChangeAfterStop(this) && !HasAmmo(m_iCurrentWeapon)) { SelectNewWeapon(); }
     jump Idle();
   };
 };

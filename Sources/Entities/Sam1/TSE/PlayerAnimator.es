@@ -26,8 +26,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "Models/Weapons/MiniGun/MiniGunItem.h"
 #include "Models/Weapons/MiniGun/Body.h"
 //#include "Models/Weapons/Pipebomb/StickItem.h"
-#include "ModelsMP/Weapons/Flamer/FlamerItem.h"
-#include "ModelsMP/Weapons/Flamer/Body.h"
 //#include "ModelsMP/Weapons/ChainSaw/ChainsawItem.h"
 #include "ModelsMP/Weapons/ChainSaw/ChainsawForPlayer.h"
 #include "ModelsMP/Weapons/ChainSaw/BladeForPlayer.h"
@@ -137,14 +135,6 @@ void CPlayerAnimator_Precache(ULONG ulAvailable)
     pdec->PrecacheTexture(TEXTURE_PB_BOMB           );  
   }
 */
-  if ( ulAvailable&(1<<(WEAPON_FLAMER-1)) ) {
-    pdec->PrecacheModel(MODEL_FLAMER      );
-    pdec->PrecacheModel(MODEL_FL_BODY     );
-    pdec->PrecacheModel(MODEL_FL_RESERVOIR);
-    pdec->PrecacheModel(MODEL_FL_FLAME    );
-    pdec->PrecacheTexture(TEXTURE_FL_BODY );  
-    pdec->PrecacheTexture(TEXTURE_FL_FLAME);  
-  }
   
   if ( ulAvailable&(1<<(WEAPON_CHAINSAW-1)) ) {
     pdec->PrecacheModel(MODEL_CHAINSAW      );
@@ -276,13 +266,6 @@ components:
 */
 
 // ************** FLAMER **************
-130 model   MODEL_FLAMER                "ModelsMP\\Weapons\\Flamer\\FlamerItem.mdl",
-131 model   MODEL_FL_BODY               "ModelsMP\\Weapons\\Flamer\\Body.mdl",
-132 model   MODEL_FL_RESERVOIR          "ModelsMP\\Weapons\\Flamer\\FuelReservoir.mdl",
-133 model   MODEL_FL_FLAME              "ModelsMP\\Weapons\\Flamer\\Flame.mdl",
-134 texture TEXTURE_FL_BODY             "ModelsMP\\Weapons\\Flamer\\Body.tex",
-135 texture TEXTURE_FL_FLAME            "ModelsMP\\Effects\\Flame\\Flame.tex",
-136 texture TEXTURE_FL_FUELRESERVOIR    "ModelsMP\\Weapons\\Flamer\\FuelReservoir.tex",
 
 // ************** LASER **************
 
@@ -520,14 +503,6 @@ functions:
         break;
 */
     // *********** FLAMER ***********
-      case WEAPON_FLAMER:
-        AddWeaponAttachment(BODY_ATTACHMENT_FLAMER, MODEL_FLAMER, TEXTURE_FL_BODY, 0, 0, 0);
-        SetAttachment(BODY_ATTACHMENT_FLAMER);
-        AddWeaponAttachment(FLAMERITEM_ATTACHMENT_BODY, MODEL_FL_BODY, TEXTURE_FL_BODY, TEX_REFL_BWRIPLES02, TEX_SPEC_MEDIUM, 0);
-        AddWeaponAttachment(FLAMERITEM_ATTACHMENT_FUEL, MODEL_FL_RESERVOIR, TEXTURE_FL_FUELRESERVOIR, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddWeaponAttachment(FLAMERITEM_ATTACHMENT_FLAME, MODEL_FL_FLAME, TEXTURE_FL_FLAME, 0, 0, 0);
-        break;
-
     // *********** CHAINSAW ***********
       case WEAPON_CHAINSAW: {
         AddWeaponAttachment(BODY_ATTACHMENT_MINIGUN, MODEL_CHAINSAW, TEXTURE_CS_BODY, 0, 0, 0);
@@ -1080,9 +1055,6 @@ functions:
         case WEAPON_COLT: case WEAPON_DOUBLECOLT: //case WEAPON_PIPEBOMB:
           iAnim += BODY_ANIM_COLT_SWIM_STAND-BODY_ANIM_COLT_STAND;
           break;
-        case WEAPON_FLAMER: //case WEAPON_GHOSTBUSTER:
-          iAnim += BODY_ANIM_SHOTGUN_SWIM_STAND-BODY_ANIM_SHOTGUN_STAND;
-          break;
         case WEAPON_MINIGUN: 
         case WEAPON_IRONCANNON: case WEAPON_CHAINSAW: // case WEAPON_NUKECANNON:
           iAnim += BODY_ANIM_MINIGUN_SWIM_STAND-BODY_ANIM_MINIGUN_STAND;
@@ -1126,10 +1098,6 @@ functions:
       case WEAPON_COLT: case WEAPON_DOUBLECOLT: // case WEAPON_PIPEBOMB:
         if (m_bSwim) { iColt += BODY_ANIM_COLT_SWIM_STAND-BODY_ANIM_COLT_STAND; }
         SetBodyAnimation(iColt, ulFlags);
-        break;
-      case WEAPON_FLAMER: //case WEAPON_GHOSTBUSTER:
-        if (m_bSwim) { iShotgun += BODY_ANIM_SHOTGUN_SWIM_STAND-BODY_ANIM_SHOTGUN_STAND; }
-        SetBodyAnimation(iShotgun, ulFlags);
         break;
       case WEAPON_MINIGUN: 
       case WEAPON_IRONCANNON: case WEAPON_CHAINSAW: // case WEAPON_NUKECANNON:
@@ -1203,9 +1171,6 @@ functions:
         pmoModel = &(pl.GetModelObject()->GetAttachmentModel(PLAYER_ATTACHMENT_TORSO)->amo_moModelObject);
         pmoModel->RemoveAttachmentModel(BODY_ATTACHMENT_COLT_LEFT);
         break;      */
-      case WEAPON_FLAMER:
-        pmoModel->RemoveAttachmentModel(BODY_ATTACHMENT_FLAMER);
-        break;
       case WEAPON_CHAINSAW:
         pmoModel->RemoveAttachmentModel(BODY_ATTACHMENT_MINIGUN);
         break;

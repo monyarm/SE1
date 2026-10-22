@@ -250,6 +250,7 @@ static int ProjectileType(const std::string &str)
   if (str == "rocket") return PRT_ROCKET;
   if (str == "grenade") return PRT_GRENADE;
   if (str == "laser") return PRT_LASER_RAY;
+  if (str == "flame") return PRT_FLAME;
   return -1;
 }
 
@@ -364,6 +365,14 @@ static float RunListStep(CPlayerWeapons *pw, const char *strList, int iStep)
     pw->SpawnRangeSound(Number(pw, step["range_sound"]));
   } else if (step["ifeel"].valid()) {
     if (_pNetwork->IsPlayerLocal(pw->m_penPlayer)) IFeel_PlayEffect(step["ifeel"].get<std::string>().c_str());
+  } else if (step["ifeel_stop"].valid()) {
+    if (_pNetwork->IsPlayerLocal(pw->m_penPlayer)) IFeel_StopEffect(step["ifeel_stop"].get<std::string>().c_str());
+  } else if (step["flame_times"].valid()) {
+    // the flamer's stream starts / stops now (its particles read these)
+    WD_GameFlameTimes(pw, step["flame_times"].get<std::string>() == "start");
+  } else if (step["flame_unlink"].valid()) {
+    // the last flame leads to nothing
+    WD_GameFlameUnlink(pw);
   } else if (step["ammo"].valid()) {
     if (pwd->ammo >= 0 && !GetSP()->sp_bInfiniteAmmo) *pw->AmmoCount(pwd->ammo) -= (INDEX)Number(pw, step["ammo"]);
   } else if (step["flare"].valid()) {
@@ -382,7 +391,7 @@ static float RunListStep(CPlayerWeapons *pw, const char *strList, int iStep)
       // params: the channel's 3D falloff, hotspot, volume and pitch before it plays
       if (step["params"].valid()) SetParams(so, step["params"]);
       pw->PlaySound(so,
-        CTFileName(CTString(step["sound"].get<std::string>().c_str())), SOF_3D|SOF_VOLUMETRIC|(step["loop"].get_or(false) ? SOF_LOOP : 0));
+        CTFileName(CTString(step["sound"].get<std::string>().c_str())), SOF_3D|SOF_VOLUMETRIC|(step["loop"].get_or(false) ? SOF_LOOP : 0)|(step["smooth"].get_or(false) ? SOF_SMOOTHCHANGE : 0));
     } catch (const char *strError) {
       FatalError("weapons.lua: %s", strError);
     }
@@ -402,6 +411,7 @@ static float RunListStep(CPlayerWeapons *pw, const char *strList, int iStep)
     if (ProjectileType(str) < 0) FatalError("weapons.lua: unknown projectile %s", str.c_str());
     if (str == "rocket") pw->FireRocket();
     else if (str == "laser") pw->FireLaserRay();
+    else if (str == "flame") { if (!WD_GameFlame(pw)) FatalError("weapons.lua: this game has no flames"); }
     // power: the ticks since a charge step began
     else if (str == "grenade") pw->FireGrenade(INDEX((tmNow - pw->m_aMiniGunSpeed)/tmTick));
   } else if (step["swing"].valid()) {
@@ -554,15 +564,21 @@ bool WeaponData_HasList(CPlayerWeapons *pw, const char *strList)
   return Table(pw, strList, steps);
 }
 
-void WeaponData_RunList(CPlayerWeapons *pw, const char *strList)
+int WeaponData_ListCount(CPlayerWeapons *pw, const char *strList)
 {
   sol::table steps;
-  if (!Table(pw, strList, steps)) return;
-  for (int i = 0; i < (int)steps.size(); i++) {
-    if (RunListStep(pw, strList, i) != 0.0f || pw->m_iFireRepeat != 0) {
-      FatalError("weapons.lua: weapon %d's %s step %d waits; only fire_steps can", pw->m_iCurrentWeapon, strList, i + 1);
-    }
-  }
+  return Table(pw, strList, steps) ? (int)steps.size() : 0;
+}
+
+float WeaponData_RunListStep(CPlayerWeapons *pw, const char *strList, int iStep)
+{
+  return RunListStep(pw, strList, iStep);
+}
+
+bool WeaponData_ChangeAfterStop(CPlayerWeapons *pw)
+{
+  sol::table w;
+  return Weapon_Table(pw->m_iCurrentWeapon, w) && w["change_after_stop"].get_or(false);
 }
 
 static bool ItemTable(int iWeapon, sol::table &item)
