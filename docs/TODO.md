@@ -92,10 +92,12 @@ plan. Ordered roughly by the recommended implementation sequence.
     properties) runs its fire steps (`body_anim`, `bullets`, `range_sound`, `ifeel`,
     `ammo`, `flare`, `light`, `recoil`, `anim`, `sound`, `eject`, `projectile`,
     `show`, `charge` and `release` (looping a tick at a time), `params`, `count_shots`,
-    `smoke`, `barrel`, `swing`, `melee`, `swing_rest`, `wait`, `wait_anim`), plus `start_steps`/`stop_steps` around a held burst (they may wait too). The per-weapon switches fall back to the data
+    `smoke`, `barrel`, `swing`, `melee`, `swing_rest`, `wait`, `wait_anim`), plus `start_steps`/`stop_steps` around a held burst (they may wait too) and
+    `bring_up_steps`/`put_down_steps`/`ready_steps`. The per-weapon switches fall back to the data
     (`Sources/Entities/Common/WeaponData.h`). Done: the knife, both shotguns, the
     tommygun, the rocket launcher, the grenade launcher, the laser, the sniper
-    (its zoom stays keyed to its id in Player.es and the HUD) and the flamer. Next: the other stock weapons one by one, deleting their C++ cases. A described weapon's assets are precached from
+    (its zoom stays keyed to its id in Player.es and the HUD), the flamer and the
+    chainsaw (its view shake while cutting stays keyed to its id). Next: the other stock weapons one by one, deleting their C++ cases. A described weapon's assets are precached from
     its data paths (`WeaponData_Precache`), so its C++ components go too. Still C++:
     body stances beyond the colt/shotgun/minigun sets.
 - **API surface.** Expose the Classics Patch API shape (the SE1 precedent) plus a

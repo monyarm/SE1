@@ -29,11 +29,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "Models/Weapons/Cannon/Cannon.h"
 #include "Models/Weapons/Cannon/Body.h"
 // Mission Pack weapons  
-#include "ModelsMP/Weapons/ChainSaw/ChainSaw.h"
-#include "ModelsMP/Weapons/ChainSaw/ChainsawForPlayer.h"
-#include "ModelsMP/Weapons/ChainSaw/Body.h"
-#include "ModelsMP/Weapons/ChainSaw/Blade.h"
-#include "ModelsMP/Weapons/ChainSaw/Teeth.h"
 
 // Mission Pack player body instead of the old one
 #include "ModelsMP/Player/SeriousSam/Body.h"
@@ -312,21 +307,6 @@ void CPlayerWeapons_Precache(ULONG ulAvailable)
     pdec->PrecacheClass(CLASS_PIPEBOMB);
   }
 */
-  if ( ulAvailable&(1<<(WEAPON_CHAINSAW-1))) {
-    pdec->PrecacheModel(MODEL_CHAINSAW     );
-    pdec->PrecacheModel(MODEL_CS_BODY      );
-    pdec->PrecacheModel(MODEL_CS_BLADE     );
-    pdec->PrecacheModel(MODEL_CS_TEETH     );
-    pdec->PrecacheTexture(TEXTURE_CS_BODY  );  
-    pdec->PrecacheTexture(TEXTURE_CS_BLADE );  
-    pdec->PrecacheTexture(TEXTURE_CS_TEETH );              
-    pdec->PrecacheSound(SOUND_CS_FIRE      );
-    pdec->PrecacheSound(SOUND_CS_BEGINFIRE );
-    pdec->PrecacheSound(SOUND_CS_ENDFIRE   );
-    pdec->PrecacheSound(SOUND_CS_BRINGUP   );
-    pdec->PrecacheSound(SOUND_CS_BRINGDOWN );
-    pdec->PrecacheSound(SOUND_CS_IDLE      );
-  }
 
 
 
@@ -611,19 +591,6 @@ components:
 
 
 // ************** CHAINSAW **************
-150 model   MODEL_CHAINSAW              "ModelsMP\\Weapons\\Chainsaw\\Chainsaw.mdl",
-151 model   MODEL_CS_BODY               "ModelsMP\\Weapons\\Chainsaw\\Body.mdl",
-152 model   MODEL_CS_BLADE              "ModelsMP\\Weapons\\Chainsaw\\Blade.mdl",
-160 model   MODEL_CS_TEETH              "ModelsMP\\Weapons\\Chainsaw\\Teeth.mdl",
-153 texture TEXTURE_CS_BODY             "ModelsMP\\Weapons\\Chainsaw\\Body.tex",
-154 texture TEXTURE_CS_BLADE            "ModelsMP\\Weapons\\Chainsaw\\Blade.tex",
-161 texture TEXTURE_CS_TEETH            "ModelsMP\\Weapons\\Chainsaw\\Teeth.tex",
-155 sound   SOUND_CS_FIRE               "ModelsMP\\Weapons\\Chainsaw\\Sounds\\Fire.wav",
-156 sound   SOUND_CS_BEGINFIRE          "ModelsMP\\Weapons\\Chainsaw\\Sounds\\BeginFire.wav",
-157 sound   SOUND_CS_ENDFIRE            "ModelsMP\\Weapons\\Chainsaw\\Sounds\\EndFire.wav",
-158 sound   SOUND_CS_BRINGUP            "ModelsMP\\Weapons\\Chainsaw\\Sounds\\BringUp.wav",
-159 sound   SOUND_CS_IDLE               "ModelsMP\\Weapons\\Chainsaw\\Sounds\\Idle.wav",
-162 sound   SOUND_CS_BRINGDOWN          "ModelsMP\\Weapons\\Chainsaw\\Sounds\\BringDown.wav",
 
 
 /*
@@ -693,22 +660,6 @@ functions:
     return ((CPlayerAnimator*) ((CPlayer&)*m_penPlayer).m_penAnimator.ep_pen);
   }
 
-  CModelObject *GetChainSawTeeth(void)
-  {
-    CPlayer *ppl=GetPlayer();
-    if(ppl==NULL) { return NULL;}
-    CModelObject *pmoPlayer = ppl->GetModelObject();
-    if(pmoPlayer==NULL) { return NULL;}
-    CAttachmentModelObject *pamoTorso = pmoPlayer->GetAttachmentModel(PLAYER_ATTACHMENT_TORSO);
-    if(pamoTorso==NULL) { return NULL;}
-    CAttachmentModelObject *pamoChainSaw = pamoTorso->amo_moModelObject.GetAttachmentModel(BODY_ATTACHMENT_MINIGUN);
-    if(pamoChainSaw==NULL) { return NULL;}
-    CAttachmentModelObject *pamoBlade = pamoChainSaw->amo_moModelObject.GetAttachmentModel(CHAINSAWFORPLAYER_ATTACHMENT_BLADE);
-    if(pamoBlade==NULL) { return NULL;}
-    CAttachmentModelObject *pamoTeeth = pamoBlade->amo_moModelObject.GetAttachmentModel(BLADE_ATTACHMENT_TEETH);
-    if(pamoTeeth==NULL) { return NULL;}
-    return &pamoTeeth->amo_moModelObject;
-  }
 
   // recoil
   void DoRecoil(void)
@@ -1399,14 +1350,6 @@ functions:
         m_moWeaponSecond.StretchModel(FLOAT3D(1,1,1));
         break;
         */
-      case WEAPON_CHAINSAW: {
-        SetComponents(this, m_moWeapon, MODEL_CHAINSAW, TEXTURE_HAND, 0, 0, 0);
-        AddAttachmentToModel(this, m_moWeapon, CHAINSAW_ATTACHMENT_CHAINSAW, MODEL_CS_BODY, TEXTURE_CS_BODY, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddAttachmentToModel(this, m_moWeapon, CHAINSAW_ATTACHMENT_BLADE, MODEL_CS_BLADE, TEXTURE_CS_BLADE, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        CModelObject *pmo;
-        pmo = &(m_moWeapon.GetAttachmentModel(CHAINSAW_ATTACHMENT_BLADE)->amo_moModelObject);
-        AddAttachmentToModel(this, *pmo, BLADE_ATTACHMENT_TEETH, MODEL_CS_TEETH, TEXTURE_CS_TEETH, 0, 0, 0);
-        break; }
 /*
       case WEAPON_GHOSTBUSTER:
         SetComponents(this, m_moWeapon, MODEL_GHOSTBUSTER, TEXTURE_HAND, 0, 0, 0);
@@ -2625,8 +2568,6 @@ functions:
           m_moWeapon.PlayAnim(HANDWITHBOMB_ANIM_BOMBWAIT2, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE);
           m_moWeaponSecond.PlayAnim(HANDWITHSTICK_ANIM_STICKWAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
         }*/
-      case WEAPON_CHAINSAW:
-        m_moWeapon.PlayAnim(CHAINSAW_ANIM_WAIT1, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
 /*
       case WEAPON_GHOSTBUSTER:
         m_moWeapon.PlayAnim(GHOSTBUSTER_ANIM_WAIT03, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
@@ -2725,17 +2666,6 @@ functions:
   };*/
 
   
-  FLOAT ChainsawBoring(void) {
-    // play boring anim
-    INDEX iAnim;
-    switch (IRnd()%3) {
-      case 0: iAnim = CHAINSAW_ANIM_WAIT2; break;
-      case 1: iAnim = CHAINSAW_ANIM_WAIT3; break;
-      case 2: iAnim = CHAINSAW_ANIM_WAIT4; break;
-    }
-    m_moWeapon.PlayAnim(iAnim, AOF_SMOOTHCHANGE);
-    return m_moWeapon.GetAnimLength(iAnim);
-  };
 
 
   /*
@@ -2992,13 +2922,8 @@ procedures:
       // remember current weapon for console usage
       wpn_iCurrent = m_iCurrentWeapon;
       autocall BringUp() EEnd;
-      // start engine sound if chainsaw
-      if (m_iCurrentWeapon==WEAPON_CHAINSAW) {
-        CPlayer &pl = (CPlayer&)*m_penPlayer;
-        pl.m_soWeaponAmbient.Set3DParameters(30.0f, 3.0f, 1.0f, 1.0f);        
-        PlaySound(pl.m_soWeaponAmbient, SOUND_CS_IDLE, SOF_3D|SOF_VOLUMETRIC|SOF_LOOP|SOF_SMOOTHCHANGE);                
-        if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("ChainsawIdle");}
-      }
+      // a weapons.lua weapon's ready_steps (the chainsaw's engine)
+      WeaponData_RunInstant(this, "ready_steps");
 
     // knife change stand
     } else if (m_iWantedWeapon == WEAPON_KNIFE) {
@@ -3032,12 +2957,6 @@ procedures:
 /*      case WEAPON_PIPEBOMB:
         m_iAnim = HANDWITHBOMB_ANIM_DEACTIVATE;
         break;*/
-      case WEAPON_CHAINSAW: {
-        CPlayer &pl = (CPlayer&)*m_penPlayer;
-        PlaySound(pl.m_soWeaponAmbient, SOUND_CS_BRINGDOWN, SOF_3D|SOF_VOLUMETRIC|SOF_SMOOTHCHANGE);                
-        if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_StopEffect("ChainsawIdle");}
-        m_iAnim = CHAINSAW_ANIM_DEACTIVATE;
-        break; }
 /*
       case WEAPON_GHOSTBUSTER:
         m_iAnim = GHOSTBUSTER_ANIM_DEACTIVATE;
@@ -3048,7 +2967,7 @@ procedures:
         m_iAnim = CANNON_ANIM_DEACTIVATE;
         break;
       // a weapon weapons.lua describes in full
-      default: { m_iAnim = WeaponData_Anim(this, "put_down"); ASSERT(m_iAnim>=0); break; }
+      default: { m_iAnim = WeaponData_Anim(this, "put_down"); ASSERT(m_iAnim>=0); WeaponData_RunInstant(this, "put_down_steps"); break; }
     }
     // start animator
     CPlayerAnimator &plan = (CPlayerAnimator&)*((CPlayer&)*m_penPlayer).m_penAnimator;
@@ -3117,12 +3036,6 @@ procedures:
 /*    case WEAPON_PIPEBOMB:
         m_iAnim = HANDWITHBOMB_ANIM_ACTIVATE;
         break;*/
-      case WEAPON_CHAINSAW: {
-        m_iAnim = CHAINSAW_ANIM_ACTIVATE;
-        CPlayer &pl = (CPlayer&)*m_penPlayer;
-        pl.m_soWeaponAmbient.Set3DParameters(30.0f, 3.0f, 1.0f, 1.0f);        
-        PlaySound(pl.m_soWeaponAmbient, SOUND_CS_BRINGUP, SOF_3D|SOF_VOLUMETRIC|SOF_LOOP);        
-        break; }
 /*    case WEAPON_GHOSTBUSTER:
         m_iAnim = GHOSTBUSTER_ANIM_ACTIVATE;
         break;
@@ -3134,7 +3047,7 @@ procedures:
       case WEAPON_NONE:
         break;
       // a weapon weapons.lua describes in full
-      default: { m_iAnim = WeaponData_Anim(this, "bring_up"); ASSERT(m_iAnim>=0); SetFlare(0, FLARE_REMOVE); break; }
+      default: { m_iAnim = WeaponData_Anim(this, "bring_up"); ASSERT(m_iAnim>=0); SetFlare(0, FLARE_REMOVE); WeaponData_RunInstant(this, "bring_up_steps"); break; }
     }
     // start animator
     CPlayerAnimator &plan = (CPlayerAnimator&)*((CPlayer&)*m_penPlayer).m_penAnimator;
@@ -3224,8 +3137,9 @@ procedures:
     // (the flamer's branch was here; ECC numbers Fire()'s states by its if chain, so it stays)
     } else if (m_iCurrentWeapon==WEAPON_NONE) {
       NOTHING;
-  } else if (m_iCurrentWeapon==WEAPON_CHAINSAW) {
-      jump ChainsawFire();
+    // (the chainsaw's branch was here; ECC numbers Fire()'s states by its if chain, so it stays)
+    } else if (m_iCurrentWeapon==WEAPON_NONE) {
+      NOTHING;
 /*  } else if (m_iCurrentWeapon==WEAPON_GHOSTBUSTER) {
       autocall GhostBusterStart() EEnd;   */
     // (the laser's branch was here; ECC numbers Fire()'s states by its if chain, so it stays)
@@ -3775,90 +3689,11 @@ procedures:
   // FlamerStop was here (the flamer is weapons.lua data); its states stay reserved
   retired 3 FireDataStop;
   
-  // ***************** FIRE CHAINSAW *****************
-  ChainsawFire() {
-    
-    CPlayer &pl = (CPlayer&)*m_penPlayer;
-    
-    // set the firing sound level
-    pl.m_soWeapon0.Set3DParameters(50.0f, 5.0f, 1.5f, 1.0f);
-    PlaySound(pl.m_soWeapon0, SOUND_CS_BEGINFIRE, SOF_3D|SOF_VOLUMETRIC);
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("ChainsawBeginFire");}
+  // ChainsawFire was here (the chainsaw is weapons.lua data); its states stay reserved
+  retired 9 FireData;
 
-  
-    // bring the chainsaw down to cutting height (fire position)
-    m_moWeapon.PlayAnim(CHAINSAW_ANIM_WAIT2FIRE, 0);
-    autowait(m_moWeapon.GetAnimLength(CHAINSAW_ANIM_WAIT2FIRE)-0.05f);
-
-    CPlayerAnimator &pa=*GetAnimator();
-    pa.FireAnimation(BODY_ANIM_MINIGUN_FIRELONG, 0);
-    
-    CModelObject *pmoTeeth=GetChainSawTeeth();
-    if( pmoTeeth!=NULL)
-    {
-      pmoTeeth->PlayAnim(TEETH_ANIM_ROTATE, AOF_LOOPING|AOF_NORESTART);
-    }
-
-    // firing
-    CPlayer &pl = (CPlayer&)*m_penPlayer;
-    // mute the chainsaw engine sound
-    pl.m_soWeaponAmbient.Set3DParameters(30.0f, 3.0f, 0.5f, 1.0f);        
-    
-    PlaySound(pl.m_soWeapon0, SOUND_CS_FIRE, SOF_3D|SOF_LOOP|SOF_VOLUMETRIC|SOF_SMOOTHCHANGE);
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_StopEffect("ChainsawIdle");}
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("ChainsawFire");}
-
-    m_moWeapon.PlayAnim(CHAINSAW_ANIM_FIRE, AOF_LOOPING|AOF_NORESTART);  
-
-    // start teeth rotation
-    CModelObject *pmo1 = &(m_moWeapon.GetAttachmentModel(CHAINSAW_ATTACHMENT_BLADE)->amo_moModelObject);
-    CModelObject *pmo2 = &(pmo1->GetAttachmentModel(BLADE_ATTACHMENT_TEETH)->amo_moModelObject);
-    pmo2->PlayAnim(TEETH_ANIM_ROTATE, AOF_LOOPING);
-
-    while (HoldingFire())// && m_iNapalm>0)
-    {
-      autowait(CHAINSAW_UPDATETIME);
-      // 200 damage per second
-      CutWithChainsaw(0, 0, FireNumber(WEAPON_CHAINSAW, "range"), FireNumber(WEAPON_CHAINSAW, "wide"), FireNumber(WEAPON_CHAINSAW, "thickness"),
-        FireNumber(WEAPON_CHAINSAW, "damage")*CHAINSAW_UPDATETIME);
-      //DecAmmo(m_iNapalm, 1);
-    }
-    
-    // bring it back to idle position
-
-    CPlayer &pl = (CPlayer&)*m_penPlayer;
-    PlaySound(pl.m_soWeapon0, SOUND_CS_ENDFIRE, SOF_3D|SOF_VOLUMETRIC|SOF_SMOOTHCHANGE);
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_StopEffect("ChainsawFire");}
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("ChainsawEnd");}
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("ChainsawIdle");}
-//    PlaySound(pl.m_soWeapon0, SOUND_SILENCE, SOF_3D|SOF_VOLUMETRIC/*|SOF_SMOOTHCHANGE*/);
-    // restore volume to engine sound
-    pl.m_soWeaponAmbient.Set3DParameters(30.0f, 3.0f, 1.0f, 1.0f);        
-    
-    m_moWeapon.PlayAnim(CHAINSAW_ANIM_FIRE2WAIT, 0);
-    autowait(m_moWeapon.GetAnimLength(CHAINSAW_ANIM_FIRE2WAIT));
-
-    // stop teeth rotation
-    CModelObject *pmo1 = &(m_moWeapon.GetAttachmentModel(CHAINSAW_ATTACHMENT_BLADE)->amo_moModelObject);
-    CModelObject *pmo2 = &(pmo1->GetAttachmentModel(BLADE_ATTACHMENT_TEETH)->amo_moModelObject);
-    pmo2->PlayAnim(TEETH_ANIM_DEFAULT, 0);
-
-    CModelObject *pmoTeeth=GetChainSawTeeth();
-    if( pmoTeeth!=NULL)
-    {
-      pmoTeeth->PlayAnim(TEETH_ANIM_DEFAULT, 0);
-    }
-
-    jump Idle();
-  };
-
-  ChainsawBringUp()
-  {
-    // bring it back to idle position
-    m_moWeapon.PlayAnim(CHAINSAW_ANIM_FIRE2WAIT, 0);
-    autowait(m_moWeapon.GetAnimLength(CHAINSAW_ANIM_FIRE2WAIT));
-    jump Idle();
-  }
+  // ChainsawBringUp was here (the chainsaw is weapons.lua data); its states stay reserved
+  retired 3 FireDataStop;
 
   // FireLaser was here (the laser is weapons.lua data); its states stay reserved
   retired 5 FireData;
@@ -4099,7 +3934,6 @@ procedures:
       case WEAPON_COLT: fWait = ColtBoring(); break;
       case WEAPON_DOUBLECOLT: fWait = DoubleColtBoring(); break;
       case WEAPON_MINIGUN: fWait = MiniGunBoring(); break;
-      case WEAPON_CHAINSAW: fWait = ChainsawBoring(); break;
       case WEAPON_IRONCANNON: fWait = CannonBoring(); break;
       // a weapon weapons.lua describes in full
       default: { fWait = WeaponData_Boring(this); ASSERT(fWait>=0.0f); break; }

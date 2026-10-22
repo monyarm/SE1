@@ -2484,6 +2484,8 @@ procedures:
       // remember current weapon for console usage
       wpn_iCurrent = m_iCurrentWeapon;
       autocall BringUp() EEnd;
+      // a weapons.lua weapon's ready_steps (the chainsaw's engine)
+      WeaponData_RunInstant(this, "ready_steps");
 
     // knife change stand
     } else if (m_iWantedWeapon == WEAPON_KNIFE) {
@@ -2531,7 +2533,7 @@ procedures:
         m_iAnim = CANNON_ANIM_DEACTIVATE;
         break;
       // a weapon weapons.lua describes in full
-      default: { m_iAnim = WeaponData_Anim(this, "put_down"); ASSERT(m_iAnim>=0); break; }
+      default: { m_iAnim = WeaponData_Anim(this, "put_down"); ASSERT(m_iAnim>=0); WeaponData_RunInstant(this, "put_down_steps"); break; }
     }
     // start animator
     CPlayerAnimator &plan = (CPlayerAnimator&)*((CPlayer&)*m_penPlayer).m_penAnimator;
@@ -2617,7 +2619,7 @@ procedures:
       case WEAPON_NONE:
         break;
       // a weapon weapons.lua describes in full
-      default: { m_iAnim = WeaponData_Anim(this, "bring_up"); ASSERT(m_iAnim>=0); SetFlare(0, FLARE_REMOVE); break; }
+      default: { m_iAnim = WeaponData_Anim(this, "bring_up"); ASSERT(m_iAnim>=0); SetFlare(0, FLARE_REMOVE); WeaponData_RunInstant(this, "bring_up_steps"); break; }
     }
     // start animator
     CPlayerAnimator &plan = (CPlayerAnimator&)*((CPlayer&)*m_penPlayer).m_penAnimator;

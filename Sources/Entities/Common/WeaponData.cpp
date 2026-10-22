@@ -50,6 +50,8 @@ static std::string ModeString(const sol::object &o)
   return "";
 }
 
+static bool ItemTable(int iWeapon, sol::table &item);
+
 static int AnimOrFail(CModelObject &mo, const std::string &strName)
 {
   const int iAnim = Model_AnimByName(mo, strName.c_str());
@@ -293,6 +295,12 @@ static CSoundObject &Channel(CPlayer &pl, const std::string &str)
 {
   // "free": the first weapon channel not playing (of 0 and 1)
   if (str == "free") return pl.m_soWeapon0.IsPlaying() ? pl.m_soWeapon1 : pl.m_soWeapon0;
+  // the weapon's engine (TSE's chainsaw)
+  if (str == "ambient") {
+    CSoundObject *pso = WD_GameAmbient(pl);
+    if (pso == NULL) FatalError("weapons.lua: this game has no ambient weapon channel");
+    return *pso;
+  }
   if (str == "weapon1") return pl.m_soWeapon1;
   if (str == "weapon2") return pl.m_soWeapon2;
   if (str == "weapon3") return pl.m_soWeapon3;
@@ -431,6 +439,31 @@ static float RunListStep(CPlayerWeapons *pw, const char *strList, int iStep)
     }
     if (swing["ifeel"].valid() && _pNetwork->IsPlayerLocal(pw->m_penPlayer)) IFeel_PlayEffect(swing["ifeel"].get<std::string>().c_str());
     pw->m_moWeapon.PlayAnim(pw->m_iAnim, 0);
+  } else if (step["melee"].valid() && step["melee"].get_type() == sol::type::string) {
+    // melee = "chainsaw": one cut, its damage scaled by `scale` (damage is per second)
+    if (!WD_GameChainsawCut(pw, pw->FireNumber(pwd->id, "range"), pw->FireNumber(pwd->id, "wide"),
+        pw->FireNumber(pwd->id, "thickness"), pw->FireNumber(pwd->id, "damage")*(FLOAT)step["scale"].get_or(1.0))) {
+      FatalError("weapons.lua: this game has no chainsaw");
+    }
+  } else if (step["part_anim"].valid() || step["third_anim"].valid()) {
+    // an attachment's animation: part = its path under the view model (part_anim), or
+    // under the third-person model on the body (third_anim)
+    const bool bThird = step["third_anim"].valid();
+    CAttachmentModelObject *pamo = NULL;
+    if (bThird) {
+      sol::table item;
+      CModelObject *pmoBody = pw->GetAnimator()->GetBody();
+      if (ItemTable(pw->m_iCurrentWeapon, item) && pmoBody != NULL) {
+        CAttachmentModelObject *pamoItem = pmoBody->GetAttachmentModel(item["at"].get<int>());
+        pamo = pamoItem != NULL ? AttachmentAt(&pamoItem->amo_moModelObject, step["part"].get<sol::table>()) : NULL;
+      }
+    } else {
+      pamo = AttachmentAt(&pw->m_moWeapon, step["part"].get<sol::table>());
+    }
+    if (pamo != NULL) {
+      CModelObject &mo = pamo->amo_moModelObject;
+      mo.PlayAnim(AnimOrFail(mo, step[bThird ? "third_anim" : "part_anim"].get<std::string>()), ulAnimFlags);
+    }
   } else if (step["melee"].valid()) {
     // cut (fire numbers range, wide, thickness, damage); a miss tries again halfway
     // through the swing's wait
@@ -575,6 +608,15 @@ float WeaponData_RunListStep(CPlayerWeapons *pw, const char *strList, int iStep)
   return RunListStep(pw, strList, iStep);
 }
 
+void WeaponData_RunInstant(CPlayerWeapons *pw, const char *strList)
+{
+  for (int i = 0; i < WeaponData_ListCount(pw, strList); i++) {
+    if (RunListStep(pw, strList, i) != 0.0f || pw->m_iFireRepeat != 0) {
+      FatalError("weapons.lua: weapon %d's %s step %d waits; it can't", pw->m_iCurrentWeapon, strList, i + 1);
+    }
+  }
+}
+
 bool WeaponData_ChangeAfterStop(CPlayerWeapons *pw)
 {
   sol::table w;
@@ -670,7 +712,7 @@ void WeaponData_Precache(unsigned int ulAvailable, void (*pPrecacheProjectile)(i
       sol::optional<sol::table> model = w["model"], third = w["third_person"];
       if (model) PrecachePart(*model);
       if (third) PrecachePart(*third);
-      for (const char *strList : { "start_steps", "fire_steps", "stop_steps" }) {
+      for (const char *strList : { "start_steps", "fire_steps", "stop_steps", "bring_up_steps", "put_down_steps", "ready_steps" }) {
         sol::optional<sol::table> steps = w[strList];
         if (!steps) continue;
         for (size_t s = 1; s <= steps->size(); s++) {

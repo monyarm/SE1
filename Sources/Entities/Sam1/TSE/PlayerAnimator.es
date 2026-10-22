@@ -27,9 +27,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "Models/Weapons/MiniGun/Body.h"
 //#include "Models/Weapons/Pipebomb/StickItem.h"
 //#include "ModelsMP/Weapons/ChainSaw/ChainsawItem.h"
-#include "ModelsMP/Weapons/ChainSaw/ChainsawForPlayer.h"
-#include "ModelsMP/Weapons/ChainSaw/BladeForPlayer.h"
-#include "ModelsMP/Weapons/ChainSaw/Body.h"
 //#include "Models/Weapons/GhostBuster/GhostBusterItem.h"
 //#include "Models/Weapons/GhostBuster/Effect01.h"
 #include "Models/Weapons/Cannon/Cannon.h"
@@ -136,15 +133,6 @@ void CPlayerAnimator_Precache(ULONG ulAvailable)
   }
 */
   
-  if ( ulAvailable&(1<<(WEAPON_CHAINSAW-1)) ) {
-    pdec->PrecacheModel(MODEL_CHAINSAW      );
-    pdec->PrecacheModel(MODEL_CS_BODY       );
-    pdec->PrecacheModel(MODEL_CS_BLADE      );
-    pdec->PrecacheModel(MODEL_CS_TEETH      );
-    pdec->PrecacheTexture(TEXTURE_CS_BODY   );  
-    pdec->PrecacheTexture(TEXTURE_CS_BLADE  );  
-    pdec->PrecacheTexture(TEXTURE_CS_TEETH  );  
-  }
 
 /*
   if ( ulAvailable&(1<<(WEAPON_GHOSTBUSTER-1)) ) {
@@ -270,13 +258,6 @@ components:
 // ************** LASER **************
 
 // ************** CHAINSAW **************
-150 model   MODEL_CHAINSAW              "ModelsMP\\Weapons\\Chainsaw\\ChainsawForPlayer.mdl",
-151 model   MODEL_CS_BODY               "ModelsMP\\Weapons\\Chainsaw\\BodyForPlayer.mdl",
-152 model   MODEL_CS_BLADE              "ModelsMP\\Weapons\\Chainsaw\\Blade.mdl",
-153 model   MODEL_CS_TEETH              "ModelsMP\\Weapons\\Chainsaw\\Teeth.mdl",
-154 texture TEXTURE_CS_BODY             "ModelsMP\\Weapons\\Chainsaw\\Body.tex",
-155 texture TEXTURE_CS_BLADE            "ModelsMP\\Weapons\\Chainsaw\\Blade.tex",
-156 texture TEXTURE_CS_TEETH            "ModelsMP\\Weapons\\Chainsaw\\Teeth.tex",
 
 // ************** GHOSTBUSTER **************
 /*
@@ -504,16 +485,6 @@ functions:
 */
     // *********** FLAMER ***********
     // *********** CHAINSAW ***********
-      case WEAPON_CHAINSAW: {
-        AddWeaponAttachment(BODY_ATTACHMENT_MINIGUN, MODEL_CHAINSAW, TEXTURE_CS_BODY, 0, 0, 0);
-        SetAttachment(BODY_ATTACHMENT_MINIGUN);
-        AddWeaponAttachment(CHAINSAWFORPLAYER_ATTACHMENT_CHAINSAW, MODEL_CS_BODY, TEXTURE_CS_BODY, TEX_REFL_BWRIPLES02, TEX_SPEC_MEDIUM, 0);
-        AddWeaponAttachment(CHAINSAWFORPLAYER_ATTACHMENT_BLADE, MODEL_CS_BLADE, TEXTURE_CS_BLADE, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        CModelObject *pmo = pmoModel;
-        SetAttachment(CHAINSAWFORPLAYER_ATTACHMENT_BLADE);
-        AddWeaponAttachment(BLADEFORPLAYER_ATTACHMENT_TEETH, MODEL_CS_TEETH, TEXTURE_CS_TEETH, 0, 0, 0);
-        break; }
-
     // *********** LASER ***********
 /*
     // *********** GHOSTBUSTER ***********
@@ -1056,7 +1027,7 @@ functions:
           iAnim += BODY_ANIM_COLT_SWIM_STAND-BODY_ANIM_COLT_STAND;
           break;
         case WEAPON_MINIGUN: 
-        case WEAPON_IRONCANNON: case WEAPON_CHAINSAW: // case WEAPON_NUKECANNON:
+        case WEAPON_IRONCANNON: // case WEAPON_NUKECANNON:
           iAnim += BODY_ANIM_MINIGUN_SWIM_STAND-BODY_ANIM_MINIGUN_STAND;
           break;
         // a weapon weapons.lua describes in full
@@ -1100,7 +1071,7 @@ functions:
         SetBodyAnimation(iColt, ulFlags);
         break;
       case WEAPON_MINIGUN: 
-      case WEAPON_IRONCANNON: case WEAPON_CHAINSAW: // case WEAPON_NUKECANNON:
+      case WEAPON_IRONCANNON: // case WEAPON_NUKECANNON:
         if (m_bSwim) { iMinigun+=BODY_ANIM_MINIGUN_SWIM_STAND-BODY_ANIM_MINIGUN_STAND; }
         SetBodyAnimation(iMinigun, ulFlags);
         break;
@@ -1171,9 +1142,6 @@ functions:
         pmoModel = &(pl.GetModelObject()->GetAttachmentModel(PLAYER_ATTACHMENT_TORSO)->amo_moModelObject);
         pmoModel->RemoveAttachmentModel(BODY_ATTACHMENT_COLT_LEFT);
         break;      */
-      case WEAPON_CHAINSAW:
-        pmoModel->RemoveAttachmentModel(BODY_ATTACHMENT_MINIGUN);
-        break;
 /*    case WEAPON_GHOSTBUSTER:
         pmoModel->RemoveAttachmentModel(BODY_ATTACHMENT_LASER);
         break;      */

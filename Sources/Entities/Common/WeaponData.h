@@ -32,6 +32,8 @@ float WeaponData_RunStep(CPlayerWeapons *pw, int iStep);
 bool WeaponData_HasList(CPlayerWeapons *pw, const char *strList);
 int WeaponData_ListCount(CPlayerWeapons *pw, const char *strList);
 float WeaponData_RunListStep(CPlayerWeapons *pw, const char *strList, int iStep);
+// bring_up_steps / put_down_steps / ready_steps (once the weapon is up): run at once
+void WeaponData_RunInstant(CPlayerWeapons *pw, const char *strList);
 // change_after_stop: running dry changes weapon after the stop_steps, not after the shot
 bool WeaponData_ChangeAfterStop(CPlayerWeapons *pw);
 // show again every attachment a `show` step may have hidden (a shot cut short)

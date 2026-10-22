@@ -32,5 +32,8 @@ static inline BOOL WD_GameSniperShot(CPlayerWeapons *pw, FLOAT fX, FLOAT fY, FLO
 static inline BOOL WD_GameFlame(CPlayerWeapons *pw) { return FALSE; }
 static inline void WD_GameFlameTimes(CPlayerWeapons *pw, BOOL bStart) {}
 static inline void WD_GameFlameUnlink(CPlayerWeapons *pw) {}
+// and its chainsaw (TFE has none)
+static inline CSoundObject *WD_GameAmbient(CPlayer &pl) { return NULL; }
+static inline BOOL WD_GameChainsawCut(CPlayerWeapons *pw, FLOAT fRange, FLOAT fWide, FLOAT fThickness, FLOAT fDamage) { return FALSE; }
 
 #endif

@@ -66,4 +66,11 @@ static inline void WD_GameFlameUnlink(CPlayerWeapons *pw) {
   }
 }
 
+// and its chainsaw: the engine's sound channel and one cut
+static inline CSoundObject *WD_GameAmbient(CPlayer &pl) { return &pl.m_soWeaponAmbient; }
+static inline BOOL WD_GameChainsawCut(CPlayerWeapons *pw, FLOAT fRange, FLOAT fWide, FLOAT fThickness, FLOAT fDamage) {
+  pw->CutWithChainsaw(0, 0, fRange, fWide, fThickness, fDamage);
+  return TRUE;
+}
+
 #endif
