@@ -171,6 +171,20 @@ plan. Ordered roughly by the recommended implementation sequence.
   preserved (serialized into worlds/saves/network).
 - Shrinking overlays reduces both duplication and the per-game rebuild surface.
 
+## Save format
+
+- **Our own save format, with a shim for classic saves.** Savegames (and demos and
+  network state) store entity class IDs, property IDs and procedure state codes, so
+  today every removed property or procedure must be retired in place
+  (`GetRetiredProperty`, ECC `retired N Target;`, `tools/golden-ids.py`). Once the rest
+  of the entity dehardcoding is finished, give saves a format of our own: entities and
+  their state by name (class, field, state), not by frozen number. Classic saves keep
+  loading through a one-way shim that maps the old numbers (the `golden-ids.txt`
+  layout: class IDs, property IDs, state codes and the procedure each ran) onto the new
+  names and states. Then the retired property and procedure placeholders can go, and
+  `golden-ids` checks the shim's table instead of the live layout. Levels follow with the
+  new level format; demos and network have to be considered together with it.
+
 ## Single game module + feature toggles
 
 - **Merge `libGame` into one module** once entities are no longer compile-time (after the
