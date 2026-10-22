@@ -19,6 +19,19 @@ gates green, not yet confirmed in a real run) → **verified** (confirmed in a r
 
 ## Fixed
 
+### A video mode set from a startup script aborted the game
+- **origin:** ours (Lua menus)
+- **area:** `Sources/SeriousSam/Menu.cpp` (`ReInitializeMenus`)
+- **status:** fixed
+
+**Symptom.** `+script` with `ApplyVideoMode();` ended in `terminate called after
+throwing an instance of 'char const*'`. **Cause.** Startup scripts run before
+`InitializeMenus`, and the mode change re-initialises the menus; the Lua menus then
+ran before their bindings existed (`main.lua: attempt to index global 'actions'`),
+and `ReInitializeMenus` had no handler for the error. **Fix.** It does nothing until
+the menus exist (`InitializeMenus` lays them out for the new mode), and reports a
+failure as a `FatalError` like `InitializeMenus`.
+
 ### TSE serious pack fell through into the sniper-bullets case
 - **origin:** base
 - **area:** `Sources/Entities/Sam1/TSE/PlayerWeapons.es` (`ReceiveAmmo`)

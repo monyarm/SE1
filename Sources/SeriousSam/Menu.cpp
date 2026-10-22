@@ -1833,6 +1833,9 @@ void InitGameTypes(void)
 // ------------------------ Global menu function implementation
 static void LuaMenuBindings(void);
 
+// Set once InitializeMenus has built the menus (and the Lua menu bindings).
+static BOOL _bMenusInitialized = FALSE;
+
 void InitializeMenus(void)
 {
   try {
@@ -2012,6 +2015,7 @@ void InitializeMenus(void)
 
     gmSplitStartMenu.Initialize_t();
     gmSplitStartMenu.gm_pgmParentMenu = &gmSplitScreenMenu;
+    _bMenusInitialized = TRUE;
   }
   catch (const char *strError)
   {
@@ -2021,6 +2025,11 @@ void InitializeMenus(void)
 
 void ReInitializeMenus(void)
 {
+  // a video mode set before the menus exist (from a startup script) needs nothing
+  // here: InitializeMenus lays them out for the new mode, and the menu scripts can't
+  // run before it has registered their bindings
+  if (!_bMenusInitialized) return;
+  try {
     // ------------------- Initialize menus
     gmConfirmMenu.gm_lhGadgets.Clear();
     gmMainMenu.gm_lhGadgets.Clear();
@@ -2072,6 +2081,11 @@ void ReInitializeMenus(void)
     gmNetworkOpenMenu.Initialize_t();
     gmSplitScreenMenu.Initialize_t();
     gmSplitStartMenu.Initialize_t();
+  }
+  catch (const char *strError)
+  {
+    FatalError( strError);
+  }
 }
 
 void DestroyMenus( void)
