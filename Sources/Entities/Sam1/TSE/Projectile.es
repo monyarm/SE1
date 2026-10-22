@@ -600,7 +600,13 @@ functions:
   // a number of a player weapon's projectile from projectiles.lua, for this game mode
   FLOAT ProjectileNumber(const char *strProjectile, const char *strKey)
   {
-    return Projectile_Number(strProjectile, strKey, GetSP()->sp_bCooperative!=0);
+    const FLOAT f = Projectile_Number(strProjectile, strKey, GetSP()->sp_bCooperative!=0);
+    // damage is scaled by the shot's on_fire result (hooks.lua)
+    if ((strcmp(strKey, "damage")==0 || strcmp(strKey, "range_damage")==0)
+      && m_penLauncher!=NULL && IsOfClass(m_penLauncher, "Player")) {
+      return f*((CPlayer&)*m_penLauncher).GetPlayerWeapons()->m_fShotDamage;
+    }
+    return f;
   }
 
   // premoving

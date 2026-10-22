@@ -144,7 +144,12 @@ functions:
   FLOAT BallNumber(const char *strKey, FLOAT fDefault)
   {
     if (m_penLauncher==NULL || !IsOfClass(m_penLauncher, "Player")) { return fDefault; }
-    return Projectile_Number("cannonball", strKey, GetSP()->sp_bCooperative!=0);
+    const FLOAT f = Projectile_Number("cannonball", strKey, GetSP()->sp_bCooperative!=0);
+    // damage is scaled by the shot's on_fire result (hooks.lua)
+    if (strcmp(strKey, "damage_max")==0 || strcmp(strKey, "range_damage")==0) {
+      return f*((CPlayer&)*m_penLauncher).GetPlayerWeapons()->m_fShotDamage;
+    }
+    return f;
   }
 
   // premoving

@@ -11,6 +11,9 @@
 // extended per game). Loaded once, with the same result on every machine; a
 // checksum of it joins the network file check.
 
+// The most ammo types ammo.lua may define (callers keep per-type arrays this long).
+#define AMMO_MAX_TYPES 64
+
 // A counter on the player.
 struct AmmoType {
   std::string key;    // "shells"

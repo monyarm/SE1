@@ -110,6 +110,11 @@ typedef CSelection<CEntity, ENF_SELECTED> CEntitySelection;
 /*
  *  General structure of an entity instance.
  */
+// When set (by the entity module), every inflicted damage passes through it before the
+// target receives it: it returns the amount to apply (0 or less cancels the damage).
+ENGINE_API extern FLOAT (*_pDamageFilter)(CEntity *penInflictor, CEntity *penTarget,
+  enum DamageType dmtType, FLOAT fAmount);
+
 class ENGINE_API CEntity {
 public:
   // type of function pointer used as AI event handler

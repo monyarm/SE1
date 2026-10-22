@@ -62,6 +62,7 @@ static void load(void)
     _aatTypes.push_back(at);
   }
   std::sort(_aatTypes.begin(), _aatTypes.end(), by_key_type);
+  if (_aatTypes.size() > AMMO_MAX_TYPES) FatalError("ammo.lua defines more than %d ammo types", AMMO_MAX_TYPES);
 
   for (auto &&kv : *pickups) {
     AmmoPickup ap;

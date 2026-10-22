@@ -1,0 +1,12 @@
+-- Gameplay hooks (see Sources/Entities/Common/Hooks.h). The shipped games define
+-- none; a mod returns its own, and can wrap one below with base_script():
+--   on_pickup(ctx, pickup)  pickup = { kind = "ammo"|"pack"|"weapon", key, gives }
+--                           return false to refuse, or a table of type = amount
+--   on_fire(ctx, shot)      shot = { weapon }; return false to cancel the shot, or
+--                           { damage = scale }
+--   on_damage(ctx, damage)  damage = { amount, type, dealt, other_is_player }, for
+--                           damage the player deals or takes; return the new amount
+-- ctx = { health, armor, weapon, coop, ammo = { type = n }, max_ammo = { ... },
+--         give_ammo(type, n), message(text), play_sound(path) }
+-- Hooks run on every machine in step: use only ctx and math.random.
+return {}

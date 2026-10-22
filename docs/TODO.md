@@ -74,13 +74,17 @@ plan. Ordered roughly by the recommended implementation sequence.
     explosion), and the weapons' fire tables their launch strength. A cannonball uses
     them only when a player fired it; level cannons and enemy projectile types keep
     their C++ numbers until those are dehardcoded.
-  - **E4, hooks:** `on_pickup` (ammo and weapon pickups: what is given, or refuse),
-    `on_fire` (per shot: change damage/spread or skip it) and `on_damage` (damage dealt
-    or taken by players only). A hook gets a read-only snapshot (health, armor, ammo,
-    weapon, game mode, the entity's random generator) and returns a result; it may
-    also call a few lockstep-safe actions (give or take ammo, play a sound, show a
-    pickup message). One function per hook: a layer that defines it wraps the one
-    below with `base_script()`, like data.
+  - **E4, hooks (done):** `hooks.lua` (base ships none) may define `on_pickup`
+    (ammo items, packs and weapons: refuse, or change the amounts), `on_fire` (once
+    per trigger pull: cancel, or scale the damage of its hitscan, projectiles and
+    cannonball, kept in a property so saves and joining clients agree) and
+    `on_damage` (damage players deal or take, through the engine's `_pDamageFilter`;
+    return the new amount). A hook gets a snapshot (`ctx`: health, armor, weapon,
+    coop, ammo, max ammo) plus `give_ammo`, `message` and `play_sound`, which work
+    only during its call; `math.random` is reseeded from the player's own random
+    sequence first. Prediction copies skip hooks. Which hooks exist joins the network
+    checksum, but not their code: the mod-list check (see Network consistency) has to
+    cover that.
   - **E5, new weapons:** firing sequences as data (a step list: `anim`, `bullets`,
     `projectile`, `wait`, `eject`, ...) run by one generic procedure whose position is
     saved in properties; models, textures and sounds named by path in `weapons.lua` and

@@ -172,6 +172,7 @@ enum WeaponType {
 #include "Entities/Common/Ammo.h"
 #include "Entities/Common/Weapons.h"
 #include "Entities/Common/Projectiles.h"
+#include "Entities/Common/Hooks.h"
 #include "Entities/AmmoPack.h"
 
 
@@ -412,6 +413,7 @@ void CPlayerWeapons_Precache(ULONG ulAvailable)
 void CPlayerWeapons_Init(void) {
   Weapons_Load();
   Projectiles_Load();
+  Hooks_Load();
 
   // declare weapon position controls
   _pShell->DeclareSymbol("user INDEX wpn_iCurrent;", &wpn_iCurrent);
@@ -562,6 +564,8 @@ properties:
 260 FLOAT m_fWeaponDrawPowerOld = 0,
 261 FLOAT m_fWeaponDrawPower = 0,
 262 FLOAT m_tmDrawStartTime = 0.0f,
+
+300 FLOAT m_fShotDamage = 1.0f,   // this shot\'s damage scale (hooks.lua on_fire)
 
 {
   // every ammo type's count and maximum, by Ammo_Types() index (see AmmoCount)
@@ -2026,7 +2030,10 @@ functions:
   // a number from the weapon's fire table in weapons.lua, for this game mode
   FLOAT FireNumber(INDEX iWeapon, const char *strKey)
   {
-    return Weapon_Fire(iWeapon, strKey, GetSP()->sp_bCooperative!=0);
+    const FLOAT f = Weapon_Fire(iWeapon, strKey, GetSP()->sp_bCooperative!=0);
+    // damage is scaled by this shot's on_fire result
+    if (strcmp(strKey, "damage")==0 || strcmp(strKey, "zoomed_damage")==0) { return f*m_fShotDamage; }
+    return f;
   }
 
   // the count and the maximum of ammo type iType (an Ammo_Types() index)
@@ -2148,6 +2155,10 @@ functions:
       ASSERTALWAYS("Unknown weapon type");
       return FALSE;
     }
+    // hooks.lua's on_pickup may refuse it
+    if (Hooks_Pickup(GetPlayer(), "weapon", pwdPicked->key.c_str(), NULL)==HOOK_REFUSE) {
+      return FALSE;
+    }
     // a weapon picked up again can give another (a second colt)
     const WeaponDef *pwd = pwdPicked;
     if (pwd->upgrade>0 && (m_iAvailableWeapons&(1<<(pwd->id-1)))) {
@@ -2212,10 +2223,17 @@ functions:
     EAmmoItem &Eai = (EAmmoItem&)ee;
     const AmmoPickup &ap = Ammo_Pickup(Eai.EaitType);
     CPlayer &pl = (CPlayer&)*m_penPlayer;
+    INDEX aiGive[AMMO_MAX_TYPES];
+    memset(aiGive, 0, sizeof(aiGive));
     if (ap.per_pickup) {
       // a legacy pack: several types, multiplied now, never refused
       for (size_t i = 0; i < ap.gives.size(); i++) {
-        *AmmoCount(ap.gives[i].first) += (INDEX) (ap.gives[i].second*GetSP()->sp_fAmmoQuantity);
+        aiGive[ap.gives[i].first] = (INDEX) (ap.gives[i].second*GetSP()->sp_fAmmoQuantity);
+      }
+      // hooks.lua's on_pickup may refuse it or change what it gives
+      if (Hooks_Pickup(&pl, "ammo", ap.key.c_str(), aiGive)==HOOK_REFUSE) { return FALSE; }
+      for (INDEX i=0; i<(INDEX)Ammo_Types().size(); i++) {
+        *AmmoCount(i) += aiGive[i];
       }
       pl.ItemPicked(TranslateConst(ap.label.c_str(), 0), 0);
       AddManaToPlayer(100000000.0f *MANA_AMMO); // adjust mana value!!!!
@@ -2224,9 +2242,15 @@ functions:
       const AmmoType &at = Ammo_Types()[iType];
       INDEX &iCount = *AmmoCount(iType);
       if (iCount>=*AmmoMax(iType)) { iCount = *AmmoMax(iType); return FALSE; }
-      iCount += Eai.iQuantity;
-      pl.ItemPicked(TranslateConst(at.label.c_str(), 0), Eai.iQuantity);
-      AddManaToPlayer(Eai.iQuantity*at.value*MANA_AMMO);
+      aiGive[iType] = Eai.iQuantity;
+      // hooks.lua's on_pickup may refuse it or change what it gives
+      if (Hooks_Pickup(&pl, "ammo", ap.key.c_str(), aiGive)==HOOK_REFUSE) { return FALSE; }
+      for (INDEX i=0; i<(INDEX)Ammo_Types().size(); i++) {
+        if (i!=iType) { *AmmoCount(i) += aiGive[i]; }
+      }
+      iCount += aiGive[iType];
+      pl.ItemPicked(TranslateConst(at.label.c_str(), 0), aiGive[iType]);
+      AddManaToPlayer(aiGive[iType]*at.value*MANA_AMMO);
     }
 
     // make sure we don't have more ammo than maximum
@@ -2255,10 +2279,17 @@ functions:
     if (!bUseful) {
       return FALSE;
     }
+    // hooks.lua's on_pickup may refuse it or change what it gives
+    INDEX aiGive[AMMO_MAX_TYPES];
+    memset(aiGive, 0, sizeof(aiGive));
+    for (INDEX i=0; i<(INDEX)Ammo_Types().size(); i++) { aiGive[i] = penPack->Amount(i); }
+    if (Hooks_Pickup(GetPlayer(), "pack", "ammo_pack", aiGive)==HOOK_REFUSE) {
+      return FALSE;
+    }
     // add ammo from back pack, and list it in the message
     CTString strMessage;
     for (INDEX i=0; i<(INDEX)Ammo_Types().size(); i++) {
-      const INDEX iAmount = penPack->Amount(i);
+      const INDEX iAmount = aiGive[i];
       *AmmoCount(i) += iAmount;
       if (iAmount!=0) {
         strMessage.PrintF("%s %d %s,", (const char*)strMessage, iAmount, TranslateConst(Ammo_Types()[i].label.c_str(), 0));
@@ -3003,6 +3034,12 @@ procedures:
     // if has no ammo select new weapon
     if (!m_bHasAmmo) {
       SelectNewWeapon();
+      jump Idle();
+    }
+
+    // hooks.lua's on_fire may cancel this shot or scale its damage
+    if (!Hooks_Fire(GetPlayer(), Weapon_ById(m_iCurrentWeapon)!=NULL ? Weapon_ById(m_iCurrentWeapon)->key.c_str() : "", m_fShotDamage)) {
+      m_bFireWeapon = FALSE;
       jump Idle();
     }
 

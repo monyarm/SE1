@@ -2966,6 +2966,14 @@ void CEntity::PlaySound(CSoundObject &so, const CTFileName &fnmSound, SLONG slPl
 /*
  * Apply some damage directly to one entity.
  */
+// Set by the entity module to adjust (or cancel, with 0) damage before it is received.
+FLOAT (*_pDamageFilter)(CEntity *penInflictor, CEntity *penTarget, enum DamageType dmtType, FLOAT fAmount) = NULL;
+
+static inline FLOAT FilterDamage(CEntity *penInflictor, CEntity *penTarget, enum DamageType dmtType, FLOAT fAmount)
+{
+  return (_pDamageFilter != NULL && fAmount > 0) ? _pDamageFilter(penInflictor, penTarget, dmtType, fAmount) : fAmount;
+}
+
 void CEntity::InflictDirectDamage(CEntity *penToDamage, CEntity *penInflictor, enum DamageType dmtType,
   FLOAT fDamageAmmount, const FLOAT3D &vHitPoint, const FLOAT3D &vDirection)
 {
@@ -2980,6 +2988,7 @@ void CEntity::InflictDirectDamage(CEntity *penToDamage, CEntity *penInflictor, e
   }
 
   // if significant damage
+  fDamageAmmount = FilterDamage(penInflictor, penToDamage, dmtType, fDamageAmmount);
   if (fDamageAmmount>0) {
     penToDamage->ReceiveDamage(penInflictor, dmtType, fDamageAmmount, vHitPoint, vDirection);
   }
@@ -3113,6 +3122,7 @@ void CEntity::InflictRangeDamage(CEntity *penInflictor, enum DamageType dmtType,
 
       // find damage ammount
       FLOAT fAmmount = IntensityAtDistance(fDamageAmmount, fHotSpotRange, fFallOffRange, fMinD);
+      fAmmount = FilterDamage(penInflictor, &en, dmtType, fAmmount);
 
       // if significant
       if (fAmmount>0) {
@@ -3155,10 +3165,11 @@ void CEntity::InflictBoxDamage(CEntity *penInflictor, enum DamageType dmtType,
     }
 
     // if significant damage
-    if (fDamageAmmount>0) {
+    const FLOAT fAmmount = FilterDamage(penInflictor, &en, dmtType, fDamageAmmount);
+    if (fAmmount>0) {
       // inflict damage to it
       en.ReceiveDamage(penInflictor, dmtType,
-        fDamageAmmount, box.Center(), 
+        fAmmount, box.Center(), 
         (box.Center()-en.GetPlacement().pl_PositionVector).Normalize());
     }
   }
