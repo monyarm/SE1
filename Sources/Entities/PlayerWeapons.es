@@ -170,6 +170,7 @@ enum WeaponType {
 #define MANA_AMMO (0.1f)
 
 #include "Entities/Common/Ammo.h"
+#include "Entities/Common/Weapons.h"
 
 // The ammo types of ammo.lua this game has properties for, in the order of
 // CPlayerWeapons::AmmoCount() and AmmoMax().
@@ -424,6 +425,7 @@ void CPlayerWeapons_Precache(ULONG ulAvailable)
 
 void CPlayerWeapons_Init(void) {
   Ammo_Load(_astrAmmoStored, sizeof(_astrAmmoStored)/sizeof(_astrAmmoStored[0]));
+  Weapons_Load();
 
   // declare weapon position controls
   _pShell->DeclareSymbol("user INDEX wpn_iCurrent;", &wpn_iCurrent);
@@ -1914,7 +1916,7 @@ functions:
   // clear weapons
   void ClearWeapons(void) {
     // give/take weapons
-    m_iAvailableWeapons = 0x03;
+    m_iAvailableWeapons = Weapons_StartMask();
     m_iColtBullets = 6;
     for (INDEX iType = 0; iType < (INDEX)Ammo_Types().size(); iType++) {
       *AmmoCount(iType) = 0;
@@ -1935,12 +1937,14 @@ functions:
     ULONG ulOldWeapons = m_iAvailableWeapons;
     // give/take weapons
     m_iAvailableWeapons &= ~iTakeWeapons;
-    m_iAvailableWeapons |= 0x03|iGiveWeapons;
+    m_iAvailableWeapons |= Weapons_StartMask()|iGiveWeapons;
+    m_iAvailableWeapons &= Weapons_Mask();
 //    m_iAvailableWeapons &= ~WEAPONS_DISABLEDMASK;
     // find which weapons are new
     ULONG ulNewWeapons = m_iAvailableWeapons&~ulOldWeapons;
     // for each new weapon
-    for(INDEX iWeapon=WEAPON_KNIFE; iWeapon<WEAPON_LAST; iWeapon++) {
+    for(INDEX iOrder=0; iOrder<(INDEX)Weapons_Order().size(); iOrder++) {
+      const INDEX iWeapon = Weapons_Order()[iOrder];
       if ( ulNewWeapons & (1<<(iWeapon-1)) ) {
         // add default amount of ammo
         AddDefaultAmmoForWeapon(iWeapon, fMaxAmmoRatio);
@@ -1983,47 +1987,19 @@ functions:
   // get weapon ammo
   INDEX GetAmmo(void)
   {
-    switch (m_iCurrentWeapon) {
-      case WEAPON_KNIFE:           return 0;
-      case WEAPON_COLT:            return m_iColtBullets;
-      case WEAPON_DOUBLECOLT:      return m_iColtBullets;
-      case WEAPON_SINGLESHOTGUN:   return m_iShells;
-      case WEAPON_DOUBLESHOTGUN:   return m_iShells;
-      case WEAPON_TOMMYGUN:        return m_iBullets;
-      case WEAPON_MINIGUN:         return m_iBullets;
-      case WEAPON_ROCKETLAUNCHER:  return m_iRockets;
-      case WEAPON_GRENADELAUNCHER: return m_iGrenades;
-//    case WEAPON_PIPEBOMB:        return m_iGrenades;
-//    case WEAPON_FLAMER:          return m_iNapalm;
-      case WEAPON_LASER:           return m_iElectricity;
-//    case WEAPON_GHOSTBUSTER:     return m_iElectricity;
-      case WEAPON_IRONCANNON:      return m_iIronBalls;
-//    case WEAPON_NUKECANNON:      return m_iNukeBalls;
-    }
-    return 0;
+    const WeaponDef *pwd = Weapon_ById(m_iCurrentWeapon);
+    if (pwd==NULL) { return 0; }
+    if (pwd->clip>0) { return m_iColtBullets; }
+    return pwd->ammo>=0 ? *AmmoCount(pwd->ammo) : 0;
   };
 
   // get weapon max ammo (capacity)
   INDEX GetMaxAmmo(void)
   {
-    switch (m_iCurrentWeapon) {
-      case WEAPON_KNIFE:           return 0;
-      case WEAPON_COLT:            return 6;
-      case WEAPON_DOUBLECOLT:      return 6;
-      case WEAPON_SINGLESHOTGUN:   return m_iMaxShells;
-      case WEAPON_DOUBLESHOTGUN:   return m_iMaxShells;
-      case WEAPON_TOMMYGUN:        return m_iMaxBullets;
-      case WEAPON_MINIGUN:         return m_iMaxBullets;
-      case WEAPON_ROCKETLAUNCHER:  return m_iMaxRockets;
-      case WEAPON_GRENADELAUNCHER: return m_iMaxGrenades;
-//    case WEAPON_PIPEBOMB:        return m_iMaxGrenades;
-//    case WEAPON_FLAMER:          return m_iMaxNapalm;
-      case WEAPON_LASER:           return m_iMaxElectricity;
-//    case WEAPON_GHOSTBUSTER:     return m_iMaxElectricity;
-      case WEAPON_IRONCANNON:      return m_iMaxIronBalls;
-//    case WEAPON_NUKECANNON:      return m_iMaxNukeBalls;
-    }
-    return 0;
+    const WeaponDef *pwd = Weapon_ById(m_iCurrentWeapon);
+    if (pwd==NULL) { return 0; }
+    if (pwd->clip>0) { return pwd->clip; }
+    return pwd->ammo>=0 ? *AmmoMax(pwd->ammo) : 0;
   };
 
   void CheatOpen(void)
@@ -2036,7 +2012,7 @@ functions:
   // cheat give all
   void CheatGiveAll(void) {
     // all weapons
-    m_iAvailableWeapons = 0x1EBFF;
+    m_iAvailableWeapons = Weapons_Mask();
 //    m_iAvailableWeapons &= ~WEAPONS_DISABLEDMASK;
     // ammo for all weapons
     for (INDEX iType = 0; iType < (INDEX)Ammo_Types().size(); iType++) {
@@ -2096,89 +2072,11 @@ functions:
   // add default ammount of ammunition when receiving a weapon
   void AddDefaultAmmoForWeapon(INDEX iWeapon, FLOAT fMaxAmmoRatio)
   {
-    INDEX iAmmoPicked;
-    // add ammo
-    switch (iWeapon) {
-      // unlimited ammo
-      case WEAPON_KNIFE:
-      case WEAPON_COLT:
-      case WEAPON_DOUBLECOLT:
-        break;
-      // shells
-      case WEAPON_SINGLESHOTGUN:
-        iAmmoPicked = Max(10.0f, m_iMaxShells*fMaxAmmoRatio);
-        m_iShells += iAmmoPicked;
-        AddManaToPlayer(iAmmoPicked*70.0f*MANA_AMMO);
-        break;
-      case WEAPON_DOUBLESHOTGUN:
-        iAmmoPicked = Max(20.0f, m_iMaxShells*fMaxAmmoRatio);
-        m_iShells += iAmmoPicked;
-        AddManaToPlayer(iAmmoPicked*70.0f*MANA_AMMO);
-        break;
-      // bullets
-      case WEAPON_TOMMYGUN:
-        iAmmoPicked = Max(50.0f, m_iMaxBullets*fMaxAmmoRatio);
-        m_iBullets += iAmmoPicked;
-        AddManaToPlayer( iAmmoPicked*10.0f*MANA_AMMO);
-        break;
-      case WEAPON_MINIGUN:
-        iAmmoPicked = Max(100.0f, m_iMaxBullets*fMaxAmmoRatio);
-        m_iBullets += iAmmoPicked;
-        AddManaToPlayer( iAmmoPicked*10.0f*MANA_AMMO);
-        break;
-      // rockets
-      case WEAPON_ROCKETLAUNCHER:
-        iAmmoPicked = Max(5.0f, m_iMaxRockets*fMaxAmmoRatio);
-        m_iRockets += iAmmoPicked;
-        AddManaToPlayer( iAmmoPicked*150.0f*MANA_AMMO);
-        break;
-      // grenades
-      case WEAPON_GRENADELAUNCHER:
-        iAmmoPicked = Max(5.0f, m_iMaxGrenades*fMaxAmmoRatio);
-        m_iGrenades += iAmmoPicked;
-        AddManaToPlayer( iAmmoPicked*100.0f*MANA_AMMO);
-        break;
-/*
-      case WEAPON_PIPEBOMB:
-        iAmmoPicked = Max(5.0f, m_iMaxGrenades*fMaxAmmoRatio);
-        m_iGrenades += iAmmoPicked;
-        AddManaToPlayer( iAmmoPicked*100.0f*MANA_AMMO);
-        break;
-      case WEAPON_GHOSTBUSTER:
-        iAmmoPicked = Max(100.0f, m_iMaxElectricity*fMaxAmmoRatio);
-        m_iElectricity += iAmmoPicked;
-        AddManaToPlayer( iAmmoPicked*15.0f*MANA_AMMO);
-        break;
-        */
-      // electricity
-      case WEAPON_LASER:
-        iAmmoPicked = Max(50.0f, m_iMaxElectricity*fMaxAmmoRatio);
-        m_iElectricity += iAmmoPicked;
-        AddManaToPlayer( iAmmoPicked*15.0f*MANA_AMMO);
-        break;
-      // cannon balls
-      case WEAPON_IRONCANNON:
-        // for iron ball
-        iAmmoPicked = Max(1.0f, m_iMaxIronBalls*fMaxAmmoRatio);
-        m_iIronBalls += iAmmoPicked;
-        AddManaToPlayer( iAmmoPicked*700.0f*MANA_AMMO);
-        break;
-/*      // for nuke ball
-      case WEAPON_NUKECANNON:
-        iAmmoPicked = Max(1.0f, m_iMaxNukeBalls*fMaxAmmoRatio);
-        m_iNukeBalls += iAmmoPicked;
-        AddManaToPlayer( iAmmoPicked*1000.0f*MANA_AMMO);
-        break;
-      // flamer // !!!! how much mana exactly?
-      case WEAPON_FLAMER:
-        iAmmoPicked = Max(50.0f, m_iMaxNapalm*fMaxAmmoRatio);
-        m_iNapalm += iAmmoPicked;
-        AddManaToPlayer( iAmmoPicked*15.0f*MANA_AMMO);
-        break;
-        */
-      // error
-      default:
-        ASSERTALWAYS("Uknown weapon type");
+    const WeaponDef *pwd = Weapon_ById(iWeapon);
+    if (pwd!=NULL && pwd->ammo>=0) {
+      INDEX iAmmoPicked = (INDEX) Max((FLOAT)pwd->start_ammo, *AmmoMax(pwd->ammo)*fMaxAmmoRatio);
+      *AmmoCount(pwd->ammo) += iAmmoPicked;
+      AddManaToPlayer(iAmmoPicked*(FLOAT)pwd->start_mana*MANA_AMMO);
     }
 
     // make sure we don't have more ammo than maximum
@@ -2191,26 +2089,9 @@ functions:
     CEntityPointer penWeapon = CreateEntity(GetPlayer()->GetPlacement(), CLASS_WEAPONITEM);
     CWeaponItem *pwi = (CWeaponItem*)&*penWeapon;
 
-    WeaponItemType wit = WIT_COLT;
-    switch (m_iCurrentWeapon) {
-      default:
-        ASSERT(FALSE);
-      case WEAPON_KNIFE:
-      case WEAPON_COLT:
-      case WEAPON_DOUBLECOLT:
-        NOTHING; break;
-      case WEAPON_SINGLESHOTGUN: wit = WIT_SINGLESHOTGUN; break;
-      case WEAPON_DOUBLESHOTGUN: wit = WIT_DOUBLESHOTGUN; break;
-      case WEAPON_TOMMYGUN: wit = WIT_TOMMYGUN; break;
-      case WEAPON_MINIGUN: wit = WIT_MINIGUN; break;
-      case WEAPON_ROCKETLAUNCHER: wit = WIT_ROCKETLAUNCHER; break;
-      case WEAPON_GRENADELAUNCHER: wit = WIT_GRENADELAUNCHER; break;
-//      case WEAPON_PIPEBOMB: wit = WIT_PIPEBOMB; break;
-//      case WEAPON_FLAMER: wit = WIT_FLAMER; break;
-      case WEAPON_LASER : wit = WIT_LASER; break;
-//      case WEAPON_GHOSTBUSTER : wit = WIT_GHOSTBUSTER; break;
-      case WEAPON_IRONCANNON : wit = WIT_CANNON; break;
-    }
+    // a weapon without a pickup of its own (knife, colts) drops a colt
+    const WeaponDef *pwd = Weapon_ById(m_iCurrentWeapon);
+    WeaponItemType wit = (pwd!=NULL && pwd->item>0) ? (WeaponItemType)pwd->item : WIT_COLT;
 
     pwi->m_EwitType = wit;
     pwi->m_bDropped = TRUE;
@@ -2226,105 +2107,35 @@ functions:
     ASSERT(ee.ee_slEvent == EVENTCODE_EWeaponItem);
     
     EWeaponItem &Ewi = (EWeaponItem&)ee;
-    INDEX wit = Ewi.iWeapon;
-    switch (Ewi.iWeapon) {
-      case WIT_COLT: Ewi.iWeapon = WEAPON_COLT; break;
-      case WIT_SINGLESHOTGUN: Ewi.iWeapon = WEAPON_SINGLESHOTGUN; break;
-      case WIT_DOUBLESHOTGUN: Ewi.iWeapon = WEAPON_DOUBLESHOTGUN; break;
-      case WIT_TOMMYGUN: Ewi.iWeapon = WEAPON_TOMMYGUN; break;
-      case WIT_MINIGUN: Ewi.iWeapon = WEAPON_MINIGUN; break;
-      case WIT_ROCKETLAUNCHER: Ewi.iWeapon = WEAPON_ROCKETLAUNCHER; break;
-      case WIT_GRENADELAUNCHER: Ewi.iWeapon = WEAPON_GRENADELAUNCHER; break;
-//      case WIT_PIPEBOMB: Ewi.iWeapon = WEAPON_PIPEBOMB; break;
-//      case WIT_FLAMER: Ewi.iWeapon = WEAPON_FLAMER; break;
-      case WIT_LASER: Ewi.iWeapon = WEAPON_LASER; break;
-//      case WIT_GHOSTBUSTER: Ewi.iWeapon = WEAPON_GHOSTBUSTER; break;
-      case WIT_CANNON: Ewi.iWeapon = WEAPON_IRONCANNON; break;
-      default:
-        ASSERTALWAYS("Uknown weapon type");
+    const WeaponDef *pwdPicked = Weapon_ByItem(Ewi.iWeapon);
+    if (pwdPicked==NULL) {
+      ASSERTALWAYS("Unknown weapon type");
+      return FALSE;
     }
-
-    // add weapon
-    if (Ewi.iWeapon==WEAPON_COLT && (m_iAvailableWeapons&(1<<(WEAPON_COLT-1)))) {
-      Ewi.iWeapon = WEAPON_DOUBLECOLT;
+    // a weapon picked up again can give another (a second colt)
+    const WeaponDef *pwd = pwdPicked;
+    if (pwd->upgrade>0 && (m_iAvailableWeapons&(1<<(pwd->id-1)))) {
+      pwd = Weapon_ById(pwd->upgrade);
     }
 
     ULONG ulOldWeapons = m_iAvailableWeapons;
-    m_iAvailableWeapons |= 1<<(Ewi.iWeapon-1);
-//    m_iAvailableWeapons &= ~WEAPONS_DISABLEDMASK;
-
-/*
-    if( Ewi.iWeapon == WEAPON_IRONCANNON)
-    {
-      m_iAvailableWeapons |= 1<<(WEAPON_NUKECANNON-1);
-      m_iAvailableWeapons &= ~WEAPONS_DISABLEDMASK;
-    }
-    */
+    m_iAvailableWeapons |= 1<<(pwd->id-1);
 
     // precache eventual new weapons
     Precache();
 
-    CTFileName fnmMsg;
-    switch (wit) {
-      case WIT_COLT:            
-        ((CPlayer&)*m_penPlayer).ItemPicked(TRANS("Shofield .45 w/ TMAR"), 0);
-        fnmMsg = CTFILENAME("Data\\Messages\\Weapons\\colt.txt"); 
-        break;
-      case WIT_SINGLESHOTGUN:   
-        ((CPlayer&)*m_penPlayer).ItemPicked(TRANS("12 Gauge Pump Action Shotgun"), 0);
-        fnmMsg = CTFILENAME("Data\\Messages\\Weapons\\singleshotgun.txt"); 
-        break;
-      case WIT_DOUBLESHOTGUN:   
-        ((CPlayer&)*m_penPlayer).ItemPicked(TRANS("Double Barrel Coach Gun"), 0);
-        fnmMsg = CTFILENAME("Data\\Messages\\Weapons\\doubleshotgun.txt"); 
-        break;
-      case WIT_TOMMYGUN:        
-        ((CPlayer&)*m_penPlayer).ItemPicked(TRANS("M1-A2 Tommygun"), 0);
-        fnmMsg = CTFILENAME("Data\\Messages\\Weapons\\tommygun.txt"); 
-        break;
-      case WIT_MINIGUN:         
-        ((CPlayer&)*m_penPlayer).ItemPicked(TRANS("XM214-A Minigun"), 0);
-        fnmMsg = CTFILENAME("Data\\Messages\\Weapons\\minigun.txt"); 
-        break;
-      case WIT_ROCKETLAUNCHER:  
-        ((CPlayer&)*m_penPlayer).ItemPicked(TRANS("XPML21 Rocket Launcher"), 0);
-        fnmMsg = CTFILENAME("Data\\Messages\\Weapons\\rocketlauncher.txt"); 
-        break;
-      case WIT_GRENADELAUNCHER: 
-        ((CPlayer&)*m_penPlayer).ItemPicked(TRANS("MKIII Grenade Launcher"), 0);
-        fnmMsg = CTFILENAME("Data\\Messages\\Weapons\\grenadelauncher.txt"); 
-        break;
-//      case WIT_PIPEBOMB:        
-//        fnmMsg = CTFILENAME("Data\\Messages\\Weapons\\pipebomb.txt"); 
-//        break;
-//      case WIT_FLAMER:          
-//        fnmMsg = CTFILENAME("Data\\Messages\\Weapons\\flamer.txt"); 
-//        break;
-      case WIT_LASER:           
-        ((CPlayer&)*m_penPlayer).ItemPicked(TRANS("XL2 Lasergun"), 0);
-        fnmMsg = CTFILENAME("Data\\Messages\\Weapons\\laser.txt"); 
-        break;
-//      case WIT_GHOSTBUSTER:     
-//        fnmMsg = CTFILENAME("Data\\Messages\\Weapons\\ghostbuster.txt"); 
-//        break;
-      case WIT_CANNON:          
-        ((CPlayer&)*m_penPlayer).ItemPicked(TRANS("SBC Cannon"), 0);
-        fnmMsg = CTFILENAME("Data\\Messages\\Weapons\\cannon.txt"); 
-        break;
-      default:
-        ASSERTALWAYS("Uknown weapon type");
-    }
+    ((CPlayer&)*m_penPlayer).ItemPicked(TranslateConst(pwdPicked->label.c_str(), 0), 0);
     // send computer message
-    if (GetSP()->sp_bCooperative) {
+    if (GetSP()->sp_bCooperative && pwdPicked->message!="") {
       EComputerMessage eMsg;
-      eMsg.fnmMessage = fnmMsg;
+      eMsg.fnmMessage = CTFileName(CTString(pwdPicked->message.c_str()));
       m_penPlayer->SendEvent(eMsg);
     }
 
     // must be -1 for default (still have to implement dropping weapons in deathmatch !!!!)
     ASSERT(Ewi.iAmmo==-1);
     // add the ammunition
-    AddDefaultAmmoForWeapon(Ewi.iWeapon, 0);
+    AddDefaultAmmoForWeapon(pwd->id, 0);
 
     // if this weapon should be auto selected
     BOOL bAutoSelect = FALSE;
@@ -2336,13 +2147,13 @@ functions:
         bAutoSelect = TRUE;
       }
     } else if (iSelectionSetting==PS_WAS_BETTER) {
-      if (m_iCurrentWeapon<(WeaponType)Ewi.iWeapon) {
+      if (Weapons_OrderOf(m_iCurrentWeapon)<Weapons_OrderOf(pwd->id)) {
         bAutoSelect = TRUE;
       }
     }
     if (bAutoSelect) {
       // select it
-      if (WeaponSelectOk((WeaponType)Ewi.iWeapon)) {
+      if (WeaponSelectOk((WeaponType)pwd->id)) {
         SendEvent(EBegin());
       }
     }
@@ -2448,56 +2259,29 @@ functions:
    */
   // get weapon from selected number
   WeaponType GetStrongerWeapon(INDEX iWeapon) {
-    switch(iWeapon) {
-      case 1: return WEAPON_KNIFE;
-      case 2: return WEAPON_DOUBLECOLT;
-      case 3: return WEAPON_DOUBLESHOTGUN;
-      case 4: return WEAPON_MINIGUN;
-      case 5: return WEAPON_ROCKETLAUNCHER;
-      case 6: return WEAPON_GRENADELAUNCHER;
-//      case 7: return WEAPON_FLAMER;
-//      case 8: return WEAPON_GHOSTBUSTER;
-      case 8: return WEAPON_LASER;
-      case 9: return WEAPON_IRONCANNON;
+    if (iWeapon<1 || iWeapon>(INDEX)Weapons_Slots().size() || Weapons_Slots()[iWeapon-1].size()==0) {
+      return WEAPON_NONE;
     }
-    return WEAPON_NONE;
+    return (WeaponType)Weapons_Slots()[iWeapon-1][0];
   };
 
   // get selected number for weapon
   INDEX GetSelectedWeapon(WeaponType EwtSelectedWeapon) {
-    switch(EwtSelectedWeapon) {
-      case WEAPON_KNIFE: return 1;
-      case WEAPON_COLT: case WEAPON_DOUBLECOLT: return 2;
-      case WEAPON_SINGLESHOTGUN: case WEAPON_DOUBLESHOTGUN: return 3;
-      case WEAPON_TOMMYGUN: case WEAPON_MINIGUN: return 4;
-      case WEAPON_ROCKETLAUNCHER: return 5;
-      case WEAPON_GRENADELAUNCHER: return 6;
-//      case WEAPON_PIPEBOMB: return 6;
-//      case WEAPON_FLAMER: return 7;
-      case WEAPON_LASER: /*case WEAPON_GHOSTBUSTER: */return 8;
-      case WEAPON_IRONCANNON: /*case WEAPON_NUKECANNON: */return 9;
+    for (INDEX iSlot=0; iSlot<(INDEX)Weapons_Slots().size(); iSlot++) {
+      for (INDEX i=0; i<(INDEX)Weapons_Slots()[iSlot].size(); i++) {
+        if (Weapons_Slots()[iSlot][i]==EwtSelectedWeapon) { return iSlot+1; }
+      }
     }
     return 0;
   };
 
   // get secondary weapon from selected one
   WeaponType GetAltWeapon(WeaponType EwtWeapon) {
-    switch (EwtWeapon) {
-      case WEAPON_KNIFE: return WEAPON_KNIFE;
-      case WEAPON_COLT: return WEAPON_DOUBLECOLT;
-      case WEAPON_DOUBLECOLT: return WEAPON_COLT;
-      case WEAPON_SINGLESHOTGUN: return WEAPON_DOUBLESHOTGUN;
-      case WEAPON_DOUBLESHOTGUN: return WEAPON_SINGLESHOTGUN;
-      case WEAPON_TOMMYGUN: return WEAPON_MINIGUN;
-      case WEAPON_MINIGUN: return WEAPON_TOMMYGUN;
-      case WEAPON_ROCKETLAUNCHER: return WEAPON_ROCKETLAUNCHER;
-      case WEAPON_GRENADELAUNCHER: return WEAPON_GRENADELAUNCHER;
-//      case WEAPON_PIPEBOMB: return WEAPON_PIPEBOMB;
-//      case WEAPON_FLAMER: return WEAPON_FLAMER;
-      case WEAPON_LASER: return WEAPON_LASER; //return WEAPON_GHOSTBUSTER;
-//      case WEAPON_GHOSTBUSTER: return WEAPON_LASER;
-      case WEAPON_IRONCANNON: return WEAPON_IRONCANNON; //return WEAPON_NUKECANNON;
-//      case WEAPON_NUKECANNON: return WEAPON_IRONCANNON;
+    const INDEX iSlot = GetSelectedWeapon(EwtWeapon);
+    if (iSlot==0) { return WEAPON_NONE; }
+    const INDEX ct = Weapons_Slots()[iSlot-1].size();
+    for (INDEX i=0; i<ct; i++) {
+      if (Weapons_Slots()[iSlot-1][i]==EwtWeapon) { return (WeaponType)Weapons_Slots()[iSlot-1][(i+1)%ct]; }
     }
     return WEAPON_NONE;
   };
@@ -2526,97 +2310,21 @@ functions:
   // select new weapon when no more ammo
   void SelectNewWeapon() 
   {
-    switch (m_iCurrentWeapon) {
-      case WEAPON_NONE: 
-      case WEAPON_KNIFE: case WEAPON_COLT: case WEAPON_DOUBLECOLT: 
-      case WEAPON_SINGLESHOTGUN: case WEAPON_DOUBLESHOTGUN:
-      case WEAPON_TOMMYGUN: case WEAPON_MINIGUN:
-        WeaponSelectOk(WEAPON_MINIGUN)||
-        WeaponSelectOk(WEAPON_TOMMYGUN)||
-        WeaponSelectOk(WEAPON_DOUBLESHOTGUN)||
-        WeaponSelectOk(WEAPON_SINGLESHOTGUN)||
-        WeaponSelectOk(WEAPON_DOUBLECOLT)||
-        WeaponSelectOk(WEAPON_COLT)||
-        WeaponSelectOk(WEAPON_KNIFE);
-        break;
-      case WEAPON_IRONCANNON:
-//        WeaponSelectOk(WEAPON_NUKECANNON)||
-        WeaponSelectOk(WEAPON_ROCKETLAUNCHER)||
-        WeaponSelectOk(WEAPON_GRENADELAUNCHER)||
-//        WeaponSelectOk(WEAPON_PIPEBOMB)||
-        WeaponSelectOk(WEAPON_MINIGUN)||
-        WeaponSelectOk(WEAPON_TOMMYGUN)||
-        WeaponSelectOk(WEAPON_DOUBLESHOTGUN)||
-        WeaponSelectOk(WEAPON_SINGLESHOTGUN)||
-        WeaponSelectOk(WEAPON_DOUBLECOLT)||
-        WeaponSelectOk(WEAPON_COLT)||
-        WeaponSelectOk(WEAPON_KNIFE);
-        break;
-/*
-      case WEAPON_NUKECANNON:
-        WeaponSelectOk(WEAPON_IRONCANNON)||
-        WeaponSelectOk(WEAPON_ROCKETLAUNCHER)||
-        WeaponSelectOk(WEAPON_GRENADELAUNCHER)||
-        WeaponSelectOk(WEAPON_PIPEBOMB)||
-        WeaponSelectOk(WEAPON_MINIGUN)||
-        WeaponSelectOk(WEAPON_TOMMYGUN)||
-        WeaponSelectOk(WEAPON_DOUBLESHOTGUN)||
-        WeaponSelectOk(WEAPON_SINGLESHOTGUN)||
-        WeaponSelectOk(WEAPON_DOUBLECOLT)||
-        WeaponSelectOk(WEAPON_COLT)||
-        WeaponSelectOk(WEAPON_KNIFE);
-        break;
-        */
-      case WEAPON_ROCKETLAUNCHER:
-      case WEAPON_GRENADELAUNCHER:
-//      case WEAPON_PIPEBOMB:
-        WeaponSelectOk(WEAPON_ROCKETLAUNCHER)||
-        WeaponSelectOk(WEAPON_GRENADELAUNCHER)||
-//        WeaponSelectOk(WEAPON_PIPEBOMB)||
-        WeaponSelectOk(WEAPON_MINIGUN)||
-        WeaponSelectOk(WEAPON_TOMMYGUN)||
-        WeaponSelectOk(WEAPON_DOUBLESHOTGUN)||
-        WeaponSelectOk(WEAPON_SINGLESHOTGUN)||
-        WeaponSelectOk(WEAPON_DOUBLECOLT)||
-        WeaponSelectOk(WEAPON_COLT)||
-        WeaponSelectOk(WEAPON_KNIFE);
-        break;
-      case WEAPON_LASER: // case WEAPON_FLAMER: case WEAPON_GHOSTBUSTER:
-//        WeaponSelectOk(WEAPON_GHOSTBUSTER)||
-        WeaponSelectOk(WEAPON_LASER)||
-//        WeaponSelectOk(WEAPON_FLAMER)||
-        WeaponSelectOk(WEAPON_MINIGUN)||
-        WeaponSelectOk(WEAPON_TOMMYGUN)||
-        WeaponSelectOk(WEAPON_DOUBLESHOTGUN)||
-        WeaponSelectOk(WEAPON_SINGLESHOTGUN)||
-        WeaponSelectOk(WEAPON_DOUBLECOLT)||
-        WeaponSelectOk(WEAPON_COLT)||
-        WeaponSelectOk(WEAPON_KNIFE);
-        break;
-      default:
-        WeaponSelectOk(WEAPON_KNIFE);
-        ASSERT(FALSE);
+    const WeaponDef *pwd = Weapon_ById(m_iCurrentWeapon);
+    if (pwd==NULL || pwd->out_of_ammo.size()==0) {
+      pwd = Weapon_ById(Weapons_Order()[0]);
+    }
+    for (INDEX i=0; i<(INDEX)pwd->out_of_ammo.size(); i++) {
+      if (WeaponSelectOk((WeaponType)pwd->out_of_ammo[i])) { return; }
     }
   };
 
   // did weapon has ammo
   BOOL HasAmmo(WeaponType EwtWeapon) {
-    switch (EwtWeapon) {
-      case WEAPON_KNIFE: case WEAPON_COLT: case WEAPON_DOUBLECOLT: return TRUE;
-      case WEAPON_SINGLESHOTGUN: return (m_iShells>0);
-      case WEAPON_DOUBLESHOTGUN: return (m_iShells>1);
-      case WEAPON_TOMMYGUN: return (m_iBullets>0);
-      case WEAPON_MINIGUN: return (m_iBullets>0);
-      case WEAPON_ROCKETLAUNCHER: return (m_iRockets>0);
-      case WEAPON_GRENADELAUNCHER: return (m_iGrenades>0);
-//      case WEAPON_PIPEBOMB: return (m_iGrenades>0 || m_bPipeBombDropped);
-//      case WEAPON_FLAMER: return (m_iNapalm>0);
-      case WEAPON_LASER: return (m_iElectricity>0);
-//      case WEAPON_GHOSTBUSTER: return (m_iElectricity>0);
-      case WEAPON_IRONCANNON: return (m_iIronBalls>0);
-//      case WEAPON_NUKECANNON: return (m_iNukeBalls>0);
-    }
-    return FALSE;
+    const WeaponDef *pwd = Weapon_ById(EwtWeapon);
+    if (pwd==NULL) { return FALSE; }
+    if (pwd->ammo<0) { return TRUE; }
+    return *AmmoCount(pwd->ammo)>=pwd->min_ammo;
   };
 
   /*
@@ -2854,44 +2562,6 @@ functions:
     return m_moWeapon.GetAnimLength(iAnim);
   };
 
-  // get secondary weapon for a given primary weapon
-  WeaponType PrimaryToSecondary(WeaponType wt)
-  {
-    if (wt==WEAPON_DOUBLECOLT) {
-      return WEAPON_COLT;
-    } else if (wt==WEAPON_DOUBLESHOTGUN) {
-      return WEAPON_SINGLESHOTGUN;
-    } else if (wt==WEAPON_MINIGUN) {
-      return WEAPON_TOMMYGUN;
-/*    } else if (wt==WEAPON_ROCKETLAUNCHER) {
-      return WEAPON_GRENADELAUNCHER;
-      */
-/*
-    } else if (wt==WEAPON_GHOSTBUSTER) {
-      return WEAPON_LASER;
-      */
-    } else {
-      return wt;
-    }
-  }
-  // get primary weapon for a given secondary weapon
-  WeaponType SecondaryToPrimary(WeaponType wt)
-  {
-    if (wt==WEAPON_COLT) {
-      return WEAPON_DOUBLECOLT;
-    } else if (wt==WEAPON_SINGLESHOTGUN) {
-      return WEAPON_DOUBLESHOTGUN;
-    } else if (wt==WEAPON_TOMMYGUN) {
-      return WEAPON_MINIGUN;
-/*    } else if (wt==WEAPON_GRENADELAUNCHER) {
-      return WEAPON_ROCKETLAUNCHER;*/
-/*    } else if (wt==WEAPON_LASER) {
-      return WEAPON_GHOSTBUSTER;
-      */
-    } else {
-      return wt;
-    }
-  }
   
   /*
    *  >>>---   WEAPON CHANGE FUNCTIONS   ---<<<
@@ -2900,21 +2570,17 @@ functions:
   // find first possible weapon in given direction
   WeaponType FindWeaponInDirection(INDEX iDir)
   {
-    WeaponType wtOrg = (WeaponType)m_iWantedWeapon;
-    WeaponType wt = wtOrg;
-    FOREVER {
-      (INDEX&)wt += iDir;
-      if (wt<WEAPON_KNIFE) {
-//        wt = WEAPON_NUKECANNON;
-        wt = WEAPON_IRONCANNON;
-      }
-//      if (wt>WEAPON_NUKECANNON) {
-      if (wt>WEAPON_IRONCANNON) {
-        wt = WEAPON_KNIFE;
-      }
-      if (wt==wtOrg) {
+    const INDEX ct = Weapons_Order().size();
+    const INDEX iOrg = Weapons_OrderOf(m_iWantedWeapon);
+    INDEX i = iOrg>=0 ? iOrg : (iDir>0 ? -1 : ct);
+    for (INDEX iStep=0; iStep<ct; iStep++) {
+      i += iDir;
+      if (i<0) { i = ct-1; }
+      if (i>=ct) { i = 0; }
+      if (i==iOrg) {
         break;
       }
+      const WeaponType wt = (WeaponType)Weapons_Order()[i];
       if ( ( ((1<<(wt-1))&m_iAvailableWeapons) && HasAmmo(wt)) ) {
         return wt;
       }
@@ -2922,36 +2588,6 @@ functions:
     return m_iWantedWeapon;
   }
   
-  // find first primary weapon in given direction
-  WeaponType FindPrimaryWeaponInDirection(INDEX iDir)
-  {
-    WeaponType wtOrg = (WeaponType)m_iWantedWeapon;
-    WeaponType wt = wtOrg;
-    FOREVER {
-      (INDEX&)wt += iDir;
-      if (wt<WEAPON_KNIFE) {
-//        wt = WEAPON_NUKECANNON;
-        wt = WEAPON_IRONCANNON;
-      }
-//      if (wt>WEAPON_NUKECANNON) {
-      if (wt>WEAPON_IRONCANNON) {
-        wt = WEAPON_KNIFE;
-      }
-      if (wt==wtOrg) {
-        break;
-      }
-      WeaponType wtPri = SecondaryToPrimary(wt);
-      if (wtPri==wtOrg) {
-        continue;
-      }
-      if (((1<<(wtPri-1))&m_iAvailableWeapons) && HasAmmo(wtPri) ) {
-        return wtPri;
-      } else if ( ((1<<(wt   -1))&m_iAvailableWeapons) && HasAmmo(wt   ) ) {
-        return wt;
-      }
-    }
-    return m_iWantedWeapon;
-  }
 
   // select new weapon
   void SelectWeaponChange(INDEX iSelect)

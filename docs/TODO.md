@@ -47,10 +47,11 @@ plan. Ordered roughly by the recommended implementation sequence.
     types (max, mana value, name, take-ammo bit) and the pickups (what each gives).
     Left in C++: which property holds each type, the pickups' models, and
     `AmmoPack` (its per-type properties and editor defaults).
-  - **E2, weapon data:** names, pickup messages, ammo type and starting ammo,
-    the out-of-ammo order, selection slots, view positions and recoil; replaces
-    `ReceiveWeapon`, `GetAmmo`/`GetMaxAmmo`, `SelectNewWeapon`,
-    `GetStrongerWeapon` and the HUD weapon and ammo maps.
+  - **E2, weapon data (done for gameplay):** `games/Sam1/weapons.lua` with the
+    TFE and TSE layers: ids, pickups, names and Netricsa messages, ammo type,
+    starting ammo, the number-key slots, the next/previous order and the
+    out-of-ammo fallbacks. Left: the HUD's weapon and ammo maps, view positions
+    (`WeaponPositions.h`) and recoil.
   - **E3, firing numbers:** damage, pellets, spread, range and delays out of the
     `Fire*` literals.
   - **E4, hooks** (`on_pickup` …) that run per tick: lockstep-safe bindings only,

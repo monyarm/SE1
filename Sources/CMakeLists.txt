@@ -921,6 +921,7 @@ if(INTERNAL_NAME STREQUAL "serioussam")
      Entities/Common/PathFinding.cpp
      Entities/Common/HUD.cpp
      Entities/Common/Ammo.cpp
+     Entities/Common/Weapons.cpp
  )
 else()
  add_library(${ENTITIESMPLIB} SHARED
@@ -931,6 +932,7 @@ else()
   	 ${ENT_DIR}/Common/PathFinding.cpp
   	 Entities/Common/HUD.cpp
   	 Entities/Common/Ammo.cpp
+  	 Entities/Common/Weapons.cpp
  )
 endif()
 
