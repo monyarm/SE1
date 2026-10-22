@@ -4,6 +4,8 @@
   #pragma once
 #endif
 
+#include <vector>
+
 // Weapons that weapons.lua describes in full (their `model`, `anims`, `third_person`, `body`
 // and `fire` steps): the per-weapon code the stock weapons have in C++, done from the
 // data. Assets are named by path and load from the installed game. Each function
@@ -68,10 +70,12 @@ int WeaponData_Stance(int iWeapon);
 // weapon-specific behavior fields
 // chainsaw's cut_shake scale (default 0.35 if not in data)
 float WeaponData_CutShakeScale(int iWeapon);
+// check if weapon has zoom data (sniper-like weapons)
+bool WeaponData_HasZoom(int iWeapon);
 // sniper's zoom data: returns true if weapon has zoom, fills vectors with FOV and magnification values
 bool WeaponData_GetZoomData(int iWeapon, std::vector<float> &afFOVs, std::vector<float> &aiLevels);
 // sniper zoom discrete: adjust FOV one level in given direction; returns true if weapon has zoom
-bool WeaponData_ZoomDiscrete(int iWeapon, FLOAT &fFOV, int iDirection, bool &bZoomChanged);
+int WeaponData_ZoomDiscrete(int iWeapon, FLOAT &fFOV, int iDirection, int &bZoomChanged);
 // flamer's particle source offset (fx, fy in the view model); returns true if weapon has the data
 bool WeaponData_GetFlamerSource(int iWeapon, FLOAT &fX, FLOAT &fY);
 

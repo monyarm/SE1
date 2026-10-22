@@ -954,6 +954,14 @@ float WeaponData_CutShakeScale(int iWeapon)
   return cut_shake->get_or("scale", 0.35f);
 }
 
+bool WeaponData_HasZoom(int iWeapon)
+{
+  sol::table w;
+  if (!Weapon_Table(iWeapon, w)) return false;
+  sol::optional<sol::table> zoom = w["zoom"];
+  return zoom != sol::nil;
+}
+
 bool WeaponData_GetZoomData(int iWeapon, std::vector<float> &afFOVs, std::vector<float> &aiLevels)
 {
   afFOVs.clear();
@@ -994,18 +1002,18 @@ bool WeaponData_GetFlamerSource(int iWeapon, FLOAT &fX, FLOAT &fY)
 
 // sniper zoom: adjust FOV in one discrete zoom level; returns true if weapon has zoom data
 // iDirection > 0 = zoom in, <= 0 = zoom out; returns new FOV and sets bZoomChanged if it changed
-bool WeaponData_ZoomDiscrete(int iWeapon, FLOAT &fFOV, int iDirection, bool &bZoomChanged)
+int WeaponData_ZoomDiscrete(int iWeapon, FLOAT &fFOV, int iDirection, int &bZoomChanged)
 {
-  bZoomChanged = false;
+  bZoomChanged = FALSE;
   std::vector<float> afFOVs, aiLevels;
-  if (!WeaponData_GetZoomData(iWeapon, afFOVs, aiLevels)) return false;
+  if (!WeaponData_GetZoomData(iWeapon, afFOVs, aiLevels)) return FALSE;
 
   if (iDirection > 0) {
     // zoom in: find the first FOV smaller than current
     for (size_t i = 0; i < afFOVs.size(); i++) {
       if (afFOVs[i] < fFOV) {
         fFOV = afFOVs[i];
-        bZoomChanged = true;
+        bZoomChanged = TRUE;
         break;
       }
     }
@@ -1014,10 +1022,10 @@ bool WeaponData_ZoomDiscrete(int iWeapon, FLOAT &fFOV, int iDirection, bool &bZo
     for (int i = (int)afFOVs.size() - 1; i >= 0; i--) {
       if (afFOVs[i] > fFOV) {
         fFOV = afFOVs[i];
-        bZoomChanged = true;
+        bZoomChanged = TRUE;
         break;
       }
     }
   }
-  return true;
+  return TRUE;
 }
