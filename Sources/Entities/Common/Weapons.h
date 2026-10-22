@@ -5,6 +5,7 @@
 #endif
 
 #include <map>
+#include <sol/forward.hpp>
 #include <string>
 #include <vector>
 
@@ -38,6 +39,10 @@ struct WeaponDef {
   std::vector<float> pattern;
   std::vector<int> out_of_ammo;   // ids tried, in order, when it runs dry
 };
+
+// A number from the data, or { coop = ..., dm = ... } where the game modes differ, as
+// (cooperative, deathmatch); FatalError naming `strWhat` otherwise.
+std::pair<float, float> Data_Number(const sol::object &o, const char *strWhat);
 
 // Loads weapons.lua (once; FatalError when it is missing or wrong).
 void Weapons_Load(void);

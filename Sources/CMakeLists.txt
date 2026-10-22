@@ -922,6 +922,7 @@ if(INTERNAL_NAME STREQUAL "serioussam")
      Entities/Common/HUD.cpp
      Entities/Common/Ammo.cpp
      Entities/Common/Weapons.cpp
+     Entities/Common/Projectiles.cpp
  )
 else()
  add_library(${ENTITIESMPLIB} SHARED
@@ -933,6 +934,7 @@ else()
   	 Entities/Common/HUD.cpp
   	 Entities/Common/Ammo.cpp
   	 Entities/Common/Weapons.cpp
+  	 Entities/Common/Projectiles.cpp
  )
 endif()
 

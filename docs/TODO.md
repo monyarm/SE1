@@ -69,9 +69,11 @@ plan. Ordered roughly by the recommended implementation sequence.
     `fire_delay`, `start_delay`, with `{ coop, dm }` pairs) and the shotgun pellet
     patterns are in the fire tables; waits on animation length stay, since they
     follow the model.
-  - **Projectiles:** `projectiles.lua` for the player weapons' projectiles (rocket,
-    grenade, laser bolt, cannonball, flame): damage, speed and the like. Enemy
-    projectile types stay in `Projectile.es` until enemies are dehardcoded.
+  - **Projectiles (done):** `projectiles.lua` holds the player weapons' rocket,
+    grenade, flame, laser bolt and cannonball numbers (speed, fly time, damage,
+    explosion), and the weapons' fire tables their launch strength. A cannonball uses
+    them only when a player fired it; level cannons and enemy projectile types keep
+    their C++ numbers until those are dehardcoded.
   - **E4, hooks:** `on_pickup` (ammo and weapon pickups: what is given, or refuse),
     `on_fire` (per shot: change damage/spread or skip it) and `on_damage` (damage dealt
     or taken by players only). A hook gets a read-only snapshot (health, armor, ammo,

@@ -172,7 +172,7 @@ weapons.types = {
     start_ammo = 5,
   },
   grenade_launcher = {
-    fire = { refire = 0.25 },
+    fire = { refire = 0.25, launch_speed = 20, power_speed = 5 },
     view = { h = 2, p = 6, b = 0, x = 0.14, y = -0.41, z = -0.335001, fov = 44.5, clip = 0.1, fx = 0, fy = 0 },
     icon = "wgrenadelauncher",
     id = 9,
@@ -206,6 +206,7 @@ weapons.types = {
     start_mana = 15,
   },
   iron_cannon = {
+    fire = { launch_power = 60, power_step = 4 },
     view = {
       h = 2.5,
       p = 6,

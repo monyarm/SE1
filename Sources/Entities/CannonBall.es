@@ -16,6 +16,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 506
 %{
 #include "Entities/StdH/StdH.h"
+#include "Entities/Common/Projectiles.h"
 #include "Models/Weapons/Cannon/Projectile/CannonBall.h"
 #include "Entities/MovingBrush.h"
 #include "Entities/DestroyableArchitecture.h"
@@ -138,6 +139,14 @@ components:
 211 texture TEX_SPEC_MEDIUM       "Models\\SpecularTextures\\Medium.tex",
 
 functions:
+  // a number of a player's cannonball from projectiles.lua, for this game mode; other
+  // launchers (level cannons) keep the built-in one
+  FLOAT BallNumber(const char *strKey, FLOAT fDefault)
+  {
+    if (m_penLauncher==NULL || !IsOfClass(m_penLauncher, "Player")) { return fDefault; }
+    return Projectile_Number("cannonball", strKey, GetSP()->sp_bCooperative!=0);
+  }
+
   // premoving
   void PreMoving(void) {
     if (m_tmExpandBox>0) {
@@ -266,10 +275,10 @@ void Initialize(void) {
 
 FLOAT CalculateDamageToInflict(void)
 {
-  FLOAT fMaxDamage = IRON_DAMAGE_MAX;
+  FLOAT fMaxDamage = BallNumber("damage_max", IRON_DAMAGE_MAX);
   if(m_cbtType == CBT_NUKE)
   {
-    fMaxDamage = IRON_DAMAGE_MAX;
+    fMaxDamage = BallNumber("damage_max", IRON_DAMAGE_MAX);
   }
 
   // speed can range from
@@ -401,8 +410,8 @@ void RangeDamage(void)
  {
   if(m_cbtType == CBT_IRON)
   {
-    InflictRangeDamage(m_penLauncher, DMT_CANNONBALL_EXPLOSION, IRON_RANGE_DAMAGE,
-        GetPlacement().pl_PositionVector, IRON_RANGE_HOTSPOT, IRON_RANGE_FALLOFF);
+    InflictRangeDamage(m_penLauncher, DMT_CANNONBALL_EXPLOSION, BallNumber("range_damage", IRON_RANGE_DAMAGE),
+        GetPlacement().pl_PositionVector, BallNumber("hot_spot", IRON_RANGE_HOTSPOT), BallNumber("fall_off", IRON_RANGE_FALLOFF));
   }
   else
   {
@@ -449,7 +458,7 @@ procedures:
       return EEnd();
     }
 
-    FLOAT fWaitTime = IRON_LIFE_TIME;
+    FLOAT fWaitTime = BallNumber("fly_time", IRON_LIFE_TIME);
     // if this is nuke ball
     if(m_cbtType == CBT_NUKE)
     {

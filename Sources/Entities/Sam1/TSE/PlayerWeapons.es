@@ -189,6 +189,7 @@ enum WeaponType {
 
 #include "Entities/Common/Ammo.h"
 #include "Entities/Common/Weapons.h"
+#include "Entities/Common/Projectiles.h"
 #include "Entities/AmmoPack.h"
 
 
@@ -458,6 +459,7 @@ void CPlayerWeapons_Precache(ULONG ulAvailable)
 
 void CPlayerWeapons_Init(void) {
   Weapons_Load();
+  Projectiles_Load();
 
   // declare weapon position controls
   _pShell->DeclareSymbol("user INDEX wpn_iCurrent;", &wpn_iCurrent);
@@ -2221,7 +2223,7 @@ functions:
     ELaunchProjectile eLaunch;
     eLaunch.penLauncher = m_penPlayer;
     eLaunch.prtType = PRT_GRENADE;
-    eLaunch.fSpeed = 20.0f+iPower*5.0f;
+    eLaunch.fSpeed = FireNumber(WEAPON_GRENADELAUNCHER, "launch_speed")+iPower*FireNumber(WEAPON_GRENADELAUNCHER, "power_speed");
     penGrenade->Initialize(eLaunch);
   };
 
@@ -2373,8 +2375,8 @@ functions:
     // init and launch cannon ball
     ELaunchCannonBall eLaunch;
     eLaunch.penLauncher = m_penPlayer;
-    eLaunch.fLaunchPower = 60.0f+iPower*4.0f; // ranges from 60-140 (since iPower can be max 20)
-    eLaunch.fSize = 3.0f;
+    eLaunch.fLaunchPower = FireNumber(WEAPON_IRONCANNON, "launch_power")+iPower*FireNumber(WEAPON_IRONCANNON, "power_step"); // ranges from 60-140 (since iPower can be max 20)
+    eLaunch.fSize = FireNumber(WEAPON_IRONCANNON, "size");
     /*if( m_iCurrentWeapon == WEAPON_NUKECANNON)
     {
       eLaunch.cbtType = CBT_NUKE;

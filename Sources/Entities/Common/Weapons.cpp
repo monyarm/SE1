@@ -17,6 +17,21 @@ static bool _bLoaded = false;
 
 static bool by_key(const WeaponDef &a, const WeaponDef &b) { return a.key < b.key; }
 
+std::pair<float, float> Data_Number(const sol::object &o, const char *strWhat)
+{
+  if (o.is<double>()) {
+    const float f = (float)o.as<double>();
+    return std::make_pair(f, f);
+  }
+  if (o.is<sol::table>()) {
+    sol::table pair = o.as<sol::table>();
+    sol::optional<double> coop = pair["coop"], dm = pair["dm"];
+    if (coop && dm) return std::make_pair((float)*coop, (float)*dm);
+  }
+  FatalError("%s must be a number or { coop = ..., dm = ... }", strWhat);
+  return std::make_pair(0.0f, 0.0f);
+}
+
 static int index_of(const std::string &key)
 {
   for (size_t i = 0; i < _awdWeapons.size(); i++) if (_awdWeapons[i].key == key) return (int)i;
@@ -96,17 +111,7 @@ static void load(void)
           for (size_t i = 1; i <= t.size(); i++) wd.pattern.push_back((float)t[i].get<double>());
           continue;
         }
-        if (fv.second.is<double>()) {
-          const float f = (float)fv.second.as<double>();
-          wd.fire[strKey] = std::make_pair(f, f);
-        } else if (fv.second.is<sol::table>()) {
-          sol::table pair = fv.second.as<sol::table>();
-          sol::optional<double> coop = pair["coop"], dm = pair["dm"];
-          if (!coop || !dm) FatalError("weapons.lua: %s's fire.%s needs coop and dm", wd.key.c_str(), strKey.c_str());
-          wd.fire[strKey] = std::make_pair((float)*coop, (float)*dm);
-        } else {
-          FatalError("weapons.lua: %s's fire.%s must be a number or { coop, dm }", wd.key.c_str(), strKey.c_str());
-        }
+        wd.fire[strKey] = Data_Number(fv.second, ("weapons.lua: " + wd.key + "'s fire." + strKey).c_str());
       }
       std::map<std::string, std::pair<float, float> >::const_iterator itPellets = wd.fire.find("pellets");
       if (itPellets != wd.fire.end()) {

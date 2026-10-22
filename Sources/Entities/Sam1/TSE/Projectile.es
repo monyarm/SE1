@@ -16,6 +16,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 501
 %{
 #include "Entities/StdH/StdH.h"
+#include "Entities/Common/Projectiles.h"
 #include "Models/Weapons/Laser/Projectile/LaserProjectile.h"
 #include "Entities/EnemyBase.h"
 //#include "Entities/Dragonman.h"
@@ -596,6 +597,12 @@ components:
 221 texture TEXTURE_MARKER   "Models\\Editor\\Vector.tex"
 
 functions:
+  // a number of a player weapon's projectile from projectiles.lua, for this game mode
+  FLOAT ProjectileNumber(const char *strProjectile, const char *strKey)
+  {
+    return Projectile_Number(strProjectile, strKey, GetSP()->sp_bCooperative!=0);
+  }
+
   // premoving
   void PreMoving(void) {
     if (m_tmExpandBox>0) {
@@ -969,30 +976,22 @@ void PlayerRocket(void) {
   SetModel(MODEL_ROCKET);
   SetModelMainTexture(TEXTURE_ROCKET);
   // start moving
-  LaunchAsPropelledProjectile(FLOAT3D(0.0f, 0.0f, -30.0f), (CMovableEntity*)(CEntity*)m_penLauncher);
+  LaunchAsPropelledProjectile(FLOAT3D(0.0f, 0.0f, -ProjectileNumber("rocket", "speed")), (CMovableEntity*)(CEntity*)m_penLauncher);
   SetDesiredRotation(ANGLE3D(0, 0, 0));
   // play the flying sound
   m_soEffect.Set3DParameters(20.0f, 2.0f, 1.0f, 1.0f);
   PlaySound(m_soEffect, SOUND_FLYING, SOF_3D|SOF_LOOP);
-  m_fFlyTime = 30.0f;
-  if( GetSP()->sp_bCooperative)
-  {
-    m_fDamageAmount = 100.0f;
-    m_fRangeDamageAmount = 50.0f;
-  }
-  else
-  {
-    m_fDamageAmount = 75.0f;
-    m_fRangeDamageAmount = 75.0f;
-  }
-  m_fDamageHotSpotRange = 4.0f;
-  m_fDamageFallOffRange = 8.0f;
-  m_fSoundRange = 50.0f;
+  m_fFlyTime = ProjectileNumber("rocket", "fly_time");
+  m_fDamageAmount = ProjectileNumber("rocket", "damage");
+  m_fRangeDamageAmount = ProjectileNumber("rocket", "range_damage");
+  m_fDamageHotSpotRange = ProjectileNumber("rocket", "hot_spot");
+  m_fDamageFallOffRange = ProjectileNumber("rocket", "fall_off");
+  m_fSoundRange = ProjectileNumber("rocket", "sound_range");
   m_bExplode = TRUE;
   m_bLightSource = TRUE;
   m_bCanHitHimself = TRUE;
   m_bCanBeDestroyed = TRUE;
-  m_fWaitAfterDeath = 1.125f;
+  m_fWaitAfterDeath = ProjectileNumber("rocket", "wait_after_death");
   m_tmExpandBox = 0.1f;
   m_tmInvisibility = 0.05f;
   SetHealth(5.0f);
@@ -1090,25 +1089,25 @@ void PlayerGrenade(void) {
   SetModel(MODEL_GRENADE);
   SetModelMainTexture(TEXTURE_GRENADE);
   // start moving
-  LaunchAsFreeProjectile(FLOAT3D(0.0f, 5.0f, -m_fSpeed), (CMovableEntity*) m_penLauncher.ep_pen);
+  LaunchAsFreeProjectile(FLOAT3D(0.0f, ProjectileNumber("grenade", "lift"), -m_fSpeed), (CMovableEntity*) m_penLauncher.ep_pen);
   SetDesiredRotation(ANGLE3D(0, FRnd()*120.0f+120.0f, FRnd()*250.0f-125.0f));
   en_fBounceDampNormal   = 0.75f;
   en_fBounceDampParallel = 0.6f;
   en_fJumpControlMultiplier = 0.0f;
   en_fCollisionSpeedLimit = 45.0f;
   en_fCollisionDamageFactor = 10.0f;
-  m_fFlyTime = 3.0f;
-  m_fDamageAmount = 75.0f;
-  m_fRangeDamageAmount = 100.0f;
-  m_fDamageHotSpotRange = 4.0f;
-  m_fDamageFallOffRange = 8.0f;
-  m_fSoundRange = 50.0f;
+  m_fFlyTime = ProjectileNumber("grenade", "fly_time");
+  m_fDamageAmount = ProjectileNumber("grenade", "damage");
+  m_fRangeDamageAmount = ProjectileNumber("grenade", "range_damage");
+  m_fDamageHotSpotRange = ProjectileNumber("grenade", "hot_spot");
+  m_fDamageFallOffRange = ProjectileNumber("grenade", "fall_off");
+  m_fSoundRange = ProjectileNumber("grenade", "sound_range");
   m_bExplode = TRUE;
   en_fDeceleration = 25.0f;
   m_bLightSource = TRUE;
   m_bCanHitHimself = TRUE;
   m_bCanBeDestroyed = TRUE;
-  m_fWaitAfterDeath = 0.0f;
+  m_fWaitAfterDeath = ProjectileNumber("grenade", "wait_after_death");
   SetHealth(20.0f);
   m_pmtMove = PMT_SLIDING;
   m_tmInvisibility = 0.05f;
@@ -1172,16 +1171,16 @@ void PlayerFlame(void) {
   FLOAT3D vFront = -GetRotationMatrix().GetColumn(3);
   FLOAT fSpeedFwd = ClampDn( vDirection%vFront, 0.0f);
   // start moving
-  LaunchAsPropelledProjectile(FLOAT3D(0.0f, 0.0f, -(25.0f+fSpeedFwd)), penPlayer);
+  LaunchAsPropelledProjectile(FLOAT3D(0.0f, 0.0f, -(ProjectileNumber("flame", "speed")+fSpeedFwd)), penPlayer);
   SetDesiredRotation(ANGLE3D(0, 0, 0));
-  m_fFlyTime = 1.0f;
-  m_fDamageAmount = (GetSP()->sp_bCooperative) ? 10.0f : 4.0f;
-  m_fSoundRange = 0.0f;
+  m_fFlyTime = ProjectileNumber("flame", "fly_time");
+  m_fDamageAmount = ProjectileNumber("flame", "damage");
+  m_fSoundRange = ProjectileNumber("flame", "sound_range");
   m_bExplode = FALSE;
   m_bLightSource = TRUE;
   m_bCanHitHimself = FALSE;
   m_bCanBeDestroyed = FALSE;
-  m_fWaitAfterDeath = 0.3f;
+  m_fWaitAfterDeath = ProjectileNumber("flame", "wait_after_death");
   m_tmExpandBox = 0.1f;
   m_pmtMove = PMT_SLIDING;
 };
@@ -1205,16 +1204,16 @@ void PlayerLaserRay(void) {
   }
   SetModelMainTexture(TEXTURE_GREEN_LASER);
   // start moving
-  LaunchAsPropelledProjectile(FLOAT3D(0.0f, 0.0f, -120.0f), (CMovableEntity*)(CEntity*)m_penLauncher);
+  LaunchAsPropelledProjectile(FLOAT3D(0.0f, 0.0f, -ProjectileNumber("laser", "speed")), (CMovableEntity*)(CEntity*)m_penLauncher);
   SetDesiredRotation(ANGLE3D(0, 0, 0));
-  m_fFlyTime = 3.0f;
-  m_fDamageAmount = 20.0f;
-  m_fSoundRange = 0.0f;
+  m_fFlyTime = ProjectileNumber("laser", "fly_time");
+  m_fDamageAmount = ProjectileNumber("laser", "damage");
+  m_fSoundRange = ProjectileNumber("laser", "sound_range");
   m_bExplode = FALSE;
   m_bLightSource = TRUE;
   m_bCanHitHimself = FALSE;
   m_bCanBeDestroyed = FALSE;
-  m_fWaitAfterDeath = 0.0f;
+  m_fWaitAfterDeath = ProjectileNumber("laser", "wait_after_death");
   m_tmExpandBox = 0.1f;
   // time when laser ray becomes visible
   m_tmInvisibility = 0.025f;

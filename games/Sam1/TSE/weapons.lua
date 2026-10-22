@@ -6,6 +6,7 @@ local t = weapons.types
 t.laser.id = 12
 t.iron_cannon.id = 14
 -- TSE moved the cannon's view model
+t.iron_cannon.fire.size = 3
 t.iron_cannon.view =
   { h = 2.5, p = 6, b = 0, x = 0.17, y = -0.3, z = -0.625, fov = 50, clip = 0.1, fx = 0.25, fy = -0.5 }
 t.chainsaw = {
