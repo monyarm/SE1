@@ -32,6 +32,8 @@ bool WeaponData_HasList(CPlayerWeapons *pw, const char *strList);
 void WeaponData_RunList(CPlayerWeapons *pw, const char *strList);
 // show again every attachment a `show` step may have hidden (a shot cut short)
 void WeaponData_ShowAll(CPlayerWeapons *pw);
+// the firing source's offset (x, y) for the barrel firing next (`barrels`), else left as is
+void WeaponData_BarrelOffset(CPlayerWeapons *pw, FLOAT &fDX, FLOAT &fDY);
 // a charged weapon's view-model offset while drawn (`draw`: part, push, shake)
 bool WeaponData_DrawOffset(CPlayerWeapons *pw, FLOAT3D &vPos);
 

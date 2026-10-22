@@ -28,8 +28,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 //#include "Models/Weapons/PipeBomb/HandWithStick.h"
 //#include "Models/Weapons/PipeBomb/HandWithBomb.h"
 //#include "Models/Weapons/Flamer/Flamer.h"
-#include "Models/Weapons/Laser/Laser.h"
-#include "Models/Weapons/Laser/Barrel.h"
 //#include "Models/Weapons/GhostBuster/GhostBuster.h"
 //#include "Models/Weapons/GhostBuster/Effect01.h"
 #include "Models/Weapons/Cannon/Cannon.h"
@@ -320,15 +318,6 @@ void CPlayerWeapons_Precache(ULONG ulAvailable)
   }
 */
 
-  if ( ulAvailable&(1<<(WEAPON_LASER-1)) ) {
-    pdec->PrecacheModel(MODEL_LASER     );
-    pdec->PrecacheModel(MODEL_LS_BODY   );
-    pdec->PrecacheModel(MODEL_LS_BARREL );
-    pdec->PrecacheTexture(TEXTURE_LS_BODY  );  
-    pdec->PrecacheTexture(TEXTURE_LS_BARREL);  
-    pdec->PrecacheSound(SOUND_LASER_FIRE);
-    pdec->PrecacheClass(CLASS_PROJECTILE, PRT_LASER_RAY);
-  }
 /*
   if ( ulAvailable&(1<<(WEAPON_GHOSTBUSTER-1)) ) {
     pdec->PrecacheModel(MODEL_GHOSTBUSTER     );
@@ -601,12 +590,6 @@ components:
 */
 
 // ************** LASER **************
-140 model   MODEL_LASER                 "Models\\Weapons\\Laser\\Laser.mdl",
-141 model   MODEL_LS_BODY               "Models\\Weapons\\Laser\\Body.mdl",
-142 model   MODEL_LS_BARREL             "Models\\Weapons\\Laser\\Barrel.mdl",
-144 texture TEXTURE_LS_BODY             "Models\\Weapons\\Laser\\Body.tex",
-145 texture TEXTURE_LS_BARREL           "Models\\Weapons\\Laser\\Barrel.tex",
-146 sound   SOUND_LASER_FIRE            "Models\\Weapons\\Laser\\Sounds\\_Fire.wav",
 /*
 // ************** GHOSTBUSTER **************
 150 model   MODEL_GHOSTBUSTER           "Models\\Weapons\\GhostBuster\\GhostBuster.mdl",
@@ -1313,14 +1296,6 @@ functions:
         AddAttachmentToModel(this, m_moWeapon, FLAMER_ATTACHMENT_FLAME, MODEL_FL_FLAME, TEXTURE_FL_FLAME, 0, 0, 0);
         break;
         */
-      case WEAPON_LASER:
-        SetComponents(this, m_moWeapon, MODEL_LASER, TEXTURE_HAND, 0, 0, 0);
-        AddAttachmentToModel(this, m_moWeapon, LASER_ATTACHMENT_BODY, MODEL_LS_BODY, TEXTURE_LS_BODY, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddAttachmentToModel(this, m_moWeapon, LASER_ATTACHMENT_LEFTUP,    MODEL_LS_BARREL, TEXTURE_LS_BARREL, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddAttachmentToModel(this, m_moWeapon, LASER_ATTACHMENT_LEFTDOWN,  MODEL_LS_BARREL, TEXTURE_LS_BARREL, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddAttachmentToModel(this, m_moWeapon, LASER_ATTACHMENT_RIGHTUP,   MODEL_LS_BARREL, TEXTURE_LS_BARREL, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        AddAttachmentToModel(this, m_moWeapon, LASER_ATTACHMENT_RIGHTDOWN, MODEL_LS_BARREL, TEXTURE_LS_BARREL, TEX_REFL_LIGHTMETAL01, TEX_SPEC_MEDIUM, 0);
-        break;
 /*
       case WEAPON_GHOSTBUSTER:
         SetComponents(this, m_moWeapon, MODEL_GHOSTBUSTER, TEXTURE_HAND, 0, 0, 0);
@@ -1655,32 +1630,11 @@ functions:
 
   // fire laser ray
   void FireLaserRay(void) {
-    // laser start position
+    // laser start position: the firing source, moved to the barrel firing (weapons.lua `barrels`)
     CPlacement3D plLaserRay;
-    FLOAT fFX = wpn_fFX[WEAPON_LASER];  // get laser center position
-    FLOAT fFY = wpn_fFY[WEAPON_LASER];
-    FLOAT fLUX = 0.0f;
-    FLOAT fLUY = 0.0f;
-    FLOAT fRUX = 0.8f;
-    FLOAT fRUY = 0.0f;
-    FLOAT fLDX = -0.1f;
-    FLOAT fLDY = -0.3f;
-    FLOAT fRDX = 0.9f;
-    FLOAT fRDY = -0.3f;
-    switch(m_iLaserBarrel) {
-      case 0:   // barrel lu (*o-oo)
-        CalcWeaponPosition(FLOAT3D(fFX+fLUX, fFY+fLUY, 0), plLaserRay, TRUE);
-        break;
-      case 1:   // barrel ld (oo-*o)
-        CalcWeaponPosition(FLOAT3D(fFX+fLDX, fFY+fLDY, 0), plLaserRay, TRUE);
-        break;
-      case 2:   // barrel ru (o*-oo)
-        CalcWeaponPosition(FLOAT3D(fFX+fRUX, fFY+fRUY, 0), plLaserRay, TRUE);
-        break;
-      case 3:   // barrel rd (oo-o*)
-        CalcWeaponPosition(FLOAT3D(fFX+fRDX, fFY+fRDY, 0), plLaserRay, TRUE);
-        break;
-    }
+    FLOAT fDX = 0.0f, fDY = 0.0f;
+    WeaponData_BarrelOffset(this, fDX, fDY);
+    CalcWeaponPosition(FLOAT3D(wpn_fFX[m_iCurrentWeapon]+fDX, wpn_fFY[m_iCurrentWeapon]+fDY, 0), plLaserRay, TRUE);
     // create laser projectile
     CEntityPointer penLaser = CreateEntity(plLaserRay, CLASS_PROJECTILE);
     // init and launch laser projectile
@@ -2260,8 +2214,6 @@ functions:
       case WEAPON_FLAMER:
         m_moWeapon.PlayAnim(FLAMER_ANIM_WAIT01, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
         */
-      case WEAPON_LASER:
-        m_moWeapon.PlayAnim(LASER_ANIM_WAIT01, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
 /*
       case WEAPON_GHOSTBUSTER:
         m_moWeapon.PlayAnim(GHOSTBUSTER_ANIM_WAIT03, AOF_LOOPING|AOF_NORESTART|AOF_SMOOTHCHANGE); break;
@@ -2382,13 +2334,6 @@ functions:
   };
   */
 
-  FLOAT LaserBoring(void) {
-    // play boring anim
-    INDEX iAnim;
-    iAnim = LASER_ANIM_WAIT02;
-    m_moWeapon.PlayAnim(iAnim, AOF_SMOOTHCHANGE);
-    return m_moWeapon.GetAnimLength(iAnim);
-  };
 
   /*
   FLOAT GhostBusterBoring(void) {
@@ -2625,9 +2570,6 @@ procedures:
         m_iAnim = FLAMER_ANIM_DEACTIVATE;
         break;
         */
-      case WEAPON_LASER:
-        m_iAnim = LASER_ANIM_DEACTIVATE;
-        break;
 /*
       case WEAPON_GHOSTBUSTER:
         m_iAnim = GHOSTBUSTER_ANIM_DEACTIVATE;
@@ -2716,9 +2658,6 @@ procedures:
         m_iAnim = FLAMER_ANIM_ACTIVATE;
         break;
         */
-      case WEAPON_LASER:
-        m_iAnim = LASER_ANIM_ACTIVATE;
-        break;
 /*
       case WEAPON_GHOSTBUSTER:
         m_iAnim = GHOSTBUSTER_ANIM_ACTIVATE;
@@ -2823,8 +2762,9 @@ procedures:
     } else if (m_iCurrentWeapon==WEAPON_GHOSTBUSTER) {
       autocall GhostBusterStart() EEnd;
       */
-    } else if (m_iCurrentWeapon==WEAPON_LASER) {
-      GetAnimator()->FireAnimation(BODY_ANIM_SHOTGUN_FIRESHORT, AOF_LOOPING);
+    // (the laser's branch was here; ECC numbers Fire()'s states by its if chain, so it stays)
+    } else if (m_iCurrentWeapon==WEAPON_NONE) {
+      NOTHING;
     // a weapons.lua weapon's start_steps (the tommygun's)
     } else if (WeaponData_HasList(this, "start_steps")) {
       autocall FireDataStart() EEnd;
@@ -2849,7 +2789,6 @@ procedures:
             case WEAPON_COLT: call FireColt(); break;
             case WEAPON_DOUBLECOLT: call FireDoubleColt(); break;
 //            case WEAPON_PIPEBOMB: call FirePipeBomb(); break;
-            case WEAPON_LASER: call FireLaser(); break;
 //            case WEAPON_GHOSTBUSTER: call FireGhostBuster(); break;
             // a weapon weapons.lua describes in full
             default: { call FireData(); break; }
@@ -2867,10 +2806,6 @@ procedures:
       case WEAPON_MINIGUN: { jump MiniGunSpinDown(); break; }
 //      case WEAPON_FLAMER: { jump FlamerStop(); break; }
 //      case WEAPON_GHOSTBUSTER: { jump GhostBusterStop(); break; }
-      case WEAPON_LASER: { 
-        GetAnimator()->FireAnimationOff();
-        jump Idle();
-                         }
       // and a weapons.lua weapon's stop_steps
       default: { jump FireDataStop(); }
     }
@@ -3472,51 +3407,8 @@ procedures:
     jump Idle();
   };
   */
-  // ***************** FIRE LASER *****************
-  FireLaser() {
-    // fire one cell
-    if ((*AmmoOf(WEAPON_LASER))>0) {
-      autowait(FireNumber(WEAPON_LASER, "refire"));
-      m_moWeapon.PlayAnim(LASER_ANIM_FIRE, AOF_LOOPING|AOF_NORESTART);
-      FireLaserRay();
-      if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Laser_fire");}
-      DecAmmo((*AmmoOf(WEAPON_LASER)), 1);
-      // sound
-      SpawnRangeSound(20.0f);
-      CPlayer &pl = (CPlayer&)*m_penPlayer;
-      // activate barrel anim
-      switch(m_iLaserBarrel) {
-        case 0: {   // barrel lu
-          CModelObject *pmo = &(m_moWeapon.GetAttachmentModel(LASER_ATTACHMENT_LEFTUP)->amo_moModelObject);
-          pmo->PlayAnim(BARREL_ANIM_FIRE, 0);
-          PlaySound(pl.m_soWeapon0, SOUND_LASER_FIRE, SOF_3D|SOF_VOLUMETRIC);
-          break; }
-        case 3: {   // barrel rd
-          CModelObject *pmo = &(m_moWeapon.GetAttachmentModel(LASER_ATTACHMENT_RIGHTDOWN)->amo_moModelObject);
-          pmo->PlayAnim(BARREL_ANIM_FIRE, 0);
-          PlaySound(pl.m_soWeapon1, SOUND_LASER_FIRE, SOF_3D|SOF_VOLUMETRIC);
-          break; }
-        case 1: {   // barrel ld
-          CModelObject *pmo = &(m_moWeapon.GetAttachmentModel(LASER_ATTACHMENT_LEFTDOWN)->amo_moModelObject);
-          pmo->PlayAnim(BARREL_ANIM_FIRE, 0);
-          PlaySound(pl.m_soWeapon2, SOUND_LASER_FIRE, SOF_3D|SOF_VOLUMETRIC);
-          break; }
-        case 2: {   // barrel ru
-          CModelObject *pmo = &(m_moWeapon.GetAttachmentModel(LASER_ATTACHMENT_RIGHTUP)->amo_moModelObject);
-          pmo->PlayAnim(BARREL_ANIM_FIRE, 0);
-          PlaySound(pl.m_soWeapon3, SOUND_LASER_FIRE, SOF_3D|SOF_VOLUMETRIC);
-          break; }
-      }
-      // next barrel
-      m_iLaserBarrel = (m_iLaserBarrel+1)&3;
-      // no napalm -> change weapon
-      if ((*AmmoOf(WEAPON_LASER))<=0) { SelectNewWeapon(); }
-    } else {
-      ASSERTALWAYS("Laser - Auto weapon change not working.");
-      m_bFireWeapon = m_bHasAmmo = FALSE;
-    }
-    return EEnd();
-  };
+  // FireLaser was here (the laser is weapons.lua data); its states stay reserved
+  retired 5 FireData;
 
   /*
   // ***************** FIRE GHOSTBUSTER *****************
@@ -3756,7 +3648,6 @@ procedures:
       case WEAPON_MINIGUN: fWait = MiniGunBoring(); break;
 //      case WEAPON_PIPEBOMB: fWait = PipeBombBoring(); break;
 //      case WEAPON_FLAMER: fWait = FlamerBoring(); break;
-      case WEAPON_LASER: fWait = LaserBoring(); break;
 //      case WEAPON_GHOSTBUSTER: fWait = GhostBusterBoring(); break;
       case WEAPON_IRONCANNON: /*case WEAPON_NUKECANNON:*/ fWait = CannonBoring(); break;
       // a weapon weapons.lua describes in full

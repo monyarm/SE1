@@ -149,7 +149,9 @@ float WeaponData_Boring(CPlayerWeapons *pw)
   if (!Table(pw, "anims", anims)) return -1.0f;
   sol::optional<sol::table> boring = anims["boring"];
   if (!boring || boring->size() == 0) return 0.0f;
-  const int iAnim = AnimOrFail(pw->m_moWeapon, (*boring)[1 + pw->IRnd() % boring->size()].get<std::string>());
+  // a random one only when there is a choice (the stock code took no random number otherwise)
+  const size_t iPick = boring->size() > 1 ? pw->IRnd() % boring->size() : 0;
+  const int iAnim = AnimOrFail(pw->m_moWeapon, (*boring)[1 + iPick].get<std::string>());
   pw->m_moWeapon.PlayAnim(iAnim, AOF_SMOOTHCHANGE);
   return pw->m_moWeapon.GetAnimLength(iAnim);
 }
@@ -386,6 +388,25 @@ static float RunListStep(CPlayerWeapons *pw, const char *strList, int iStep)
     else if (str == "laser") pw->FireLaserRay();
     // power: the ticks since a charge step began
     else if (str == "grenade") pw->FireGrenade(INDEX((tmNow - pw->m_aMiniGunSpeed)/tmTick));
+  } else if (step["barrel"].valid()) {
+    // the barrel firing (`barrels`, m_iLaserBarrel): its animation and sound, then the next one
+    sol::table barrels;
+    if (!Table(pw, "barrels", barrels) || barrels.size() == 0) FatalError("weapons.lua: weapon %d has no barrels", pw->m_iCurrentWeapon);
+    sol::table barrel = barrels[1 + pw->m_iLaserBarrel % barrels.size()];
+    sol::table what = step["barrel"];
+    CAttachmentModelObject *pamo = AttachmentAt(&pw->m_moWeapon, barrel["part"].get<sol::table>());
+    if (pamo != NULL && what["anim"].valid()) {
+      pamo->amo_moModelObject.PlayAnim(AnimOrFail(pamo->amo_moModelObject, what["anim"].get<std::string>()), 0);
+    }
+    if (what["sound"].valid()) {
+      try {
+        pw->PlaySound(Channel(pl, barrel["channel"].get_or(std::string("weapon0"))),
+          CTFileName(CTString(what["sound"].get<std::string>().c_str())), SOF_3D|SOF_VOLUMETRIC);
+      } catch (const char *strError) {
+        FatalError("weapons.lua: %s", strError);
+      }
+    }
+    pw->m_iLaserBarrel = (pw->m_iLaserBarrel + 1) % barrels.size();
   } else if (step["show"].valid()) {
     // show or hide a view-model attachment (path from the model)
     CAttachmentModelObject *pamo = AttachmentAt(&pw->m_moWeapon, step["show"].get<sol::table>());
@@ -450,6 +471,17 @@ bool WeaponData_DrawOffset(CPlayerWeapons *pw, FLOAT3D &vPos)
     vPos(2) += Sin(tmPassed*270.0f*8)*0.01f*tmPassed/fShake;
   }
   return true;
+}
+
+void WeaponData_BarrelOffset(CPlayerWeapons *pw, FLOAT &fDX, FLOAT &fDY)
+{
+  sol::table barrels;
+  if (!Table(pw, "barrels", barrels) || barrels.size() == 0) return;
+  sol::table barrel = barrels[1 + pw->m_iLaserBarrel % barrels.size()];
+  sol::optional<sol::table> offset = barrel["offset"];
+  if (!offset) return;
+  fDX = (FLOAT)(*offset)[1].get<double>();
+  fDY = (FLOAT)(*offset)[2].get<double>();
 }
 
 void WeaponData_ShowAll(CPlayerWeapons *pw)
@@ -581,6 +613,9 @@ void WeaponData_Precache(unsigned int ulAvailable, void (*pPrecacheProjectile)(i
         for (size_t s = 1; s <= steps->size(); s++) {
           sol::optional<std::string> sound = (*steps)[s]["sound"];
           if (sound) _apsdPrecached.push_back(_pSoundStock->Obtain_t(CTFileName(CTString(sound->c_str()))));
+          sol::optional<sol::table> barrel = (*steps)[s]["barrel"];
+          sol::optional<std::string> barrelSound = barrel ? (*barrel)["sound"] : sol::optional<std::string>();
+          if (barrelSound) _apsdPrecached.push_back(_pSoundStock->Obtain_t(CTFileName(CTString(barrelSound->c_str()))));
           sol::optional<std::string> projectile = (*steps)[s]["projectile"];
           if (projectile && ProjectileType(*projectile) >= 0) pPrecacheProjectile(ProjectileType(*projectile));
         }
