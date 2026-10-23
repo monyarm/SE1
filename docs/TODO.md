@@ -98,9 +98,11 @@ plan. Ordered roughly by the recommended implementation sequence.
     `Sources/Entities/Common/WeaponData.h`. Assets are precached from the data paths.
     Still C++ (and next): the minigun's spin is a generic spinning-weapon kind
     (`MiniGunSpinUp`/`MiniGunFire`/`MiniGunSpinDown`, driven by `spin_up_steps`,
-    `shot_steps`, `smoke_steps`, ...), not steps; the projectile launchers (rocket,
-    grenade, laser ray, flame, cannonball) and bullet kinds are named, not described;
-    TSE-only behaviour goes through `Sam1/TSE/Common/HudGameData.h`. The sniper's
+    `shot_steps`, `smoke_steps`, ...), not steps; and the scoped shot (the sniper's
+    imprecision and trail) is TSE's. Projectiles are launched by their class's type name
+    (`projectile = "Rocket"`, with offset, speed/power, `chain`, `class =
+    "cannonball"`), and bullets are one hitscan shaped by the weapon's fire numbers
+    (pattern, jitter, size). TSE-only behaviour goes through `Sam1/TSE/Common/HudGameData.h`. The sniper's
     zoom (`zoom`), the chainsaw's view shake (`cut_shake`) and the flamer's particle
     source are data now, and body stances are animation names (`<BODY>_<STATE>`,
     `<BODY>_SWIM_<STATE>`), so a new stance needs only the player model's animations.

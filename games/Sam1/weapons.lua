@@ -192,7 +192,7 @@ weapons.types = {
     body = "colt",
     fire_steps = {
       { body_anim = "COLT_FIRERIGHT" },
-      { bullets = "single" },
+      { bullets = true },
       { ifeel = "Colt_fire" },
       { recoil = true },
       { range_sound = 40 },
@@ -382,7 +382,7 @@ weapons.types = {
     body = "colt",
     fire_steps = {
       { body_anim = "COLT_FIRERIGHT" },
-      { bullets = "single" },
+      { bullets = true },
       { ifeel = "Colt_fire" },
       { recoil = true },
       { range_sound = 50 },
@@ -395,7 +395,7 @@ weapons.types = {
       -- the left colt
       { body_anim = "COLT_FIRELEFT" },
       { mirror = true },
-      { bullets = "single" },
+      { bullets = true },
       { ifeel = "Colt_fire" },
       { recoil = true },
       { second_flare = true },
@@ -507,7 +507,7 @@ weapons.types = {
     body = "shotgun",
     fire_steps = {
       { body_anim = "SHOTGUN_FIRELONG" },
-      { bullets = "pellets" },
+      { bullets = true },
       { recoil = true },
       { range_sound = 60 },
       { ifeel = "Snglshotgun_fire" },
@@ -529,6 +529,7 @@ weapons.types = {
       { wait_anim = { coop = "FIRE1", dm = "FIRE1FAST" }, minus = "shell_delay" },
     },
     fire = {
+      size = { coop = 0.1, dm = 0.3 }, -- the pellets
       shell_delay = { coop = 0.5, dm = 0.375 },
       pattern = { -0.3, 0.1, 0.0, 0.1, 0.3, 0.1, -0.4, -0.1, -0.1, -0.1, 0.1, -0.1, 0.4, -0.1 },
       range = 500,
@@ -638,7 +639,7 @@ weapons.types = {
     body = "shotgun",
     fire_steps = {
       { body_anim = "SHOTGUN_FIRELONG" },
-      { bullets = "pellets" },
+      { bullets = true },
       { recoil = true },
       { range_sound = 70 },
       { ifeel = "Dblshotgun_fire" },
@@ -662,6 +663,7 @@ weapons.types = {
       { wait_anim = { coop = "FIRE", dm = "FIREFAST" }, minus = "shell_delay" },
     },
     fire = {
+      size = { coop = 0.1, dm = 0.3 }, -- the pellets
       shell_delay = { coop = 0.25, dm = 0.15 },
       pattern = {
         -0.3,
@@ -781,7 +783,7 @@ weapons.types = {
       { body_anim = "SHOTGUN_FIRESHORT", loop = true },
     },
     fire_steps = {
-      { bullets = "machine" },
+      { bullets = true },
       { range_sound = 50 },
       { ifeel = "Tommygun_fire" },
       { ammo = 1 },
@@ -942,7 +944,7 @@ weapons.types = {
     },
     burst_count_steps = { { count_shots = true } },
     shot_steps = {
-      { bullets = "machine" },
+      { bullets = true },
       { recoil = true },
       { range_sound = 60 },
       { ammo = 1 },
@@ -1114,7 +1116,7 @@ weapons.types = {
     fire_steps = {
       { body_anim = "MINIGUN_FIRELONG" },
       { anim = "FIRE" },
-      { projectile = "rocket" },
+      { projectile = "Rocket" },
       { recoil = true },
       { range_sound = 20 },
       { ifeel = "Rocketlauncher_fire" },
@@ -1208,7 +1210,7 @@ weapons.types = {
     body = "minigun",
     fire_steps = {
       { charge = "charge_time" }, -- a grenade flies further the longer it was charged
-      { projectile = "grenade" },
+      { projectile = "Grenade", speed = "launch_speed", power_speed = "power_speed" },
       { range_sound = 10 },
       { ifeel = "Gnadelauncher" },
       { ammo = 1 },
@@ -1325,7 +1327,7 @@ weapons.types = {
     fire_steps = {
       { wait = "refire" },
       { anim = "FIRE", loop = true, no_restart = true },
-      { projectile = "laser" }, -- from the barrel firing
+      { projectile = "Laser", from_barrel = true }, -- from the barrel firing
       { ifeel = "Laser_fire" },
       { ammo = 1 },
       { range_sound = 20 },
@@ -1408,7 +1410,12 @@ weapons.types = {
         power_volume = 0.05,
       },
       { anim = "FIRE" },
-      { projectile = "cannonball" },
+      {
+        projectile = 0,
+        class = "cannonball",
+        power = "launch_power",
+        power_step = "power_step",
+      },
       { ifeel = "Canon" },
       { ammo = 1 },
       { range_sound = 30 },

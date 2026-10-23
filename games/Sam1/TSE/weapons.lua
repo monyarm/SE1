@@ -7,6 +7,11 @@ t.laser.id = 12
 t.iron_cannon.id = 14
 -- TSE moved the cannon's view model
 t.iron_cannon.fire.size = 3
+for _, step in ipairs(t.iron_cannon.fire_steps) do
+  if step.class == "cannonball" then
+    step.size = "size" -- TSE cannonballs have a size
+  end
+end
 t.iron_cannon.view =
   { h = 2.5, p = 6, b = 0, x = 0.17, y = -0.3, z = -0.625, fov = 50, clip = 0.1, fx = 0.25, fy = -0.5 }
 t.chainsaw = {
@@ -217,12 +222,12 @@ t.flamer = {
       params = { 50, 5, 2, 0.3 },
     },
     { ifeel = "FlamethrowerStart" },
-    { projectile = "flame" },
+    { projectile = "Flame", offset = { 0, 0, -0.15 }, chain = true },
     { ammo = 1 },
     { wait = "start_delay" },
   },
   fire_steps = {
-    { projectile = "flame" },
+    { projectile = "Flame", offset = { 0, 0, -0.15 }, chain = true },
     { ammo = 1 },
     { range_sound = 30 },
     { wait = "refire" },
@@ -232,7 +237,7 @@ t.flamer = {
     { sound = "ModelsMP\\Weapons\\Flamer\\Sounds\\Stop.wav", channel = "weapon0", smooth = true },
     { ifeel_stop = "FlamethrowerFire" },
     { ifeel = "FlamethrowerStop" },
-    { projectile = "flame" },
+    { projectile = "Flame", offset = { 0, 0, -0.15 }, chain = true },
     { flame_unlink = true },
     { anim = "FIREEND" },
     { wait_anim = "FIREEND" },
@@ -306,7 +311,7 @@ t.sniper = {
   },
   body = "shotgun",
   fire_steps = {
-    { bullets = "sniper" }, -- zoomed: from the view's centre, with the zoomed_* numbers
+    { bullets = true }, -- zoomed: from the view's centre, with the zoomed_* numbers
     { range_sound = 50 },
     { ammo = 1 },
     { flare = true, when = "unzoomed" },

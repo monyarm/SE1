@@ -9,6 +9,8 @@
 #include <Entities/Player.h>
 #include <Entities/PlayerWeapons.h>
 #include <Entities/PlayerAnimator.h>
+#include <Entities/Projectile.h>
+#include <Entities/CannonBall.h>
 #include "Entities/Common/Ammo.h"
 #include "Entities/Common/Weapons.h"
 #include "Entities/Common/WeaponData.h"
@@ -296,14 +298,18 @@ static void Eject(CPlayerWeapons *pw, const sol::table &step)
   pl.m_iFirstEmptySLD = (pl.m_iFirstEmptySLD+1) % MAX_FLYING_SHELLS;
 }
 
-// a `projectile` step's stock projectile type, -1 if unknown
-static int ProjectileType(const std::string &str)
+// a `projectile` step's type: a number, or the name the projectile class's type enum
+// gives it (ProjectileType: "Rocket", "Grenade", "Flame", "Laser", ...); -1 if unknown
+static int ProjectileType(const sol::table &step)
 {
-  if (str == "rocket") return PRT_ROCKET;
-  if (str == "grenade") return PRT_GRENADE;
-  if (str == "laser") return PRT_LASER_RAY;
-  if (str == "flame") return PRT_FLAME;
-  if (str == "cannonball") return WD_CANNONBALL;
+  sol::object o = step["projectile"];
+  if (o.get_type() == sol::type::number) return o.as<int>();
+  if (o.get_type() != sol::type::string) return -1;
+  const std::string str = o.as<std::string>();
+  CEntityPropertyEnumType &epet = step["class"].get_or(std::string()) == "cannonball" ? CannonBallType_enum : ProjectileType_enum;
+  for (INDEX i = 0; i < epet.epet_ctValues; i++) {
+    if (stricmp(epet.epet_aepevValues[i].epev_strName, str.c_str()) == 0) return epet.epet_aepevValues[i].epev_iValue;
+  }
   return -1;
 }
 
@@ -438,25 +444,26 @@ static float RunListStep(CPlayerWeapons *pw, const char *strList, int iStep)
       if (iAnim >= 0) pw->GetAnimator()->FireAnimation(iAnim, ulAnimFlags);
     }
   } else if (step["bullets"].valid()) {
+    // a hitscan shot, shaped by the fire numbers the weapon has: range, damage, size
+    // (default 0.1); pattern (pellets, stretch, jitter: a fixed spread); jitter alone (a
+    // random spread); imprecision (a scope: zoomed, from the view's centre with the
+    // zoomed_* numbers)
     const FLOAT fX = pwd->view[8], fY = pwd->view[9];
-    const std::string strKind = step["bullets"].get<std::string>();
-    if (strKind == "pellets") {
-      pw->FireBullets(fX, fY, pw->FireNumber(pwd->id, "range"), pw->FireNumber(pwd->id, "damage"),
-        (INDEX)pw->FireNumber(pwd->id, "pellets"), Weapon_FirePattern(pwd->id),
-        pw->FireNumber(pwd->id, "stretch"), pw->FireNumber(pwd->id, "jitter"));
-    } else if (strKind == "sniper") {
-      // through the scope: from the view's centre, with the zoomed_* numbers
+    const bool bScope = pwd->fire.count("imprecision") > 0;
+    if (bScope) {
       const bool bZoomed = HUD_GAME_WEAPON_SNIPING(pw) != FALSE;
       if (!WD_GameSniperShot(pw, bZoomed ? 0.0f : fX, bZoomed ? 0.0f : fY,
           pw->FireNumber(pwd->id, bZoomed ? "zoomed_range" : "range"), pw->FireNumber(pwd->id, bZoomed ? "zoomed_damage" : "damage"),
           pw->FireNumber(pwd->id, bZoomed ? "zoomed_imprecision" : "imprecision"))) {
-        FatalError("weapons.lua: this game has no sniper bullets");
+        FatalError("weapons.lua: this game has no scoped bullets");
       }
-    } else if (strKind == "machine") {
-      pw->FireMachineBullet(fX, fY, pw->FireNumber(pwd->id, "range"), pw->FireNumber(pwd->id, "damage"),
-        pw->FireNumber(pwd->id, "jitter"), pw->FireNumber(pwd->id, "size"));
     } else {
-      pw->FireOneBullet(fX, fY, pw->FireNumber(pwd->id, "range"), pw->FireNumber(pwd->id, "damage"));
+      const bool bPattern = !pwd->pattern.empty();
+      pw->FireDataBullets(fX, fY, pw->FireNumber(pwd->id, "range"), pw->FireNumber(pwd->id, "damage"),
+        pwd->fire.count("size") ? pw->FireNumber(pwd->id, "size") : 0.1f,
+        bPattern ? (INDEX)pw->FireNumber(pwd->id, "pellets") : 0, bPattern ? Weapon_FirePattern(pwd->id) : NULL,
+        bPattern ? pw->FireNumber(pwd->id, "stretch") : 0.0f,
+        pwd->fire.count("jitter") > 0, pwd->fire.count("jitter") ? pw->FireNumber(pwd->id, "jitter") : 0.0f);
     }
   } else if (step["range_sound"].valid()) {
     pw->SpawnRangeSound(Number(pw, step["range_sound"]));
@@ -511,15 +518,23 @@ static float RunListStep(CPlayerWeapons *pw, const char *strList, int iStep)
   } else if (step["eject"].valid()) {
     Eject(pw, step);
   } else if (step["projectile"].valid()) {
-    // the stock launchers (each aims from its own weapon's firing source)
-    const std::string str = step["projectile"].get<std::string>();
-    if (ProjectileType(str) < 0) FatalError("weapons.lua: unknown projectile %s", str.c_str());
-    if (str == "rocket") pw->FireRocket();
-    else if (str == "laser") pw->FireLaserRay();
-    else if (str == "flame") { if (!WD_GameFlame(pw)) FatalError("weapons.lua: this game has no flames"); }
-    // power: the ticks since a charge step began
-    else if (str == "grenade") pw->FireGrenade(INDEX((tmNow - pw->m_aMiniGunSpeed)/tmTick));
-    else if (str == "cannonball") pw->FireCannonBall(ChargePower(pw));
+    // from the firing source, moved by offset (and the barrel firing's offset);
+    // speed, power and size are fire numbers, power_* per tick of a charge step
+    const int iType = ProjectileType(step);
+    if (iType < 0) FatalError("weapons.lua: weapon %d: unknown projectile", pw->m_iCurrentWeapon);
+    FLOAT3D vOffset = Vec3(step, "offset");
+    if (step["from_barrel"].get_or(false)) WeaponData_BarrelOffset(pw, vOffset(1), vOffset(2));
+    if (step["class"].get_or(std::string()) == "cannonball") {
+      pw->LaunchCannonBall(iType, vOffset, Number(pw, step["power"]) + ChargePower(pw)*Number(pw, step["power_step"]),
+        step["size"].valid() ? Number(pw, step["size"]) : 1.0f);
+    } else {
+      // speed unset leaves the projectile's own
+      const BOOL bSpeed = step["speed"].valid();
+      CEntity *pen = pw->LaunchProjectile(iType, vOffset, bSpeed,
+        bSpeed ? Number(pw, step["speed"]) + ChargePower(pw)*Number(pw, step["power_speed"]) : 0.0f);
+      // chain: each one links to the next (the flamer's stream)
+      if (step["chain"].get_or(false) && !WD_GameChainProjectile(pw, pen)) FatalError("weapons.lua: this game can't chain projectiles");
+    }
   } else if (step["clip_shot"].valid()) {
     pw->m_iColtBullets--;
   } else if (step["refill"].valid()) {
@@ -927,8 +942,10 @@ void WeaponData_Precache(unsigned int ulAvailable, void (*pPrecacheProjectile)(i
             sol::optional<std::string> swingSound = (*swings)[i]["sound"];
             if (swingSound) _apsdPrecached.push_back(_pSoundStock->Obtain_t(CTFileName(CTString(swingSound->c_str()))));
           }
-          sol::optional<std::string> projectile = (*steps)[s]["projectile"];
-          if (projectile && ProjectileType(*projectile) >= 0) pPrecacheProjectile(ProjectileType(*projectile));
+          sol::table step = (*steps)[s];
+          if (step["projectile"].valid() && ProjectileType(step) >= 0) {
+            pPrecacheProjectile(step["class"].get_or(std::string()) == "cannonball" ? WD_CANNONBALL : ProjectileType(step));
+          }
         }
       }
     } catch (const char *strError) {
@@ -1011,8 +1028,8 @@ bool WeaponData_FlameSource(int iWeapon, FLOAT &fX, FLOAT &fY)
     for (const char *strList : { "start_steps", "fire_steps", "stop_steps" }) {
       sol::optional<sol::table> steps = w[strList];
       for (size_t i = 1; steps && i <= steps->size(); i++) {
-        sol::optional<std::string> projectile = (*steps)[i]["projectile"];
-        if (projectile && *projectile == "flame") {
+        // (the chained projectile is the flamer's stream)
+        if ((*steps)[i]["chain"].get_or(false)) {
           const WeaponDef *pwd = Weapon_ById(id);
           fX = pwd->view[8];
           fY = pwd->view[9];

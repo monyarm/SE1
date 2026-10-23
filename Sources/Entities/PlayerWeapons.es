@@ -1258,6 +1258,33 @@ functions:
     plPos.RelativeToAbsolute(m_penPlayer->GetPlacement());
   };
 
+  // launch a projectile (CLASS_PROJECTILE) of a type from the firing source moved by
+  // vOffset (weapons.lua projectile steps); bSpeed: set its speed
+  CEntity *LaunchProjectile(INDEX iType, const FLOAT3D &vOffset, BOOL bSpeed, FLOAT fSpeed) {
+    CPlacement3D pl;
+    CalcWeaponPosition(FLOAT3D(wpn_fFX[m_iCurrentWeapon]+vOffset(1), wpn_fFY[m_iCurrentWeapon]+vOffset(2), vOffset(3)), pl, TRUE);
+    CEntityPointer pen = CreateEntity(pl, CLASS_PROJECTILE);
+    ELaunchProjectile eLaunch;
+    eLaunch.penLauncher = m_penPlayer;
+    eLaunch.prtType = (ProjectileType)iType;
+    if (bSpeed) { eLaunch.fSpeed = fSpeed; }
+    pen->Initialize(eLaunch);
+    return pen;
+  };
+
+  // and a cannonball (CLASS_CANNONBALL)
+  void LaunchCannonBall(INDEX iType, const FLOAT3D &vOffset, FLOAT fPower, FLOAT fSize) {
+    CPlacement3D pl;
+    CalcWeaponPosition(FLOAT3D(wpn_fFX[m_iCurrentWeapon]+vOffset(1), wpn_fFY[m_iCurrentWeapon]+vOffset(2), vOffset(3)), pl, TRUE);
+    CEntityPointer pen = CreateEntity(pl, CLASS_CANNONBALL);
+    ELaunchCannonBall eLaunch;
+    eLaunch.penLauncher = m_penPlayer;
+    eLaunch.fLaunchPower = fPower;
+    eLaunch.cbtType = (CannonBallType)iType;
+    pen->Initialize(eLaunch);
+  };
+
+
   // setup 3D sound parameters
   void Setup3DSoundParameters(void) {
     CPlayer &pl = (CPlayer&)*m_penPlayer;
@@ -1344,78 +1371,29 @@ functions:
   };
 
   // fire one bullet
-  void FireOneBullet(FLOAT fX, FLOAT fY, FLOAT fRange, FLOAT fDamage) {
+  // a hitscan shot (weapons.lua bullets): ctPellets > 0 fires that many along afPattern
+  // (x, y pairs times range and stretch, plus jitter); else one, spread at random by
+  // fJitter (times range) if bJitter
+  void FireDataBullets(FLOAT fX, FLOAT fY, FLOAT fRange, FLOAT fDamage, FLOAT fSize,
+    INDEX ctPellets, const FLOAT *afPattern, FLOAT fStretch, BOOL bJitter, FLOAT fJitter) {
     PrepareBullet(fX, fY, fDamage);
     ((CBullet&)*penBullet).CalcTarget(fRange);
-    ((CBullet&)*penBullet).m_fBulletSize = 0.1f;
-    // launch bullet
-    ((CBullet&)*penBullet).LaunchBullet(TRUE, FALSE, TRUE);
-    ((CBullet&)*penBullet).DestroyBullet();
-  };
-
-  // fire bullets (x offset is used for double shotgun)
-  void FireBullets(FLOAT fX, FLOAT fY, FLOAT fRange, FLOAT fDamage, INDEX iBullets,
-    FLOAT *afPositions, FLOAT fStretch, FLOAT fJitter) {
-    PrepareBullet(fX, fY, fDamage);
-    ((CBullet&)*penBullet).CalcTarget(fRange);
-    ((CBullet&)*penBullet).m_fBulletSize = GetSP()->sp_bCooperative ? 0.1f : 0.3f;
-    // launch slugs
-    INDEX iSlug;
-    for (iSlug=0; iSlug<iBullets; iSlug++) {
-      // launch bullet
-      ((CBullet&)*penBullet).CalcJitterTargetFixed(
-        afPositions[iSlug*2+0]*fRange*fStretch, afPositions[iSlug*2+1]*fRange*fStretch,
-        fJitter*fRange*fStretch);
-      ((CBullet&)*penBullet).LaunchBullet(iSlug<2, FALSE, TRUE);
+    ((CBullet&)*penBullet).m_fBulletSize = fSize;
+    if (ctPellets>0) {
+      for (INDEX iSlug=0; iSlug<ctPellets; iSlug++) {
+        ((CBullet&)*penBullet).CalcJitterTargetFixed(
+          afPattern[iSlug*2+0]*fRange*fStretch, afPattern[iSlug*2+1]*fRange*fStretch,
+          fJitter*fRange*fStretch);
+        ((CBullet&)*penBullet).LaunchBullet(iSlug<2, FALSE, TRUE);
+      }
+    } else {
+      if (bJitter) { ((CBullet&)*penBullet).CalcJitterTarget(fJitter*fRange); }
+      ((CBullet&)*penBullet).LaunchBullet(TRUE, FALSE, TRUE);
     }
     ((CBullet&)*penBullet).DestroyBullet();
   };
 
-  // fire one bullet for machine guns (tommygun and minigun)
-  void FireMachineBullet(FLOAT fX, FLOAT fY, FLOAT fRange, FLOAT fDamage, 
-    FLOAT fJitter, FLOAT fBulletSize)
-  {
-    fJitter*=fRange;  // jitter relative to range
-    PrepareBullet(fX, fY, fDamage);
-    ((CBullet&)*penBullet).CalcTarget(fRange);
-    ((CBullet&)*penBullet).m_fBulletSize = fBulletSize;
-    ((CBullet&)*penBullet).CalcJitterTarget(fJitter);
-    ((CBullet&)*penBullet).LaunchBullet(TRUE, FALSE, TRUE);
-    ((CBullet&)*penBullet).DestroyBullet();
-  }
 
-  // fire grenade
-  void FireGrenade(INDEX iPower) {
-    // grenade start position
-    CPlacement3D plGrenade;
-    CalcWeaponPosition(
-      FLOAT3D(wpn_fFX[m_iCurrentWeapon],wpn_fFY[m_iCurrentWeapon], 0), 
-      plGrenade, TRUE);
-    // create grenade
-    CEntityPointer penGrenade = CreateEntity(plGrenade, CLASS_PROJECTILE);
-    // init and launch grenade
-    ELaunchProjectile eLaunch;
-    eLaunch.penLauncher = m_penPlayer;
-    eLaunch.prtType = PRT_GRENADE;
-    eLaunch.fSpeed = FireNumber(m_iCurrentWeapon, "launch_speed")+iPower*FireNumber(m_iCurrentWeapon, "power_speed");
-    penGrenade->Initialize(eLaunch);
-  };
-
-  // fire rocket
-  void FireRocket(void) {
-    // rocket start position
-    CPlacement3D plRocket;
-    CalcWeaponPosition(
-      FLOAT3D(wpn_fFX[m_iCurrentWeapon],wpn_fFY[m_iCurrentWeapon], 0), 
-      plRocket, TRUE);
-    // create rocket
-    CEntityPointer penRocket= CreateEntity(plRocket, CLASS_PROJECTILE);
-    // init and launch rocket
-    ELaunchProjectile eLaunch;
-    eLaunch.penLauncher = m_penPlayer;
-    eLaunch.prtType = PRT_ROCKET;
-    penRocket->Initialize(eLaunch);
-  };
 
   /*
   // drop pipebomb
@@ -1472,21 +1450,6 @@ functions:
   };
   */
 
-  // fire laser ray
-  void FireLaserRay(void) {
-    // laser start position: the firing source, moved to the barrel firing (weapons.lua `barrels`)
-    CPlacement3D plLaserRay;
-    FLOAT fDX = 0.0f, fDY = 0.0f;
-    WeaponData_BarrelOffset(this, fDX, fDY);
-    CalcWeaponPosition(FLOAT3D(wpn_fFX[m_iCurrentWeapon]+fDX, wpn_fFY[m_iCurrentWeapon]+fDY, 0), plLaserRay, TRUE);
-    // create laser projectile
-    CEntityPointer penLaser = CreateEntity(plLaserRay, CLASS_PROJECTILE);
-    // init and launch laser projectile
-    ELaunchProjectile eLaunch;
-    eLaunch.penLauncher = m_penPlayer;
-    eLaunch.prtType = PRT_LASER_RAY;
-    penLaser->Initialize(eLaunch);
-  };
 
   /*
   // ghostbuster source
@@ -1506,31 +1469,6 @@ functions:
   };
   */
 
-  // fire cannon ball
-  void FireCannonBall(INDEX iPower)
-  {
-    // cannon ball start position
-    CPlacement3D plBall;
-    CalcWeaponPosition(
-      FLOAT3D(wpn_fFX[m_iCurrentWeapon],wpn_fFY[m_iCurrentWeapon], 0), 
-      plBall, TRUE);
-    // create cannon ball
-    CEntityPointer penBall = CreateEntity(plBall, CLASS_CANNONBALL);
-    // init and launch cannon ball
-    ELaunchCannonBall eLaunch;
-    eLaunch.penLauncher = m_penPlayer;
-    eLaunch.fLaunchPower = FireNumber(m_iCurrentWeapon, "launch_power")+iPower*FireNumber(m_iCurrentWeapon, "power_step"); // ranges from 60-140 (since iPower can be max 20)
-/*    if( m_iCurrentWeapon == WEAPON_NUKECANNON)
-    {
-      eLaunch.cbtType = CBT_NUKE;
-    }
-    else
-    {
-    */
-      eLaunch.cbtType = CBT_IRON;
-//    }
-    penBall->Initialize(eLaunch);
-  };
 
   // weapon sound when fireing
   void SpawnRangeSound( FLOAT fRange)
