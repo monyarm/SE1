@@ -2421,7 +2421,7 @@ functions:
 
     StartModelAnim(PLAYER_ANIM_STAND, 0);
     GetPlayerAnimator()->BodyAnimationTemplate(
-      BODY_ANIM_NORMALWALK, BODY_ANIM_COLT_STAND, BODY_ANIM_SHOTGUN_STAND, BODY_ANIM_MINIGUN_STAND, 
+      BODY_ANIM_NORMALWALK, "STAND", 
       AOF_LOOPING|AOF_NORESTART);
   }
 
@@ -5086,7 +5086,7 @@ procedures:
     // look straight
     StartModelAnim(PLAYER_ANIM_STAND, 0);
     ((CPlayerAnimator&)*m_penAnimator).BodyAnimationTemplate(
-      BODY_ANIM_NORMALWALK, BODY_ANIM_COLT_STAND, BODY_ANIM_SHOTGUN_STAND, BODY_ANIM_MINIGUN_STAND, 
+      BODY_ANIM_NORMALWALK, "STAND", 
       AOF_LOOPING|AOF_NORESTART);
 
     en_plViewpoint.pl_OrientationAngle = ANGLE3D(0,0,0);
@@ -5501,7 +5501,7 @@ procedures:
     // store current weapon slowly
     CPlayerAnimator &plan = (CPlayerAnimator&)*m_penAnimator;
     plan.BodyAnimationTemplate(BODY_ANIM_WAIT, 
-      BODY_ANIM_COLT_REDRAWSLOW, BODY_ANIM_SHOTGUN_REDRAWSLOW, BODY_ANIM_MINIGUN_REDRAWSLOW, 
+      "REDRAWSLOW", 
       0);
     autowait(plan.m_fBodyAnimTime);
 
@@ -5519,7 +5519,7 @@ procedures:
 
     ((CPlayerWeapons&)*m_penWeapons).m_iCurrentWeapon = (WeaponType) m_iAutoOrgWeapon;
     plan.BodyAnimationTemplate(BODY_ANIM_WAIT, 
-      BODY_ANIM_COLT_DEACTIVATETOWALK, BODY_ANIM_SHOTGUN_DEACTIVATETOWALK, BODY_ANIM_MINIGUN_DEACTIVATETOWALK, AOF_SMOOTHCHANGE);
+      "DEACTIVATETOWALK", AOF_SMOOTHCHANGE);
     ((CPlayerWeapons&)*m_penWeapons).m_iCurrentWeapon = WEAPON_NONE;
 
     autowait(plan.m_fBodyAnimTime);

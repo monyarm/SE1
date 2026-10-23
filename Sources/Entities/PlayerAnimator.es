@@ -943,20 +943,9 @@ functions:
 
   // fire/attack
   void FireAnimation(INDEX iAnim, ULONG ulFlags) {
+    // swimming: the same animation's swim variant (KNIFE_ATTACK -> KNIFE_SWIM_ATTACK)
     if (m_bSwim) {
-      INDEX iWeapon = ((CPlayerWeapons&)*(((CPlayer&)*m_penPlayer).m_penWeapons)).m_iCurrentWeapon;
-      switch (iWeapon) {
-        case WEAPON_NONE:
-          break;
-        default: {
-          switch (WeaponData_Stance(iWeapon)) {
-            case 1: iAnim += BODY_ANIM_COLT_SWIM_STAND-BODY_ANIM_COLT_STAND; break;
-            case 2: iAnim += BODY_ANIM_SHOTGUN_SWIM_STAND-BODY_ANIM_SHOTGUN_STAND; break;
-            case 3: iAnim += BODY_ANIM_MINIGUN_SWIM_STAND-BODY_ANIM_MINIGUN_STAND; break;
-          }
-          break;
-        }
-      }
+      iAnim = WeaponData_SwimAnim(GetBody(), iAnim);
     }
     m_bAttacking = FALSE;
     m_bChangeWeapon = FALSE;
@@ -977,43 +966,33 @@ functions:
  *                  CHANGE BODY ANIMATION                   *
  ************************************************************/
   // body animation template
-  void BodyAnimationTemplate(INDEX iNone, INDEX iColt, INDEX iShotgun, INDEX iMinigun, ULONG ulFlags) {
+  // the weapon's stance (weapons.lua body) in this state: <STANCE>_<state>, or
+  // <STANCE>_SWIM_<state> when swimming; iNone without a weapon
+  void BodyAnimationTemplate(INDEX iNone, const char *strState, ULONG ulFlags) {
     INDEX iWeapon = ((CPlayerWeapons&)*(((CPlayer&)*m_penPlayer).m_penWeapons)).m_iCurrentWeapon;
-    switch (iWeapon) {
-      case WEAPON_NONE:
-        SetBodyAnimation(iNone, ulFlags);
-        break;
-      default: {
-        switch (WeaponData_Stance(iWeapon)) {
-          case 1:
-            if (m_bSwim) { iColt += BODY_ANIM_COLT_SWIM_STAND-BODY_ANIM_COLT_STAND; }
-            SetBodyAnimation(iColt, ulFlags);
-            break;
-          case 2:
-            if (m_bSwim) { iShotgun += BODY_ANIM_SHOTGUN_SWIM_STAND-BODY_ANIM_SHOTGUN_STAND; }
-            SetBodyAnimation(iShotgun, ulFlags);
-            break;
-          case 3:
-            if (m_bSwim) { iMinigun+=BODY_ANIM_MINIGUN_SWIM_STAND-BODY_ANIM_MINIGUN_STAND; }
-            SetBodyAnimation(iMinigun, ulFlags);
-            break;
-          default: ASSERTALWAYS("Player Animator - Unknown weapon");
-        }
-      }
+    if (iWeapon==WEAPON_NONE) {
+      SetBodyAnimation(iNone, ulFlags);
+      return;
     }
+    INDEX iAnim = WeaponData_StanceAnim(iWeapon, GetBody(), strState, m_bSwim);
+    if (iAnim<0) {
+      ASSERTALWAYS("Player Animator - Unknown weapon stance");
+      return;
+    }
+    SetBodyAnimation(iAnim, ulFlags);
   };
 
   // walk
   void BodyWalkAnimation() {
     BodyAnimationTemplate(BODY_ANIM_NORMALWALK, 
-      BODY_ANIM_COLT_STAND, BODY_ANIM_SHOTGUN_STAND, BODY_ANIM_MINIGUN_STAND, 
+      "STAND", 
       AOF_LOOPING|AOF_NORESTART);
   };
 
   // stand
   void BodyStillAnimation() {
     BodyAnimationTemplate(BODY_ANIM_WAIT, 
-      BODY_ANIM_COLT_STAND, BODY_ANIM_SHOTGUN_STAND, BODY_ANIM_MINIGUN_STAND, 
+      "STAND", 
       AOF_LOOPING|AOF_NORESTART);
   };
 
@@ -1022,7 +1001,7 @@ functions:
     m_bAttacking = FALSE;
     m_bChangeWeapon = FALSE;
     BodyAnimationTemplate(BODY_ANIM_WAIT, 
-      BODY_ANIM_COLT_REDRAW, BODY_ANIM_SHOTGUN_REDRAW, BODY_ANIM_MINIGUN_REDRAW, 0);
+      "REDRAW", 0);
     m_bChangeWeapon = TRUE;
   };
 
@@ -1072,7 +1051,7 @@ functions:
     // pull weapon
     m_bChangeWeapon = FALSE;
     BodyAnimationTemplate(BODY_ANIM_WAIT, 
-      BODY_ANIM_COLT_DRAW, BODY_ANIM_SHOTGUN_DRAW, BODY_ANIM_MINIGUN_DRAW, 0);
+      "DRAW", 0);
     INDEX iWeapon = ((CPlayerWeapons&)*(((CPlayer&)*m_penPlayer).m_penWeapons)).m_iCurrentWeapon;
     if (iWeapon!=WEAPON_NONE) {
       m_bChangeWeapon = TRUE;

@@ -937,12 +937,33 @@ void WeaponData_Precache(unsigned int ulAvailable, void (*pPrecacheProjectile)(i
   }
 }
 
-int WeaponData_Stance(int iWeapon)
+int WeaponData_StanceAnim(int iWeapon, CModelObject *pmoBody, const char *strState, bool bSwim)
 {
   sol::table w;
-  if (!Weapon_Table(iWeapon, w)) return 0;
-  const std::string str = w["body"].get_or(std::string());
-  return str == "colt" ? 1 : str == "shotgun" ? 2 : str == "minigun" ? 3 : 0;
+  if (pmoBody == NULL || !Weapon_Table(iWeapon, w)) return -1;
+  std::string str = w["body"].get_or(std::string());
+  if (str.empty()) return -1;
+  for (char &c : str) c = (char)toupper((unsigned char)c);
+  // swimming: the swim variant if the model has one (REDRAWSLOW and DEACTIVATETOWALK don't)
+  if (bSwim) {
+    const int iSwim = Model_AnimByName(*pmoBody, (str + "_SWIM_" + strState).c_str());
+    if (iSwim >= 0) return iSwim;
+  }
+  return Model_AnimByName(*pmoBody, (str + "_" + strState).c_str());
+}
+
+int WeaponData_SwimAnim(CModelObject *pmoBody, int iAnim)
+{
+  if (pmoBody == NULL) return iAnim;
+  CAnimInfo ai;
+  pmoBody->GetAnimInfo(iAnim, ai);
+  // insert SWIM_ after the first word
+  std::string str = ai.ai_AnimName;
+  const size_t i = str.find('_');
+  if (i == std::string::npos) return iAnim;
+  str.insert(i + 1, "SWIM_");
+  const int iSwim = Model_AnimByName(*pmoBody, str.c_str());
+  return iSwim >= 0 ? iSwim : iAnim;
 }
 
 float WeaponData_CutShakeScale(int iWeapon)

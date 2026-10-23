@@ -100,10 +100,10 @@ plan. Ordered roughly by the recommended implementation sequence.
     (`MiniGunSpinUp`/`MiniGunFire`/`MiniGunSpinDown`, driven by `spin_up_steps`,
     `shot_steps`, `smoke_steps`, ...), not steps; the projectile launchers (rocket,
     grenade, laser ray, flame, cannonball) and bullet kinds are named, not described;
-    TSE-only behaviour goes through `Sam1/TSE/Common/HudGameData.h`; and a few
-    checks stay keyed to stock ids: the sniper's zoom (Player.es, HUD), the
-    chainsaw's view shake, the flamer's particle source and the knife's (dead) stand
-    change. Body stances beyond the colt/shotgun/minigun sets are C++ too.
+    TSE-only behaviour goes through `Sam1/TSE/Common/HudGameData.h`. The sniper's
+    zoom (`zoom`), the chainsaw's view shake (`cut_shake`) and the flamer's particle
+    source are data now, and body stances are animation names (`<BODY>_<STATE>`,
+    `<BODY>_SWIM_<STATE>`), so a new stance needs only the player model's animations.
 - **API surface.** Expose the Classics Patch API shape (the SE1 precedent) plus a
   BromScript-style `RegisterHook` entry point, with a minimal library set: Core,
   Shell, Timer, Message, World, Entities.

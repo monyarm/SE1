@@ -64,8 +64,11 @@ void WeaponData_SpinItem(int iWeapon, CModelObject *pmoTorso, FLOAT aAngle);
 bool WeaponData_HasSecondItem(int iWeapon);
 // bSecond: the second item's (third_person.second); false if there is none
 bool WeaponData_ItemFlare(int iWeapon, CModelObject *pmoTorso, bool bShow, bool bSecond = false);
-// the player's body animation set (`body`): 1 colt, 2 shotgun, 3 minigun; 0 if none
-int WeaponData_Stance(int iWeapon);
+// the player's body animation for a weapon's stance (`body`) in a state: the body model's
+// <STANCE>_<strState> (<STANCE>_SWIM_<strState> swimming); -1 if none
+int WeaponData_StanceAnim(int iWeapon, CModelObject *pmoBody, const char *strState, bool bSwim);
+// an animation's swim variant (KNIFE_ATTACK -> KNIFE_SWIM_ATTACK), or itself
+int WeaponData_SwimAnim(CModelObject *pmoBody, int iAnim);
 
 // cut_shake.scale: how much the view shakes while the weapon cuts (0 if it doesn't)
 float WeaponData_CutShakeScale(int iWeapon);
