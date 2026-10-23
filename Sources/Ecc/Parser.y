@@ -168,12 +168,26 @@ const char *GetLineDirective(SType &st)
   }
 }
 
-/* FNV-1a 32-bit hash function for procedure source code */
+/* FNV-1a 32-bit hash of a procedure's generated code, for telling a changed procedure
+   from an unchanged one: #line directives and 0x... numbers (state codes, which shift
+   when procedures above change) are left out, so only the procedure's own code counts */
 static unsigned int ComputeSourceHash(const char *strSource)
 {
   unsigned int hash = 2166136261u; // FNV offset basis
-  while (*strSource) {
-    hash ^= (unsigned char)*strSource++;
+  const char *pch = strSource;
+  while (*pch) {
+    // a #line directive: skip to the end of its line
+    if (pch[0]=='#' && strncmp(pch, "#line", 5)==0) {
+      while (*pch && *pch!='\n') pch++;
+      continue;
+    }
+    // a hex number: skip it
+    if (pch[0]=='0' && (pch[1]=='x' || pch[1]=='X')) {
+      pch += 2;
+      while (isxdigit((unsigned char)*pch)) pch++;
+      continue;
+    }
+    hash ^= (unsigned char)*pch++;
     hash *= 16777619u; // FNV prime
   }
   return hash;
