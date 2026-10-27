@@ -1152,6 +1152,17 @@ void CNetworkLibrary::Load_t(const CTFileName &fnmGame) // throw char *
   strmFile.ExpectID_t("GAME");
   // read session state
   try {
+    // saves from the original game store entity state by number: not supported
+    INDEX iVersion = 0;
+    const SLONG slStart = strmFile.GetPos_t();
+    if (strmFile.PeekID_t()==CChunkID("SESV")) {
+      strmFile.ExpectID_t("SESV");
+      strmFile>>iVersion;
+    }
+    strmFile.SetPos_t(slStart);
+    if (iVersion<SESSIONSTATEVERSION_NAMED) {
+      throw TRANS("Saves from the original game are not supported.");
+    }
     ga_sesSessionState.Start_t(-1);
     ga_sesSessionState.Read_t(&strmFile);
     // if starting in network

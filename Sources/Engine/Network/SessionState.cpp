@@ -46,7 +46,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #define SESSIONSTATEVERSION_OLD 1
 #define SESSIONSTATEVERSION_WITHBULLETTIME 2
-#define SESSIONSTATEVERSION_CURRENT SESSIONSTATEVERSION_WITHBULLETTIME
 
 //#define DEBUG_LERPING 1
 
@@ -1752,7 +1751,7 @@ void CSessionState::Write_t(CTStream *pstr)  // throw char *
   CPrintF( "Session state write: Sequence %d, Time %.2f\n", ses_iLastProcessedSequence, ses_tmLastProcessedTick);
 #endif
   pstr->WriteID_t("SESV");
-  (*pstr)<<INDEX(SESSIONSTATEVERSION_WITHBULLETTIME);
+  (*pstr)<<INDEX(SESSIONSTATEVERSION_CURRENT);
   // write time information and random seed
   (*pstr)<<ses_tmLastProcessedTick;
   (*pstr)<<ses_iLastProcessedSequence;

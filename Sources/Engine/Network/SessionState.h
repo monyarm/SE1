@@ -28,6 +28,11 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #define DEBUG_SYNCSTREAMDUMPING 0
 
+// 3: entity state is stored by name (see CRationalEntity::WriteNamedStateStack_t);
+// older streams come from the original game and are not loaded as saves
+#define SESSIONSTATEVERSION_NAMED 3
+#define SESSIONSTATEVERSION_CURRENT SESSIONSTATEVERSION_NAMED
+
 #if DEBUG_SYNCSTREAMDUMPING
   /* 
    * Obtain valid session dump memory stream
