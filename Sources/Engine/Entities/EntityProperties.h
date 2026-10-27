@@ -146,6 +146,7 @@ public:
   const char *ehe_strProcedure;         // procedure name (e.g., "FireMinigun")
   ULONG ehe_ulOrdinal;                  // resume ordinal (0=procedure entry, 1+=internal handler)
   ULONG ehe_ulSourceHash;               // 32-bit hash of procedure source (0 for retired)
+  INDEX ehe_bVoidEntry;                 // a procedure's entry taking EVoid: it can be restarted
 };
 
 /////////////////////////////////////////////////////////////////////
@@ -232,6 +233,12 @@ public:
   const char *HandlerNameForState(SLONG slState);
   /* Get handler state code from procedure name and ordinal. */
   SLONG HandlerStateForProcedureAndOrdinal(const char *strProcedure, ULONG ulOrdinal);
+  /* The handler entry of a state code, and the class (this or a base) declaring it. */
+  const CEventHandlerEntry *HandlerEntryForState(SLONG slState, CDLLEntityClass **ppdecOwner);
+  /* The handler entry of a procedure's resume point declared by this class itself. */
+  const CEventHandlerEntry *OwnHandlerEntry(const char *strProcedure, ULONG ulOrdinal);
+  /* This class or a base of it, by name; NULL if none. */
+  CDLLEntityClass *ClassInHierarchy(const char *strName);
   /* Get derived class override for given state. */
   SLONG GetOverridenState(SLONG slState);
   /* Get pointer to component from its type and identifier. */

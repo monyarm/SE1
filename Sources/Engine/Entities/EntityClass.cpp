@@ -692,6 +692,39 @@ const char *CDLLEntityClass::HandlerNameForState(SLONG slState)
 }
 
 /* Get handler state code from procedure name and ordinal. */
+const CEventHandlerEntry *CDLLEntityClass::HandlerEntryForState(SLONG slState, CDLLEntityClass **ppdecOwner)
+{
+  for (CDLLEntityClass *pdec = this; pdec!=NULL; pdec = pdec->dec_pdecBase) {
+    for (INDEX i=0; i<pdec->dec_ctHandlers; i++) {
+      if (pdec->dec_aeheHandlers[i].ehe_slState==slState) {
+        *ppdecOwner = pdec;
+        return &pdec->dec_aeheHandlers[i];
+      }
+    }
+  }
+  *ppdecOwner = NULL;
+  return NULL;
+}
+
+const CEventHandlerEntry *CDLLEntityClass::OwnHandlerEntry(const char *strProcedure, ULONG ulOrdinal)
+{
+  for (INDEX i=0; i<dec_ctHandlers; i++) {
+    const CEventHandlerEntry &ehe = dec_aeheHandlers[i];
+    if (ehe.ehe_strProcedure!=NULL && strcmp(ehe.ehe_strProcedure, strProcedure)==0 && ehe.ehe_ulOrdinal==ulOrdinal) {
+      return &ehe;
+    }
+  }
+  return NULL;
+}
+
+CDLLEntityClass *CDLLEntityClass::ClassInHierarchy(const char *strName)
+{
+  for (CDLLEntityClass *pdec = this; pdec!=NULL; pdec = pdec->dec_pdecBase) {
+    if (strcmp(pdec->dec_strName, strName)==0) return pdec;
+  }
+  return NULL;
+}
+
 SLONG CDLLEntityClass::HandlerStateForProcedureAndOrdinal(const char *strProcedure, ULONG ulOrdinal)
 {
   // for each handler

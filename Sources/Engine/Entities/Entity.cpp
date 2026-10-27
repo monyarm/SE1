@@ -3779,6 +3779,10 @@ void CRationalEntity::Read_t( CTStream *istr) // throw char *
   // read the state stack
   en_stslStateStack.Clear();
   en_stslStateStack.SetAllocationStep(STATESTACK_ALLOCATIONSTEP);
+  if (istr->PeekID_t()==CChunkID("STKN")) {
+    ReadNamedStateStack_t(istr);
+    return;
+  }
   INDEX ctStates;
   (*istr)>>ctStates;
   for (INDEX iState=0; iState<ctStates; iState++) {
@@ -3797,10 +3801,108 @@ void CRationalEntity::Write_t( CTStream *ostr) // throw char *
   }
   (*ostr)<<en_timeTimer;
   // write the state stack
+  if (_bWriteNamedEntityState) {
+    WriteNamedStateStack_t(ostr);
+    return;
+  }
   (*ostr)<<en_stslStateStack.Count();
   for(INDEX iState=0; iState<en_stslStateStack.Count(); iState++) {
     (*ostr)<<en_stslStateStack[iState];
   }
+}
+
+BOOL _bWriteNamedEntityState = FALSE;
+const CEntityEvent *(*_pNamedStateReturnEvent)(void) = NULL;
+
+// frames dropped on load because their procedure changed, resumed once the world is read
+struct NamedStateFixup {
+  CEntityPointer penEntity;
+  BOOL bRestart;   // restart the (EVoid) procedure now on top, else return to the caller
+};
+static CStaticStackArray<NamedStateFixup> _aNamedStateFixups;
+
+/* Write the state stack by name: per frame the declaring class, the procedure, the
+   resume ordinal within it and the procedure's hash (and the raw code, for reference). */
+void CRationalEntity::WriteNamedStateStack_t(CTStream *ostr)
+{
+  ostr->WriteID_t("STKN");
+  (*ostr)<<en_stslStateStack.Count();
+  for (INDEX iState=0; iState<en_stslStateStack.Count(); iState++) {
+    const SLONG slState = en_stslStateStack[iState];
+    CDLLEntityClass *pdecOwner = NULL;
+    const CEventHandlerEntry *pehe = en_pecClass->ec_pdecDLLClass->HandlerEntryForState(slState, &pdecOwner);
+    const BOOL bNamed = pehe!=NULL && pehe->ehe_strProcedure!=NULL && pehe->ehe_strProcedure[0]!=0;
+    (*ostr)<<CTString(bNamed ? pdecOwner->dec_strName : "");
+    (*ostr)<<CTString(bNamed ? pehe->ehe_strProcedure : "");
+    (*ostr)<<ULONG(bNamed ? pehe->ehe_ulOrdinal : 0);
+    (*ostr)<<ULONG(bNamed ? pehe->ehe_ulSourceHash : 0);
+    (*ostr)<<slState;
+  }
+}
+
+/* Read it back: a frame resumes where it was if its procedure is unchanged (same hash).
+   At the first frame whose procedure changed or is gone, the rest of the stack is
+   dropped and, once the world is read, that procedure restarts from its entry (if it
+   takes EVoid) or the frame below gets the return event. The bottom frame (Main) is
+   never restarted: it keeps its old code. */
+void CRationalEntity::ReadNamedStateStack_t(CTStream *istr)
+{
+  istr->ExpectID_t("STKN");
+  INDEX ctStates;
+  (*istr)>>ctStates;
+  BOOL bDropped = FALSE;
+  for (INDEX iState=0; iState<ctStates; iState++) {
+    CTString strClass, strProcedure;
+    ULONG ulOrdinal, ulHash;
+    SLONG slRaw;
+    (*istr)>>strClass>>strProcedure>>ulOrdinal>>ulHash>>slRaw;
+    if (bDropped) {
+      continue;
+    }
+    CDLLEntityClass *pdec = strClass=="" ? NULL : en_pecClass->ec_pdecDLLClass->ClassInHierarchy(strClass);
+    const CEventHandlerEntry *pehe = pdec==NULL ? NULL : pdec->OwnHandlerEntry(strProcedure, ulOrdinal);
+    if (pehe!=NULL && pehe->ehe_ulSourceHash==ulHash) {
+      en_stslStateStack.Push() = pehe->ehe_slState;
+      continue;
+    }
+    // changed or gone: restart the procedure if it can be, else return to the caller
+    bDropped = TRUE;
+    const CEventHandlerEntry *peheEntry = pdec==NULL ? NULL : pdec->OwnHandlerEntry(strProcedure, 0);
+    NamedStateFixup &fix = _aNamedStateFixups.Push();
+    fix.penEntity = this;
+    if (iState>0 && peheEntry!=NULL && peheEntry->ehe_bVoidEntry) {
+      en_stslStateStack.Push() = peheEntry->ehe_slState;
+      fix.bRestart = TRUE;
+    } else if (iState>0) {
+      fix.bRestart = FALSE;
+    }
+    if (iState>0) {
+      CPrintF("%s.%s changed since the save; %s\n", (const char *)strClass, (const char *)strProcedure,
+        fix.bRestart ? "restarting it" : "returning to its caller");
+    } else {
+      // the bottom frame can't be restarted: keep its old code, if this class still has it
+      CDLLEntityClass *pdecOwner = NULL;
+      en_stslStateStack.Push() = en_pecClass->ec_pdecDLLClass->HandlerEntryForState(slRaw, &pdecOwner)!=NULL ? slRaw : 1;
+      _aNamedStateFixups.Pop();
+      CPrintF("Warning: %s.%s changed since the save; it may not resume correctly\n",
+        (const char *)strClass, (const char *)strProcedure);
+    }
+  }
+}
+
+void ResolveNamedStateFixups(void)
+{
+  for (INDEX i=0; i<_aNamedStateFixups.Count(); i++) {
+    NamedStateFixup &fix = _aNamedStateFixups[i];
+    CRationalEntity *pen = (CRationalEntity *)(CEntity *)fix.penEntity;
+    if (pen==NULL || (pen->GetFlags()&ENF_DELETED)) continue;
+    if (fix.bRestart) {
+      pen->HandleEvent(EVoid());
+    } else if (_pNamedStateReturnEvent!=NULL) {
+      pen->HandleEvent(*_pNamedStateReturnEvent());
+    }
+  }
+  _aNamedStateFixups.PopAll();
 }
 
 /*

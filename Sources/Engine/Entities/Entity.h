@@ -115,6 +115,17 @@ typedef CSelection<CEntity, ENF_SELECTED> CEntitySelection;
 ENGINE_API extern FLOAT (*_pDamageFilter)(CEntity *penInflictor, CEntity *penTarget,
   enum DamageType dmtType, FLOAT fAmount);
 
+class CEntityEvent;
+// Saves, demos and network snapshots store entity state by name (CSessionState sets this
+// while it writes): properties by C++ member name (chunk PRPN, levels keep PRPS) and the
+// state stack as (class, procedure, resume ordinal, procedure hash) frames (STKN).
+ENGINE_API extern BOOL _bWriteNamedEntityState;
+// The event a caller gets back when a called procedure that changed since the save is
+// dropped on load (the entity module sets it: its EEnd).
+ENGINE_API extern const CEntityEvent *(*_pNamedStateReturnEvent)(void);
+// After a world state is read, resume the frames that a changed procedure dropped.
+ENGINE_API void ResolveNamedStateFixups(void);
+
 class ENGINE_API CEntity {
 public:
   // type of function pointer used as AI event handler
@@ -786,6 +797,9 @@ public:
   virtual void Read_t( CTStream *istr);  // throw char *
   /* Write to stream. */
   virtual void Write_t( CTStream *ostr); // throw char *
+  /* The state stack by name (saves, demos, network; see _bWriteNamedEntityState). */
+  void WriteNamedStateStack_t(CTStream *ostr); // throw char *
+  void ReadNamedStateStack_t(CTStream *istr);  // throw char *
 
   /* Unwind stack to a given state. */
   void UnwindStack(SLONG slThisState);

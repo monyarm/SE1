@@ -61,7 +61,9 @@ struct HandlerInfo {
   char strFunction[256];
   char strProcedure[256];
   unsigned int ulOrdinal;
+  int bVoidEntry;   // a procedure's entry whose input event is EVoid (it can be restarted)
 };
+static int _bCurrentProcedureVoid = 0;
 static HandlerInfo *_paHandlerInfos = NULL;
 static int _ctHandlerInfos = 0;
 static int _caHandlerInfos = 0;  // capacity
@@ -141,6 +143,7 @@ void AddHandlerInfo(const char *strState, const char *strBaseState,
   strncpy(pInfo->strProcedure, strProcedure, 255);
   pInfo->strProcedure[255] = 0;
   pInfo->ulOrdinal = ulOrdinal;
+  pInfo->bVoidEntry = (ulOrdinal==0 && strProcedure[0]!=0) ? _bCurrentProcedureVoid : 0;
 }
 
 void OutputCollectedHandlers(unsigned int ulHash)
@@ -148,10 +151,10 @@ void OutputCollectedHandlers(unsigned int ulHash)
   for (int i = 0; i < _ctHandlerInfos; i++) {
     HandlerInfo *pInfo = &_paHandlerInfos[i];
     fprintf(_fTables, " {%s, %s, CEntity::pEventHandler(&%s::%s),"
-      "DEBUGSTRING(\"%s::%s\"), \"%s\", %u, 0x%08x},\n",
+      "DEBUGSTRING(\"%s::%s\"), \"%s\", %u, 0x%08x, %d},\n",
       pInfo->strState, pInfo->strBaseState, pInfo->strClass, pInfo->strFunction,
       pInfo->strClass, pInfo->strFunction,
-      pInfo->strProcedure, pInfo->ulOrdinal, ulHash);
+      pInfo->strProcedure, pInfo->ulOrdinal, ulHash, pInfo->bVoidEntry);
   }
   _ctHandlerInfos = 0;
 }
@@ -1085,7 +1088,7 @@ retired_states
       sprintf(strID, "0x%08x", iID);
       // Output retired handler immediately with hash 0
       fprintf(_fTables, " {%s, -1, CEntity::pEventHandler(&%s::%s),"
-        "DEBUGSTRING(\"%s::%s\"), \"%s\", 0, 0},\n",
+        "DEBUGSTRING(\"%s::%s\"), \"%s\", 0, 0, 0},\n",
         strID, _strCurrentClass, strName,
         _strCurrentClass, strName, "<retired>");
       fprintf(_fDeclaration, "  BOOL %s(const CEntityEvent &__eeInput);\n", strName);
@@ -1111,6 +1114,7 @@ procedure_implementation
     char strInputEventType[80];
     char strInputEventName[80];
     sscanf($3.strString, "%s %s", strInputEventType, strInputEventName);
+    _bCurrentProcedureVoid = strcmp(strInputEventType, "EVoid")==0;
 
     char strStateID[256];
     const char *strBaseStateID = "-1";

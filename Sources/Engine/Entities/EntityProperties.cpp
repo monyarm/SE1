@@ -111,7 +111,9 @@ BOOL CEntity::GetRetiredProperty(INDEX iPropertyNumber, INDEX &iValue)
 
 void CEntity::ReadProperties_t(CTStream &istrm) // throw char *
 {
-  istrm.ExpectID_t("PRPS");  // 'properties'
+  // by member name (saves, demos, network) or by ID (levels)
+  const BOOL bNamed = istrm.PeekID_t()==CChunkID("PRPN");
+  istrm.ExpectID_t(bNamed ? "PRPN" : "PRPS");  // 'properties'
   _aRetiredProperties.clear();
   CDLLEntityClass *pdecDLLClass = en_pecClass->ec_pdecDLLClass;
   INDEX ctProperties;
@@ -122,6 +124,10 @@ void CEntity::ReadProperties_t(CTStream &istrm) // throw char *
   // for all saved properties
   for(INDEX iProperty=0; iProperty<ctProperties; iProperty++) {
     pdecDLLClass->dec_ctProperties;
+    CTString strMember;
+    if (bNamed) {
+      istrm>>strMember;
+    }
     // read packed identifier
     ULONG ulIDAndType;
     istrm>>ulIDAndType;
@@ -131,10 +137,18 @@ void CEntity::ReadProperties_t(CTStream &istrm) // throw char *
     ulID = ulIDAndType>>8;
     eptType = (CEntityProperty::PropertyType )(ulIDAndType&0x000000FFUL);
 
-    // get the property with that ID and type
-    CEntityProperty *pepProperty = PropertyForTypeAndID(eptType, ulID);
+    // get the property with that ID and type (by name: that member, if its type is the same)
+    CEntityProperty *pepProperty;
+    if (bNamed) {
+      pepProperty = strMember=="" ? NULL : pdecDLLClass->PropertyForMemberName(strMember);
+      if (pepProperty!=NULL && pepProperty->ep_eptType!=eptType) {
+        pepProperty = NULL;
+      }
+    } else {
+      pepProperty = PropertyForTypeAndID(eptType, ulID);
+    }
     // if not found, but it is a string
-    if (pepProperty == NULL && eptType==CEntityProperty::EPT_STRING) {
+    if (pepProperty == NULL && !bNamed && eptType==CEntityProperty::EPT_STRING) {
       // maybe that became translatable string try that
       pepProperty = PropertyForTypeAndID(CEntityProperty::EPT_STRINGTRANS, ulID);
       // NOTE: it is still loaded as string, without translation chunk,
@@ -439,7 +453,7 @@ void CEntity::WriteProperties_t(CTStream &ostrm) // throw char *
     ctProperties+=pdecDLLClass->dec_ctProperties;
   }}
 
-  ostrm.WriteID_t("PRPS");  // 'properties'
+  ostrm.WriteID_t(_bWriteNamedEntityState ? "PRPN" : "PRPS");  // 'properties'
   // write number of properties
   ostrm<<ctProperties;
 
@@ -455,6 +469,10 @@ void CEntity::WriteProperties_t(CTStream &ostrm) // throw char *
       ULONG ulID = epProperty.ep_ulID;
       ULONG ulType = (ULONG)epProperty.ep_eptType;
       ULONG ulIDAndType = (ulID<<8)|ulType;
+      // by name: the member's name first
+      if (_bWriteNamedEntityState) {
+        ostrm<<CTString(epProperty.ep_strMember!=NULL ? epProperty.ep_strMember : "");
+      }
       // write the packed identifier
       ostrm<<ulIDAndType;
 

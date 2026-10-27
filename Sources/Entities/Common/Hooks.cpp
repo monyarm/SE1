@@ -1,4 +1,5 @@
 #include "Entities/StdH/StdH.h"
+#include <Entities/Global.h>
 #include <Engine/Script/Se1Lua.h>
 #include <sol/sol.hpp>
 #include <Entities/Player.h>
@@ -115,6 +116,12 @@ static FLOAT FilterDamage(CEntity *penInflictor, CEntity *penTarget, enum Damage
   return fAmount;
 }
 
+static const CEntityEvent *NamedStateReturnEvent(void)
+{
+  static EEnd eEnd;
+  return &eEnd;
+}
+
 void Hooks_Load(void)
 {
   if (_bLoaded) return;
@@ -131,6 +138,8 @@ void Hooks_Load(void)
     else if (fn.valid() && fn.get_type() != sol::type::lua_nil) FatalError("hooks.lua: %s must be a function", _astrHooks[i]);
   }
   if (_afnHooks[2].valid()) _pDamageFilter = &FilterDamage;
+  // a procedure dropped on load (it changed since the save) returns EEnd to its caller
+  _pNamedStateReturnEvent = &NamedStateReturnEvent;
   // which hooks exist changes what the game does, so the join check compares it
   SE_LuaAddCRC("Scripts\\Lua\\hooks", 1 + (_afnHooks[0].valid() ? 2 : 0) + (_afnHooks[1].valid() ? 4 : 0) + (_afnHooks[2].valid() ? 8 : 0));
   if (ctHooks > 0) CPrintF("hooks.lua: %d hook(s)\n", ctHooks);

@@ -1719,6 +1719,9 @@ void CSessionState::ReadWorldAndState_t(CTStream *pstr)   // throw char *
   }
 
   _pNetwork->ga_World.UnlockAll();
+
+  // resume what a procedure changed since the snapshot dropped (named entity state)
+  ResolveNamedStateFixups();
 }
 
 void CSessionState::ReadRememberedLevels_t(CTStream *pstr)
@@ -1786,7 +1789,15 @@ void CSessionState::WriteWorldAndState_t(CTStream *pstr)   // throw char *
 
   // write world situation
   _pNetwork->ga_World.LockAll();
-  _pNetwork->ga_World.WriteState_t(pstr, TRUE);
+  // entities by name: saves, demos and network snapshots (levels keep the numbered form)
+  _bWriteNamedEntityState = TRUE;
+  try {
+    _pNetwork->ga_World.WriteState_t(pstr, TRUE);
+  } catch (const char *) {
+    _bWriteNamedEntityState = FALSE;
+    throw;
+  }
+  _bWriteNamedEntityState = FALSE;
 
   // write number of entities in timer list
   pstr->WriteID_t("TMRS");   // timers
