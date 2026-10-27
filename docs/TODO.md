@@ -203,6 +203,10 @@ plan. Ordered roughly by the recommended implementation sequence.
     Playback compares; the first difference prints `Demo desync at ...` with the
     lines that differ, so a weapon doing less damage or missing shows as its hit.
     A change in behaviour means re-recording the demos.
+  - A save stores its state (the behaviour record, every comparable property by
+    `Class.member`, think timer and state stack) and loading compares: `Save check:
+    N lines match` or the lines that differ. `tools/save-test.sh` saves and loads in
+    the middle of the arena fight; `check.sh` runs it for both games.
   - A property is saved under its declaring class too (`CEnemyBase.m_fViewAngle`):
     some classes declare a member of the same name as their base's.
   - Runtime classes carry no retirements (no `retired` procedures or never-true

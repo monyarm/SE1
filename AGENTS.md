@@ -12,7 +12,8 @@ merged into one `Sources/` and deleted — do not reintroduce them.
 - `games/` — game data: `games/base/`, `games/Sam1/{TFE,TSE}/game.toml`
   (`[game.tfe]` / `[game.tse]`), plus per-game `fixups.toml` and `netricsa/models/`.
 - `tools/` — dev harness only (`check.sh`, `smoke.sh`, `hudcmp.sh`, `run.sh`, `se1-env.sh`,
-  `golden-ids.py`, `classify-entities.py`, `extract-compmodels.py`). Engine/tool
+  `golden-ids.py`, `classify-entities.py`, `extract-compmodels.py`, `record-demo.sh`,
+  `demo-hits.py`, `save-test.sh`, `xvfb.sh`, and the test demos in `demos/`). Engine/tool
   sources live in `Sources/`, not here.
 - `docs/` — `FEATURES.md`, `BUGFIX.md`, `TODO.md`, `SPLITTING.md`, `CORPUS.md`,
   `GAMES.md`.
@@ -36,6 +37,9 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   `tools/record-demo.sh <build> <tfe|tse>` and check `tools/demo-hits.py` (every
   weapon should hit, every enemy die). Needs `SE1_TFE_DATA` / `SE1_TSE_DATA` (Steam dirs by default).
   Modules load from beside the exe (or its `Debug/`).
+- `tools/save-test.sh <build> <tfe|tse>` — quicksave mid-fight in the test arena, quickload,
+  keep playing. A save stores its state and loading compares (`Save check: N lines
+  match`, or the properties that differ by `Class.member`); `check.sh` runs it.
 - **Never open a game window on the user's screen.** Smoke tests, `check.sh`, demo
   recording and playback, and manual runs always use a fake X server (Xvfb). The agent's
   shell may have the user's `DISPLAY` (e.g. `:0`), so never rely on it or on a
