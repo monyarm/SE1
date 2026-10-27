@@ -7,7 +7,6 @@ ammo.types.napalm = {
   value = 200,
   name = "Napalm",
   icon = "anapalm",
-  old_save = { count = 48, max = 49 },
   old_pack = 14,
 }
 ammo.types.sniper_bullets = {
@@ -16,7 +15,6 @@ ammo.types.sniper_bullets = {
   value = 200,
   name = "Sniper bullets",
   icon = "asniperbullets",
-  old_save = { count = 54, max = 55 },
   old_pack = 17,
 }
 

@@ -79,9 +79,6 @@ def collect():
 # Read_t loads old saves and levels through CEntity::GetRetiredProperty). They may
 # vanish from the baseline, and must never be declared again with another meaning.
 RETIRED = {
-    # ammo counts/maximums, now ammo.lua types (`old_save` maps them)
-    ("CPlayerWeapons", n) for n in range(40, 56)
-} | {
     # AmmoPack per-type amounts, now ammo.lua types (`old_pack` maps them)
     ("CAmmoPack", n) for n in range(10, 18)
 }
@@ -89,28 +86,8 @@ RETIRED = {
 
 # Procedures removed on purpose: their state codes stay reserved (`retired N Target;`
 # in the .es), so the codes after them keep their meaning; their rows may vanish.
-RETIRED_PROCEDURES = {
-    ("CPlayerWeapons", "FireSingleShotgun"),   # the single shotgun is weapons.lua data
-    ("CPlayerWeapons", "FireRocketLauncher"),  # the rocket launcher too
-    ("CPlayerWeapons", "FireGrenadeLauncher"),  # and the grenade launcher
-    ("CPlayerWeapons", "FireDoubleShotgun"),
-    ("CPlayerWeapons", "FireTommyGun"),
-    ("CPlayerWeapons", "TommyGunStart"),
-    ("CPlayerWeapons", "TommyGunStop"),
-    ("CPlayerWeapons", "FireLaser"),
-    ("CPlayerWeapons", "SwingKnife"),
-    ("CPlayerWeapons", "FireSniper"),
-    ("CPlayerWeapons", "FlamerStart"),
-    ("CPlayerWeapons", "FlamerFire"),
-    ("CPlayerWeapons", "FlamerStop"),
-    ("CPlayerWeapons", "ChainsawFire"),
-    ("CPlayerWeapons", "ChainsawBringUp"),
-    ("CPlayerWeapons", "CannonFireStart"),
-    ("CPlayerWeapons", "FireColt"),
-    ("CPlayerWeapons", "ReloadColt"),
-    ("CPlayerWeapons", "FireDoubleColt"),
-    ("CPlayerWeapons", "ReloadDoubleColt"),
-}
+# Only level classes need this; runtime classes are saved by name.
+RETIRED_PROCEDURES = set()
 
 
 def runtime_classes(rows):

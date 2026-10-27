@@ -8,9 +8,8 @@
 --   name   the pickup message
 --   icon   the HUD preset's texture key
 --   pack   a new ammo pack's amount (default: max)
---   old_save, old_pack: the property numbers this type had in PlayerWeapons (count,
---          max) and AmmoPack before ammo became data, so old saves and levels load;
---          new types leave them out
+--   old_pack: the property number this type had in AmmoPack before ammo became
+--          data, so old levels load; new types leave it out
 -- Pickups are the level items, found by `id`, their AmmoItemType number in level
 -- files. Each gives one type, multiplied by the ammo-quantity setting when it
 -- spawns, and is refused when the player is full. `per_pickup` marks the two
@@ -26,7 +25,6 @@ ammo.types = {
     value = 10,
     name = "Bullets",
     icon = "abullets",
-    old_save = { count = 40, max = 41 },
     old_pack = 11,
   },
   shells = {
@@ -35,7 +33,6 @@ ammo.types = {
     value = 70,
     name = "Shells",
     icon = "ashells",
-    old_save = { count = 42, max = 43 },
     old_pack = 10,
   },
   rockets = {
@@ -44,7 +41,6 @@ ammo.types = {
     value = 150,
     name = "Rockets",
     icon = "arockets",
-    old_save = { count = 44, max = 45 },
     old_pack = 12,
   },
   grenades = {
@@ -53,7 +49,6 @@ ammo.types = {
     value = 150,
     name = "Grenades",
     icon = "agrenades",
-    old_save = { count = 46, max = 47 },
     old_pack = 13,
   },
   electricity = {
@@ -62,7 +57,6 @@ ammo.types = {
     value = 250,
     name = "Cells",
     icon = "aelectricity",
-    old_save = { count = 50, max = 51 },
     old_pack = 15,
   },
   ironballs = {
@@ -71,7 +65,6 @@ ammo.types = {
     value = 700,
     name = "Cannonballs",
     icon = "aironball",
-    old_save = { count = 52, max = 53 },
     old_pack = 16,
   },
 }

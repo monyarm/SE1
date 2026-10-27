@@ -54,12 +54,7 @@ static void load(void)
     at.icon = icon ? *icon : "";
     sol::optional<int> pack = d["pack"];
     at.pack = pack ? *pack : at.max;
-    at.old_count = at.old_max = at.old_pack = -1;
-    sol::optional<sol::table> old = d["old_save"];
-    if (old) {
-      at.old_count = field<int>(*old, at.key, "count");
-      at.old_max = field<int>(*old, at.key, "max");
-    }
+    at.old_pack = -1;
     sol::optional<int> oldPack = d["old_pack"];
     if (oldPack) at.old_pack = *oldPack;
     _aatTypes.push_back(at);
@@ -113,7 +108,7 @@ static void load(void)
   char ach[64];
   for (size_t i = 0; i < _aatTypes.size(); i++) {
     const AmmoType &at = _aatTypes[i];
-    snprintf(ach, sizeof(ach), "|%d|%d|%d|%d|%d|%d|%d|", at.id, at.max, at.value, at.pack, at.old_count, at.old_max, at.old_pack);
+    snprintf(ach, sizeof(ach), "|%d|%d|%d|%d|%d|", at.id, at.max, at.value, at.pack, at.old_pack);
     strDump += "type|" + at.key + ach + at.label + "\n";
   }
   for (size_t i = 0; i < _aapPickups.size(); i++) {

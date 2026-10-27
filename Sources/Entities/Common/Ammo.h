@@ -23,9 +23,9 @@ struct AmmoType {
   std::string label;  // name, the pickup message (`name` is an ECC keyword)
   std::string icon;   // the HUD preset's texture key
   int pack;           // a new ammo pack's amount (`pack`, default max)
-  // the properties this type had before it became data, for old saves and levels
-  // (`old_save = { count, max }` in PlayerWeapons, `old_pack` in AmmoPack); -1 if none
-  int old_count, old_max, old_pack;
+  // the AmmoPack property this type had before it became data, for old levels
+  // (`old_pack`); -1 if none
+  int old_pack;
 };
 
 // A level item, found by its AmmoItemType number.

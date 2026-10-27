@@ -413,8 +413,7 @@ properties:
  35 FLOAT3D m_vBulletSource = FLOAT3D(0,0,0), // bullet launch position remembered here
  36 FLOAT3D m_vBulletTarget = FLOAT3D(0,0,0), // bullet hit (if hit) position remembered here
 
-// 40-55: the ammo counts and maximums, now data (ammo.lua `old_save` maps old saves);
-// retired, never reuse these numbers
+// 40-55: the ammo counts and maximums of original saves, now saved by ammo type name
 
 // weapons specific
 // knife
@@ -2031,25 +2030,16 @@ functions:
     m_aiAmmo.PopAll();
     m_aiMaxAmmo.PopAll();
     AmmoReady();
-    if (istr->PeekID_t()==CChunkID("AMMN")) {
-      istr->ExpectID_t("AMMN");
-      INDEX ct;
-      (*istr)>>ct;
-      for (INDEX i=0; i<ct; i++) {
-        CTString strKey;
-        INDEX iCount, iMax;
-        (*istr)>>strKey>>iCount>>iMax;
-        // a type no script defines any more is dropped
-        const INDEX iType = Ammo_TypeIndex((const char *)strKey);
-        if (iType>=0) { m_aiAmmo[iType] = iCount; m_aiMaxAmmo[iType] = iMax; }
-      }
-    } else {
-      // a save from before: the counts were properties, which ammo.lua names
-      for (INDEX i=0; i<m_aiAmmo.Count(); i++) {
-        const AmmoType &at = Ammo_Types()[i];
-        if (at.old_count>=0) { GetRetiredProperty(at.old_count, m_aiAmmo[i]); }
-        if (at.old_max>=0) { GetRetiredProperty(at.old_max, m_aiMaxAmmo[i]); }
-      }
+    istr->ExpectID_t("AMMN");
+    INDEX ct;
+    (*istr)>>ct;
+    for (INDEX i=0; i<ct; i++) {
+      CTString strKey;
+      INDEX iCount, iMax;
+      (*istr)>>strKey>>iCount>>iMax;
+      // a type no script defines any more is dropped
+      const INDEX iType = Ammo_TypeIndex((const char *)strKey);
+      if (iType>=0) { m_aiAmmo[iType] = iCount; m_aiMaxAmmo[iType] = iMax; }
     }
   }
   export void Copy(CEntity &enOther, ULONG ulFlags)
@@ -2590,12 +2580,6 @@ procedures:
       // a weapons.lua weapon's ready_steps (the chainsaw's engine)
       WeaponData_RunInstant(this, "ready_steps");
 
-    // knife change stand (disabled: ChangeKnifeStand is empty/commented)
-    // keep this branch with a never-true condition to preserve state code numbering
-    } else if (m_iWantedWeapon == WEAPON_NONE) {
-      // mark that weapon change has ended
-      m_tmWeaponChangeRequired = 0.0f;
-      autocall ChangeKnifeStand() EEnd;
 /*    // pipebomb reload
     } else if (m_iWantedWeapon == WEAPON_PIPEBOMB) {
       // mark that weapon change has ended
@@ -2786,17 +2770,8 @@ procedures:
     // a weapons.lua weapon that spins up before it fires (the minigun)
     if (WeaponData_HasList(this, "spin_up_steps")) {
       jump MiniGunSpinUp();
-    // (the flamer's branch was here; ECC numbers Fire()'s states by its if chain, so it stays)
-    } else if (m_iCurrentWeapon==WEAPON_NONE) {
-      NOTHING;
-    // (the chainsaw's branch was here; ECC numbers Fire()'s states by its if chain, so it stays)
-    } else if (m_iCurrentWeapon==WEAPON_NONE) {
-      NOTHING;
 /*  } else if (m_iCurrentWeapon==WEAPON_GHOSTBUSTER) {
       autocall GhostBusterStart() EEnd;   */
-    // (the laser's branch was here; ECC numbers Fire()'s states by its if chain, so it stays)
-    } else if (m_iCurrentWeapon==WEAPON_NONE) {
-      NOTHING;
     // a weapons.lua weapon's start_steps (the tommygun's)
     } else if (WeaponData_HasList(this, "start_steps")) {
       autocall FireDataStart() EEnd;
@@ -2838,41 +2813,6 @@ procedures:
   };
 
     
-  // SwingKnife was here (the knife is weapons.lua data); its states stay reserved
-  retired 13 FireData;
-  
-  // FireColt was here (the colt is weapons.lua data); its states stay reserved
-  retired 3 FireData;
-
-  // ReloadColt was here (the colt is weapons.lua data); its states stay reserved
-  retired 3 FireDataReload;
-
-  // FireDoubleColt was here (the double colt is weapons.lua data); its states stay reserved
-  retired 5 FireData;
-
-  // ReloadDoubleColt was here (the double colt is weapons.lua data); its states stay reserved
-  retired 5 FireDataReload;
-
-  // ***************** FIRE SINGLESHOTGUN *****************
-  // FireSingleShotgun was here: the single shotgun is data now (FireData). Its state IDs
-  // stay reserved so the procedures below keep theirs, as saves and demos store them.
-  retired 7 FireData;
-
-  // FireDoubleShotgun was here (the double shotgun is weapons.lua data); its states stay reserved
-  retired 7 FireData;
-
-  // TommyGunStart was here (the tommygun is weapons.lua data); its states stay reserved
-  retired 1 FireDataStart;
-
-  // TommyGunStop was here (the tommygun is weapons.lua data); its states stay reserved
-  retired 1 FireDataStop;
-
-  // FireTommyGun was here (the tommygun is weapons.lua data); its states stay reserved
-  retired 5 FireData;
-
-  // FireSniper was here (the sniper is weapons.lua data); its states stay reserved
-  retired 7 FireData;
-  
   
   // ***************** FIRE MINIGUN *****************
   MiniGunSpinUp() {
@@ -3007,12 +2947,6 @@ procedures:
     jump Idle();
   };
 
-  // FireRocketLauncher was here (the rocket launcher is weapons.lua data); its states stay reserved
-  retired 7 FireData;
-
-  // FireGrenadeLauncher was here (the grenade launcher is weapons.lua data); its states stay reserved
-  retired 16 FireData;
-
 /*
   // ***************** FIRE PIPEBOMB *****************
   FirePipeBomb() {
@@ -3091,24 +3025,6 @@ procedures:
     return EEnd();
   };*/
 
-  // FlamerStart was here (the flamer is weapons.lua data); its states stay reserved
-  retired 5 FireDataStart;
-
-  // FlamerFire was here (the flamer is weapons.lua data); its states stay reserved
-  retired 5 FireData;
-
-  // FlamerStop was here (the flamer is weapons.lua data); its states stay reserved
-  retired 3 FireDataStop;
-  
-  // ChainsawFire was here (the chainsaw is weapons.lua data); its states stay reserved
-  retired 9 FireData;
-
-  // ChainsawBringUp was here (the chainsaw is weapons.lua data); its states stay reserved
-  retired 3 FireDataStop;
-
-  // FireLaser was here (the laser is weapons.lua data); its states stay reserved
-  retired 5 FireData;
-
   /*
   // ***************** FIRE GHOSTBUSTER *****************
   GhostBusterStart() {
@@ -3153,12 +3069,6 @@ procedures:
   };
   */
 
-  // ***************** FIRE CANNON *****************
-
-  // CannonFireStart was here (the iron cannon is weapons.lua data); its states stay reserved
-  retired 11 FireDataSingle;
-
-
   /*
    *  >>>---   RELOAD WEAPON   ---<<<
    */
@@ -3169,9 +3079,6 @@ procedures:
     // a weapons.lua weapon's reload_steps (the colts')
     if (WeaponData_HasList(this, "reload_steps")) {
       autocall FireDataReload() EEnd;
-    // (the double colt's branch was here; ECC numbers Reload()'s states by it, so it stays)
-    } else if (m_iCurrentWeapon == WEAPON_NONE) {
-      autocall FireDataReload() EEnd;
 /*    } else if (m_iCurrentWeapon == WEAPON_PIPEBOMB) {
       autocall ReloadPipeBomb() EEnd;*/
     }
@@ -3179,25 +3086,6 @@ procedures:
     jump Idle();
   };
 
-
-  /*
-   *  >>>---   KNIFE STAND CHANGE   ---<<<
-   */
-  ChangeKnifeStand(EVoid) {
-/*    if (m_iKnifeStand==1) {
-      // change from knife stand 1 to stand 3
-      m_moWeapon.PlayAnim(KNIFE_ANIM_STAND1TOSTAND3, 0);
-      autowait(m_moWeapon.GetAnimLength(KNIFE_ANIM_STAND1TOSTAND3));
-      m_iKnifeStand = 3;
-    } else if (m_iKnifeStand==3) {
-      // change from knife stand 3 to stand 1
-      m_moWeapon.PlayAnim(KNIFE_ANIM_STAND3TOSTAND1, 0);
-      autowait(m_moWeapon.GetAnimLength(KNIFE_ANIM_STAND3TOSTAND1));
-      m_iKnifeStand = 1;
-    }
-    */
-    return EEnd();
-  };
 
   ChangeToIronCannon(EVoid)
   {
