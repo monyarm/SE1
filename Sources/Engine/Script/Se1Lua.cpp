@@ -17,6 +17,7 @@
 #include <sol/sol.hpp>
 #include <algorithm>
 #include <fstream>
+#include <map>
 #include <sstream>
 #include <stdexcept>
 #include <stdio.h>
@@ -59,7 +60,7 @@ static const int LAYER_TOP = -2;   // search from the top
 // Finds `rel` ('/'-separated, relative): the content VFS first (archives and
 // folders, last-wins, as for any file), then the game's shipped data directories,
 // highest first. With `iBelow` it looks only in the layers under that one.
-static bool find_script(const std::string &rel, std::string &code, int iBelow, int &iLayer)
+static bool find_script_file(const std::string &rel, std::string &code, int iBelow, int &iLayer)
 {
   iLayer = LAYER_VFS;
   if (iBelow != LAYER_TOP) {
@@ -87,6 +88,26 @@ static bool find_script(const std::string &rel, std::string &code, int iBelow, i
     if (read_file(dirs[i] + "/" + rel, code)) { iLayer = i; return true; }
   }
   return false;
+}
+
+// The gameplay scripts (what the loaders SE_LuaAddGameplayLoader names read, with
+// their base_script chains and modules): each lookup and what it found. A save
+// keeps them, so loading it runs these copies, not whatever the files say now.
+struct ScriptCopy { std::string code; int iLayer; };
+static std::map<std::pair<std::string, int>, ScriptCopy> _mapGameplayScripts;
+static bool _bRecordScripts = false, _bUseCopies = false;
+static std::vector<void (*)(void)> _apfnGameplayLoaders;
+
+static bool find_script(const std::string &rel, std::string &code, int iBelow, int &iLayer)
+{
+  const std::pair<std::string, int> key(rel, iBelow);
+  if (_bUseCopies) {
+    std::map<std::pair<std::string, int>, ScriptCopy>::const_iterator it = _mapGameplayScripts.find(key);
+    if (it != _mapGameplayScripts.end()) { code = it->second.code; iLayer = it->second.iLayer; return true; }
+  }
+  if (!find_script_file(rel, code, iBelow, iLayer)) return false;
+  if (_bRecordScripts) { ScriptCopy &sc = _mapGameplayScripts[key]; sc.code = code; sc.iLayer = iLayer; }
+  return true;
 }
 
 static int lua_base_script(lua_State *L);
@@ -492,7 +513,10 @@ static std::vector<std::pair<std::string, uint32_t> > _aLuaCRCs;
 void SE_LuaAddCRC(const char *strName, uint32_t ulCRC)
 {
   if (ulCRC == 0) ulCRC = 1;   // 0 asks the table to read a file
-  _aLuaCRCs.push_back(std::make_pair(std::string(strName), ulCRC));
+  size_t i = 0;
+  while (i < _aLuaCRCs.size() && _aLuaCRCs[i].first != strName) i++;
+  if (i == _aLuaCRCs.size()) _aLuaCRCs.push_back(std::make_pair(std::string(strName), ulCRC));
+  else _aLuaCRCs[i].second = ulCRC;
   const BOOL bOld = CRCT_bGatherCRCs;
   CRCT_bGatherCRCs = TRUE;
   try { CRCT_AddFile_t(CTString(strName), ulCRC); } catch (const char *) {}
@@ -509,6 +533,55 @@ void SE_LuaActivateCRCs(void)
 void SE_LuaForgetModules(void)
 {
   if (_ptLoaded != NULL) *_ptLoaded = SE_Lua().create_table();
+}
+
+void SE_LuaAddGameplayLoader(void (*pfnLoad)(void))
+{
+  if (std::find(_apfnGameplayLoaders.begin(), _apfnGameplayLoaders.end(), pfnLoad) == _apfnGameplayLoaders.end()) {
+    _apfnGameplayLoaders.push_back(pfnLoad);
+  }
+}
+
+static void load_gameplay(bool bCopies)
+{
+  if (!bCopies) _mapGameplayScripts.clear();
+  SE_LuaForgetModules();
+  _bUseCopies = bCopies;
+  _bRecordScripts = true;
+  for (size_t i = 0; i < _apfnGameplayLoaders.size(); i++) _apfnGameplayLoaders[i]();
+  _bRecordScripts = false;
+  _bUseCopies = false;
+}
+
+void SE_LuaLoadGameplay(void) { load_gameplay(false); }
+
+void SE_LuaWriteGameplay_t(CTStream *pstr)
+{
+  pstr->WriteID_t("LUAG");
+  (*pstr)<<INDEX(_mapGameplayScripts.size());
+  for (std::map<std::pair<std::string, int>, ScriptCopy>::const_iterator it = _mapGameplayScripts.begin(); it != _mapGameplayScripts.end(); ++it) {
+    (*pstr)<<CTString(it->first.first.c_str())<<INDEX(it->first.second)<<INDEX(it->second.iLayer);
+    (*pstr)<<INDEX(it->second.code.size());
+    pstr->Write_t(it->second.code.data(), it->second.code.size());
+  }
+}
+
+void SE_LuaReadGameplay_t(CTStream *pstr)
+{
+  pstr->ExpectID_t("LUAG");
+  INDEX ct;
+  (*pstr)>>ct;
+  _mapGameplayScripts.clear();
+  for (INDEX i = 0; i < ct; i++) {
+    CTString strRel;
+    INDEX iBelow, iLayer, ctBytes;
+    (*pstr)>>strRel>>iBelow>>iLayer>>ctBytes;
+    ScriptCopy &sc = _mapGameplayScripts[std::make_pair(std::string((const char *)strRel), (int)iBelow)];
+    sc.iLayer = iLayer;
+    sc.code.resize(ctBytes);
+    if (ctBytes > 0) pstr->Read_t(&sc.code[0], ctBytes);
+  }
+  load_gameplay(true);
 }
 
 bool SE_LuaRunFile(const char *path, sol::object &result)

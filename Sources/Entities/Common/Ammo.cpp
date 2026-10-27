@@ -29,6 +29,9 @@ template<class T> static T field(const sol::table &t, const std::string &key, co
 
 static void load(void)
 {
+  _aatTypes.clear();
+  _aapPickups.clear();
+  _aiHudOrder.clear();
   SE_LuaRandomSeed(1);
   sol::object result;
   if (!SE_LuaRunFile("ammo.lua", result) || result.get_type() != sol::type::table) {
@@ -130,6 +133,8 @@ static void load(void)
   SE_LuaAddCRC("Scripts\\Lua\\ammo", ulCRC);
   CPrintF("ammo.lua: %d types, %d pickups, CRC %08x\n", (int)_aatTypes.size(), (int)_aapPickups.size(), ulCRC);
 }
+
+void Ammo_Forget(void) { _bLoaded = false; }
 
 void Ammo_Load(void)
 {

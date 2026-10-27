@@ -12,6 +12,7 @@ static bool _bLoaded = false;
 
 static void load(void)
 {
+  _mapProjectiles.clear();
   SE_LuaRandomSeed(1);
   sol::object result;
   if (!SE_LuaRunFile("projectiles.lua", result) || result.get_type() != sol::type::table) {
@@ -39,6 +40,8 @@ static void load(void)
   SE_LuaAddCRC("Scripts\\Lua\\projectiles", ulCRC);
   CPrintF("projectiles.lua: %d projectiles, CRC %08x\n", (int)_mapProjectiles.size(), ulCRC);
 }
+
+void Projectiles_Forget(void) { _bLoaded = false; }
 
 void Projectiles_Load(void)
 {

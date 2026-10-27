@@ -5,6 +5,9 @@
 #include <algorithm>
 #include "Entities/Common/Ammo.h"
 #include "Entities/Common/Weapons.h"
+#include "Entities/Common/Projectiles.h"
+#include "Entities/Common/Hooks.h"
+#include "Entities/Common/WeaponData.h"
 
 static const int MAX_WEAPON_ID = 30;   // the available-weapons mask and the wpn_* arrays
 
@@ -63,6 +66,11 @@ template<class T> static T opt(const sol::table &t, const char *strField, T def)
 
 static void load(void)
 {
+  _awdWeapons.clear();
+  _aiOrder.clear();
+  _aaiSlots.clear();
+  _ulMask = _ulStartMask = 0;
+  _mapTables.clear();
   SE_LuaRandomSeed(1);
   sol::object result;
   if (!SE_LuaRunFile("weapons.lua", result) || result.get_type() != sol::type::table) {
@@ -189,8 +197,24 @@ static void load(void)
   CPrintF("weapons.lua: %d weapons, %d slots, CRC %08x\n", (int)_awdWeapons.size(), (int)_aaiSlots.size(), ulCRC);
 }
 
+void Weapons_Forget(void) { _bLoaded = false; }
+
+// at each level start (SE_LuaLoadGameplay): the gameplay data again, from that level's scripts
+static void load_gameplay(void)
+{
+  Ammo_Forget();
+  Weapons_Forget();
+  Projectiles_Forget();
+  Hooks_Forget();
+  WeaponData_ForgetPrecache();
+  Weapons_Load();
+  Projectiles_Load();
+  Hooks_Load();
+}
+
 void Weapons_Load(void)
 {
+  SE_LuaAddGameplayLoader(&load_gameplay);
   Ammo_Load();
   if (_bLoaded) return;
   _bLoaded = true;

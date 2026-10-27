@@ -18,6 +18,7 @@ class CPlayer;
 
 // Loads hooks.lua (once) and installs the damage filter when on_damage exists.
 void Hooks_Load(void);
+void Hooks_Forget(void);   // the next Hooks_Load reads hooks.lua again
 // on_pickup(ctx, { kind = "ammo"|"pack"|"weapon", key = ..., gives = { type = n } }):
 // false refuses it, a table of type = amount replaces what it gives. aiAmounts (one
 // per Ammo_Types() entry, or NULL for a weapon) holds the usual amounts and gets the

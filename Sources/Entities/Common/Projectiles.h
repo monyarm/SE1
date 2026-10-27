@@ -11,6 +11,7 @@
 
 // Loads projectiles.lua (once; FatalError when it is missing or wrong).
 void Projectiles_Load(void);
+void Projectiles_Forget(void);   // the next Projectiles_Load reads projectiles.lua again
 // A number of projectile `strProjectile` for this game mode (FatalError when the
 // projectile or the number is missing).
 float Projectile_Number(const char *strProjectile, const char *strKey, bool bCooperative);

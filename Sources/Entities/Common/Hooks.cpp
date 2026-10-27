@@ -122,10 +122,14 @@ static const CEntityEvent *NamedStateReturnEvent(void)
   return &eEnd;
 }
 
+void Hooks_Forget(void) { _bLoaded = false; }
+
 void Hooks_Load(void)
 {
   if (_bLoaded) return;
   _bLoaded = true;
+  for (int i = 0; i < 3; i++) _afnHooks[i] = sol::protected_function();
+  _pDamageFilter = NULL;
   sol::object result;
   if (!SE_LuaRunFile("hooks.lua", result) || result.get_type() != sol::type::table) {
     FatalError("hooks.lua could not be loaded (see the console)");

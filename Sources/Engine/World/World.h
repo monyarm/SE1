@@ -43,6 +43,12 @@ enum WorldMirrorType {
   WMT_Z,
 };
 
+// A save's copy of its level (CNetworkLibrary::Save_t/Load_t): LoadBrushes_t reads
+// it instead of the file until ForgetWorldCopy, at the next level start.
+void WriteWorldCopy_t(CTStream *pstr, const CTFileName &fnmWorld); // throw char *
+void ReadWorldCopy_t(CTStream *pstr); // throw char *
+void ForgetWorldCopy(void);
+
 class ENGINE_API CWorld {
 public:
 // implementation:

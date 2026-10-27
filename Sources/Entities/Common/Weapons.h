@@ -46,6 +46,7 @@ std::pair<float, float> Data_Number(const sol::object &o, const char *strWhat);
 
 // Loads weapons.lua (once; FatalError when it is missing or wrong).
 void Weapons_Load(void);
+void Weapons_Forget(void);   // the next Weapons_Load reads weapons.lua again
 // The weapon with this id, NULL when there is none.
 const WeaponDef *Weapon_ById(int id);
 // The weapon a pickup gives, NULL when there is none.

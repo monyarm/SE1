@@ -160,22 +160,83 @@ void CWorld::Read_t(CTStream *pistrm) // throw char *
 /*
  * Load just world brushes from a file with entire world information.
  */
+// a save's copy of its level, read instead of the file until the next level starts
+static CTFileName _fnmWorldCopy;
+static CTMemoryStream *_pstrmWorldCopy = NULL;
+
+void ForgetWorldCopy(void)
+{
+  delete _pstrmWorldCopy;
+  _pstrmWorldCopy = NULL;
+  _fnmWorldCopy = CTString("");
+}
+
+void WriteWorldCopy_t(CTStream *pstr, const CTFileName &fnmWorld) // throw char *
+{
+  CTFileStream strmFile;
+  CTStream *pstrmFrom = &strmFile;
+  if (_pstrmWorldCopy!=NULL && fnmWorld==_fnmWorldCopy) {
+    pstrmFrom = _pstrmWorldCopy;
+  } else {
+    strmFile.Open_t(fnmWorld);
+  }
+  const SLONG slSize = pstrmFrom->GetStreamSize();
+  pstrmFrom->SetPos_t(0);
+  UBYTE *pub = (UBYTE *)AllocMemory(slSize);
+  try {
+    pstrmFrom->Read_t(pub, slSize);
+    pstr->WriteID_t("WLDC");
+    (*pstr)<<fnmWorld<<slSize;
+    pstr->Write_t(pub, slSize);
+  } catch (const char *) {
+    FreeMemory(pub);
+    throw;
+  }
+  FreeMemory(pub);
+}
+
+void ReadWorldCopy_t(CTStream *pstr) // throw char *
+{
+  ForgetWorldCopy();
+  pstr->ExpectID_t("WLDC");
+  CTFileName fnm;
+  SLONG slSize;
+  (*pstr)>>fnm>>slSize;
+  UBYTE *pub = (UBYTE *)AllocMemory(slSize);
+  try {
+    pstr->Read_t(pub, slSize);
+  } catch (const char *) {
+    FreeMemory(pub);
+    throw;
+  }
+  _pstrmWorldCopy = new CTMemoryStream;
+  _pstrmWorldCopy->Write_t(pub, slSize);
+  FreeMemory(pub);
+  _fnmWorldCopy = fnm;
+}
+
 void CWorld::LoadBrushes_t(const CTFileName &fnmWorld) // throw char *
 {
   // remember the file
   wo_fnmFileName = fnmWorld;
-  // open the file
+  // open the file (or the save's copy of it)
   CTFileStream strmFile;
-  strmFile.Open_t(fnmWorld);
+  CTStream *pstrm = &strmFile;
+  if (_pstrmWorldCopy!=NULL && fnmWorld==_fnmWorldCopy) {
+    _pstrmWorldCopy->SetPos_t(0);
+    pstrm = _pstrmWorldCopy;
+  } else {
+    strmFile.Open_t(fnmWorld);
+  }
 
   // check engine build disallowing reinit
   BOOL bNeedsReinit;
-  _pNetwork->CheckVersion_t(strmFile, FALSE, bNeedsReinit);
+  _pNetwork->CheckVersion_t(*pstrm, FALSE, bNeedsReinit);
   ASSERT(!bNeedsReinit);
 
-  strmFile.ExpectID_t("WRLD"); // 'world'
+  pstrm->ExpectID_t("WRLD"); // 'world'
   // read the world brushes from the file
-  ReadBrushes_t(&strmFile);
+  ReadBrushes_t(pstrm);
 }
 
 /*

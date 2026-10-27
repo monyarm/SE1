@@ -58,6 +58,17 @@ ENGINE_API void SE_LuaRandomSeed(uint32_t ulSeed);
 ENGINE_API void SE_LuaAddCRC(const char *strName, uint32_t ulCRC);
 void SE_LuaActivateCRCs(void);
 
+// Gameplay scripts: the game's entities register the functions that load their
+// data (weapons.lua and the rest); SE_LuaLoadGameplay runs them at each level start
+// from the files. A save writes the scripts that load read (SE_LuaWriteGameplay_t)
+// and loading it runs those copies instead (SE_LuaReadGameplay_t), so a script
+// changed since keeps that game working until the next level.
+ENGINE_API void SE_LuaAddGameplayLoader(void (*pfnLoad)(void));
+void SE_LuaLoadGameplay(void);
+class CTStream;
+void SE_LuaWriteGameplay_t(CTStream *pstr);   // throw char *
+void SE_LuaReadGameplay_t(CTStream *pstr);    // throw char *
+
 // `--lua-selftest`: checks the sandbox, module loading and mod overrides; prints
 // each case and returns the number that failed.
 ENGINE_API int SE_LuaSelfTest(void);

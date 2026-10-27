@@ -893,6 +893,17 @@ static std::vector<CTextureData *> _aptdPrecached;
 static std::vector<CSoundData *> _apsdPrecached;
 static std::vector<int> _aiPrecached;   // weapon ids done
 
+void WeaponData_ForgetPrecache(void)
+{
+  for (size_t i = 0; i < _apmdPrecached.size(); i++) _pModelStock->Release(_apmdPrecached[i]);
+  for (size_t i = 0; i < _aptdPrecached.size(); i++) _pTextureStock->Release(_aptdPrecached[i]);
+  for (size_t i = 0; i < _apsdPrecached.size(); i++) _pSoundStock->Release(_apsdPrecached[i]);
+  _apmdPrecached.clear();
+  _aptdPrecached.clear();
+  _apsdPrecached.clear();
+  _aiPrecached.clear();
+}
+
 static void PrecacheTexture(const sol::table &t, const char *strField)
 {
   sol::optional<std::string> s = t[strField];

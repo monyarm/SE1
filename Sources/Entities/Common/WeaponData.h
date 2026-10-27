@@ -85,6 +85,8 @@ bool WeaponData_FlameSource(int iWeapon, FLOAT &fX, FLOAT &fY);
 // (iType WD_CANNONBALL: the cannonball class)
 #define WD_CANNONBALL 1000
 void WeaponData_Precache(unsigned int ulAvailable, void (*pPrecacheProjectile)(int iType));
+// drops what it precached, for weapons.lua loaded again
+void WeaponData_ForgetPrecache(void);
 
 // an animation of a model by name (case-insensitive), -1 if it has none
 int Model_AnimByName(CModelObject &mo, const char *strName);

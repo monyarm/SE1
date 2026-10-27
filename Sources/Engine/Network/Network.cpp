@@ -988,6 +988,10 @@ void CNetworkLibrary::StartPeerToPeer_t(const CTString &strSessionName,
   CPrintF( TRANS("  max players: %d\n"), ctMaxPlayers);
   CPrintF( TRANS("  waiting: %d\n"), bWaitAllPlayers);
 
+  // a level starts with the scripts and the level as the files have them now
+  ForgetWorldCopy();
+  SE_LuaLoadGameplay();
+
   CGatherCRC gc;
 
   // if starting in network
@@ -1106,6 +1110,9 @@ void CNetworkLibrary::Save_t(const CTFileName &fnmGame) // throw char *
 
   // write game to stream
   strmFile.WriteID_t("GAME");
+  // the scripts and the level this game runs, so a later change to either can't break it
+  SE_LuaWriteGameplay_t(&strmFile);
+  WriteWorldCopy_t(&strmFile, ga_fnmWorld);
   ga_sesSessionState.Write_t(&strmFile);
   strmFile.WriteID_t("GEND");   // game end
 }
@@ -1152,6 +1159,11 @@ void CNetworkLibrary::Load_t(const CTFileName &fnmGame) // throw char *
   strmFile.ExpectID_t("GAME");
   // read session state
   try {
+    // the save's own scripts and level
+    if (strmFile.PeekID_t()==CChunkID("LUAG")) {
+      SE_LuaReadGameplay_t(&strmFile);
+      ReadWorldCopy_t(&strmFile);
+    }
     // saves from the original game store entity state by number: not supported
     INDEX iVersion = 0;
     const SLONG slStart = strmFile.GetPos_t();
@@ -1237,6 +1249,9 @@ void CNetworkLibrary::JoinSession_t(const CNetworkSession &nsSesssion, INDEX ctL
   // synchronize access to network
   CTSingleLock slNetwork(&ga_csNetwork, TRUE);
   ga_ctTimersPending = -1;    // disable timer pending
+  // a level starts with the scripts and the level as the files have them now
+  ForgetWorldCopy();
+  SE_LuaLoadGameplay();
   // start gathering CRCs
   CGatherCRC gc;
   InitCRCGather();
@@ -1300,6 +1315,9 @@ void CNetworkLibrary::StartDemoPlay_t(const CTFileName &fnDemo)  // throw char *
 
   // open the file
   ga_strmDemoPlay.Open_t(fnDemo);
+  // a level starts with the scripts and the level as the files have them now
+  ForgetWorldCopy();
+  SE_LuaLoadGameplay();
 
   // remember that playing demo
   ga_bDemoPlay = TRUE;
@@ -1628,6 +1646,10 @@ void CNetworkLibrary::ChangeLevel_internal(void)
     // remember current level
     ga_sesSessionState.RememberCurrentLevel(ga_fnmWorld);
   }
+
+  // a level starts with the scripts and the level as the files have them now
+  ForgetWorldCopy();
+  SE_LuaLoadGameplay();
 
   CGatherCRC gc;
 

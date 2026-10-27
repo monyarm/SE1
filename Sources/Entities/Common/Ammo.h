@@ -42,6 +42,7 @@ struct AmmoPickup {
 
 // Loads ammo.lua (once; FatalError when it is missing or wrong).
 void Ammo_Load(void);
+void Ammo_Forget(void);   // the next Ammo_Load reads ammo.lua again
 // The index of type `key` in Ammo_Types(), -1 when there is none.
 int Ammo_TypeIndex(const std::string &key);
 // The types the HUD's ammo list shows, left to right (Ammo_Types() indices).
