@@ -53,6 +53,10 @@ ARGS=()
 # a stress knob via SE1_DEMO_SPEED.
 DEMO_SPEED="${SE1_DEMO_SPEED:-1.0}"
 if [ -n "$DEMO" ]; then
+  # Our own demos (tools/demos/, recorded on this fork) come in through the overlay.
+  if [ -e "$ROOT/tools/demos/$DEMO.dem" ]; then
+    mkdir -p "$RUN/overlay/Demos"; cp "$ROOT/tools/demos/$DEMO.dem" "$RUN/overlay/Demos/"
+  fi
   # Disable the intro/menu autoplay loop (StartNextDemo) and start the named demo
   # directly, so playback begins immediately without the flyover/menu.
   printf 'sam_bAutoPlayDemos = 0;\ndem_fRealTimeFactor = %s;\nPlayDemo("%s");\n' "$DEMO_SPEED" "$DEMO" > "$RUN/overlay/__playdemo.ini"

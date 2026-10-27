@@ -197,6 +197,18 @@ static void PlayDemo(void* pArgs)
   LSLoadDemo(fnDemo);
 }
 
+// RecordDemo("name") / StopDemo(): record Demos/name.dem from the running game
+static void RecordDemo(void* pArgs)
+{
+  CTString strDemoFilename = *NEXTARGUMENT(CTString*);
+  _pGame->StartDemoRec(CTFileName(CTString("Demos\\") + strDemoFilename + ".dem"));
+}
+
+static void StopDemo(void)
+{
+  _pGame->StopDemoRec();
+}
+
 static void ApplyRenderingPreferences(void)
 {
   ApplyGLSettings(TRUE);
@@ -737,6 +749,8 @@ BOOL Init( HINSTANCE hInstance, int nCmdShow, CTString strCmdLine)
 
   // declare shell symbols
   _pShell->DeclareSymbol("user void PlayDemo(CTString);", (void *) &PlayDemo);
+  _pShell->DeclareSymbol("user void RecordDemo(CTString);", (void *) &RecordDemo);
+  _pShell->DeclareSymbol("user void StopDemo(void);", (void *) &StopDemo);
   extern INDEX ui_bPreviewFullscreen;
   _pShell->DeclareSymbol("user INDEX ui_bPreviewFullscreen;", (void *) &ui_bPreviewFullscreen);
   _pShell->DeclareSymbol("persistent INDEX sam_bFullScreen;",   (void *) &sam_bFullScreenActive);

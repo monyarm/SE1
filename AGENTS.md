@@ -29,8 +29,11 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   runs the self-check flags, then smoke-runs both games (`--no-smoke` to skip).
 - `tools/smoke.sh <tfe|tse> <SE1-binary> [libdir] [demo]` — muted run against the installed
   game (`--folder <install>`, no run dir). PASS = reaches gameplay with no `FatalError`. The optional
-  `[demo]` (e.g. `auto-demo0001`) plays a `Demos/*.dem` back via `+script` — a deeper
-  entity/gameplay test. Needs `SE1_TFE_DATA` / `SE1_TSE_DATA` (Steam dirs by default).
+  `[demo]` plays a `Demos/*.dem` back via `+script` — a deeper entity/gameplay test;
+  `check.sh` plays our own `tools/demos/se1-{tfe,tse}.dem` (retail demos desync).
+  Re-record them (console `RecordDemo("se1-tse")` … `StopDemo()`, with
+  `dem_bEmbedLevel=0` so no retail level goes in the repo) when a runtime class
+  changes incompatibly. Needs `SE1_TFE_DATA` / `SE1_TSE_DATA` (Steam dirs by default).
   Modules load from beside the exe (or its `Debug/`).
 - Anything that opens a window (smoke, check.sh, manual runs) goes on an Xvfb display
   (`Xvfb :99 -screen 0 1280x960x24 &` then `DISPLAY=:99`), never the user's screen.

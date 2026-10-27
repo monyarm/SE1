@@ -87,6 +87,8 @@ extern CTString con_strCapture;
 static FLOAT _bStartDemoRecordingNextTime = FALSE;
 static FLOAT _bStopDemoRecordingNextTime = FALSE;
 static INDEX dem_iRecordedNumber = 0;
+// a demo carries a copy of the level it starts on (0 for a demo of retail content kept in the repo)
+static INDEX dem_bEmbedLevel = TRUE;
 
 // network control
 __extern INDEX ser_bReportSyncOK   = FALSE;
@@ -734,6 +736,7 @@ void CNetworkLibrary::Init(const CTString &strGameID)
   _pShell->DeclareSymbol("persistent user INDEX gam_bPretouch;", (void *)&gam_bPretouch);
 
   _pShell->DeclareSymbol("user INDEX dem_iRecordedNumber;",     (void *)&dem_iRecordedNumber);
+  _pShell->DeclareSymbol("user INDEX dem_bEmbedLevel;",         (void *)&dem_bEmbedLevel);
   _pShell->DeclareSymbol("user void StartDemoRecording(void);", (void *)&StartDemoRecording);
   _pShell->DeclareSymbol("user void StopDemoRecording(void);",  (void *)&StopDemoRecording);
   _pShell->DeclareSymbol("user void NetworkInfo(void);",  (void *)&NetworkInfo);
@@ -1340,6 +1343,9 @@ void CNetworkLibrary::StartDemoPlay_t(const CTFileName &fnDemo)  // throw char *
     } else {
       ga_ulDemoMinorVersion = 2;
     }
+    if (ga_strmDemoPlay.PeekID_t()==CChunkID("WLDC")) {
+      ReadWorldCopy_t(&ga_strmDemoPlay);
+    }
     ga_sesSessionState.Read_t(&ga_strmDemoPlay);
   } catch (const char *) {
     RemoveTimerHandler();
@@ -1792,6 +1798,10 @@ void CNetworkLibrary::StartDemoRec_t(const CTFileName &fnDemo) // throw char *
   ga_strmDemoRec.WriteID_t("DEMO");
   ga_strmDemoRec.WriteID_t("MVER");
   ga_strmDemoRec<<ULONG(_SE_BUILD_MINOR);
+  // the level it starts on (not the scripts: a demo checks what the current ones do)
+  if (dem_bEmbedLevel) {
+    WriteWorldCopy_t(&ga_strmDemoRec, ga_fnmWorld);
+  }
   ga_sesSessionState.Write_t(&ga_strmDemoRec);
 
   // remember that recording demo

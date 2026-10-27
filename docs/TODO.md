@@ -175,33 +175,30 @@ plan. Ordered roughly by the recommended implementation sequence.
 
 ## Save format
 
-- **Our own save format; original saves and demos are not supported (the OpenMW way).**
-  Saves, demos and the network join state store entity property IDs and procedure
-  state codes, so today every removed property or procedure is retired in place
-  (`GetRetiredProperty`, ECC `retired N Target;`, `tools/golden-ids.py`). Levels use
-  the same world-state stream (placed entities are stored running), so classes placed
-  in levels keep their frozen IDs and state codes and the fallbacks for them; original
-  levels keep loading. Runtime-only classes (player, weapons, animator, projectiles,
-  effects) stop being frozen:
-  - `golden-ids` splits level classes (checked) from runtime classes (not).
+- **Our own save format; original saves are not supported (the OpenMW way).** Done:
+  - `golden-ids` checks only level classes (`tools/level-classes.txt`); runtime classes
+    (`tools/runtime-classes.txt`) are not frozen.
   - ECC emits each property's member name and, per state code, its procedure, resume
-    ordinal and a hash of the procedure's source.
-  - Saves get a new world-state version: properties by member name, state frames by
-    (procedure, ordinal, hash). A frame whose hash changed restarts its procedure
-    from the entry (or pops to the nearest frame that still exists, or `Main`); a
-    changed Lua step list restarts at step 0. Progress lives in properties, as
-    `FireData` does. Loading an original save says it isn't supported.
-  - Our own demos (TFE and TSE, recorded by this build, kept in the repo as test
-    data) replace the retail ones in `tools/smoke.sh`/`check.sh`; re-record them
-    when a runtime class changes incompatibly.
-  - **A save holds a copy of its level and of every Lua script running** when it was
-    made, so an updated or modified script or level can't break it. Loading the save
-    runs those copies; scripts (and the level) are reloaded from the installed game
-    and mods only when a level is loaded or changed (e.g. finishing the level).
-  - **A demo holds a copy of its level only** (no scripts), so replaying it exercises
-    the current code and data: it is a behaviour check, not a time capsule.
-  - Then the runtime-only retirements go (`PlayerWeapons` retired procedures, ammo
-    `old_save`), and the minigun's spin can become steps.
+    ordinal, source hash and whether the procedure takes `EVoid`.
+  - A session snapshot (save, demo, network join; session state version 3) stores
+    properties by member name and state frames by (class, procedure, ordinal, hash).
+    On load an unchanged frame resumes exactly; a changed one restarts its procedure
+    if it takes `EVoid`, else its caller gets `EEnd`; the bottom frame (`Main`) keeps
+    its code, with a warning. Levels keep the numbered layout.
+  - Loading an original save (version < 3) says "Saves from the original game are not
+    supported."
+  - Gameplay scripts (ammo, weapons, projectiles, hooks and what they pull in) load at
+    every level start from the files. A save holds copies of those scripts and of its
+    level's `.wld`; loading it runs the copies until the next level change.
+  - A demo holds its level only (`dem_bEmbedLevel`, default on; off for the repo demos,
+    which must not carry retail level data). `RecordDemo("name")` / `StopDemo()` record
+    from the console.
+  - Our own demos, `tools/demos/se1-{tfe,tse}.dem` (TechTest, every weapon fired),
+    run in `check.sh`; re-record them when a runtime class changes incompatibly.
+- **Still to do:**
+  - Drop the runtime-only retirements (`PlayerWeapons` retired procedures, ammo
+    `old_save`). Original demos break then: refuse them like original saves.
+  - The minigun's spin as steps.
 
 ## Single game module + feature toggles
 
@@ -363,8 +360,8 @@ plan. Ordered roughly by the recommended implementation sequence.
   the source unification. Investigate the mismatches (timer, RNG / network determinism,
   entity behaviour) and make demo playback exact **if possible**; until then demos are not
   a correctness oracle.
-- Consequence: `tools/check.sh` no longer runs the demo smoke (commented out).
-  `tools/smoke.sh` still accepts a `[demo]` argument for manual play/observation.
+- Consequence: `tools/check.sh` runs our own demos (`tools/demos/`, recorded on this
+  fork) instead; `tools/smoke.sh` still plays any `[demo]` for observation.
 
 ## Known deferred minors (from reviews)
 

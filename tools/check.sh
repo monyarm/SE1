@@ -204,13 +204,11 @@ if [ "$RUN_SMOKE" = 1 ]; then
   if [ -d "${SE1_TFE_DATA:-}" ] && [ -d "${SE1_TSE_DATA:-}" ]; then
     timeout "$SMOKE_TIMEOUT" bash "$ROOT/tools/smoke.sh" tfe "$SE1" || die "smoke tfe failed or timed out"
     timeout "$SMOKE_TIMEOUT" bash "$ROOT/tools/smoke.sh" tse "$SE1" || die "smoke tse failed or timed out"
-    # NOTE: demo replay is disabled by default — retail .dem files desync on the SDL2
-    # fork (see docs/TODO.md "Demo replay fidelity"). Re-enable once fixed:
-    #   DEMO="${SE1_SMOKE_DEMO:-auto-demo0001}"
-    #   for g in tfe tse; do
-    #     case "$g" in tfe) D="${SE1_TFE_DATA:-}";; tse) D="${SE1_TSE_DATA:-}";; esac
-    #     [ -e "$D/Demos/$DEMO.dem" ] && timeout "$SMOKE_TIMEOUT" bash "$ROOT/tools/smoke.sh" "$g" "$SE1" "" "$DEMO"
-    #   done
+    # our own demos (tools/demos/, recorded on this fork; retail demos desync, see
+    # docs/TODO.md "Demo replay fidelity")
+    for g in tfe tse; do
+      timeout "$SMOKE_TIMEOUT" bash "$ROOT/tools/smoke.sh" "$g" "$SE1" "" "se1-$g" || die "demo smoke $g failed or timed out"
+    done
   else
     echo "SKIP smoke (set SE1_TFE_DATA/SE1_TSE_DATA to run both games)"
   fi
