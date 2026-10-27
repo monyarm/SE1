@@ -484,31 +484,6 @@ class CEntityProperty *CDLLEntityClass::PropertyForName(const CTString &strPrope
 }
 
 /*
- * Get pointer to entity property from its C++ member name.
- */
-class CEntityProperty *CDLLEntityClass::PropertyForMemberName(const CTString &strMemberName)
-{
-  // for each property
-  for (INDEX iProperty=0; iProperty<dec_ctProperties; iProperty++) {
-    // if it has that member name
-    if (dec_aepProperties[iProperty].ep_strMember!=NULL &&
-        dec_aepProperties[iProperty].ep_strMember==strMemberName) {
-      // return it
-      return &dec_aepProperties[iProperty];
-    }
-  }
-  // if base class exists
-  if (dec_pdecBase!=NULL) {
-    // look in the base class
-    return dec_pdecBase->PropertyForMemberName(strMemberName);
-  // otherwise
-  } else {
-    // none found
-    return NULL;
-  }
-}
-
-/*
  * Get pointer to entity property from its packed identifier.
  */
 class CEntityProperty *CDLLEntityClass::PropertyForTypeAndID(

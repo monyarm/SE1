@@ -24,6 +24,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Base/ReplaceFile.h>
 #include <Engine/Sound/SoundObject.h>
 #include <Engine/Math/Quaternion.h>
+#include <string>
 
 #include <Engine/Templates/Stock_CAnimData.h>
 #include <Engine/Templates/Stock_CTextureData.h>
@@ -109,6 +110,22 @@ BOOL CEntity::GetRetiredProperty(INDEX iPropertyNumber, INDEX &iValue)
   return FALSE;
 }
 
+// "CClass.m_member": that member of that class in the hierarchy (not one of the same
+// name in another class of it), or NULL
+static CEntityProperty *PropertyForQualifiedMember(CDLLEntityClass *pdecDLLClass, const CTString &strQualified)
+{
+  const char *strDot = strchr(strQualified, '.');
+  if (strDot==NULL) return NULL;
+  const CTString strClass(std::string((const char *)strQualified, strDot).c_str());
+  CDLLEntityClass *pdec = pdecDLLClass->ClassInHierarchy(strClass);
+  if (pdec==NULL) return NULL;
+  for (INDEX i=0; i<pdec->dec_ctProperties; i++) {
+    CEntityProperty &ep = pdec->dec_aepProperties[i];
+    if (ep.ep_strMember!=NULL && strcmp(ep.ep_strMember, strDot+1)==0) return &ep;
+  }
+  return NULL;
+}
+
 void CEntity::ReadProperties_t(CTStream &istrm) // throw char *
 {
   // by member name (saves, demos, network) or by ID (levels)
@@ -140,7 +157,7 @@ void CEntity::ReadProperties_t(CTStream &istrm) // throw char *
     // get the property with that ID and type (by name: that member, if its type is the same)
     CEntityProperty *pepProperty;
     if (bNamed) {
-      pepProperty = strMember=="" ? NULL : pdecDLLClass->PropertyForMemberName(strMember);
+      pepProperty = PropertyForQualifiedMember(pdecDLLClass, strMember);
       if (pepProperty!=NULL && pepProperty->ep_eptType!=eptType) {
         pepProperty = NULL;
       }
@@ -469,9 +486,11 @@ void CEntity::WriteProperties_t(CTStream &ostrm) // throw char *
       ULONG ulID = epProperty.ep_ulID;
       ULONG ulType = (ULONG)epProperty.ep_eptType;
       ULONG ulIDAndType = (ulID<<8)|ulType;
-      // by name: the member's name first
+      // by name: the declaring class and the member's name first ("CEnemyBase.m_fViewAngle":
+      // a derived class may declare a member of the same name)
       if (_bWriteNamedEntityState) {
-        ostrm<<CTString(epProperty.ep_strMember!=NULL ? epProperty.ep_strMember : "");
+        ostrm<<(epProperty.ep_strMember!=NULL
+          ? CTString(pdecDLLClass->dec_strName)+"."+epProperty.ep_strMember : CTString(""));
       }
       // write the packed identifier
       ostrm<<ulIDAndType;

@@ -226,7 +226,6 @@ public:
   /* Get pointer to entity property from its packed identifier. */
   class CEntityProperty *PropertyForTypeAndID(CEntityProperty::PropertyType eptType, ULONG ulID);
   /* Get pointer to entity property from its member name. */
-  class CEntityProperty *PropertyForMemberName(const CTString &strMemberName);
   /* Get event handler given state and event code. */
   CEntity::pEventHandler HandlerForStateAndEvent(SLONG slState, SLONG slEvent);
   /* Get event handler name for given state. */
