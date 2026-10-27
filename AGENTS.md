@@ -30,13 +30,18 @@ merged into one `Sources/` and deleted — do not reintroduce them.
 - `tools/smoke.sh <tfe|tse> <SE1-binary> [libdir] [demo]` — muted run against the installed
   game (`--folder <install>`, no run dir). PASS = reaches gameplay with no `FatalError`. The optional
   `[demo]` plays a `Demos/*.dem` back via `+script` — a deeper entity/gameplay test;
-  `check.sh` plays our own `tools/demos/se1-{tfe,tse}.dem` (retail demos desync).
-  Re-record them (console `RecordDemo("se1-tse")` … `StopDemo()`, with
-  `dem_bEmbedLevel=0` so no retail level goes in the repo) when a runtime class
-  changes incompatibly. Needs `SE1_TFE_DATA` / `SE1_TSE_DATA` (Steam dirs by default).
+  `check.sh` plays our own `tools/demos/se1-{tfe,tse}.dem` (retail demos desync), whose
+  behaviour records fail the run on a `Demo desync` (it names the first differing
+  entity or damage event). When behaviour changes on purpose, re-record them with
+  `tools/record-demo.sh <build> <tfe|tse>` and check `tools/demo-hits.py` (every
+  weapon should hit, every enemy die). Needs `SE1_TFE_DATA` / `SE1_TSE_DATA` (Steam dirs by default).
   Modules load from beside the exe (or its `Debug/`).
-- Anything that opens a window (smoke, check.sh, manual runs) goes on an Xvfb display
-  (`Xvfb :99 -screen 0 1280x960x24 &` then `DISPLAY=:99`), never the user's screen.
+- **Never open a game window on the user's screen.** Smoke tests, `check.sh`, demo
+  recording and playback, and manual runs always use a fake X server (Xvfb). The agent's
+  shell may have the user's `DISPLAY` (e.g. `:0`), so never rely on it or on a
+  `${DISPLAY:-...}` default: `smoke.sh` and `record-demo.sh` start their own private Xvfb
+  (`tools/xvfb.sh`); for anything else start one (`Xvfb :99 -screen 0 1280x960x24 &`)
+  and set `DISPLAY=:99` on that command. xdotool input must go only to that display.
 - `tools/hudcmp.sh ref|check [build-dir]` — HUD pixel comparison: every preset's frozen
   preview on its own 2560x1440 Xvfb, with `ui_bPreviewFreeze` (clock pinned, no damage
   shake). `ref` saves `tools/hudref/` (gitignored: it holds retail HUD art, never commit
@@ -90,10 +95,15 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   order (state codes, saved too), so a removed procedure leaves `retired N Target;` in its
   place (ECC reserves its N codes and points them at `Target`) and its name goes on
   `RETIRED_PROCEDURES`. `check.sh` runs `golden-ids.py check tools/golden-ids.txt` (the
-  original layout, with each state code's procedure).
+  original layout, with each state code's procedure). This binds the classes retail
+  levels place (`tools/level-classes.txt`) and their bases; runtime-only classes
+  (`tools/runtime-classes.txt`: player, weapons, animator) are saved by member and
+  procedure name in our own save format (original saves and demos are refused), so they
+  change freely, with no retirements.
 - No **retail** Croteam/Serious Sam game data in the repo (`SE1_00.gro` etc. — it comes from
-  installs). Croteam's engine resource bundle (`SE1_10.gro`) ships in their GPLv2 repo, so it
-  is probably OK for *non-branded* base resources — but weigh carefully: art-under-GPL is
+  installs; our own test demos in `tools/demos/` don't count, though they embed a level).
+  Croteam's engine resource bundle (`SE1_10.gro`) ships in their GPLv2 repo, so it is
+  probably OK for *non-branded* base resources — but weigh carefully: art-under-GPL is
   ambiguous, and Croteam / Serious Engine **logos are trademarks** (using one may imply
   endorsement). Prefer CC/original assets; a textual "built on Serious Engine" credit is the
   safe reference.

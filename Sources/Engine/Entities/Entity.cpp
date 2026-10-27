@@ -3688,6 +3688,7 @@ void CLiveEntity::ReceiveDamage(CEntity *penInflictor, enum DamageType dmtType,
 
   // reduce your health
   en_fHealth-=fDamage;
+  DemoBehaviourDamage(penInflictor, this, dmtType, fDamage);
 
   // throw an event that you are damaged
   EDamage eDamage;

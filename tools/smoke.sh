@@ -11,6 +11,7 @@
 set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 [ -f "$ROOT/tools/se1-env.sh" ] && . "$ROOT/tools/se1-env.sh"
+. "$ROOT/tools/xvfb.sh"   # a private display: never the user's screen
 
 WHICH="${1:?usage: smoke.sh <tfe|tse> <se1-binary> [lib-dir] [demo]}"
 BIN="${2:?usage: smoke.sh <tfe|tse> <se1-binary> [lib-dir] [demo]}"
@@ -64,7 +65,8 @@ if [ -n "$DEMO" ]; then
 fi
 # Demos need real time to run; a menu boot only needs a few seconds.
 TIMEOUT="${SE1_SMOKE_TIMEOUT:-}"
-if [ -z "$TIMEOUT" ]; then [ -n "$DEMO" ] && TIMEOUT=120 || TIMEOUT=5; fi
+# (our own demos run about 4 minutes)
+if [ -z "$TIMEOUT" ]; then [ -n "$DEMO" ] && TIMEOUT=300 || TIMEOUT=5; fi
 ( cd "$RUN" && SDL_AUDIODRIVER=dummy LD_LIBRARY_PATH="$LIBDIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" timeout -s KILL "$TIMEOUT" "$BIN" --game "$WHICH" --folder "$DATA" --folder "$RUN/overlay" "${ARGS[@]}" >/tmp/se1_smoke.out 2>&1 ) || true
 
 LOG="$(ls -t "$LOGDIR"/*.log 2>/dev/null | head -1 || true)"
@@ -75,6 +77,13 @@ if [ -n "${LOG:-}" ]; then
   fi
   if [ -n "$DEMO" ] && ! grep -q "Started playing demo" "$LOG"; then
     echo "SMOKE FAIL ($TAG): demo never started"; sed -n '1,60p' "$LOG"; exit 1
+  fi
+  # our own demos carry behaviour records: a replay that differs is a failure
+  if [ -n "$DEMO" ] && grep -q "Demo desync" "$LOG"; then
+    echo "SMOKE FAIL ($TAG): demo desync"; grep -A16 "Demo desync" "$LOG"; exit 1
+  fi
+  if [ -e "$ROOT/tools/demos/$DEMO.dem" ] && ! grep -q "Demo behaviour:" "$LOG"; then
+    echo "SMOKE FAIL ($TAG): the demo didn't play to its end"; exit 1
   fi
   if grep -qE "Starting session|Adding player|GfxLibrary: InitAPI" "$LOG"; then
     echo "SMOKE PASS ($TAG): reached gameplay ($LOG)"; exit 0

@@ -924,6 +924,7 @@ if(INTERNAL_NAME STREQUAL "serioussam")
      Entities/Common/Weapons.cpp
      Entities/Common/Projectiles.cpp
      Entities/Common/Hooks.cpp
+     Entities/Common/DemoTest.cpp
      Entities/Common/WeaponData.cpp
  )
 else()
@@ -938,6 +939,7 @@ else()
   	 Entities/Common/Weapons.cpp
   	 Entities/Common/Projectiles.cpp
   	 Entities/Common/Hooks.cpp
+  	 Entities/Common/DemoTest.cpp
   	 Entities/Common/WeaponData.cpp
  )
 endif()

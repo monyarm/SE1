@@ -47,9 +47,9 @@ plan. Ordered roughly by the recommended implementation sequence.
     types (max, mana value, name, take-ammo bit) and the pickups (what each gives).
     The player's ammo and `AmmoPack`'s amounts are no longer properties: they are
     per-type arrays saved by type name (chunks `AMMN`, `APAK`), so a mod type needs
-    no C++. Old saves and levels still load: their numbers are read through
-    `CEntity::GetRetiredProperty`, mapped by each type's `old_save`/`old_pack`, and
-    the retired numbers are listed in `tools/golden-ids.py`. Left in C++: the
+    no C++. Old levels still load: their pack amounts are read through
+    `CEntity::GetRetiredProperty`, mapped by each type's `old_pack`, and the retired
+    numbers are listed in `tools/golden-ids.py`. Left in C++: the
     pickups' models.
   - **WorldEditor is broken for ammo packs** until the dehardcoding is finished:
     their per-type amounts have no static properties for its property sheet to edit,
@@ -190,15 +190,29 @@ plan. Ordered roughly by the recommended implementation sequence.
   - Gameplay scripts (ammo, weapons, projectiles, hooks and what they pull in) load at
     every level start from the files. A save holds copies of those scripts and of its
     level's `.wld`; loading it runs the copies until the next level change.
-  - A demo holds its level only (`dem_bEmbedLevel`, default on; off for the repo demos,
-    which must not carry retail level data). `RecordDemo("name")` / `StopDemo()` record
-    from the console.
-  - Our own demos, `tools/demos/se1-{tfe,tse}.dem` (TechTest, every weapon fired),
-    run in `check.sh`; re-record them when a runtime class changes incompatibly.
+  - A demo holds its level only (no scripts). `RecordDemo("name")` / `StopDemo()`
+    record from the console.
+  - Our own demos, `tools/demos/se1-{tfe,tse}.dem`, run in `check.sh`. On TechTest,
+    `TestArena` spawns one of every regular enemy (blind and deaf until hit),
+    `ctl_bAimAtEnemies` turns the player's input at the nearest one, and the player
+    cycles every weapon in short bursts until all are dead (`tools/record-demo.sh`;
+    `tools/demo-hits.py` lists which weapon hit which enemy).
+  - A demo checks behaviour: every second (`dem_iBehaviourTicks`) it records each
+    player, enemy, projectile and item (position, heading, health, ammo, kills ...)
+    and every damage done since (who, with which weapon, to whom, type, amount).
+    Playback compares; the first difference prints `Demo desync at ...` with the
+    lines that differ, so a weapon doing less damage or missing shows as its hit.
+    A change in behaviour means re-recording the demos.
+  - A property is saved under its declaring class too (`CEnemyBase.m_fViewAngle`):
+    some classes declare a member of the same name as their base's.
+  - Runtime classes carry no retirements (no `retired` procedures or never-true
+    branches in `PlayerWeapons`, no ammo `old_save`). Original demos are refused
+    like original saves.
 - **Still to do:**
-  - Drop the runtime-only retirements (`PlayerWeapons` retired procedures, ammo
-    `old_save`). Original demos break then: refuse them like original saves.
   - The minigun's spin as steps.
+  - Bosses in the test demos: the arena (`TestArena`) spawns one of every regular enemy
+    and skips the bosses (Devil, Summoner, Exotech Larva, Air Elemental, the lava
+    Elemental, BigHead, Santa) for their health; add them later.
 
 ## Single game module + feature toggles
 

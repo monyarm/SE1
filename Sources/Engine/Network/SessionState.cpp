@@ -43,11 +43,217 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Templates/StaticArray.cpp>
 #include <Engine/Base/ListIterator.inl>
 #include <Engine/Base/CRC.h>
+#include <map>
+#include <string>
 
 #define SESSIONSTATEVERSION_OLD 1
 #define SESSIONSTATEVERSION_WITHBULLETTIME 2
 
 //#define DEBUG_LERPING 1
+
+BOOL (*_pDemoBehaviour)(CEntity *pen, CTString &strLine) = NULL;
+void (*_pDemoInflictor)(CEntity *pen, CTString &strDetail) = NULL;
+void (*_pSaveCheckValue)(CEntity *pen, const char *strMember, CTString &strValue) = NULL;
+
+// A demo's behaviour record: every second of the demo, one line per entity that counts
+// (players, enemies, projectiles, items): its class, its place in that class's order,
+// its position (cm) and heading (0.1 degree), and what the entities report. Playback
+// compares it with the replayed game, so a change in behaviour shows as a desync.
+INDEX dem_iBehaviourTicks = 20;   // ticks between records (a recording setting)
+static INDEX _ctDemoTicks = 0;
+static BOOL _bDemoDesync = FALSE;
+static INDEX _ctDemoRecordsMatched = 0;
+static CTString _strDemoEvents;   // damage since the last record
+
+// an entity as the record names it: its class and its place among the counted ones
+// of that class (or the class alone, for one that doesn't count)
+static CTString DemoEntityName(CEntity *pen)
+{
+  if (pen==NULL) return "none";
+  const char *strClass = pen->GetClass()->ec_pdecDLLClass->dec_strName;
+  CTString strLine, strName;
+  if (_pDemoBehaviour==NULL || !_pDemoBehaviour(pen, strLine)) return strClass;
+  INDEX iOrdinal = 0;
+  {FOREACHINDYNAMICCONTAINER(_pNetwork->ga_World.wo_cenEntities, CEntity, iten) {
+    CEntity *penOther = &*iten;
+    if (penOther==pen) break;
+    if (penOther->IsPredictor() || (penOther->GetFlags()&ENF_DELETED)) continue;
+    if (strcmp(penOther->GetClass()->ec_pdecDLLClass->dec_strName, strClass)!=0) continue;
+    if (_pDemoBehaviour(penOther, strLine)) iOrdinal++;
+  }}
+  strName.PrintF("%s#%d", strClass, iOrdinal);
+  return strName;
+}
+
+void DemoBehaviourDamage(CEntity *penInflictor, CEntity *penTarget, INDEX iType, FLOAT fDamage)
+{
+  if (_pDemoBehaviour==NULL || !(_pNetwork->ga_bDemoRec || _pNetwork->ga_bDemoPlay)) return;
+  if (penTarget->IsPredictor() || (penInflictor!=NULL && penInflictor->IsPredictor())) return;
+  CTString strDetail, strEvent;
+  if (penInflictor!=NULL && _pDemoInflictor!=NULL) _pDemoInflictor(penInflictor, strDetail);
+  strEvent.PrintF("dmg %.2f %s%s -> %s t%d %.2f\n", _pTimer->CurrentTick(), (const char *)DemoEntityName(penInflictor),
+    (const char *)strDetail, (const char *)DemoEntityName(penTarget), iType, fDamage);
+  _strDemoEvents += strEvent;
+}
+
+static CTString DemoBehaviourRecord(BOOL bEvents = TRUE)
+{
+  CTString strRecord;
+  std::map<std::string, INDEX> mapOrdinals;
+  {FOREACHINDYNAMICCONTAINER(_pNetwork->ga_World.wo_cenEntities, CEntity, iten) {
+    CEntity *pen = &*iten;
+    if (pen->IsPredictor() || (pen->GetFlags()&ENF_DELETED)) continue;
+    CTString strLine;
+    if (_pDemoBehaviour==NULL || !_pDemoBehaviour(pen, strLine)) continue;
+    const char *strClass = pen->GetClass()->ec_pdecDLLClass->dec_strName;
+    const CPlacement3D &pl = pen->GetPlacement();
+    CTString strHead;
+    strHead.PrintF("%s#%d %.2f %.2f %.2f h%.1f ", strClass, mapOrdinals[strClass]++,
+      pl.pl_PositionVector(1), pl.pl_PositionVector(2), pl.pl_PositionVector(3), pl.pl_OrientationAngle(1));
+    strRecord += strHead+strLine+"\n";
+  }}
+  // and the damage done since the last record
+  if (bEvents) {
+    strRecord += _strDemoEvents;
+    _strDemoEvents = "";
+  }
+  return strRecord;
+}
+
+// where two records differ (the first lines that do)
+static void ReportDemoDesync(const CTString &strRecorded, const CTString &strReplayed)
+{
+  CPrintF("Demo desync at %.2fs (after %d matching records):\n", _pTimer->CurrentTick(), _ctDemoRecordsMatched);
+  const char *pchA = strRecorded, *pchB = strReplayed;
+  INDEX ctShown = 0;
+  while (ctShown<8 && (*pchA!=0 || *pchB!=0)) {
+    const char *pchEndA = strchr(pchA, '\n'), *pchEndB = strchr(pchB, '\n');
+    const std::string strA = pchEndA!=NULL ? std::string(pchA, pchEndA) : std::string(pchA);
+    const std::string strB = pchEndB!=NULL ? std::string(pchB, pchEndB) : std::string(pchB);
+    if (strA!=strB) {
+      CPrintF("  recorded: %s\n  replayed: %s\n", strA=="" ? "(nothing)" : strA.c_str(), strB=="" ? "(nothing)" : strB.c_str());
+      ctShown++;
+    }
+    pchA = pchEndA!=NULL ? pchEndA+1 : pchA+strlen(pchA);
+    pchB = pchEndB!=NULL ? pchEndB+1 : pchB+strlen(pchB);
+  }
+}
+
+// A save's check: the state it was taken in (the behaviour record, without events)...
+// a property's value as text, for the save check (FALSE for one it doesn't compare:
+// model, animation, sound and texture objects only cache what other state rebuilds)
+static BOOL PropertyText(CEntity *pen, const CEntityProperty &ep, CTString &str)
+{
+  const UBYTE *pub = ((const UBYTE *)pen)+ep.ep_slOffset;
+  switch (ep.ep_eptType) {
+  case CEntityProperty::EPT_BOOL: case CEntityProperty::EPT_INDEX: case CEntityProperty::EPT_ENUM:
+  case CEntityProperty::EPT_FLAGS: case CEntityProperty::EPT_ANIMATION: case CEntityProperty::EPT_ILLUMINATIONTYPE:
+  case CEntityProperty::EPT_COLOR: case CEntityProperty::EPT_ANGLE:
+    str.PrintF("%d", *(const INDEX *)pub); return TRUE;
+  case CEntityProperty::EPT_FLOAT: case CEntityProperty::EPT_RANGE:
+    str.PrintF("%.9g", *(const FLOAT *)pub); return TRUE;
+  case CEntityProperty::EPT_FLOAT3D: case CEntityProperty::EPT_ANGLE3D: {
+    const FLOAT *pf = (const FLOAT *)pub;
+    str.PrintF("%.9g %.9g %.9g", pf[0], pf[1], pf[2]); return TRUE; }
+  case CEntityProperty::EPT_PLACEMENT3D: {
+    const FLOAT *pf = (const FLOAT *)pub;
+    str.PrintF("%.9g %.9g %.9g %.9g %.9g %.9g", pf[0], pf[1], pf[2], pf[3], pf[4], pf[5]); return TRUE; }
+  case CEntityProperty::EPT_STRING: case CEntityProperty::EPT_STRINGTRANS:
+  case CEntityProperty::EPT_FILENAME: case CEntityProperty::EPT_FILENAMENODEP:
+    str = *(const CTString *)pub; return TRUE;
+  case CEntityProperty::EPT_ENTITYPTR: {
+    CEntity *penOther = *(const CEntityPointer *)pub;
+    if (penOther==NULL) { str = "null"; return TRUE; }
+    str.PrintF("%s@%d", penOther->GetClass()->ec_pdecDLLClass->dec_strName, (INDEX)penOther->en_ulID); return TRUE; }
+  default:
+    return FALSE;
+  }
+}
+
+// every counted entity's gameplay state: each comparable property by its declaring
+// class and member, its think timer and its state stack
+static CTString SaveStateRecord(void)
+{
+  CTString strRecord;
+  std::map<std::string, INDEX> mapOrdinals;
+  {FOREACHINDYNAMICCONTAINER(_pNetwork->ga_World.wo_cenEntities, CEntity, iten) {
+    CEntity *pen = &*iten;
+    if (pen->IsPredictor() || (pen->GetFlags()&ENF_DELETED)) continue;
+    CTString strLine;
+    if (_pDemoBehaviour==NULL || !_pDemoBehaviour(pen, strLine)) continue;
+    const char *strClass = pen->GetClass()->ec_pdecDLLClass->dec_strName;
+    CTString strName;
+    strName.PrintF("%s#%d", strClass, mapOrdinals[strClass]++);
+    for (CDLLEntityClass *pdec = pen->GetClass()->ec_pdecDLLClass; pdec!=NULL; pdec = pdec->dec_pdecBase) {
+      for (INDEX i=0; i<pdec->dec_ctProperties; i++) {
+        const CEntityProperty &ep = pdec->dec_aepProperties[i];
+        CTString strValue;
+        if (ep.ep_strMember==NULL || !PropertyText(pen, ep, strValue)) continue;
+        if (_pSaveCheckValue!=NULL) _pSaveCheckValue(pen, ep.ep_strMember, strValue);
+        strRecord += strName+" "+pdec->dec_strName+"."+ep.ep_strMember+"="+strValue+"\n";
+      }
+    }
+    CRationalEntity *penRational = dynamic_cast<CRationalEntity *>(pen);
+    if (penRational!=NULL) {
+      CTString strState;
+      strState.PrintF("%s timer=%.9g states=", (const char *)strName, (FLOAT)penRational->en_timeTimer);
+      for (INDEX i=0; i<penRational->en_stslStateStack.Count(); i++) {
+        CTString strCode;
+        strCode.PrintF("%08x ", penRational->en_stslStateStack[i]);
+        strState += strCode;
+      }
+      strRecord += strState+"\n";
+    }
+  }}
+  return strRecord;
+}
+
+void WriteSaveCheck_t(CTStream *pstr)
+{
+  if (_pDemoBehaviour==NULL) return;
+  pstr->WriteID_t("BEHV");
+  (*pstr)<<DemoBehaviourRecord(FALSE)+SaveStateRecord();
+}
+
+// ...and, on loading it, the world as loaded compared with it: a save that doesn't
+// bring the game back as it was is reported (and the game goes on)
+void ReadSaveCheck_t(CTStream *pstr)
+{
+  if (pstr->PeekID_t()!=CChunkID("BEHV")) return;
+  pstr->ExpectID_t("BEHV");
+  CTString strSaved;
+  (*pstr)>>strSaved;
+  if (_pDemoBehaviour==NULL) return;
+  const CTString strLoaded = DemoBehaviourRecord(FALSE)+SaveStateRecord();
+  if (strLoaded==strSaved) {
+    INDEX ctLines = 0;
+    for (const char *pch = strSaved; *pch!=0; pch++) ctLines += *pch=='\n';
+    CPrintF("Save check: %d lines match\n", ctLines);
+    return;
+  }
+  CPrintF("Save check: the loaded game differs from the save:\n");
+  const char *pchA = strSaved, *pchB = strLoaded;
+  INDEX ctShown = 0;
+  while (ctShown<8 && (*pchA!=0 || *pchB!=0)) {
+    const char *pchEndA = strchr(pchA, '\n'), *pchEndB = strchr(pchB, '\n');
+    const std::string strA = pchEndA!=NULL ? std::string(pchA, pchEndA) : std::string(pchA);
+    const std::string strB = pchEndB!=NULL ? std::string(pchB, pchEndB) : std::string(pchB);
+    if (strA!=strB) {
+      CPrintF("  saved:  %s\n  loaded: %s\n", strA=="" ? "(nothing)" : strA.c_str(), strB=="" ? "(nothing)" : strB.c_str());
+      ctShown++;
+    }
+    pchA = pchEndA!=NULL ? pchEndA+1 : pchA+strlen(pchA);
+    pchB = pchEndB!=NULL ? pchEndB+1 : pchB+strlen(pchB);
+  }
+}
+
+void ResetDemoBehaviour(void)
+{
+  _ctDemoTicks = 0;
+  _strDemoEvents = "";
+  _bDemoDesync = FALSE;
+  _ctDemoRecordsMatched = 0;
+}
 
 extern INDEX net_bLerping;
 extern FLOAT net_tmConnectionTimeout;
@@ -1128,8 +1334,26 @@ void CSessionState::ProcessGameStream(void)
           nsbBlock.Read_t(_pNetwork->ga_strmDemoPlay);
           ses_nsGameStream.AddBlock(nsbBlock);
           _pNetwork->ga_bDemoPlayFinished = FALSE;
+        } else if (cid == CChunkID("DBEH")) {
+          // the behaviour record of the tick just played: compare it with this game
+          _pNetwork->ga_strmDemoPlay.ExpectID_t("DBEH");
+          CTString strRecorded;
+          _pNetwork->ga_strmDemoPlay>>strRecorded;
+          if (!_bDemoDesync) {
+            const CTString strReplayed = DemoBehaviourRecord();
+            if (strReplayed==strRecorded) {
+              _ctDemoRecordsMatched++;
+            } else {
+              _bDemoDesync = TRUE;
+              ReportDemoDesync(strRecorded, strReplayed);
+            }
+          }
+          continue;
         } else {
           _pNetwork->ga_strmDemoPlay.ExpectID_t("DEND"); // demo end
+          if (!_bDemoDesync && _ctDemoRecordsMatched>0) {
+            CPrintF("Demo behaviour: %d records matched\n", _ctDemoRecordsMatched);
+          }
           _pNetwork->ga_bDemoPlayFinished = TRUE;
           _pfNetworkProfile.StopTimer(CNetworkProfile::PTI_SESSIONSTATE_PROCESSGAMESTREAM);
           return;
@@ -1180,6 +1404,16 @@ void CSessionState::ProcessGameStream(void)
 
       // if the message is all actions
       if (iMsgType==MSG_SEQ_ALLACTIONS) {
+        // a recorded demo gets the behaviour record every second
+        if (_pNetwork->ga_bDemoRec && _pDemoBehaviour!=NULL && ++_ctDemoTicks%Max(dem_iBehaviourTicks, INDEX(1))==0) {
+          try {
+            _pNetwork->ga_strmDemoRec.WriteID_t("DBEH");
+            _pNetwork->ga_strmDemoRec<<DemoBehaviourRecord();
+          } catch (const char *strError) {
+            CPrintF(TRANSV("Error while recording demo: %s"), strError);
+            _pNetwork->StopDemoRec();
+          }
+        }
         // if playing a demo
         if (_pNetwork->ga_bDemoPlay) {
           // step demo sequence

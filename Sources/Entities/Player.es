@@ -29,6 +29,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "Entities/PlayerMarker.h"
 #include "Entities/PlayerWeapons.h"
 #include "Entities/PlayerAnimator.h"
+#include "Entities/Common/DemoTest.h"
 #include "Entities/PlayerView.h"
 #include "Entities/MovingBrush.h"
 #include "Entities/Switch.h"
@@ -514,6 +515,9 @@ DECL_DLL void ctl_ComposeActionPacket(const CPlayerCharacter &pc, CPlayerAction 
   if(pctlCurrent.bLookBankingLeft  ) penThis->m_aLocalViewRotation(3) += ctl_fButtonRotationSpeedB*fQuantum;
   if(pctlCurrent.bLookBankingRight ) penThis->m_aLocalViewRotation(3) -= ctl_fButtonRotationSpeedB*fQuantum;
 
+  // a test demo's aim (ctl_bAimAtEnemies)
+  DemoTest_Aim(penThis);
+
   // use current accumulated rotation
   paAction.pa_aRotation     = penThis->m_aLocalRotation;
   paAction.pa_aViewRotation = penThis->m_aLocalViewRotation;
@@ -769,6 +773,7 @@ void CPlayer_OnInitClass(void)
   // call player weapons persistant variable initialization
   extern void CPlayerWeapons_Init(void);
   CPlayerWeapons_Init();
+  DemoTest_Init();
 
   // initialize HUD
   InitHUD();
@@ -3151,6 +3156,8 @@ functions:
     //FLOAT3D vDeltaTranslation  = paAction.pa_vTranslation -m_vLastTranslation;
     m_aLastRotation     = paAction.pa_aRotation;
     m_aLastViewRotation = paAction.pa_aViewRotation;
+    // a test demo's aim at the nearest enemy (ctl_bAimAtEnemies), for the next input
+    DemoTest_TickAim(this);
     //m_vLastTranslation  = paAction.pa_vTranslation;
     paAction.pa_aRotation     = aDeltaRotation;
     paAction.pa_aViewRotation = aDeltaViewRotation;

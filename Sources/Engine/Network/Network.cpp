@@ -87,8 +87,6 @@ extern CTString con_strCapture;
 static FLOAT _bStartDemoRecordingNextTime = FALSE;
 static FLOAT _bStopDemoRecordingNextTime = FALSE;
 static INDEX dem_iRecordedNumber = 0;
-// a demo carries a copy of the level it starts on (0 for a demo of retail content kept in the repo)
-static INDEX dem_bEmbedLevel = TRUE;
 
 // network control
 __extern INDEX ser_bReportSyncOK   = FALSE;
@@ -736,7 +734,8 @@ void CNetworkLibrary::Init(const CTString &strGameID)
   _pShell->DeclareSymbol("persistent user INDEX gam_bPretouch;", (void *)&gam_bPretouch);
 
   _pShell->DeclareSymbol("user INDEX dem_iRecordedNumber;",     (void *)&dem_iRecordedNumber);
-  _pShell->DeclareSymbol("user INDEX dem_bEmbedLevel;",         (void *)&dem_bEmbedLevel);
+  extern INDEX dem_iBehaviourTicks;
+  _pShell->DeclareSymbol("user INDEX dem_iBehaviourTicks;",     (void *)&dem_iBehaviourTicks);
   _pShell->DeclareSymbol("user void StartDemoRecording(void);", (void *)&StartDemoRecording);
   _pShell->DeclareSymbol("user void StopDemoRecording(void);",  (void *)&StopDemoRecording);
   _pShell->DeclareSymbol("user void NetworkInfo(void);",  (void *)&NetworkInfo);
@@ -1117,6 +1116,9 @@ void CNetworkLibrary::Save_t(const CTFileName &fnmGame) // throw char *
   SE_LuaWriteGameplay_t(&strmFile);
   WriteWorldCopy_t(&strmFile, ga_fnmWorld);
   ga_sesSessionState.Write_t(&strmFile);
+  // the state it was taken in, which loading checks the loaded game against
+  extern void WriteSaveCheck_t(CTStream *pstr);
+  WriteSaveCheck_t(&strmFile);
   strmFile.WriteID_t("GEND");   // game end
 }
 
@@ -1180,6 +1182,8 @@ void CNetworkLibrary::Load_t(const CTFileName &fnmGame) // throw char *
     }
     ga_sesSessionState.Start_t(-1);
     ga_sesSessionState.Read_t(&strmFile);
+    extern void ReadSaveCheck_t(CTStream *pstr);
+    ReadSaveCheck_t(&strmFile);
     // if starting in network
     if (_cmiComm.IsNetworkEnabled()) {
       // make default state data for creating deltas
@@ -1343,9 +1347,13 @@ void CNetworkLibrary::StartDemoPlay_t(const CTFileName &fnDemo)  // throw char *
     } else {
       ga_ulDemoMinorVersion = 2;
     }
-    if (ga_strmDemoPlay.PeekID_t()==CChunkID("WLDC")) {
-      ReadWorldCopy_t(&ga_strmDemoPlay);
+    // demos from the original game store entity state by number: not supported
+    if (ga_strmDemoPlay.PeekID_t()!=CChunkID("WLDC")) {
+      throw TRANS("Demos from the original game are not supported.");
     }
+    ReadWorldCopy_t(&ga_strmDemoPlay);
+    extern void ResetDemoBehaviour(void);
+    ResetDemoBehaviour();
     ga_sesSessionState.Read_t(&ga_strmDemoPlay);
   } catch (const char *) {
     RemoveTimerHandler();
@@ -1798,10 +1806,10 @@ void CNetworkLibrary::StartDemoRec_t(const CTFileName &fnDemo) // throw char *
   ga_strmDemoRec.WriteID_t("DEMO");
   ga_strmDemoRec.WriteID_t("MVER");
   ga_strmDemoRec<<ULONG(_SE_BUILD_MINOR);
+  extern void ResetDemoBehaviour(void);
+  ResetDemoBehaviour();
   // the level it starts on (not the scripts: a demo checks what the current ones do)
-  if (dem_bEmbedLevel) {
-    WriteWorldCopy_t(&ga_strmDemoRec, ga_fnmWorld);
-  }
+  WriteWorldCopy_t(&ga_strmDemoRec, ga_fnmWorld);
   ga_sesSessionState.Write_t(&ga_strmDemoRec);
 
   // remember that recording demo

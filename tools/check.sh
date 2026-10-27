@@ -24,7 +24,7 @@ die() { echo "FATAL: $*" >&2; exit 1; }
 
 # Wall-clock bounds so a hung run can't stall the gate forever.
 SELF_TIMEOUT="${SE1_CHECK_TIMEOUT:-30}"
-SMOKE_TIMEOUT="${SE1_SMOKE_WALL_TIMEOUT:-180}"
+SMOKE_TIMEOUT="${SE1_SMOKE_WALL_TIMEOUT:-360}"
 
 # --- Preflight: fail loudly rather than mis-build -------------------------
 command -v cmake >/dev/null 2>&1 || die "cmake not found in PATH"
@@ -204,6 +204,10 @@ if [ "$RUN_SMOKE" = 1 ]; then
   if [ -d "${SE1_TFE_DATA:-}" ] && [ -d "${SE1_TSE_DATA:-}" ]; then
     timeout "$SMOKE_TIMEOUT" bash "$ROOT/tools/smoke.sh" tfe "$SE1" || die "smoke tfe failed or timed out"
     timeout "$SMOKE_TIMEOUT" bash "$ROOT/tools/smoke.sh" tse "$SE1" || die "smoke tse failed or timed out"
+    # a save in the middle of a fight loads back as it was (the save check)
+    for g in tfe tse; do
+      timeout "$SMOKE_TIMEOUT" bash "$ROOT/tools/save-test.sh" "$BUILD" "$g" || die "save test $g failed"
+    done
     # our own demos (tools/demos/, recorded on this fork; retail demos desync, see
     # docs/TODO.md "Demo replay fidelity")
     for g in tfe tse; do

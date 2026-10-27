@@ -123,6 +123,17 @@ ENGINE_API extern BOOL _bWriteNamedEntityState;
 // The event a caller gets back when a called procedure that changed since the save is
 // dropped on load (the entity module sets it: its EEnd).
 ENGINE_API extern const CEntityEvent *(*_pNamedStateReturnEvent)(void);
+// A demo's behaviour record (see CSessionState): set by the entities, it gives the
+// gameplay state of `pen` in `strLine` (health, ammo, ...) and FALSE for an entity
+// that doesn't count (effects, markers).
+ENGINE_API extern BOOL (*_pDemoBehaviour)(CEntity *pen, CTString &strLine);
+// and what a damage event adds about its inflictor (a player's weapon)
+ENGINE_API extern void (*_pDemoInflictor)(CEntity *pen, CTString &strDetail);
+// a save's check of the loaded game: the entities may adjust a property's value for
+// it (a flag that loading sets on purpose)
+ENGINE_API extern void (*_pSaveCheckValue)(CEntity *pen, const char *strMember, CTString &strValue);
+// a demo being recorded or played logs each damage into its behaviour record
+void DemoBehaviourDamage(CEntity *penInflictor, CEntity *penTarget, INDEX iType, FLOAT fDamage);
 // After a world state is read, resume the frames that a changed procedure dropped.
 ENGINE_API void ResolveNamedStateFixups(void);
 
