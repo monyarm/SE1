@@ -61,8 +61,8 @@ config.
 | Platform | Cyrillic resources | `tx00100xt/SeriousSamClassic` | Windows-1251 ↔ UTF-8 conversion for filenames and the window title |
 | Content | Community-mod support | `tx00100xt/SeriousSamClassic` | Packaged support for Xplus and Alpha Remake |
 
-Editors, the build system, CI and packaging come from the base unchanged and aren't
-listed as features. [`AGENTS.md`](../AGENTS.md) covers the build path, and
+The editors (unbuilt, in `Sources/Tools/`), the build system, CI and packaging come
+from the base and aren't listed as features. [`AGENTS.md`](../AGENTS.md) covers the build path, and
 [`TODO.md`](TODO.md) the tool and packaging work still to do.
 
 ## Removed
@@ -71,7 +71,10 @@ listed as features. [`AGENTS.md`](../AGENTS.md) covers the build path, and
 | --- | --- | --- |
 | Network | GameSpy / GameAgent | The master-server heartbeat and the in-game server browser are gone. The server-enumeration toggle is still in the menu but does nothing. Multiplayer is direct-IP only; the network engine and session code are unchanged |
 | Platform | Direct3D backend | The `Gfx_Direct3D*` backends, the Windows DX adapter and the DX8/DX9 Windows build paths are gone. Graphics is SDL2 + OpenGL; Vulkan will be a separate backend |
+| Platform | MSVC and Win32-only code | The `_MSC_VER` branches and MSVC inline assembly, crash dumps (DbgHelp), MultiMonitor and `Engine/Base/Win32`. Windows builds are to use MinGW + SDL2 |
+| Sound | WaveOut, DirectSound and EAX | Sound is SDL on every platform; the sound-system option picks an SDL audio driver (`snd_strDriver`). Reverb is to come back through OpenAL EFX |
 | Content | CD path | `+cdpath` and the data-on-CD lookups; the content VFS covers other locations |
+| Tooling | DedicatedServer executable | It is `SE1 --dedicated <config>` now |
 | Tooling | Visual Studio projects | The `.sln`, `.vcxproj` (with `.filters` and `.user`) and `.dsw` files are gone. They still named the deleted `SamTFE`/`SamTSE` trees, and CMake is the only build path |
 
 ## Planned from other forks

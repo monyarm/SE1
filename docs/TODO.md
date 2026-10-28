@@ -81,6 +81,16 @@ plan. Ordered roughly by the recommended implementation sequence.
   - The full build's GPLv3 and LGPLv3 parts can't be linked into this GPLv2-only
     engine.
 
+## Sound
+
+- **OpenAL Soft backend with EFX reverb.** The engine's sound is SDL only; the EAX
+  reverb that the DirectSound path applied on Windows is gone. EAX is deprecated in
+  favour of OpenAL's EFX, which OpenAL Soft (LGPL-2.1+, GPLv2-compatible) runs on
+  every platform: add it as a sound system, map the levels' EAX environments
+  (`sli_iEnvironmentType`/`sli_fEnvironmentSize`, `CSoundLibrary::SetEnvironment`) to
+  EFX reverb presets, and pin an OpenAL Soft that still runs on Windows XP for that
+  target (check which release last does).
+
 ## Revolution support
 
 - **Game profile + overlays.** Add a `Revolution` game profile (`games/Sam1/Revolution/`)
