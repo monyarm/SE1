@@ -40,6 +40,7 @@ config.
 | UI | HUD messages above powerups | `hud_bMessagesAbovePowerups` moves the unread-messages box above the powerup row, which upstream's box covers. Off by default, which keeps upstream's behaviour |
 | UI | Centred HUD bars and message slide | The oxygen and boss bars are centred; upstream draws them 6-7 units left of centre, and `hud_bOldBarPositions` brings that back. The new-message box slides to the middle at any HUD size, not a fixed distance |
 | Platform | Symlink-tolerant launch | The data directory is found from the path `SE1` was started by, so a symlinked `SE1` finds its game |
+| Network | Dedicated server mode | `SE1 --dedicated <config>` runs a server with no window, sound or input, for whichever game the profile resolves, with the same content stack as a normal run. It replaces the separate `DedicatedServer` executable, which hardcoded TFE's names and module paths |
 | Tooling | Build-id version | The in-game version shows the commit date, the short hash and the running game's build |
 
 ## Inherited

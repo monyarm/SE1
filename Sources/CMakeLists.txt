@@ -761,7 +761,7 @@ function(se1_entity_include_layers GAME OUT_VAR)
 endfunction()
 
 include_directories(${SERIOUS_TREE_ROOT}/Sources/Game)
-# The engine, executable, GameGUI and DedicatedServer are built once for the primary
+# The engine, executable and GameGUI are built once for the primary
 # game, so they get that game's layers.
 se1_entity_include_layers("${SERIOUS_GAME}" _se1_primary_ent_inc)
 include_directories(BEFORE ${_se1_primary_ent_inc})
@@ -1309,6 +1309,7 @@ add_executable(SeriousSam
     SeriousSam/LevelInfo.cpp
     SeriousSam/CmdLine.cpp
     SeriousSam/SeriousSam.cpp
+    SeriousSam/Dedicated.cpp
     SeriousSam/VarList.cpp
     SeriousSam/Credits.cpp
     SeriousSam/GLSettings.cpp
@@ -1327,15 +1328,6 @@ target_compile_definitions(SeriousSam PRIVATE "SE1_BUILD_ID=\"${SE1_BUILD_ID}\""
 # !!! FIXME: this is an option because you have to recompile the entire engine twice.
 # !!! FIXME:  If we can put the engine in a static library and not lose symbols,
 # !!! FIXME:  that's a better plan and we can remove the toggle here.
-
-option(BUILD_DEDICATED_SERVER "Compile the dedicated server, too" TRUE)
-if(BUILD_DEDICATED_SERVER)
-    add_executable(DedicatedServer DedicatedServer/DedicatedServer.cpp)
-    target_link_libraries(DedicatedServer ${ENGINELIB})
-    add_dependencies(DedicatedServer ParseEntities${MP})
-    # Make symbols in the main executable available to dynamic objects
-    set_target_properties(DedicatedServer PROPERTIES ENABLE_EXPORTS ON)
-    endif()
 
 option(BUILD_MAKEFONT "Compile the MakeFONT, too" TRUE)
 if(BUILD_MAKEFONT)
@@ -1393,15 +1385,6 @@ if(MACOSX)
       target_link_libraries(SeriousSam "${CMAKE_CURRENT_SOURCE_DIR}/lib/macosx/libSDL2-2.0.0.dylib")
     endif()
     
-    if(BUILD_DEDICATED_SERVER)
-		target_link_libraries(DedicatedServer ${ZLIB_LIBRARIES})
-		if(USE_SYSTEM_SDL2)
-			target_link_libraries(DedicatedServer ${SDL2_LIBRARY})
-		else()
-			target_link_libraries(DedicatedServer "${COCOA_FRAMEWORK}")
-			target_link_libraries(DedicatedServer "${CMAKE_CURRENT_SOURCE_DIR}/lib/macosx/libSDL2-2.0.0.dylib")
-		endif()
-    endif()
 endif()
 
 if(LINUX)
@@ -1411,14 +1394,6 @@ if(LINUX)
     target_link_libraries(SeriousSam "pthread")
     target_link_libraries(SeriousSam ${SDL2_LIBRARY})
     target_link_libraries(SeriousSam ${ZLIB_LIBRARIES})
-    if(BUILD_DEDICATED_SERVER)
-        set_target_properties(DedicatedServer PROPERTIES LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
-        target_link_libraries(DedicatedServer "m")
-        target_link_libraries(DedicatedServer "dl")
-        target_link_libraries(DedicatedServer "pthread")
-	    target_link_libraries(DedicatedServer ${SDL2_LIBRARY})
-        target_link_libraries(DedicatedServer ${ZLIB_LIBRARIES})
-    endif()
     if(BUILD_MAKEFONT)
         set_target_properties(MakeFONT PROPERTIES LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
         target_link_libraries(MakeFONT "m")
@@ -1443,26 +1418,17 @@ if(FREEBSD)
     target_link_libraries(SeriousSam "pthread")
     target_link_libraries(SeriousSam ${SDL2_LIBRARY})
     target_link_libraries(SeriousSam ${ZLIB_LIBRARIES})
-    if(BUILD_DEDICATED_SERVER)
-        set_target_properties(DedicatedServer PROPERTIES LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
-        target_link_libraries(DedicatedServer "m")
-        target_link_libraries(DedicatedServer "pthread")
-        target_link_libraries(DedicatedServer ${SDL2_LIBRARY})
-        target_link_libraries(DedicatedServer ${ZLIB_LIBRARIES})
-    endif()
 endif()
 
 # Set output name for not local installation
 if(LOCAL_INSTALL)
  set_target_properties(SeriousSam PROPERTIES OUTPUT_NAME "SE1")
- set_target_properties(DedicatedServer  PROPERTIES OUTPUT_NAME "DedicatedServer")
  set_target_properties(MakeFONT PROPERTIES OUTPUT_NAME "MakeFONT")
  set_target_properties(TEXConv PROPERTIES OUTPUT_NAME "TEXConv")
  set_target_properties(amp11lib PROPERTIES OUTPUT_NAME "amp11lib${DEBUGSUFFIX}")
  set_target_properties(${SHADERSLIBSE} PROPERTIES OUTPUT_NAME "Shaders${DEBUGSUFFIX}")
 else()
  set_target_properties(SeriousSam PROPERTIES OUTPUT_NAME "SE1")
- set_target_properties(DedicatedServer  PROPERTIES OUTPUT_NAME "${INTERNAL_NAME}-ded")
  set_target_properties(MakeFONT PROPERTIES OUTPUT_NAME "${INTERNAL_NAME}-mkfont")
  set_target_properties(TEXConv PROPERTIES OUTPUT_NAME "${INTERNAL_NAME}-texconv")
  set_target_properties(amp11lib PROPERTIES OUTPUT_NAME "amp11lib")
@@ -1480,11 +1446,6 @@ if(DEBUG) # RAKE! Will this work with TFE?
     install(TARGETS ${ENGINELIB}
             LIBRARY DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
             PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-    if(BUILD_DEDICATED_SERVER)
-        install(TARGETS DedicatedServer
-                RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
-                PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-    endif()
     if(BUILD_MAKEFONT)
         install(TARGETS MakeFONT
                 RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
@@ -1505,11 +1466,6 @@ else()
             RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
             LIBRARY DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
             PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-    if(BUILD_DEDICATED_SERVER)
-        install(TARGETS DedicatedServer
-                RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
-                PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-    endif()
     if(BUILD_MAKEFONT)
         install(TARGETS MakeFONT
                 RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
@@ -1537,11 +1493,6 @@ if(DEBUG) # RAKE! Will this work with TFE?
             RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
             LIBRARY DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin/Debug"
             PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-    if(BUILD_DEDICATED_SERVER)
-        install(TARGETS DedicatedServer
-                RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
-                PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-    endif()
     if(BUILD_MAKEFONT)
         install(TARGETS MakeFONT
                 RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
@@ -1565,11 +1516,6 @@ else()
     install(TARGETS ${ENGINELIB}
             LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
             PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-    if(BUILD_DEDICATED_SERVER)
-        install(TARGETS DedicatedServer
-                RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/bin"
-                PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-    endif()
     if(BUILD_MAKEFONT)
         install(TARGETS MakeFONT
                 RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/bin"

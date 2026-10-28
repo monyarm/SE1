@@ -43,7 +43,7 @@ is tracked in [`docs/TODO.md`](docs/TODO.md).
 
 ```
 SE1 [game] [--game <name>] [--folder <dir>] [--gro <file>] [--print-game-info]
-    [--list-content] [--dump-config]
+    [--list-content] [--dump-config] [--dedicated <config>]
 ```
 
 | Flag | Meaning |
@@ -54,6 +54,7 @@ SE1 [game] [--game <name>] [--folder <dir>] [--gro <file>] [--print-game-info]
 | `--print-game-info` | Print `game=`, `moduleSuffix=`, `dataTestFile=` and exit. |
 | `--list-content` | Print the resolved content stack in order and exit. |
 | `--dump-config` | Print the merged config as TOML and exit. |
+| `--dedicated <config>` | Run a dedicated server (no window, sound or input) from `Scripts/Dedicated/<config>/`. |
 
 Detection when no game is named: every `[game.<name>]` profile is scored against the
 install. `ModEXT.txt` holding the profile's `modext` scores 2 (TSE: `MP`), and its

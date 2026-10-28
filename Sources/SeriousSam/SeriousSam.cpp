@@ -496,7 +496,7 @@ void LoadAndForceTexture(CTextureObject &to, CTextureObject *&pto, const CTFileN
 
 static char *argv0 = NULL;
 
-void InitializeGame(void)
+void InitializeGame(const char *strGameSettings)
 {
   try {
 #ifdef PLATFORM_UNIX
@@ -550,7 +550,7 @@ void InitializeGame(void)
     FatalError("%s", strError);
   }
   // init game - this will load persistent symbols
-  _pGame->Initialize(CTString("Data\\SeriousSam.gms"));
+  _pGame->Initialize(CTString(strGameSettings));
   // save executable path and sys var.
 #ifdef PLATFORM_UNIX
   _pFileSystem->GetExecutablePath(_strExePath, sizeof (_strExePath)-1);
@@ -797,7 +797,7 @@ BOOL Init( HINSTANCE hInstance, int nCmdShow, CTString strCmdLine)
   _pShell->DeclareSymbol("user INDEX sam_bToggleConsole;",(void *) &sam_bToggleConsole);
   _pShell->DeclareSymbol("INDEX sam_iStartCredits;", (void *) &sam_iStartCredits);
 
-  InitializeGame();
+  InitializeGame("Data\\SeriousSam.gms");
   _pNetwork->md_strGameID = sam_strGameName;
   // PersistentSymbols.ini files saved before the intro stopped being persistent
   // still assign it; the game's own value wins
@@ -1827,7 +1827,7 @@ static bool se1_plus_takes_arg(const char *a) {
 
 // SE1 flags that consume the next argument; its value is never a game token.
 static bool se1_flag_takes_arg(const char *a) {
-  static const char *withArg[] = { "--folder", "--gro" };
+  static const char *withArg[] = { "--folder", "--gro", "--dedicated" };
   for (size_t k = 0; k < sizeof(withArg) / sizeof(withArg[0]); ++k) {
     if (strcmp(a, withArg[k]) == 0) return true;
   }
@@ -2060,6 +2060,14 @@ int main(int argc, char **argv)
 
   // Apply the resolved profile's startup data before the engine boots.
   se1_apply_game_strings();
+
+  // `--dedicated <config>`: a server with no window (Dedicated.cpp)
+  for (int i = 1; i + 1 < argc; i++) {
+    if (strcmp(argv[i], "--dedicated") == 0) {
+      extern int SE1_DedicatedMain(const char *argv0, const char *strConfig);
+      return SE1_DedicatedMain(argv[0], argv[i + 1]);
+    }
+  }
 
   CTString cmdLine;
   for (int i = 1; i < argc; i++) {
