@@ -82,9 +82,11 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   Format with `stylua games` and lint with `luacheck games` (`stylua.toml`, `.luacheckrc`;
   `nix profile add nixpkgs#stylua nixpkgs#lua51Packages.luacheck`); `check.sh` runs both. Lua has
   no lambda syntax: inline actions are `function() ... end`. A script extends the shipped one
-  below it with `super()`. `pairs` iterates in sorted key order, `next` is not
-  available and `math.random` is the engine's own generator, so a script gives the same
-  result on both VMs and every machine; gameplay data (`ammo.lua`) depends on that.
+  below it with `super()`; items (a weapon, ammo type, projectile, difficulty) are a file
+  each, `<kind>/<name>.lua`, collected by `items(kind)` (see `Se1Lua.h`). `pairs`
+  iterates in sorted key order, `next` is not available and `math.random` is the
+  engine's own generator, so a script gives the same result on both VMs and every
+  machine; gameplay data (`ammo.lua`) depends on that.
 - Scriptable self-checks (early-exit flags): `--print-game-info`, `--list-content`, `--lua-selftest`,
   `--dump-config`.
 

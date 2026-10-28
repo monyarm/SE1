@@ -1,15 +1,12 @@
 -- The difficulty levels, for every menu that offers them (`require "difficulties"`).
--- `level` is the engine's value (CSessionProperties::GameDifficulty, -1 to 3); a
--- game family adds or changes levels with super() (games/Sam1/difficulties.lua).
+-- Each level is difficulties/<id>.lua in any layer: `level` is the engine's value
+-- (CSessionProperties::GameDifficulty, -1 to 3); a game family adds or changes
+-- levels in its own layer (games/Sam1/difficulties/), and one returning false takes a
+-- level out.
 -- `unlock`, when set, is a shell symbol that has to be non-zero for the level to show.
 local difficulties = {}
 
-difficulties.levels = {
-  tourist = { order = 10, level = -1, name = "Tourist", tip = "for non-FPS players" },
-  easy = { order = 20, level = 0, name = "Easy", tip = "for unexperienced FPS players" },
-  normal = { order = 30, level = 1, name = "Normal", tip = "for experienced FPS players", default = true },
-  hard = { order = 40, level = 2, name = "Hard", tip = "for players who know the game" },
-}
+difficulties.levels = items("difficulties")
 
 -- The levels on offer now, in order: the locked ones are left out.
 function difficulties.list()

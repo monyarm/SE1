@@ -1,9 +1,7 @@
--- The First Encounter's weapon ids, keys and fallbacks (see games/Sam1/weapons.lua).
+-- The First Encounter's keys and fallbacks (see games/Sam1/weapons.lua); its ids
+-- that differ are in weapons/.
 local weapons = super()
 local t = weapons.types
-
-t.laser.id = 14
-t.iron_cannon.id = 16
 
 local basic = weapons.basic
 for _, w in ipairs(basic) do

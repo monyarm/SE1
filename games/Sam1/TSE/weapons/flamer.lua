@@ -1,0 +1,122 @@
+-- The Second Encounter's flamer (fields: games/Sam1/weapons.lua).
+return {
+  model = {
+    model = "ModelsMP\\Weapons\\Flamer\\Flamer.mdl",
+    texture = "Models\\Weapons\\Hand.tex",
+    attachments = {
+      { -- body
+        at = 0,
+        model = "ModelsMP\\Weapons\\Flamer\\Body.mdl",
+        texture = "ModelsMP\\Weapons\\Flamer\\Body.tex",
+        reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+        specular = "Models\\SpecularTextures\\Medium.tex",
+      },
+      { -- fuel reservoir
+        at = 1,
+        model = "ModelsMP\\Weapons\\Flamer\\FuelReservoir.mdl",
+        texture = "ModelsMP\\Weapons\\Flamer\\FuelReservoir.tex",
+        reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+        specular = "Models\\SpecularTextures\\Medium.tex",
+      },
+      { -- pilot flame
+        at = 2,
+        model = "ModelsMP\\Weapons\\Flamer\\Flame.mdl",
+        texture = "ModelsMP\\Effects\\Flame\\Flame.tex",
+      },
+    },
+  },
+  anims = {
+    idle = "WAIT01",
+    boring = { "WAIT02", "WAIT03", "WAIT04", "WAIT05" },
+    bring_up = "ACTIVATE",
+    put_down = "DEACTIVATE",
+  },
+  third_person = {
+    at = 5, -- the body's flamer attachment
+    model = "ModelsMP\\Weapons\\Flamer\\FlamerItem.mdl",
+    texture = "ModelsMP\\Weapons\\Flamer\\Body.tex",
+    attachments = {
+      { -- body
+        at = 0,
+        model = "ModelsMP\\Weapons\\Flamer\\Body.mdl",
+        texture = "ModelsMP\\Weapons\\Flamer\\Body.tex",
+        reflection = "Models\\ReflectionTextures\\BWRiples02.tex",
+        specular = "Models\\SpecularTextures\\Medium.tex",
+      },
+      { -- fuel reservoir
+        at = 1,
+        model = "ModelsMP\\Weapons\\Flamer\\FuelReservoir.mdl",
+        texture = "ModelsMP\\Weapons\\Flamer\\FuelReservoir.tex",
+        reflection = "Models\\ReflectionTextures\\LightMetal01.tex",
+        specular = "Models\\SpecularTextures\\Medium.tex",
+      },
+      { -- pilot flame
+        at = 2,
+        model = "ModelsMP\\Weapons\\Flamer\\Flame.mdl",
+        texture = "ModelsMP\\Effects\\Flame\\Flame.tex",
+      },
+    },
+  },
+  body = "shotgun",
+  -- a stream of linked flames while fire is held; out of fuel, it changes weapon only
+  -- after the stream has stopped
+  change_after_stop = true,
+  start_steps = {
+    { flame_times = "start" },
+    { anim = "FIRESTART" },
+    { wait_anim = "FIRESTART" },
+    {
+      sound = "ModelsMP\\Weapons\\Flamer\\Sounds\\Fire.wav",
+      channel = "weapon0",
+      params = { 50, 5, 2, 0.31 },
+      loop = true,
+    },
+    { ifeel = "FlamethrowerFire" },
+    {
+      sound = "ModelsMP\\Weapons\\Flamer\\Sounds\\Start.wav",
+      channel = "weapon2",
+      params = { 50, 5, 2, 0.3 },
+    },
+    { ifeel = "FlamethrowerStart" },
+    { projectile = "Flame", offset = { 0, 0, -0.15 }, chain = true },
+    { ammo = 1 },
+    { wait = "start_delay" },
+  },
+  fire_steps = {
+    { projectile = "Flame", offset = { 0, 0, -0.15 }, chain = true },
+    { ammo = 1 },
+    { range_sound = 30 },
+    { wait = "refire" },
+  },
+  stop_steps = {
+    { flame_times = "stop" },
+    { sound = "ModelsMP\\Weapons\\Flamer\\Sounds\\Stop.wav", channel = "weapon0", smooth = true },
+    { ifeel_stop = "FlamethrowerFire" },
+    { ifeel = "FlamethrowerStop" },
+    { projectile = "Flame", offset = { 0, 0, -0.15 }, chain = true },
+    { flame_unlink = true },
+    { anim = "FIREEND" },
+    { wait_anim = "FIREEND" },
+  },
+  fire = { start_delay = 0.05, refire = 0.1 },
+  view = {
+    h = 4.6,
+    p = 2.8,
+    b = 0,
+    x = 0.204,
+    y = -0.306,
+    z = -0.57,
+    fov = 50,
+    clip = 0.1,
+    fx = 0.05,
+    fy = 0.03,
+  },
+  icon = "wflamer",
+  id = 11,
+  item = 9,
+  name = "XOP Flamethrower",
+  message = "DataMP\\Messages\\Weapons\\flamer.txt",
+  ammo = "napalm",
+  start_ammo = 50,
+  start_mana = 15,
+}

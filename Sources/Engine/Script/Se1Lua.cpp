@@ -17,7 +17,9 @@
 #include <sol/sol.hpp>
 #include <algorithm>
 #include <fstream>
+#include <dirent.h>
 #include <map>
+#include <set>
 #include <sstream>
 #include <stdexcept>
 #include <stdio.h>
@@ -111,16 +113,28 @@ static bool find_script(const std::string &rel, std::string &code, int iBelow, i
 }
 
 static int lua_super(lua_State *L);
+static int lua_here(lua_State *L);
+static int lua_kind_call(lua_State *L);
+
+// The helpers every script gets for one kind of item, each a file of its own
+// (`weapons/colt.lua`): weapon("colt") is require "weapons.colt", the item as the
+// top layer has it; weapon.super("colt") and weapon.here("colt") are
+// super("weapons.colt") and here("weapons.colt"). (Difficulties have none: the
+// menus' `difficulty` is the engine's levels.)
+static const char *const _astrKinds[][2] = {
+  { "weapon", "weapons" }, { "ammo", "ammo" }, { "projectile", "projectiles" },
+};
 
 // Loads `rel` as a function with its own environment over the globals. Throws on
 // failure, which sol turns into a Lua error when called from a script.
-static sol::protected_function load_script(const std::string &rel, int iBelow = LAYER_TOP)
+static sol::protected_function load_script(const std::string &rel, int iBelow = LAYER_TOP, int *piLayer = NULL)
 {
   std::string code;
   int iLayer;
   if (!find_script(rel, code, iBelow, iLayer)) {
     throw std::runtime_error(iBelow == LAYER_TOP ? "no script '" + rel + "'" : "no script '" + rel + "' below this one");
   }
+  if (piLayer != NULL) *piLayer = iLayer;
   // precompiled chunks can break out of any sandbox, so only source is loaded
   if (!code.empty() && code[0] == '\x1b') throw std::runtime_error(rel + ": precompiled chunks are not loaded");
   sol::state &L = SE_Lua();
@@ -132,23 +146,48 @@ static sol::protected_function load_script(const std::string &rel, int iBelow = 
   sol::protected_function fn = lr;
   sol::environment env(L, sol::create, L.globals());
   // super(): what the same script one layer down returns, so a game or mod
-  // changes the shipped version instead of copying it
+  // changes the shipped version instead of copying it; super("a.b") is another
+  // script from the layers under this one, and here("a.b") one from this layer only.
+  // Each closure holds (this script, its layer, the module prefix of its argument).
   lua_State *LS = L.lua_state();
   env.push();
-  lua_pushstring(LS, rel.c_str());
-  lua_pushinteger(LS, iLayer);
-  lua_pushcclosure(LS, &lua_super, 2);
+  const auto push_closure = [&](lua_CFunction pfn, const std::string &strPrefix) {
+    lua_pushstring(LS, rel.c_str());
+    lua_pushinteger(LS, iLayer);
+    lua_pushstring(LS, strPrefix.c_str());
+    lua_pushcclosure(LS, pfn, 3);
+  };
+  push_closure(&lua_super, "");
   lua_setfield(LS, -2, "super");
+  push_closure(&lua_here, "");
+  lua_setfield(LS, -2, "here");
+  for (size_t i = 0; i < sizeof(_astrKinds) / sizeof(_astrKinds[0]); i++) {
+    const std::string strPrefix = std::string(_astrKinds[i][1]) + ".";
+    lua_newtable(LS);
+    push_closure(&lua_super, strPrefix);
+    lua_setfield(LS, -2, "super");
+    push_closure(&lua_here, strPrefix);
+    lua_setfield(LS, -2, "here");
+    lua_newtable(LS);
+    lua_pushstring(LS, strPrefix.c_str());
+    lua_pushcclosure(LS, &lua_kind_call, 1);
+    lua_setfield(LS, -2, "__call");
+    lua_setmetatable(LS, -2);
+    lua_setfield(LS, -2, _astrKinds[i][0]);
+  }
   lua_pop(LS, 1);
   env.set_on(fn);
   return fn;
 }
 
-// Runs the script `rel` from the layers under `iLayer` and pushes its result.
-static bool run_below(lua_State *L, const std::string &rel, int iLayer, std::string &err)
+// Runs the script `rel` from the layers under `iBelow` and pushes its result. With
+// `iOnly` it has to be found in that layer.
+static bool run_below(lua_State *L, const std::string &rel, int iBelow, std::string &err, int iOnly = LAYER_TOP)
 {
   try {
-    sol::protected_function fn = load_script(rel, iLayer);
+    int iLayer;
+    sol::protected_function fn = load_script(rel, iBelow, &iLayer);
+    if (iOnly != LAYER_TOP && iLayer != iOnly) { err = "no script '" + rel + "' in this layer"; return false; }
     sol::protected_function_result r = fn();
     if (!r.valid()) { sol::error e = r; err = e.what(); return false; }
     sol::object result = r.get<sol::object>();
@@ -160,14 +199,57 @@ static bool run_below(lua_State *L, const std::string &rel, int iLayer, std::str
   }
 }
 
+static bool module_path(const std::string &name, std::string &rel);
+static bool require_module(lua_State *L, const std::string &name, std::string &err);
+
+// The script super/here name: the caller's own, or the module in argument 1
+// (with the closure's prefix: weapon.super("colt") is "weapons.colt").
+static bool target_path(lua_State *L, bool bOwn, std::string &rel, std::string &err)
+{
+  if (bOwn && lua_isnoneornil(L, 1)) { rel = lua_tostring(L, lua_upvalueindex(1)); return true; }
+  if (!lua_isstring(L, 1)) { err = "expected a script name"; return false; }
+  const std::string name = std::string(lua_tostring(L, lua_upvalueindex(3))) + lua_tostring(L, 1);
+  if (!module_path(name, rel)) { err = "bad module name '" + name + "'"; return false; }
+  return true;
+}
+
 // Raised only after the C++ objects are gone (see lua_require).
 static int lua_super(lua_State *L)
 {
   bool bOk;
   {
-    std::string err;
-    bOk = run_below(L, lua_tostring(L, lua_upvalueindex(1)), (int)lua_tointeger(L, lua_upvalueindex(2)), err);
+    std::string err, rel;
+    bOk = target_path(L, true, rel, err) && run_below(L, rel, (int)lua_tointeger(L, lua_upvalueindex(2)), err);
     if (!bOk) lua_pushstring(L, err.c_str());
+  }
+  if (!bOk) return lua_error(L);
+  return 1;
+}
+
+// here("a.b"): the script from the caller's layer only. The layers are searched
+// from the one above it (LAYER_VFS - 1 is LAYER_TOP), and it has to be found first.
+static int lua_here(lua_State *L)
+{
+  bool bOk;
+  {
+    std::string err, rel;
+    const int iLayer = (int)lua_tointeger(L, lua_upvalueindex(2));
+    bOk = target_path(L, false, rel, err) && run_below(L, rel, iLayer - 1, err, iLayer);
+    if (!bOk) lua_pushstring(L, err.c_str());
+  }
+  if (!bOk) return lua_error(L);
+  return 1;
+}
+
+// weapon("colt"): require "weapons.colt".
+static int lua_kind_call(lua_State *L)
+{
+  bool bOk;
+  {
+    std::string err;
+    const char *strName = lua_tostring(L, 2);
+    bOk = strName != NULL && require_module(L, std::string(lua_tostring(L, lua_upvalueindex(1))) + strName, err);
+    if (!bOk) lua_pushstring(L, strName == NULL ? "expected a name" : err.c_str());
   }
   if (!bOk) return lua_error(L);
   return 1;
@@ -224,6 +306,69 @@ static bool require_module(lua_State *L, const std::string &name, std::string &e
   }
 }
 
+// The names of the scripts directly in `dir` ("weapons"), in every layer: the content
+// VFS and every shipped data directory. A save's copies stand in for the files.
+static std::set<std::string> list_scripts(const std::string &dir)
+{
+  std::set<std::string> names;
+  const std::string strPrefix = dir + "/";
+  const auto add = [&](const std::string &file) {
+    if (file.size() > 4 && file.compare(file.size() - 4, 4, ".lua") == 0) names.insert(file.substr(0, file.size() - 4));
+  };
+  if (_bUseCopies) {
+    for (std::map<std::pair<std::string, int>, ScriptCopy>::const_iterator it = _mapGameplayScripts.begin(); it != _mapGameplayScripts.end(); ++it) {
+      const std::string &rel = it->first.first;
+      if (it->first.second != LAYER_TOP || rel.compare(0, strPrefix.size(), strPrefix) != 0) continue;
+      if (rel.find('/', strPrefix.size()) == std::string::npos) add(rel.substr(strPrefix.size()));
+    }
+    return names;
+  }
+  if (_fnmApplicationPath != "") {
+    std::string strEngine = strPrefix;
+    for (char &c : strEngine) if (c == '/') c = '\\';
+    CDynamicStackArray<CTFileName> afnm;
+    MakeDirList(afnm, CTString(strEngine.c_str()), CTString("*.lua"), 0);
+    for (INDEX i = 0; i < afnm.Count(); i++) add((const char *)afnm[i].FileName() + std::string(".lua"));
+  } else {
+    // before the engine starts only folder sources can be read
+    for (int iSrc = 0; iSrc < SE_VfsCount(); iSrc++) {
+      if (!SE_VfsIsFolder(iSrc) || !SE_VfsEnabled(iSrc)) continue;
+      const std::vector<std::string> &astr = SE_VfsFolderFiles(iSrc);
+      for (size_t i = 0; i < astr.size(); i++) {
+        if (astr[i].size() <= strPrefix.size() || strcasecmp(astr[i].substr(0, strPrefix.size()).c_str(), strPrefix.c_str()) != 0) continue;
+        if (astr[i].find('/', strPrefix.size()) == std::string::npos) add(astr[i].substr(strPrefix.size()));
+      }
+    }
+  }
+  const std::vector<std::string> dirs = SE_ConfigDataDirs();
+  for (size_t i = 0; i < dirs.size(); i++) {
+    DIR *pd = opendir((dirs[i] + "/" + dir).c_str());
+    if (pd == NULL) continue;
+    for (struct dirent *pde = readdir(pd); pde != NULL; pde = readdir(pd)) add(pde->d_name);
+    closedir(pd);
+  }
+  return names;
+}
+
+// items("weapons"): every weapons/<name>.lua of any layer, by name, as
+// require "weapons.<name>" gives it. One that returns no table (false, to take an
+// item out) is left out.
+static bool collect_items(lua_State *L, const std::string &kind, std::string &err)
+{
+  std::string rel;
+  if (!module_path(kind, rel)) { err = "bad item kind '" + kind + "'"; return false; }
+  const std::set<std::string> names = list_scripts(rel.substr(0, rel.size() - 4));   // "a/b.lua" -> "a/b"
+  lua_newtable(L);
+  for (std::set<std::string>::const_iterator it = names.begin(); it != names.end(); ++it) {
+    std::string strModule = kind + "." + *it;
+    if (!module_path(strModule, rel)) continue;
+    if (!require_module(L, strModule, err)) { lua_pop(L, 1); return false; }
+    if (lua_istable(L, -1)) lua_setfield(L, -2, it->c_str());
+    else lua_pop(L, 1);
+  }
+  return true;
+}
+
 // Bound as raw C functions: a Lua error unwinds without running destructors on
 // PUC Lua and is a foreign exception to LuaJIT, so these raise it only after
 // every C++ object of theirs is gone.
@@ -233,6 +378,18 @@ static int lua_require(lua_State *L)
   {
     std::string err;
     bOk = require_module(L, luaL_checkstring(L, 1), err);
+    if (!bOk) lua_pushstring(L, err.c_str());
+  }
+  if (!bOk) return lua_error(L);
+  return 1;
+}
+
+static int lua_items(lua_State *L)
+{
+  bool bOk;
+  {
+    std::string err;
+    bOk = collect_items(L, luaL_checkstring(L, 1), err);
     if (!bOk) lua_pushstring(L, err.c_str());
   }
   if (!bOk) return lua_error(L);
@@ -440,6 +597,7 @@ static void build_state(sol::state &L)
   L["string"]["dump"] = sol::lua_nil;
   lua_register(L.lua_state(), "collectgarbage", &lua_collectgarbage);
   lua_register(L.lua_state(), "require", &lua_require);
+  lua_register(L.lua_state(), "items", &lua_items);
   lua_register(L.lua_state(), "pairs", &lua_ordered_pairs);
   lua_State *LS = L.lua_state();
   lua_getglobal(LS, "math");
@@ -684,6 +842,26 @@ int SE_LuaSelfTest(void)
     write_file(strDir + "/scripts/selftest.lua", "return super() .. '+mod'\n");
     SE_LuaForgetModules();
     check("super() gives the shipped version under a mod's", run("return require('scripts.selftest')") == "shipped+mod");
+    // items: a mod adds one, takes a shipped one out, and builds on two
+    mkdir((strDir + "/scripts/items").c_str(), 0755);
+    write_file(strDir + "/scripts/items/added.lua", "return { v = 'added' }\n");
+    write_file(strDir + "/scripts/items/b.lua", "return false\n");
+    write_file(strDir + "/scripts/items/a.lua",
+      "local a = super()\n"
+      "return { v = a.v .. '+mod', other = super('scripts.items.c').v, here = here('scripts.items.added').v,"
+      " missing = pcall(here, 'scripts.items.c') }\n");
+    SE_VfsClear();   // a folder's files are indexed when it is added
+    SE_VfsAddDir(strDir.c_str());
+    SE_LuaForgetModules();
+    check("items() lists every layer, without the ones taken out",
+      run("local o = {} for k, v in pairs(require('scripts.selftest_items')) do o[#o + 1] = k .. '=' .. v.v end"
+          " return table.concat(o, ' ')") == "a=a+mod added=added c=c");
+    check("super(name) and here(name) find another item below and in this layer",
+      run("local a = require('scripts.items.a') return tostring(a.other == 'c' and a.here == 'added' and not a.missing)") == "true");
+    unlink((strDir + "/scripts/items/added.lua").c_str());
+    unlink((strDir + "/scripts/items/b.lua").c_str());
+    unlink((strDir + "/scripts/items/a.lua").c_str());
+    rmdir((strDir + "/scripts/items").c_str());
     write_file(strDir + "/scripts/compiled.lua", "\x1bLuaQ precompiled");
     SE_VfsClear();
     SE_VfsAddDir(strDir.c_str());

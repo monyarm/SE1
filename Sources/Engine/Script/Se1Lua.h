@@ -18,7 +18,13 @@
 // "a/b.lua" the same way. Each script runs in its own environment over the shared
 // globals, so a global it sets is its own, and gets `super()`: what the same
 // path returns from the shipped layers under it (a mod's or Sam1's script extends
-// base's that way).
+// base's that way). `super("a.b")` is another script from the layers under the
+// caller, and `here("a.b")` one from the caller's own layer only.
+//
+// Items are a script each (`weapons/colt.lua`): `items("weapons")` gives every
+// weapons/*.lua of any layer by name, as require has it, leaving out the ones that
+// return false. `weapon("colt")`, `weapon.super("colt")` and `weapon.here("colt")`
+// are require/super/here of "weapons.colt"; `ammo` and `projectile` are the same.
 //
 // pairs() iterates in sorted key order (numbers, strings, false, true) and `next`
 // is not available, so no result depends on a VM's hash order.
