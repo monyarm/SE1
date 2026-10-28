@@ -1,7 +1,13 @@
 // The editors' reader of 3D files for the engine (CObject3D::LoadAny3DFormat_t, through
 // _pfnRead3DMesh_t). LightWave objects are read here: model scripts take one per
-// animation frame and need its points in file order, which assimp doesn't keep.
-// Wavefront OBJ and 3D Studio go through assimp.
+// animation frame, and the frames (and the saved models' mapping and attachments)
+// number vertices as the file's point list does. assimp doesn't keep that list: it
+// splits points per surface and per corner and drops their order. Wavefront OBJ and
+// 3D Studio go through assimp.
+//
+// The LightWave reader follows NewTek's format documents: "Object Files (LWO2)",
+// November 9, 2001 (LightWave 6 and later), and "Lightwave 3D Object File Format"
+// by Allen Hastings and Stuart Ferguson, 1994 (LWOB, LightWave 5 and earlier).
 #include "EditorKit.h"
 #include <Engine/Math/Object3D.h>
 #include <Engine/Templates/StaticStackArray.cpp>
@@ -109,6 +115,7 @@ void ReadLWO_t(const UBYTE *pubData, SLONG slSize, CObject3DMesh &mesh)
         SWORD swSurface = (SWORD)r.U2();
         if (swSurface < 0) { swSurface = -swSurface; r.U2(); }
         aaiPolygons.push_back(ai);
+        // LWOB: an index into SRFS, all of which are surfaces
         aiPolygonSurfaces.push_back(swSurface - 1);
       }
     } else if (ulChunk == ID4("POLS")) {
@@ -121,7 +128,8 @@ void ReadLWO_t(const UBYTE *pubData, SLONG slSize, CObject3DMesh &mesh)
         for (UWORD i = 0; i < ctVtx; i++) ai.push_back(iLayerPoints + r.VX());
         if (ulPolType == ID4("FACE")) {
           aaiPolygons.push_back(ai);
-          aiPolygonSurfaces.push_back(0);
+          // set by PTAG SURF; -1 for a polygon it doesn't tag
+          aiPolygonSurfaces.push_back(-1);
         }
       }
     } else if (ulChunk == ID4("PTAG")) {
@@ -172,11 +180,25 @@ void ReadLWO_t(const UBYTE *pubData, SLONG slSize, CObject3DMesh &mesh)
     r.r_slAt = slNext;
   }
 
-  // the materials: the surfaces, in their order
-  for (const std::string &str : astrSurfaces) {
+  // the materials: the surfaces the polygons use, in tag order (TAGS also holds part
+  // and smoothing group names), and "Default" for polygons without one
+  std::map<INDEX, INDEX> mapTagMaterial;
+  bool bDefault = false;
+  for (INDEX iTag : aiPolygonSurfaces) {
+    if (iTag >= 0 && iTag < (INDEX)astrSurfaces.size()) mapTagMaterial[iTag] = 0; else bDefault = true;
+  }
+  for (auto &pr : mapTagMaterial) {
+    pr.second = mesh.m_amMaterials.Count();
     CObject3DMesh::Material &m = mesh.m_amMaterials.Push();
+    const std::string &str = astrSurfaces[pr.first];
     m.m_strName = str.c_str();
     m.m_colColor = mapSurfaceColors.count(str) ? mapSurfaceColors[str] : C_GRAY;
+  }
+  const INDEX iDefaultMaterial = mesh.m_amMaterials.Count();
+  if (bDefault) {
+    CObject3DMesh::Material &m = mesh.m_amMaterials.Push();
+    m.m_strName = "Default";
+    m.m_colColor = C_GRAY;
   }
   // texture vertices: one per point that has a UV (as its index), then the polygon ones
   const bool bMapping = !mapPointUV.empty() || !mapPolyPointUV.empty();
@@ -198,7 +220,8 @@ void ReadLWO_t(const UBYTE *pubData, SLONG slSize, CObject3DMesh &mesh)
         aiTVtx[i] = aiVtx[i];
       }
     }
-    AddTriangles(mesh, aiVtx, aiTVtx, Max(aiPolygonSurfaces[iPoly], (INDEX)0));
+    const INDEX iTag = aiPolygonSurfaces[iPoly];
+    AddTriangles(mesh, aiVtx, aiTVtx, mapTagMaterial.count(iTag) ? mapTagMaterial[iTag] : iDefaultMaterial);
   }
 }
 

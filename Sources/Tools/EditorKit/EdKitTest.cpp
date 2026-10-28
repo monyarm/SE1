@@ -6,6 +6,7 @@
 #include "EdCanvas.h"
 #include "EngineGui.h"
 #include <Engine/Graphics/DrawPort.h>
+#include <Engine/Math/Object3D.h>
 
 // a canvas filled with one colour, to see on screen
 class CEdFillCanvas : public CEdCanvas {
@@ -23,7 +24,7 @@ public:
   // a game only when one is given (its content tests the file requester)
   const char *const *EdValueFlags(void) override
   {
-    static const char *const astr[] = {"--requester", NULL};
+    static const char *const astr[] = {"--requester", "--read3d", NULL};
     return astr;
   }
   bool EdUsesGame(void) override
@@ -32,6 +33,31 @@ public:
   }
   bool EdInit(void) override
   {
+    // --read3d <file>: the editors' 3D reader on a file, as counts (for tests)
+    for (const std::string &strFile : EdFlagValues("--read3d")) {
+      extern void EdRead3DMesh_t(const UBYTE *pubData, SLONG slSize, const CTString &strExt, CObject3DMesh &mesh);
+      try {
+        FILE *pf = fopen(strFile.c_str(), "rb");
+        if (pf == NULL) ThrowF_t("cannot open %s", strFile.c_str());
+        std::vector<UBYTE> aub;
+        int c;
+        while ((c = fgetc(pf)) != EOF) aub.push_back((UBYTE)c);
+        fclose(pf);
+        CObject3DMesh mesh;
+        CTString strExt = strrchr(strFile.c_str(), '.');
+        EdRead3DMesh_t(&aub[0], (SLONG)aub.size(), strExt, mesh);
+        printf("read3d %s: %d points, %d texture vertices, %d triangles, %d materials:", strFile.c_str(),
+               mesh.m_avVertices.Count(), mesh.m_avTextureVertices.Count(), mesh.m_atTriangles.Count(), mesh.m_amMaterials.Count());
+        for (INDEX i = 0; i < mesh.m_amMaterials.Count(); i++) printf(" %s", (const char *)mesh.m_amMaterials[i].m_strName);
+        printf("\n");
+      } catch (const char *strError) {
+        printf("read3d %s: %s\n", strFile.c_str(), strError);
+      }
+    }
+    if (!EdFlagValues("--read3d").empty()) {
+      CallAfter([]() { wxTheApp->ExitMainLoop(); });
+      return true;
+    }
     wxFrame *pfr = new wxFrame(NULL, wxID_ANY, "EdKitTest", wxDefaultPosition, wxSize(400, 200));
     wxBoxSizer *psz = new wxBoxSizer(wxHORIZONTAL);
     psz->Add(new CEdFillCanvas(pfr, "left", C_RED), 1, wxEXPAND);
