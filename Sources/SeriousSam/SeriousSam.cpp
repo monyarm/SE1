@@ -863,7 +863,11 @@ BOOL Init( HINSTANCE hInstance, int nCmdShow, CTString strCmdLine)
     const char *strId = SE_GetGameInfo().id;
     bool bHasGame = (strId != NULL && strId[0] != 0 && strcmp(strId, "none") != 0);
     // "<commit-date>\n<short-hash>" and, when a game runs, "\n<VARIANT> (<version>)".
-    CTString strBuildId(SE1_BUILD_ID), strDate(SE1_BUILD_ID), strHash("");
+    // $SE1_BUILD_ID wins when set: the Nix package passes its commit at runtime, so
+    // the executable doesn't have to be rebuilt for every commit
+    const char *strEnvId = getenv("SE1_BUILD_ID");
+    const char *strId0 = (strEnvId != NULL && strEnvId[0] != 0) ? strEnvId : SE1_BUILD_ID;
+    CTString strBuildId(strId0), strDate(strId0), strHash("");
     for (INDEX i = 0; i < strBuildId.Length(); ++i) {
       if (strBuildId[i] == '-') {
         strBuildId.Split(i, strDate, strHash);

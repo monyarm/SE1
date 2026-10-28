@@ -142,7 +142,6 @@ let
       gameHeaders
       ../Sources/SeriousSam
     ];
-    extraFlags = [ "-DSE1_BUILD_ID=${buildId}" ];
   };
 
   tools = part {
@@ -180,6 +179,7 @@ let
       # the engine loads libvorbisfile at runtime
       makeWrapper $out/Bin/SE1 $out/bin/SE1 \
         --set-default SE1_GAMES_DIR ${games}/share/se1/games \
+        --set-default SE1_BUILD_ID ${buildId} \
         --prefix ${
           if stdenv.hostPlatform.isDarwin then "DYLD_LIBRARY_PATH" else "LD_LIBRARY_PATH"
         } : ${lib.makeLibraryPath [ libvorbis ]}

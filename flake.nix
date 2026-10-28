@@ -14,7 +14,11 @@
         "aarch64-darwin"
       ];
       forSystems = f: lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
-      buildId = "${self.lastModifiedDate or "0"}-${self.shortRev or self.dirtyShortRev or "dirty"}";
+      # "<commit-date>-<short-hash>", as a git checkout's build shows it
+      date = self.lastModifiedDate or "00000000";
+      buildId = "${builtins.substring 0 4 date}.${builtins.substring 4 2 date}.${builtins.substring 6 2 date}-${
+        self.shortRev or self.dirtyShortRev or "dirty"
+      }";
       parts = pkgs: pkgs.callPackage ./nix/parts.nix { inherit buildId; };
     in
     {
