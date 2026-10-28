@@ -4,10 +4,13 @@ project(SeriousEngine)
 # Unified tree root (was the SamTFE/SamTSE directory upstream).
 get_filename_component(SERIOUS_TREE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
 
-# In-game build identity: "<commit-date>-<short-hash>" of the current checkout.
+# In-game build identity: "<commit-date>-<short-hash>" of the current checkout, or
+# -DSE1_BUILD_ID=... where there is no checkout (the Nix build passes the flake's).
 find_program(GIT_EXECUTABLE git)
-set(SE1_BUILD_ID "unknown")
-if(GIT_EXECUTABLE)
+if(NOT SE1_BUILD_ID)
+  set(SE1_BUILD_ID "unknown")
+endif()
+if(GIT_EXECUTABLE AND SE1_BUILD_ID STREQUAL "unknown")
   execute_process(COMMAND ${GIT_EXECUTABLE} -C ${SERIOUS_TREE_ROOT} log -1
                   --format=%cd --date=format:%Y.%m.%d
                   OUTPUT_VARIABLE _se1_bdate OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
@@ -663,6 +666,30 @@ include_directories(
     ${SERIOUS_TREE_ROOT}/Sources/Entities/ModelHeaders
 )
 
+# The parts this configure builds. Nix builds each part in a derivation of its own,
+# from only the files it needs; a part left out comes prebuilt from SE1_PREBUILT
+# (its install prefix). ECC is given with -DECC=<path> the same way.
+#   engine  libEngine, its safe-math half, libShaders and (PUC Lua) libse1lua51
+#   game    each game's Entities and Game modules
+#   exe     the SE1 executable
+#   tools   MakeFONT and TEXConv
+set(SE1_PARTS "engine;game;exe;tools" CACHE STRING "parts to build: engine;game;exe;tools")
+set(SE1_PREBUILT "" CACHE PATH "install prefix of the parts not built here")
+foreach(_part engine game exe tools)
+  string(TOUPPER "${_part}" _PART)
+  if("${_part}" IN_LIST SE1_PARTS)
+    set(SE1_PART_${_PART} TRUE)
+  else()
+    set(SE1_PART_${_PART} FALSE)
+  endif()
+endforeach()
+# a prebuilt library from SE1_PREBUILT, under the name the targets link
+function(se1_prebuilt_library NAME)
+  add_library(${NAME} SHARED IMPORTED GLOBAL)
+  set_target_properties(${NAME} PROPERTIES IMPORTED_LOCATION
+    "${SE1_PREBUILT}/Bin/${CMAKE_SHARED_LIBRARY_PREFIX}${NAME}${CMAKE_SHARED_LIBRARY_SUFFIX}")
+endfunction()
+
 # Lua: LuaJIT when it is available for this target, else the vendored PUC Lua
 # 5.1.5. Both run the same Lua 5.1 language; only Engine/Script/Se1LuaBackend.cpp
 # knows which one is built.
@@ -686,6 +713,7 @@ endif()
 if(SE1_LUA_VM STREQUAL "")
   set(SE1_LUA_VM "lua51")
   set(_lua51 ${SERIOUS_TREE_ROOT}/Sources/External/lua51)
+  if(SE1_PART_ENGINE)
   add_library(se1lua51 SHARED
     ${_lua51}/lapi.c ${_lua51}/lcode.c ${_lua51}/ldebug.c ${_lua51}/ldo.c ${_lua51}/ldump.c
     ${_lua51}/lfunc.c ${_lua51}/lgc.c ${_lua51}/llex.c ${_lua51}/lmem.c ${_lua51}/lobject.c
@@ -698,6 +726,9 @@ if(SE1_LUA_VM STREQUAL "")
   set_target_properties(se1lua51 PROPERTIES LINKER_LANGUAGE C)
   target_compile_definitions(se1lua51 PRIVATE LUA_USE_POSIX)
   target_link_libraries(se1lua51 m)
+  else()
+    se1_prebuilt_library(se1lua51)
+  endif()
   include_directories(BEFORE ${_lua51})
   set(SE1_LUA_LIBS se1lua51)
   add_definitions(-DSE1_LUA_PUC=1)
@@ -908,6 +939,8 @@ add_custom_target(ParseEntities${MP})
 add_dependencies(ParseEntities${MP} ParseGameEntities ParseEngineEntities)
 
 set(ENTITIESMPLIB "Entities${MP}${DEBUGSUFFIX}")
+set(GAMEMPLIB "Game${MP}${DEBUGSUFFIX}")
+if(SE1_PART_GAME)
 if(INTERNAL_NAME STREQUAL "serioussam")
  add_library(${ENTITIESMPLIB} SHARED
      ${ENTITIES_CPP}
@@ -946,7 +979,6 @@ if(MACOSX)
 endif()
 add_dependencies(${ENTITIESMPLIB} ParseEntities${MP})
 
-set(GAMEMPLIB "Game${MP}${DEBUGSUFFIX}")
 # Base game logic, shared by both games: formerly-divergent top-level files
 # branch on the resolved game at runtime (or read per-game data), so there is no
 # longer any per-game overlay source here.
@@ -977,6 +1009,8 @@ add_dependencies(${GAMEMPLIB} ParseEntities${MP})
   se1_entity_include_layers("${GAME}" _se1_ent_inc)
   target_include_directories(${ENTITIESMPLIB} BEFORE PRIVATE ${_se1_ent_inc})
   target_include_directories(${GAMEMPLIB} BEFORE PRIVATE ${_se1_ent_inc})
+  set(SE1_MODULE_LIBS "${SE1_MODULE_LIBS}" "${GAMEMPLIB}" "${ENTITIESMPLIB}" PARENT_SCOPE)
+endif()  # SE1_PART_GAME
 
   # Expose this game's library names and accumulate the module set for install
   # (the primary pass runs last, so INTERNAL_NAME/MP match the executable).
@@ -984,7 +1018,6 @@ add_dependencies(${GAMEMPLIB} ParseEntities${MP})
   set(MP "${MP}" PARENT_SCOPE)
   set(ENTITIESMPLIB "${ENTITIESMPLIB}" PARENT_SCOPE)
   set(GAMEMPLIB "${GAMEMPLIB}" PARENT_SCOPE)
-  set(SE1_MODULE_LIBS "${SE1_MODULE_LIBS}" "${GAMEMPLIB}" "${ENTITIESMPLIB}" PARENT_SCOPE)
 endfunction()
 
 # One configure emits BOTH module suffixes: the primary game (SERIOUS_GAME) is
@@ -997,8 +1030,8 @@ else()
 endif()
 se1_build_game_modules("${SERIOUS_GAME}")
 
-if(NOT XPLUS)
 set(SHADERSLIB "Shaders${DEBUGSUFFIX}")
+if(NOT XPLUS AND SE1_PART_ENGINE)
 add_library(${SHADERSLIB} SHARED
     Shaders/AddShader.cpp
     Shaders/AddShaderDS.cpp
@@ -1023,13 +1056,19 @@ add_library(${SHADERSLIB} SHARED
 if(MACOSX)
     target_link_libraries(${SHADERSLIB} "-undefined dynamic_lookup")
 endif()
-add_dependencies(${SHADERSLIB} ParseEntities${MP})
+add_dependencies(${SHADERSLIB} ParseEngineEntities)
 endif() # NOT XPLUS
 
+set(ENGINELIB "Engine${DEBUGSUFFIX}")
+if(SE1_PART_ENGINE)
 add_parser_and_scanner("Engine/Base/Parser" "Engine/Base/Scanner")
 add_parser_and_scanner("Engine/Ska/smcPars" "Engine/Ska/smcScan")
+endif()
 
 if(NOT XPLUS)
+if(NOT SE1_PART_ENGINE)
+  se1_prebuilt_library(${ENGINELIB})
+else()
 if (USE_I386_NASM_ASM)
     add_custom_command(
         OUTPUT "SoundMixer386.o"
@@ -1078,7 +1117,7 @@ target_compile_options(engine_safemath PRIVATE "-fno-unsafe-math-optimizations")
 if(PANDORA)
     target_compile_options(engine_safemath PRIVATE "-mfpu=vfpv3")
 endif()
-add_dependencies(engine_safemath ParseEntities${MP})
+add_dependencies(engine_safemath ParseEngineEntities)
 
 set(ENGINE_SRCS
     ${ENGINE_ENTITIES_CPP}
@@ -1250,14 +1289,13 @@ set(ENGINE_SRCS
     Engine/World/WorldIO.cpp
     ${ADDITIONAL_ENGINE_SRCS}
 )
-set(ENGINELIB "Engine${DEBUGSUFFIX}")
 add_library(${ENGINELIB} SHARED
      ${ENGINE_SRCS}
 )
 if(MACOSX)
     target_link_libraries(${ENGINELIB} "-undefined dynamic_lookup")
 endif()
-add_dependencies(${ENGINELIB} ParseEntities${MP})
+add_dependencies(${ENGINELIB} ParseEngineEntities)
 target_link_libraries(${ENGINELIB} engine_safemath ${SE1_LUA_LIBS} ${MPG123_LINK_LIBRARIES})
 if(FREEBSD)
 target_link_libraries(${ENGINELIB} ${SDL2_LIBRARY})
@@ -1274,7 +1312,9 @@ if(RPI4)
     target_link_libraries(${ENGINELIB} "rt")
 endif()
 set_target_properties(${ENGINELIB} PROPERTIES ENABLE_EXPORTS ON LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
+endif()  # SE1_PART_ENGINE
 
+if(SE1_PART_EXE)
 add_executable(SeriousSam
     #${ENGINE_SRCS}
     SeriousSam/LevelInfo.cpp
@@ -1296,11 +1336,15 @@ add_dependencies(SeriousSam ParseEntities${MP})
 # Make symbols in the main executable available to dynamic objects
 set_target_properties(SeriousSam PROPERTIES ENABLE_EXPORTS ON)
 target_compile_definitions(SeriousSam PRIVATE "SE1_BUILD_ID=\"${SE1_BUILD_ID}\"")
+endif()  # SE1_PART_EXE
 # !!! FIXME: this is an option because you have to recompile the entire engine twice.
 # !!! FIXME:  If we can put the engine in a static library and not lose symbols,
 # !!! FIXME:  that's a better plan and we can remove the toggle here.
 
 option(BUILD_MAKEFONT "Compile the MakeFONT, too" TRUE)
+if(NOT SE1_PART_TOOLS)
+  set(BUILD_MAKEFONT FALSE)
+endif()
 if(BUILD_MAKEFONT)
     add_executable(MakeFONT Tools/MakeFONT/MakeFONT.cpp)
     target_link_libraries(MakeFONT ${ENGINELIB})
@@ -1310,6 +1354,9 @@ if(BUILD_MAKEFONT)
 endif()
 
 option(BUILD_TEXConv "Compile the TEXConv, too" TRUE)
+if(NOT SE1_PART_TOOLS)
+  set(BUILD_TEXConv FALSE)
+endif()
 if(BUILD_TEXConv)
     add_executable(TEXConv Tools/TEXConv/TEXConv.cpp)
     target_link_libraries(TEXConv ${ENGINELIB})
@@ -1319,19 +1366,21 @@ if(BUILD_TEXConv)
 endif()
 
 
-if(MACOSX)
+if(MACOSX AND TARGET SeriousSam)
     target_link_libraries(SeriousSam ${ZLIB_LIBRARIES})
     target_link_libraries(SeriousSam ${SDL2_LIBRARY})
     
 endif()
 
 if(LINUX)
+  if(TARGET SeriousSam)
     set_target_properties(SeriousSam PROPERTIES LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
     target_link_libraries(SeriousSam "m")
     target_link_libraries(SeriousSam "dl")
     target_link_libraries(SeriousSam "pthread")
     target_link_libraries(SeriousSam ${SDL2_LIBRARY})
     target_link_libraries(SeriousSam ${ZLIB_LIBRARIES})
+  endif()
     if(BUILD_MAKEFONT)
         set_target_properties(MakeFONT PROPERTIES LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
         target_link_libraries(MakeFONT "m")
@@ -1350,7 +1399,7 @@ if(LINUX)
     endif()
 endif()
 
-if(FREEBSD)
+if(FREEBSD AND TARGET SeriousSam)
     set_target_properties(SeriousSam PROPERTIES LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
     target_link_libraries(SeriousSam "m")
     target_link_libraries(SeriousSam "pthread")
@@ -1358,126 +1407,31 @@ if(FREEBSD)
     target_link_libraries(SeriousSam ${ZLIB_LIBRARIES})
 endif()
 
-# Set output name for not local installation
-if(LOCAL_INSTALL)
- set_target_properties(SeriousSam PROPERTIES OUTPUT_NAME "SE1")
- set_target_properties(MakeFONT PROPERTIES OUTPUT_NAME "MakeFONT")
- set_target_properties(TEXConv PROPERTIES OUTPUT_NAME "TEXConv")
- set_target_properties(${SHADERSLIBSE} PROPERTIES OUTPUT_NAME "Shaders${DEBUGSUFFIX}")
-else()
- set_target_properties(SeriousSam PROPERTIES OUTPUT_NAME "SE1")
- set_target_properties(MakeFONT PROPERTIES OUTPUT_NAME "${INTERNAL_NAME}-mkfont")
- set_target_properties(TEXConv PROPERTIES OUTPUT_NAME "${INTERNAL_NAME}-texconv")
- set_target_properties(${SHADERSLIB} PROPERTIES OUTPUT_NAME "Shaders")
-endif()
+# Output names
+foreach(_t SeriousSam MakeFONT TEXConv)
+  if(TARGET ${_t})
+    if(_t STREQUAL "SeriousSam")
+      set_target_properties(SeriousSam PROPERTIES OUTPUT_NAME "SE1")
+    endif()
+  endif()
+endforeach()
 endif() # NOT XPLUS
 
-# RAKE! Install Section.
-if(LOCAL_INSTALL AND NOT XPLUS)
-if(DEBUG) # RAKE! Will this work with TFE?
-    install(TARGETS SeriousSam ${SHADERSLIB} ${SE1_MODULE_LIBS}
-            RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
-            LIBRARY DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin/Debug"
-            PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-    install(TARGETS ${ENGINELIB}
-            LIBRARY DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
-            PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-    if(BUILD_MAKEFONT)
-        install(TARGETS MakeFONT
-                RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
-                PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
+# Install: everything into <prefix>/Bin, the layout SE1 runs from (modules beside
+# the executable). An XPLUS build installs only its modules, into Mods/XPLUS/Bin.
+set(_se1_install "")
+foreach(_t SeriousSam MakeFONT TEXConv ${ENGINELIB} ${SHADERSLIB} se1lua51 ${SE1_MODULE_LIBS})
+  if(TARGET ${_t})
+    get_target_property(_imported ${_t} IMPORTED)
+    if(NOT _imported)
+      list(APPEND _se1_install ${_t})
     endif()
-    if(BUILD_TEXConv)
-        install(TARGETS TEXConv
-                RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
-                PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-    endif()
-else()
-    install(TARGETS SeriousSam ${SHADERSLIB} ${SE1_MODULE_LIBS} ${ENGINELIB}
-            RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
-            LIBRARY DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
-            PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-    if(BUILD_MAKEFONT)
-        install(TARGETS MakeFONT
-                RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
-                PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-    endif()
-    if(BUILD_TEXConv)
-        install(TARGETS TEXConv
-                RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
-                PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-    endif()
-endif()
-elseif(LOCAL_INSTALL AND XPLUS)
-    install(TARGETS ${GAMEMPLIB} ${ENTITIESMPLIB}
-            LIBRARY DESTINATION "${CMAKE_INSTALL_PREFIX}/Mods/XPLUS/Bin"
-            PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-# NOT LOCAL INSTALL
-elseif(NOT LOCAL_INSTALL AND NOT XPLUS)
-if(DEBUG) # RAKE! Will this work with TFE?
-    install(TARGETS SeriousSam ${SHADERSLIB} ${SE1_MODULE_LIBS} ${ENGINELIB}
-            RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
-            LIBRARY DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin/Debug"
-            PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-    if(BUILD_MAKEFONT)
-        install(TARGETS MakeFONT
-                RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
-                PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-    endif()
-    if(BUILD_TEXConv)
-        install(TARGETS TEXConv
-                RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
-                PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-    endif()
-else()
-    install(TARGETS SeriousSam ${SHADERSLIB} ${SE1_MODULE_LIBS}
-            RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/bin"
-            LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}/${INTERNAL_NAME}"
-            PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-    install(TARGETS ${ENGINELIB}
-            LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
-            PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-    if(BUILD_MAKEFONT)
-        install(TARGETS MakeFONT
-                RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/bin"
-                PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-    endif()
-    if(BUILD_TEXConv)
-        install(TARGETS TEXConv
-                RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/bin"
-                PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-    endif()
-endif()
-elseif(NOT LOCAL_INSTALL AND XPLUS)
-    install(TARGETS ${GAMEMPLIB} ${ENTITIESMPLIB}
-            LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}/${INTERNAL_NAME}/Mods/XPLUS"
-            PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-endif()
-
-# RAKE! If CMAKE_INSTALL_PREFIX was set during config then its not a local install
-# and SE1_10.gro needs to be installed to Games root dir.
-if(NOT LOCAL_INSTALL AND NOT XPLUS)
-    install(FILES ${CMAKE_ADD_TARGET_DIR}/../SE1_10b.gro
-            DESTINATION "${CMAKE_INSTALL_PREFIX}/share/${INTERNAL_NAME}"
-            PERMISSIONS OWNER_READ OWNER_WRITE GROUP_READ WORLD_READ)
-    install(FILES "${CMAKE_ADD_TARGET_DIR}/../${INTERNAL_NAME}.desktop"
-            DESTINATION "${CMAKE_INSTALL_PREFIX}//share/applications"
-            PERMISSIONS OWNER_READ OWNER_WRITE GROUP_READ WORLD_READ)
-    set(A 16)
-    set(B 32)
-    set(C 48)
-    set(D 64)
-    set(E 128)
-    foreach(X IN LISTS A B C D E)
-        #message(STATUS "Create icon ${X}x${X}")
-        execute_process (
-            COMMAND bash -c "${ImageMagick_convert_EXECUTABLE} ${CMAKE_ADD_TARGET_DIR}/../${INTERNAL_NAME}.png -scale ${X}x${X} ${CMAKE_ADD_TARGET_DIR}/../${X}.png;"
-            OUTPUT_VARIABLE outVar
-       )
-       install(FILES ${CMAKE_ADD_TARGET_DIR}/../${X}.png
-               DESTINATION "${CMAKE_INSTALL_PREFIX}/share/icons/hicolor/${X}x${X}/apps" RENAME "${INTERNAL_NAME}.png"
-               PERMISSIONS OWNER_READ OWNER_WRITE GROUP_READ WORLD_READ)
-	endforeach()
+  endif()
+endforeach()
+if(XPLUS)
+  install(TARGETS ${SE1_MODULE_LIBS} LIBRARY DESTINATION "Mods/XPLUS/Bin")
+elseif(_se1_install)
+  install(TARGETS ${_se1_install} RUNTIME DESTINATION "Bin" LIBRARY DESTINATION "Bin")
 endif()
 
 # end of CMakeLists.txt ...

@@ -1,0 +1,205 @@
+# The engine, built as separate derivations so a change rebuilds only what depends
+# on it: each part's source is a fileset of the files it compiles plus the headers
+# it includes, and the parts it links come in prebuilt (CMake: SE1_PARTS and
+# SE1_PREBUILT). games/ is data, a derivation of its own that no C++ part sees.
+{
+  lib,
+  stdenv,
+  buildPackages,
+  cmake,
+  ninja,
+  bison,
+  flex,
+  pkg-config,
+  makeWrapper,
+  symlinkJoin,
+  SDL2,
+  zlib,
+  libvorbis,
+  libogg,
+  mpg123,
+  luajit,
+  buildId ? "unknown",
+}:
+
+let
+  fs = lib.fileset;
+  root = ../.;
+  src = fileset: fs.toSource { inherit root fileset; };
+
+  hasExt = exts: file: lib.any (e: file.hasExt e) exts;
+
+  # what every CMake configure reads
+  cmakeFiles = fs.unions [
+    ../CMakeLists.txt
+    ../Sources/CMakeLists.txt
+    ../Sources/cmake
+  ];
+  # the engine as other parts see it: headers, the template sources they include,
+  # and the engine entity classes ECC turns into headers
+  engineHeaders = fs.unions [
+    (fs.fileFilter (hasExt [ "h" "hpp" "inl" "es" ]) ../Sources/Engine)
+    (fs.fileFilter (hasExt [ "cpp" ]) ../Sources/Engine/Templates)
+  ];
+  external = ../Sources/External;
+  entitiesHeaders = fs.unions [
+    (fs.fileFilter (hasExt [ "h" "es" ]) ../Sources/Entities)
+  ];
+  gameHeaders = fs.fileFilter (hasExt [ "h" ]) ../Sources/Game;
+
+  # ECC turns .es entity sources into C++ during the build, so it is built for the
+  # build machine (when cross-compiling too); without CMake, it needs nothing else
+  ecc = buildPackages.stdenv.mkDerivation {
+    pname = "se1-ecc";
+    version = "0";
+    src = src ../Sources/Tools/Ecc;
+    nativeBuildInputs = [
+      buildPackages.bison
+      buildPackages.flex
+    ];
+    buildPhase = ''
+      cd Sources/Tools/Ecc
+      bison -o Parser.cpp -d Parser.y
+      cp Parser.hpp Parser.h
+      flex -oScanner.cpp Scanner.l
+      $CXX -O2 -DPLATFORM_UNIX=1 -I../.. Main.cpp Parser.cpp Scanner.cpp -o ecc
+    '';
+    installPhase = "install -Dm755 ecc $out/bin/ecc";
+  };
+
+  # one CMake configure of the tree, building `parts`
+  part =
+    {
+      name,
+      parts,
+      fileset,
+      prebuilt ? null,
+      extraFlags ? [ ],
+    }:
+    stdenv.mkDerivation {
+      pname = "se1-${name}";
+      version = "0";
+      src = src (fs.unions [
+        cmakeFiles
+        fileset
+      ]);
+      nativeBuildInputs = [
+        cmake
+        ninja
+        bison
+        flex
+        pkg-config
+      ];
+      buildInputs = [
+        SDL2
+        zlib
+        libvorbis
+        libogg
+        mpg123
+        luajit
+      ];
+      cmakeFlags = [
+        "-DCMAKE_BUILD_TYPE=Release"
+        "-DLOCAL_INSTALL=ON"
+        "-DSE1_PARTS=${lib.concatStringsSep ";" parts}"
+        "-DECC=${ecc}/bin/ecc"
+        "-DSDL2_INCLUDE_DIR=${lib.getDev SDL2}/include/SDL2"
+        "-DSDL2_LIBRARY=${lib.getLib SDL2}/lib/libSDL2${stdenv.hostPlatform.extensions.sharedLibrary}"
+      ]
+      ++ lib.optional (prebuilt != null) "-DSE1_PREBUILT=${prebuilt}"
+      ++ extraFlags;
+    };
+
+  engine = part {
+    name = "engine";
+    parts = [ "engine" ];
+    fileset = fs.unions [
+      ../Sources/Engine
+      ../Sources/Shaders
+      external
+    ];
+  };
+
+  game = part {
+    name = "game";
+    parts = [ "game" ];
+    fileset = fs.unions [
+      engineHeaders
+      external
+      ../Sources/Entities
+      ../Sources/Game
+    ];
+  };
+
+  exe = part {
+    name = "exe";
+    parts = [ "exe" ];
+    prebuilt = engine;
+    fileset = fs.unions [
+      engineHeaders
+      external
+      entitiesHeaders
+      gameHeaders
+      ../Sources/SeriousSam
+    ];
+    extraFlags = [ "-DSE1_BUILD_ID=${buildId}" ];
+  };
+
+  tools = part {
+    name = "tools";
+    parts = [ "tools" ];
+    prebuilt = engine;
+    fileset = fs.unions [
+      engineHeaders
+      external
+      ../Sources/Tools/MakeFONT
+      ../Sources/Tools/TEXConv
+    ];
+  };
+
+  # the shipped game profiles, scripts and UI presets
+  games = stdenv.mkDerivation {
+    pname = "se1-games";
+    version = "0";
+    src = src ../games;
+    dontBuild = true;
+    installPhase = "mkdir -p $out/share/se1 && cp -r games $out/share/se1/games";
+  };
+
+  # SE1 runs from <prefix>/Bin with its modules beside it
+  se1 = symlinkJoin {
+    name = "se1";
+    # games/ is not joined: the config scan skips symlinks, so SE1 reads it in place
+    paths = [
+      engine
+      game
+      exe
+    ];
+    nativeBuildInputs = [ makeWrapper ];
+    postBuild = ''
+      # the engine loads libvorbisfile at runtime
+      makeWrapper $out/Bin/SE1 $out/bin/SE1 \
+        --set-default SE1_GAMES_DIR ${games}/share/se1/games \
+        --prefix ${
+          if stdenv.hostPlatform.isDarwin then "DYLD_LIBRARY_PATH" else "LD_LIBRARY_PATH"
+        } : ${lib.makeLibraryPath [ libvorbis ]}
+    '';
+    meta = {
+      description = "Serious Engine 1, unified: one binary for every SE1-family game";
+      license = lib.licenses.gpl2Only;
+      mainProgram = "SE1";
+      platforms = lib.platforms.unix;
+    };
+  };
+in
+{
+  inherit
+    ecc
+    engine
+    game
+    exe
+    tools
+    games
+    se1
+    ;
+}

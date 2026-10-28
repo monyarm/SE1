@@ -84,9 +84,6 @@ Scripting itself is planned in `TODO.md`. Native mod code stays disallowed.
   hard-fail.
 - `Se1GameInfo.h` includes `CTString.h` where `Base.h` suffices.
 - Strict system-install metadata names when `USE_SYSTEM_INSTALL` is used.
-- Legacy packaging/CI (`cibuild.yml`, `build-linux*demo.sh`, `appimage/`,
-  `templates/`, `debian/`, `flatpak/`, `man/`) still reference the removed `Sam*`
-  trees and DirectX/GameAgent. Replace them with Nix rather than repairing them.
 - Generators and readers in `Sources/Engine/Game/Se1Config.cpp` share a schema with
   no round-trip test; see the note in `TODO.md`.
 
