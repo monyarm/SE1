@@ -1014,7 +1014,6 @@ add_library(${SHADERSLIB} SHARED
     Shaders/ReftectionAndSpecularDS.cpp
     Shaders/Specular.cpp
     Shaders/SpecularDS.cpp
-    Shaders/StdH.cpp
     Shaders/Translucent.cpp
 )
 if(MACOSX)
