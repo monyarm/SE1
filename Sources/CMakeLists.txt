@@ -672,10 +672,13 @@ include_directories(
 #   engine  libEngine, its safe-math half, libShaders and (PUC Lua) libse1lua51
 #   game    each game's Entities and Game modules
 #   exe     the SE1 executable
-#   tools   MakeFONT and TEXConv
-set(SE1_PARTS "engine;game;exe;tools" CACHE STRING "parts to build: engine;game;exe;tools")
+#   tools   MakeFONT, TEXConv and Depend
+#   editors the wxWidgets editors (needs wxWidgets 3.3 and assimp; skipped without
+#           them unless SE1_EDITORS_REQUIRED)
+set(SE1_PARTS "engine;game;exe;tools;editors" CACHE STRING "parts to build: engine;game;exe;tools;editors")
 set(SE1_PREBUILT "" CACHE PATH "install prefix of the parts not built here")
-foreach(_part engine game exe tools)
+option(SE1_EDITORS_REQUIRED "fail when the editors' libraries are missing" OFF)
+foreach(_part engine game exe tools editors)
   string(TOUPPER "${_part}" _PART)
   if("${_part}" IN_LIST SE1_PARTS)
     set(SE1_PART_${_PART} TRUE)
@@ -1366,6 +1369,70 @@ if(BUILD_TEXConv)
     set_target_properties(TEXConv PROPERTIES ENABLE_EXPORTS ON)
 endif()
 
+if(SE1_PART_TOOLS)
+    add_executable(Depend Tools/Depend/UtilityDepend.cpp Tools/Depend/Dependency.cpp)
+    target_link_libraries(Depend ${ENGINELIB})
+    add_dependencies(Depend ParseEntities${MP})
+    set_target_properties(Depend PROPERTIES ENABLE_EXPORTS ON)
+endif()
+
+# The editors: wxWidgets 3.3 (gl, aui, propgrid, stc, xrc) and assimp for the 3D
+# model import. se1_wx is the toolkit as one target, from wxWidgets' own CMake
+# package when it installed one, else from wx-config (FindwxWidgets).
+if(SE1_PART_EDITORS)
+  set(_wx_components gl aui propgrid stc xrc html xml core base)
+  find_package(wxWidgets 3.3 CONFIG QUIET COMPONENTS ${_wx_components})
+  if(wxWidgets_FOUND)
+    add_library(se1_wx INTERFACE)
+    foreach(_c ${_wx_components})
+      target_link_libraries(se1_wx INTERFACE wx::${_c})
+    endforeach()
+  else()
+    find_package(wxWidgets 3.3 QUIET COMPONENTS ${_wx_components})
+    if(wxWidgets_FOUND)
+      add_library(se1_wx INTERFACE)
+      target_include_directories(se1_wx SYSTEM INTERFACE ${wxWidgets_INCLUDE_DIRS})
+      target_compile_definitions(se1_wx INTERFACE ${wxWidgets_DEFINITIONS})
+      target_compile_options(se1_wx INTERFACE ${wxWidgets_CXX_FLAGS})
+      target_link_libraries(se1_wx INTERFACE ${wxWidgets_LIBRARIES})
+    endif()
+  endif()
+  find_package(assimp CONFIG QUIET)
+  if(NOT TARGET se1_wx OR NOT assimp_FOUND)
+    if(SE1_EDITORS_REQUIRED)
+      message(FATAL_ERROR "editors: wxWidgets 3.3 and assimp are required")
+    endif()
+    message(STATUS "editors: wxWidgets 3.3 or assimp not found, not built")
+    set(SE1_PART_EDITORS FALSE)
+  endif()
+endif()
+if(SE1_PART_EDITORS)
+  # what every editor links: the engine and its system libraries
+  function(se1_editor_link TARGET)
+    target_link_libraries(${TARGET} ${ENGINELIB} se1_wx ${SDL2_LIBRARY} ${ZLIB_LIBRARIES})
+    add_dependencies(${TARGET} ParseEntities${MP})
+    set_target_properties(${TARGET} PROPERTIES ENABLE_EXPORTS ON)
+    if(LINUX OR FREEBSD)
+      set_target_properties(${TARGET} PROPERTIES LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
+      target_link_libraries(${TARGET} m dl pthread)
+    endif()
+    if(WIN32)
+      set_target_properties(${TARGET} PROPERTIES WIN32_EXECUTABLE ON)
+    endif()
+    set_property(GLOBAL APPEND PROPERTY SE1_EDITOR_TARGETS ${TARGET})
+  endfunction()
+  # embeds files (XRC dialogs, PNG icons) in TARGET: SE1Embed_<NAME>() adds each
+  # to wx's memory file system as "memory:<NAME>/<file name>" (cmake/se1_embed.cmake)
+  function(se1_embed TARGET NAME)
+    set(_out "${CMAKE_CURRENT_BINARY_DIR}/embed_${NAME}.cpp")
+    add_custom_command(OUTPUT "${_out}"
+      COMMAND ${CMAKE_COMMAND} "-DNAME=${NAME}" "-DOUT=${_out}" "-DFILES=${ARGN}"
+        -P "${SERIOUS_TREE_ROOT}/Sources/cmake/se1_embed.cmake"
+      DEPENDS ${ARGN} "${SERIOUS_TREE_ROOT}/Sources/cmake/se1_embed.cmake" VERBATIM)
+    target_sources(${TARGET} PRIVATE "${_out}")
+  endfunction()
+
+endif()
 
 if(MACOSX AND TARGET SeriousSam)
     target_link_libraries(SeriousSam ${ZLIB_LIBRARIES})
@@ -1398,6 +1465,10 @@ if(LINUX)
 	    target_link_libraries(TEXConv ${SDL2_LIBRARY})
         target_link_libraries(TEXConv ${ZLIB_LIBRARIES})
     endif()
+    if(TARGET Depend)
+        set_target_properties(Depend PROPERTIES LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
+        target_link_libraries(Depend m dl pthread ${SDL2_LIBRARY} ${ZLIB_LIBRARIES})
+    endif()
 endif()
 
 if(FREEBSD AND TARGET SeriousSam)
@@ -1421,7 +1492,8 @@ endif() # NOT XPLUS
 # Install: everything into <prefix>/Bin, the layout SE1 runs from (modules beside
 # the executable). An XPLUS build installs only its modules, into Mods/XPLUS/Bin.
 set(_se1_install "")
-foreach(_t SeriousSam MakeFONT TEXConv ${ENGINELIB} ${SHADERSLIB} se1lua51 ${SE1_MODULE_LIBS})
+get_property(SE1_EDITOR_TARGETS GLOBAL PROPERTY SE1_EDITOR_TARGETS)
+foreach(_t SeriousSam MakeFONT TEXConv Depend ${SE1_EDITOR_TARGETS} ${ENGINELIB} ${SHADERSLIB} se1lua51 ${SE1_MODULE_LIBS})
   if(TARGET ${_t})
     get_target_property(_imported ${_t} IMPORTED)
     if(NOT _imported)
@@ -1466,6 +1538,9 @@ if(TARGET SeriousSam AND TARGET ${ENGINELIB})
   se1_test(lua-selftest binary ${_se1_tests}/selfcheck.sh --lua-selftest)
   se1_test(render-selftest binary ${_se1_tests}/render-selftest.sh)
   se1_test(startup binary ${_se1_tests}/startup.sh)
+  if(TARGET Depend)
+    se1_test(depend binary ${_se1_tests}/depend.sh $<TARGET_FILE:Depend>)
+  endif()
   se1_test(dump-config-bogus binary ${_se1_tests}/dump-config-bogus.sh)
   se1_test(ui-presets binary ${_se1_tests}/ui-presets.sh)
   # the data runs one at a time: each starts the game on a private X server

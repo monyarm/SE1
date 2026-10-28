@@ -16,11 +16,18 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
-#include <direct.h>
-#include <sys\types.h>
-#include <sys\stat.h>
+#include <time.h>
+#include <sys/types.h>
+#include <sys/stat.h>
 #include <fcntl.h>
-#include <io.h>
+#ifdef _WIN32
+  #include <direct.h>
+  #include <io.h>
+#else
+  // the rest of the POSIX names are in Engine/Base/Types.h
+  #include <unistd.h>
+  #define _read read
+#endif
 
 #include <Engine/Engine.h>
 #include <Engine/Base/GroupFile.h>

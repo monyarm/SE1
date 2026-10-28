@@ -19,6 +19,9 @@
   libogg,
   mpg123,
   luajit,
+  wxwidgets_3_3,
+  assimp,
+  callPackage,
   buildId ? "unknown",
 }:
 
@@ -26,6 +29,10 @@ let
   fs = lib.fileset;
   # LuaJIT where it runs, else the vendored PUC Lua 5.1 (loongarch64, ppc64le, ...)
   withLuajit = lib.meta.availableOn stdenv.hostPlatform luajit;
+  # the editors' toolkit: nixpkgs' wxGTK (Linux) or wxOSX (darwin), and on Windows
+  # wxMSW built from the same recipe
+  wx = if stdenv.hostPlatform.isWindows then callPackage ./wxmsw.nix { } else wxwidgets_3_3;
+  assimp' = callPackage ./assimp.nix { };
   root = ../.;
   src = fileset: fs.toSource { inherit root fileset; };
 
@@ -76,6 +83,7 @@ let
       parts,
       fileset,
       prebuilt ? null,
+      extraInputs ? [ ],
       extraFlags ? [ ],
     }:
     stdenv.mkDerivation {
@@ -99,7 +107,8 @@ let
         libogg
         mpg123
       ]
-      ++ lib.optional withLuajit luajit;
+      ++ lib.optional withLuajit luajit
+      ++ extraInputs;
       cmakeFlags = [
         "-DCMAKE_BUILD_TYPE=Release"
         "-DLOCAL_INSTALL=ON"
@@ -156,6 +165,30 @@ let
       external
       ../Sources/Tools/MakeFONT
       ../Sources/Tools/TEXConv
+      ../Sources/Tools/Depend
+    ];
+  };
+
+  # the wxWidgets editors (Sources/Tools/EditorKit and the apps on it)
+  editors = part {
+    name = "editors";
+    parts = [ "editors" ];
+    prebuilt = engine;
+    extraInputs = [
+      wx
+      assimp'
+    ];
+    extraFlags = [
+      "-DSE1_EDITORS_REQUIRED=ON"
+      "-DwxWidgets_CONFIG_EXECUTABLE=${lib.getDev wx}/bin/wx-config"
+    ];
+    fileset = fs.unions [
+      engineHeaders
+      external
+      entitiesHeaders
+      gameHeaders
+      (fs.maybeMissing ../Sources/Tools/EditorKit)
+      (fs.maybeMissing ../Sources/Tools/RCon)
     ];
   };
 
@@ -223,6 +256,8 @@ in
     game
     exe
     tools
+    editors
+    wx
     games
     se1
     ;

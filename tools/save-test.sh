@@ -49,7 +49,12 @@ con "/gam_bQuickLoad=1;"
 sleep 8
 for k in 5 4 2; do press "$k"; fire 1.5; done
 ALIVE=1; kill -0 "$PID" 2>/dev/null || ALIVE=0
-kill "$PID" 2>/dev/null || true; sleep 2
+kill "$PID" 2>/dev/null || true
+# it writes its settings while shutting down: wait (up to 30 s) before reading and
+# removing the run
+for _ in $(seq 30); do kill -0 "$PID" 2>/dev/null || break; sleep 1; done
+kill -9 "$PID" 2>/dev/null || true
+wait "$PID" 2>/dev/null || true
 
 FAIL=""
 LOG | grep -q "Saved game" || FAIL="no quicksave"

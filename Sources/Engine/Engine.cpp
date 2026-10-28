@@ -67,15 +67,10 @@ ENGINE_API BOOL _bWorldEditorApp  = FALSE;
 ENGINE_API CTString _strLogFile = "";
 ENGINE_API CTFileName _fnmModLibPath;
 
-#ifdef PLATFORM_WIN32
-extern HWND _hwndMain = NULL;
-extern BOOL _bFullScreen = FALSE;
-#else
-// global handle for application windows
-// !!! FIXME rcg10072001 this needs to be abstracted.
-static HWND _hwndMain = NULL;
-static BOOL _bFullScreen = FALSE;
-#endif
+// the application's main window (an SDL window), from SE_UpdateWindowHandle;
+// FatalError closes it first
+HWND _hwndEngineMain = NULL;
+BOOL _bEngineFullScreen = FALSE;
 
 CTCriticalSection zip_csLock; // critical section for access to zlib functions
 
@@ -1121,8 +1116,8 @@ ENGINE_API void SE_LoadDefaultFonts(void)
 ENGINE_API void SE_UpdateWindowHandle( HWND hwndMain)
 {
   ASSERT( hwndMain!=NULL);
-  _hwndMain = hwndMain;
-  _bFullScreen = _pGfx!=NULL && (_pGfx->gl_ulFlags&GLF_FULLSCREEN);
+  _hwndEngineMain = hwndMain;
+  _bEngineFullScreen = _pGfx!=NULL && (_pGfx->gl_ulFlags&GLF_FULLSCREEN);
 }
 
 #ifdef PLATFORM_WIN32

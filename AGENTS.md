@@ -7,8 +7,9 @@ merged into one `Sources/` and deleted — do not reintroduce them.
 
 ## Layout
 - `Sources/` — the single unified tree (`Engine/`, `Game/`, `Entities/`, `Shaders/`,
-  `SeriousSam/` (the `SE1` exe), `External/`, and `Tools/`: `Ecc`, `MakeFONT`, `TEXConv`,
-  the small utilities and the unbuilt MFC editors, kept as reference for the Qt port).
+  `SeriousSam/` (the `SE1` exe), `External/`, and `Tools/`: `Ecc`, `MakeFONT`, `TEXConv`, `Depend`,
+  and the MFC editors, being ported to wxWidgets 3.3 on `Tools/EditorKit`; CMake/Nix
+  part `editors`, skipped when wxWidgets 3.3 or assimp is missing).
   The model headers entities include as `<Models/...>` are in `Entities/ModelHeaders/`.
   Per-game code is an **overlay** under `Sources/**/Sam1/<GAME>/`
   (e.g. `Entities/Sam1/TSE/`); build = base + overlay, file-level shadowing.
@@ -147,7 +148,8 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   `**/Scanner.cpp`, `Sources/Engine/Ska/smcPars*`).
 - C++17 is required; `Sources/External/toml++/toml.hpp`, `Sources/External/sol2/` and
   `Sources/External/lua51/` are vendored (don't replace them; see their READMEs).
-- SDL2, zlib, libvorbis and libmpg123 come from the system, never vendored; their
+- SDL2, zlib, libvorbis and libmpg123 (and, for the editors, wxWidgets 3.3 and
+  assimp) come from the system, never vendored; their
   licences and every in-repo exception are in `LICENSE.md`.
 - Git signing is configured with no key: commit with `git commit --no-gpg-sign`.
 - **A crashed or killed build leaves truncated (often zero-byte) object files** that make
@@ -156,7 +158,8 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   before rebuilding: `find build -name '*.o' -size 0 -delete` (also any `*.o` newer than
   the crash that `nm` shows as empty), then rebuild with fewer jobs (`-j2`).
 - **Nix builds each part on its own** (`flake.nix`, `nix/parts.nix`): `ecc`, `engine`,
-  `game`, `exe`, `tools` and `games`, each from a `lib.fileset` of only the files it
+  `game`, `exe`, `tools`, `editors` (wxWidgets: nixpkgs' wxGTK/wxOSX, `nix/wxmsw.nix`
+  on Windows; `nix/assimp.nix`) and `games`, each from a `lib.fileset` of only the files it
   compiles plus the headers it includes, so an edit rebuilds only what depends on it.
   When a part starts including a new directory, add it to that part's fileset; CMake's
   `SE1_PARTS`/`SE1_PREBUILT` build one part against the others' installs.

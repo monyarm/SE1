@@ -58,12 +58,17 @@ void SubMain( int argc, char *argv[])
   }
   
   // initialize engine
+#ifdef PLATFORM_UNIX
+  SE_InitEngine(argv[0], "");
+#else
   SE_InitEngine("");
+#endif
   // get application path from cmd line
   _fnmApplicationPath = CTString(ACHR_APP_DIR);
-  // if not ending with backslash
-  if (_fnmApplicationPath[strlen(_fnmApplicationPath)-1]!='\\') {
-    _fnmApplicationPath += "\\";
+  // if not ending with a path separator
+  char chLast = _fnmApplicationPath[strlen(_fnmApplicationPath)-1];
+  if (chLast!='\\' && chLast!='/') {
+    _fnmApplicationPath += "/";
   }
 
   // get all filenames from command line

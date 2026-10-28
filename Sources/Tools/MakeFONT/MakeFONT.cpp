@@ -25,7 +25,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 // Not used; dummy declaration only needed by
 // Engine/Base/ErrorReporting.o
-HWND _hwndMain = NULL;
 
 void SubMain( int argc, char *argv[])
 {

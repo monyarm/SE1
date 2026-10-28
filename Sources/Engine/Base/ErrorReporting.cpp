@@ -28,15 +28,13 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #ifdef PLATFORM_WIN32
 #include <intrin.h>
-#else
-#include "SDL.h"
 #endif
+#include "SDL.h"
 
 INDEX con_bNoWarnings = 0;
 
-// global handle for application window in full-screen mode
-extern HWND _hwndMain;
-extern BOOL _bFullScreen;
+// the application's main window (Engine.cpp)
+extern HWND _hwndEngineMain;
 
 
 /*
@@ -53,17 +51,11 @@ void FatalError(const char *strFormat, ...)
   // (this is a low overhead and shouldn't allocate memory)
   CDS_ResetMode();
 
-#ifdef PLATFORM_WIN32
-  // hide fullscreen window if any
-  if( _bFullScreen) {
-    // must do minimize first - don't know why :(
-    ShowWindow( _hwndMain, SW_MINIMIZE);
-    ShowWindow( _hwndMain, SW_HIDE);
+  // just get rid of the window, it's all burning down anyhow
+  if (_hwndEngineMain!=NULL) {
+    SDL_DestroyWindow((SDL_Window *) _hwndEngineMain);
+    _hwndEngineMain = NULL;
   }
-#else
-  SDL_DestroyWindow((SDL_Window *) _hwndMain);  // just get rid of it, it's all burning down anyhow.
-  _hwndMain = NULL;
-#endif
 
   // format the message in buffer
   va_list arg;
@@ -117,7 +109,7 @@ void WarningMessage(const char *strFormat, ...)
     #ifdef PLATFORM_WIN32
     MessageBoxA(NULL, (const char *) strBuffer, TRANS("Warning"), MB_OK|MB_ICONEXCLAMATION|MB_SETFOREGROUND|MB_TASKMODAL);
     #else
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, TRANSV("Warning"), strBuffer, (SDL_Window *) _hwndMain);
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, TRANSV("Warning"), strBuffer, (SDL_Window *) _hwndEngineMain);
     #endif
   }
 }
@@ -138,7 +130,7 @@ void InfoMessage(const char *strFormat, ...)
   #ifdef PLATFORM_WIN32
   MessageBoxA(NULL, (const char *) strBuffer, TRANS("Information"), MB_OK|MB_ICONINFORMATION|MB_SETFOREGROUND|MB_TASKMODAL);
   #else
-  SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, TRANSV("Information"), strBuffer, (SDL_Window *) _hwndMain);
+  SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, TRANSV("Information"), strBuffer, (SDL_Window *) _hwndEngineMain);
   #endif
 }
 
@@ -166,7 +158,7 @@ BOOL YesNoMessage(const char *strFormat, ...)
 
   const SDL_MessageBoxData ynbox = {
     SDL_MESSAGEBOX_INFORMATION,  // !!! FIXME: no SDL_MESSAGEBOX_QUESTION
-    (SDL_Window *) _hwndMain,
+    (SDL_Window *) _hwndEngineMain,
     TRANSV("Question"),
     strBuffer,
     SDL_arraysize(ynbuttons),

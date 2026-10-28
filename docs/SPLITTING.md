@@ -107,9 +107,10 @@ back through SDL2 like every other platform, which makes the following redundant
 | `.rc`, `.rc2`, `.ico`, `.def` (62 files) | mostly the editors | Stay or go with the editors |
 
 The MFC editors (`WorldEditor`, `Modeler`, `SeriousSkaStudio`, `EngineGui`,
-`GameGUIMP`, `RCon`, `DecodeReport`, `LWSkaExporter`) are Windows-only by nature and
-have no build path at all now. They need a port (see "Game-aware tools" in
-`TODO.md`) before they run on anything we build.
+`GameGUIMP`, `RCon`, `LWSkaExporter`) are Windows-only by nature and have no build
+path at all now; they are being ported to wxWidgets 3.3 (`Sources/Tools/EditorKit`
+and the CMake/Nix part `editors`). `DecodeReport` (it decoded MSVC crash reports
+with MSVC map files) is gone; `Depend` builds everywhere.
 
 ## Done (out of the split set)
 

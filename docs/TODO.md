@@ -230,11 +230,17 @@ plan. Ordered roughly by the recommended implementation sequence.
 - Non-portable build-dir include alias for the `EntitiesMP/` prefix (Task 6) must be
   replaced for Windows.
 
-## Tools in Qt
+## Editors in wxWidgets
 
-- **Port the editors to Qt.** WorldEditor, Modeler, SeriousSkaStudio and the other MFC
-  tools are Windows-only and unbuilt; rewrite them in Qt so they build on every
-  platform (and in CI). The MFC sources stay as reference until the Qt versions land.
+- **Port the editors to wxWidgets 3.3.** WorldEditor, Modeler, SeriousSkaStudio,
+  EngineGui, GameGUIMP and RCon are MFC, Windows-only and unbuilt; they move onto
+  `Sources/Tools/EditorKit` (CMake/Nix part `editors`) so they build on every platform
+  and in CI (Windows 7 and newer for the editors; the game keeps XP). In progress.
+- **More 3D formats through assimp.** Model import and export (`CObject3D`) go through
+  assimp, built with only the formats the original tools read: LightWave (`.lwo`),
+  3D Studio (`.3ds`) and Wavefront `.obj`. assimp reads about 40 more (FBX, glTF,
+  Collada, Blender, ...); turn them on in `nix/assimp.nix` and the import filters, and
+  check that each one's axes, units, UVs and per-frame meshes come through right.
 
 ## Level format
 

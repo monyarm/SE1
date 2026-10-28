@@ -5,6 +5,8 @@
 # A test exits 0 to pass, 77 to be skipped, anything else to fail.
 set -eu
 : "${SE1_ROOT:?SE1_ROOT is not set}"
+# never the user's screen: a test that needs a display starts its own Xvfb
+unset DISPLAY WAYLAND_DISPLAY
 SELF_TIMEOUT="${SE1_CHECK_TIMEOUT:-30}"
 OUT="$(mktemp)"
 trap 'rm -f "$OUT"' EXIT

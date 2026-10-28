@@ -75,7 +75,7 @@ TSE). The single best match wins. No match, or a tie, stops with a message askin
   Shaders/
   SeriousSam/                 the SE1 executable
   External/                   vendored libraries
-  Tools/                      Ecc, MakeFONT, TEXConv, … and the MFC editors (unbuilt)
+  Tools/                      Ecc, MakeFONT, TEXConv, Depend and the editors (being ported to wxWidgets)
 /CMakeLists.txt
 /games/                       data + config + UI (overlay: base -> franchise -> game)
   base/game.toml              shared engine defaults
@@ -127,6 +127,10 @@ cmake -S . -B build -DSERIOUS_GAME=tfe -DCMAKE_BUILD_TYPE=RelWithDebInfo
 cmake --build build -j"$(nproc)"
 tools/check.sh        # build + self-check flags
 ```
+
+The editors need wxWidgets 3.3 and assimp (`nix profile add nixpkgs#wxGTK33
+'nixpkgs#assimp^out,lib,dev'`); without them the configure skips the editors.
+`-DSE1_PARTS=...` limits what is built (`engine;game;exe;tools;editors`).
 
 See the [SeriousSamClassic wiki](https://github.com/tx00100xt/SeriousSamClassic/wiki)
 for base build details; the legacy `Sam*` packaging/CI paths are being reworked (see

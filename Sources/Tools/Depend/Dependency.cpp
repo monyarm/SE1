@@ -113,8 +113,8 @@ void CDependencyList::ExtractDependencies()
     if( file_handle == -1)
     {
       // if file is not available remove it from list
-      //FatalError( "File %s can't be opened!", (CTString&)(_fnmApplicationPath + fnFileName));
-      printf( "warning, cannot open: %s (referenced from %s)\n", (CTString&)(fnFileName), (CTString&)(pdi->di_fnParent));
+      //FatalError( "File %s can't be opened!", (const char *)(_fnmApplicationPath + fnFileName));
+      printf( "warning, cannot open: %s (referenced from %s)\n", (const char *)(fnFileName), (const char *)(pdi->di_fnParent));
       delete pdi;
     }
     // if file is opened properly
@@ -134,7 +134,7 @@ void CDependencyList::ExtractDependencies()
       // read file
       if( _read( file_handle, pFileInMemory, ulSize) != ulSize)
       {
-        FatalError( "Fatal error ocured while reading file: %s.", (CTString&)pdi->di_fnFileName);
+        FatalError( "Fatal error ocured while reading file: %s.", (const char *)pdi->di_fnFileName);
       }
       if(file_handle!=-1) {
         _close(file_handle);
@@ -247,7 +247,7 @@ void CDependencyList::Substract( CDependencyList &dlToSubstract)
         else if( itThis->IsOlder( *itOther))
         {
           FatalError( "File \"%s\" is newer in substracting dependency file.",
-                      (CTString&)itThis->di_fnFileName);
+                      (const char *)itThis->di_fnFileName);
         }
       }
     }
@@ -269,7 +269,7 @@ void CDependencyList::ImportASCII( CTFileName fnAsciiFile)
   }
   catch( char *pError)
   {
-    FatalError( "Error opening file %s. Error: %s.", (CTString&)fnAsciiFile, pError);
+    FatalError( "Error opening file %s. Error: %s.", (const char *)fnAsciiFile, pError);
   }
 
   // loop loading lines until EOF reached ("catched")
@@ -280,6 +280,12 @@ void CDependencyList::ImportASCII( CTFileName fnAsciiFile)
       file.GetLine_t( chrOneLine, 256);
       // create file name from loaded line
       CTFileName fnFileName =  CTString(chrOneLine);
+      // skip blank lines (the one at the end, too), which would name the application dir
+      fnFileName.TrimSpacesLeft();
+      fnFileName.TrimSpacesRight();
+      if (fnFileName=="") {
+        continue;
+      }
       AdjustFilePath_t(fnFileName);
 	    // try to open file for reading
       file_handle = _open( _fnmApplicationPath+fnFileName, _O_RDONLY | _O_BINARY);
@@ -353,14 +359,14 @@ void CDependencyList::ExportASCII_t( CTFileName fnAsciiFile)
   }
   catch( char *pError)
   {
-    FatalError( "Error creating file %s. Error: %s.", (CTString&)fnAsciiFile, pError);
+    FatalError( "Error creating file %s. Error: %s.", (const char *)fnAsciiFile, pError);
   }
 
   // for all members in depend list
   FOREACHINLIST( CDependInfo, di_Node, dl_ListHead, itDependInfo)
   {
     // prepare line of text
-    sprintf( line, "%s\n", (CTString&)itDependInfo->di_fnFileName);
+    sprintf( line, "%s\n", (const char *)itDependInfo->di_fnFileName);
     // write text line into file
     strmFile.Write_t( line, strlen( line));
   }

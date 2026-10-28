@@ -32,7 +32,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 // Not used; dummy declaration only needed by
 // Engine/Base/ErrorReporting.o
-HWND _hwndMain = NULL;
 
 #ifdef PLATFORM_UNIX
 // retrives memory offset of a specified mip-map or a size of all mip-maps (IN PIXELS!)
