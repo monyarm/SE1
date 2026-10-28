@@ -21,9 +21,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <string.h>
 #include "binfplnt.h"
 
-#ifdef _MSC_VER
-#pragma comment(lib, "winmm.lib") // automatic linking to winmm.dll for visualc
-#endif
 
 // get descriptive name of a wave device
 int ntplaybinfile::getdevicename(int device, char *namebuffer, int bufferlen)

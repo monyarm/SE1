@@ -44,21 +44,6 @@ static inline __int64 ReadTSC(void)
   struct timespec tp;
   clock_gettime(CLOCK_MONOTONIC, &tp);
   return( (((__int64) tp.tv_sec) * 1000000000LL) + ((__int64) tp.tv_nsec));
-#elif (defined __MSVC_INLINE__) && (defined  PLATFORM_32BIT)
-  __int64 mmRet;
-  __asm {
-    rdtsc
-    mov   dword ptr [mmRet+0],eax
-    mov   dword ptr [mmRet+4],edx
-  }
-  return mmRet;
-
-#elif (defined _MSC_VER) && (defined  PLATFORM_64BIT)
-	unsigned __int64 i;
-	i = __rdtsc();
-
-	return i;
-
 #elif (defined __GNU_INLINE_X86_32__ )	
   __int64 mmRet;
   __asm__ __volatile__ (
@@ -165,7 +150,7 @@ void cpu_rdtsc(uint64_t* result)
 		"	mov	%%edx,	%1\n"
 		:"=m"(low_part), "=m"(hi_part)::"memory", "eax", "edx"
 	);
-#elif (defined __MSVC_INLINE__) || defined( PLATFORM_32BIT )
+#elif defined( PLATFORM_32BIT )
     low_part = 0;
     hi_part = 0;
 
@@ -174,11 +159,6 @@ void cpu_rdtsc(uint64_t* result)
 		mov	low_part,	eax
 		mov	hi_part,	edx
 	};
-#elif (defined _MSC_VER) && (defined  PLATFORM_64BIT)
-	unsigned __int64 i;
-	i = __rdtsc();
-	*result = i;
-	return;
 #else
 #    error "Unsupported compiler"
 #endif
@@ -284,16 +264,9 @@ int cpu_clock_measure(int millis, int quad_check)
 #endif // not PLATFORM_NOT_X86
 
 // link with Win-MultiMedia
-#ifdef _MSC_VER
-#pragma comment(lib, "winmm.lib")
-#endif
 
 // current game time always valid for the currently active task
-#ifdef _MSC_VER
-static _declspec(thread) TIME _CurrentTickTimer = 0.0f;
-#else
 THREADLOCAL(TIME, _CurrentTickTimer, 0.0f);
-#endif
 
 // CTimer implementation
 

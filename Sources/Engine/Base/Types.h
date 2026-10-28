@@ -19,9 +19,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
   #pragma once
 #endif
 
-#if defined(_MSC_VER) && defined(PLATFORM_32BIT)
-#define __MSVC_INLINE__
-#endif
 
 #include <Engine/Base/Base.h>
 #include <Engine/Graphics/gl_types.h>
@@ -147,12 +144,8 @@ MY_STATIC_ASSERT(size_tSize, sizeof(size_t) == sizeof(void*));
 
 /* should we enable inline asm? */
 #ifndef USE_PORTABLE_C
-  #if defined(__MSVC_INLINE__)
-    /* the build system selected __MSVC_INLINE__ */
-  #elif defined(__GNU_INLINE_X86_32__)
+  #if   defined(__GNU_INLINE_X86_32__)
     /* the build system selected __GNU_INLINE_X86_32__ */
-  #elif defined(_MSC_VER) && defined(_M_IX86)
-    #define __MSVC_INLINE__
   #elif defined (__GNUC__) && defined(__i386)
     #define __GNU_INLINE_X86_32__
   #elif defined (__GNUC__) && defined(__x86_64__)
@@ -282,17 +275,6 @@ MY_STATIC_ASSERT(size_tSize, sizeof(size_t) == sizeof(void*));
                     : "a" (ul), "c" (bits)
                     : "cc"
             );
-            return(ul);
-
-        #elif (defined __MSVC_INLINE__)
-            // MSVC version for Intel C++...
-            __asm
-            {
-                mov eax, dword ptr [ul]
-                mov ecx, dword ptr [bits]
-                rol eax, cl
-                mov dword ptr [ul], eax
-            }
             return(ul);
 
         #else

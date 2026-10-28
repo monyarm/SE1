@@ -16,10 +16,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #ifndef __PTYPES_H
 #define __PTYPES_H
 
-#ifdef _MSC_VER
-#pragma warning (disable: 4244) // conversion from 'double' to 'float', possible loss of data
-#pragma warning (disable: 4305) // truncation from 'const double' to 'float'
-#endif
 
 typedef signed char int1;
 typedef unsigned char uint1;
@@ -34,15 +30,9 @@ typedef signed __int64 int8;
 typedef unsigned __int64 uint8;
 #endif
 #else
-#ifdef _MSC_VER
-#define INT8
-typedef signed __int64 int8;
-typedef unsigned __int64 uint8;
-#else
 #define INT8
 typedef signed long long int8;
 typedef unsigned long long uint8;
-#endif
 #endif
 typedef signed int intm;    // fast, but at least 4
 typedef unsigned int uintm;

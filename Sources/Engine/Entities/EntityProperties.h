@@ -39,11 +39,7 @@ public:
 };
 
 /* rcg10072001 */
-#ifdef _MSC_VER
-  #define ENUMEXTERN extern _declspec (dllexport)
-#else
   #define ENUMEXTERN
-#endif
 
 #define EP_ENUMBEG(typename) ENUMEXTERN CEntityPropertyEnumValue typename##_values[] = {
 #define EP_ENUMVALUE(value, name) {value, name}
@@ -253,11 +249,7 @@ public:
 };
 
 /* rcg10062001 */
-#if (defined _MSC_VER)
- #define DECLSPEC_DLLEXPORT _declspec (dllexport)
-#else
  #define DECLSPEC_DLLEXPORT
-#endif
 
 // macro for defining entity class DLL structures
 #define ENTITY_CLASSDEFINITION(classname, basename, descriptivename, iconfilename, id)\
@@ -292,9 +284,6 @@ public:
 
 inline ENGINE_API void ClearToDefault(FLOAT &f) { f = 0.0f; };
 inline ENGINE_API void ClearToDefault(INDEX &i) { i = 0; };
-#if (defined _MSC_VER)
-inline ENGINE_API void ClearToDefault(BOOL &b) { b = FALSE; };
-#endif
 inline ENGINE_API void ClearToDefault(CEntityPointer &pen) { pen = NULL; };
 inline ENGINE_API void ClearToDefault(CTString &str) { str = ""; };
 inline ENGINE_API void ClearToDefault(FLOATplane3D &pl) { pl = FLOATplane3D(FLOAT3D(0,1,0), 0); };

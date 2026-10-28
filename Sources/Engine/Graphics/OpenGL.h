@@ -22,10 +22,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "gl_types.h"
 
 /* rcg10042001 wraped for platform. */
-#if (defined _MSC_VER)
-#define DLLFUNCTION(dll, output, name, inputs, params, required) \
-  extern output (__stdcall *p##name) inputs
-#elif (defined PLATFORM_UNIX)
+#if   (defined PLATFORM_UNIX)
 #define DLLFUNCTION(dll, output, name, inputs, params, required) \
   extern output (*p##name) inputs
   #define __stdcall
@@ -89,14 +86,7 @@ extern void  (__stdcall *pglPNTrianglesfATI)( GLenum pname, GLfloat param);
 inline void glCOLOR( COLOR col)
 {
 /* rcg10052001 Platform-wrappers. */
-#if (defined __MSVC_INLINE__)
-  __asm {
-    mov     eax,dword ptr [col]
-    bswap   eax
-    mov     dword ptr [col],eax
-  }
-
-#elif (defined __GNU_INLINE_X86_32__)
+#if   (defined __GNU_INLINE_X86_32__)
   __asm__ __volatile__ (
     "bswapl   %%eax    \n\t"
         : "=a" (col)

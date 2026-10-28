@@ -210,44 +210,7 @@ static void DetectCPU(void)
   ULONG ulTFMS = 0;
   ULONG ulFeatures = 0;
 
-  #if (defined __MSVC_INLINE__) && (defined  PLATFORM_32BIT)
-  // test MMX presence and update flag
-  __asm {
-    xor     eax,eax           ;// request for basic id
-    cpuid
-    mov     dword ptr [strVendor+0], ebx
-    mov     dword ptr [strVendor+4], edx
-    mov     dword ptr [strVendor+8], ecx
-    mov     eax,1           ;// request for TFMS feature flags
-    cpuid
-    mov     dword ptr [ulTFMS], eax ;// remember type, family, model and stepping
-    mov     dword ptr [ulFeatures], edx
-  }
-
-  #elif (defined _MSC_VER) && (defined  PLATFORM_64BIT)
-    // test MMX presence and update flag
-
-    // eax, ebx, ecx, edx
-    int cpuidData[4];
-
-    // 0: Highest Function Parameter and CPU's manufacturer ID string
-    __cpuid(cpuidData, 0);
-    // to get string copy 12 bytes in the following order:
-    // ebx
-    memcpy(&strVendor[0], &cpuidData[1], 4);
-    // edx
-    memcpy(&strVendor[0], &cpuidData[3], 4);
-    // ecx
-    memcpy(&strVendor[0], &cpuidData[2], 4);
-
-    // 1: Processor Info and Feature Bits
-    __cpuid(cpuidData, 1);
-    // eax
-    memcpy(&ulTFMS, &cpuidData[0], 4);
-    // edx
-    memcpy(&ulFeatures, &cpuidData[3], 4);
-  
-  #elif (defined __GNU_INLINE_X86__)	  
+  #if   (defined __GNU_INLINE_X86__)	  
     ULONG eax, ebx, ecx, edx;
     // test MMX presence and update flag
     __asm__ __volatile__ (
@@ -327,13 +290,6 @@ static void DetectCPU(void)
 
 static void DetectCPUWrapper(void)
 {
-#ifdef _MSC_VER  // rcg10072001
-  __try {
-    DetectCPU();
-  } __except(EXCEPTION_EXECUTE_HANDLER) {
-    CPrintF( TRANS("Cannot detect CPU: exception raised.\n"));
-  }
-#else
     // We just have to punt and try this. The exception we're catching here
     //  is really a matter of whether the CPUID instruction is missing (on a
     //  pre Pentium system, which can't run this game anyhow) which will raise
@@ -341,7 +297,6 @@ static void DetectCPUWrapper(void)
     //  FatalError will end the process. USE_PORTABLE_C users will not have
     //  any exception at all. Have I rationalized this enough, yet?  :) --ryan.
     DetectCPU();
-#endif
 }
 
 // reverses string
@@ -1195,36 +1150,6 @@ ENGINE_API void SE_UpdateWindowHandle( HWND hwndMain)
 #ifdef PLATFORM_WIN32
 static BOOL TouchBlock(UBYTE *pubMemoryBlock, INDEX ctBlockSize)
 {
-#if (defined __MSC_VER)
-  // cannot pretouch block that are smaller than 64KB :(
-  ctBlockSize -= 16*0x1000;
-  if( ctBlockSize<4) return FALSE; 
-
-  __try {
-    // 4 times should be just enough
-    for( INDEX i=0; i<4; i++) {
-      // must do it in asm - don't know what VC will try to optimize
-      __asm {
-        // The 16-page skip is to keep Win 95 from thinking we're trying to page ourselves in
-        // (we are doing that, of course, but there's no reason we shouldn't) - THANX JOHN! :)
-        mov   esi,dword ptr [pubMemoryBlock]
-        mov   ecx,dword ptr [ctBlockSize]
-        shr   ecx,2
-touchLoop:
-        mov   eax,dword ptr [esi]
-        mov   ebx,dword ptr [esi+16*0x1000]
-        add   eax,ebx     // BLA, BLA, TROOCH, TRUCH
-        add   esi,4
-        dec   ecx
-        jnz   touchLoop
-      }
-    }
-  }
-  __except(EXCEPTION_EXECUTE_HANDLER) { 
-    return FALSE;
-  }
-
-#else
 
   // !!! FIXME: How necessary is this on a system with a good memory manager?
   // !!! More importantly, will this help if the system is paging to disk
@@ -1232,7 +1157,6 @@ touchLoop:
   // !!! to me.  --ryan.
   // DG: put this into #ifdef PLATFORM_WIN32 because otherwise the function is not called anyway
 
-#endif
 
   return TRUE;
 }

@@ -2,12 +2,25 @@
 -- volumes at once (see main.lua for the fields).
 local STEPS = 50 -- slider positions for a volume of 1
 
+-- the sound systems: SDL's own choice, then each SDL audio driver
+local drivers = { "" }
+local driver_names = { "Default" }
+for _, name in ipairs(audio_drivers()) do
+  drivers[#drivers + 1] = name
+  driver_names[#driver_names + 1] = name
+end
+
 -- what the menu shows until APPLY
 local state = {}
 local function load()
   state.auto = cvar("sam_bAutoAdjustAudio") ~= 0 and 2 or 1
   state.frequency = sound_format() + 1
-  state.api = 1 -- SDL is the only sound system
+  state.api = 1
+  for i, name in ipairs(drivers) do
+    if name == cvar("snd_strDriver") then
+      state.api = i
+    end
+  end
 end
 
 -- choosing a quality or system by hand turns auto-adjust off
@@ -68,8 +81,8 @@ return {
       order = 30,
       kind = "choice",
       text = "SOUND SYSTEM",
-      tip = "choose sound system (API) to use",
-      values = { "Simple Directmedia Layer" },
+      tip = "choose the sound system (SDL audio driver) to use",
+      values = driver_names,
       get = function()
         return state.api
       end,
@@ -103,7 +116,7 @@ return {
         if state.auto == 2 then
           audio_auto_adjust()
         else
-          setcvar("snd_iInterface", state.api - 1)
+          setcvar("snd_strDriver", drivers[state.api])
           set_sound_format(state.frequency - 1)
         end
         load()

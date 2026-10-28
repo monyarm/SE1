@@ -2908,11 +2908,6 @@ INDEX FixQuicksaveDir(const CTFileName &fnmDir, INDEX ctMax)
   }
 
   // sort the list
-#ifdef _MSC_VER
-#ifndef _offsetof
-#define _offsetof offsetof
-#endif
-#endif
   lh.Sort(qsort_CompareQuickSaves_FileUp, _offsetof(QuickSave, qs_lnNode));
   INDEX ctCount = lh.Count();
 

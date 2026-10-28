@@ -39,7 +39,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Graphics/DrawPort.h>
 #include <Engine/Graphics/Color.h>
 #include <Engine/Graphics/Font.h>
-#include <Engine/Graphics/MultiMonitor.h>
 
 #include <Engine/Templates/DynamicStackArray.h>
 #include <Engine/Templates/DynamicStackArray.cpp>
@@ -222,15 +221,9 @@ __extern INDEX ter_bNoRegeneration   = FALSE;
 // !!! FIXME : rcg11232001 Scripts/CustomOptions/GFX-AdvancedRendering.cfg
 // !!! FIXME : rcg11232001 references non-existing cvars, so I'm adding them
 // !!! FIXME : rcg11232001 here for now.
-#if (defined _MSC_VER)
-extern INDEX mdl_bRenderBump       = TRUE;
-extern FLOAT ogl_fTextureAnisotropy = 0.0f;
-extern FLOAT tex_fNormalSize = 0.0f;
-#else
 INDEX mdl_bRenderBump       = TRUE;
 FLOAT ogl_fTextureAnisotropy = 0.0f;
 FLOAT tex_fNormalSize = 0.0f;
-#endif
 
 // rendering control
 __extern INDEX wld_bAlwaysAddAll         = FALSE;
@@ -259,8 +252,6 @@ __extern FLOAT gfx_tmProbeDecay = 30.00f;  // seconds
 __extern INDEX gfx_iProbeSize   = 256;     // in KBs
 
 __extern INDEX gfx_ctMonitors = 0;
-__extern INDEX gfx_bMultiMonDisabled = FALSE;
-__extern INDEX gfx_bDisableMultiMonSupport = TRUE;
 
 __extern INDEX gfx_bDisableWindowsKeys = TRUE;
 
@@ -1052,13 +1043,10 @@ void CGfxLibrary::Init(void)
 
   CPrintF("\n");
 
-  gfx_bMultiMonDisabled = FALSE;
  
   _pfGfxProfile.Reset();
 
   // declare some console vars
-  _pShell->DeclareSymbol("user void MonitorsOn(void);",  (void *) &MonitorsOn);
-  _pShell->DeclareSymbol("user void MonitorsOff(void);", (void *) &MonitorsOff);
 
   _pShell->DeclareSymbol("user void GAPInfo(void);", (void *) &GAPInfo);
   _pShell->DeclareSymbol("user void TexturesInfo(void);", (void *) &TexturesInfo);
@@ -1136,12 +1124,10 @@ void CGfxLibrary::Init(void)
   _pShell->DeclareSymbol("persistent user FLOAT gfx_tmProbeDecay;", (void *) &gfx_tmProbeDecay);
   _pShell->DeclareSymbol("persistent user INDEX gfx_iProbeSize;",   (void *) &gfx_iProbeSize);
   _pShell->DeclareSymbol("persistent user INDEX gfx_bClearScreen;", (void *) &gfx_bClearScreen);
-  _pShell->DeclareSymbol("persistent user INDEX gfx_bDisableMultiMonSupport;", (void *) &gfx_bDisableMultiMonSupport);
 
   _pShell->DeclareSymbol("persistent user INDEX gfx_bDisableWindowsKeys;", (void *) &gfx_bDisableWindowsKeys);
   _pShell->DeclareSymbol("persistent user INDEX gfx_bDecoratedText;", (void *) &gfx_bDecoratedText);
   _pShell->DeclareSymbol("     const user INDEX gfx_ctMonitors;", (void *) &gfx_ctMonitors);
-  _pShell->DeclareSymbol("     const user INDEX gfx_bMultiMonDisabled;", (void *) &gfx_bMultiMonDisabled);
 
   _pShell->DeclareSymbol("persistent user INDEX tex_iNormalQuality;", (void *) &tex_iNormalQuality);
   _pShell->DeclareSymbol("persistent user INDEX tex_iAnimationQuality;", (void *) &tex_iAnimationQuality);
@@ -1322,8 +1308,6 @@ BOOL CGfxLibrary::StartDisplayMode( enum GfxAPIType eAPI, INDEX iAdapter, PIX pi
   // OpenGL driver ?
   if( eAPI==GAT_OGL)
   {
-    // disable multimonitor support if it can interfere with OpenGL
-    MonitorsOff();
     if( bFullScreen) {
       // set windows mode to fit same size
       bSuccess = CDS_SetMode( pixSizeI, pixSizeJ, eColorDepth);
@@ -1381,7 +1365,6 @@ void CGfxLibrary::StopDisplayMode(void)
   if( gl_eCurrentAPI==GAT_OGL)
   { // OpenGL
     EndDriver_OGL();
-    MonitorsOn();       // re-enable multimonitor support if disabled
     CDS_ResetMode();
   }
 

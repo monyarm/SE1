@@ -67,24 +67,7 @@ ULONG PrepareTexture( UBYTE *pubTexture, PIX pixSizeI, PIX pixSizeJ)
   // need to upload from RGBA format
   const PIX pixTextureSize = pixSizeI*pixSizeJ;
 
-#if (defined __MSVC_INLINE__)
-  __asm {
-    mov     esi,D [pubTexture]
-    mov     edi,D [pubTexture]
-    mov     ecx,D [pixTextureSize]
-    lea     edi,[esi+ecx]
-pixLoop:
-    movzx   eax,B [esi]
-    or      eax,0xFFFFFF00
-    bswap   eax
-    mov     D [edi],eax
-    add     esi,1
-    add     edi,4
-    dec     ecx
-    jnz     pixLoop
-  }
-
-#elif (defined __GNU_INLINE_X86_32__)
+#if   (defined __GNU_INLINE_X86_32__)
   __asm__ __volatile__ (
     "movl    %[pubTexture], %%esi      \n\t"
     "movl    %[pixTextureSize], %%ecx  \n\t"

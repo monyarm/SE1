@@ -1051,14 +1051,11 @@ if(USE_SINGLE_THREAD)
     Engine/Base/NullSynchronization.cpp  # single threaded.
  )
 else()
- #!! TODO Win32/Linux case
  set(SYNCHRO_SRCS
     Engine/Base/Unix/UnixSynchronization.cpp  # multithreaded Unix.
     #Engine/Base/SDL/SDLSynchronization.cpp
     #Engine/Base/SDL/SDLThreadLocalStorage.cpp  # multithreaded Unix.
  )
-    #Engine/Base/StackDump.cpp  # Windows only.
-    #Engine/Base/Win32/Win32Synchronization.cpp # Windows only.
 endif()
 
 set(ZLIB_SRCS "")
@@ -1209,7 +1206,6 @@ set(ENGINE_SRCS
     Engine/Graphics/DrawPort_RenderScene.cpp
     Engine/Graphics/ImageInfo.cpp
     Engine/Graphics/Fog.cpp
-    Engine/Graphics/MultiMonitor.cpp
     Engine/Graphics/Font.cpp
     Engine/Graphics/Shader.cpp
     Engine/Graphics/Stereo.cpp
@@ -1331,6 +1327,7 @@ target_compile_definitions(SeriousSam PRIVATE "SE1_BUILD_ID=\"${SE1_BUILD_ID}\""
 # !!! FIXME: this is an option because you have to recompile the entire engine twice.
 # !!! FIXME:  If we can put the engine in a static library and not lose symbols,
 # !!! FIXME:  that's a better plan and we can remove the toggle here.
+
 option(BUILD_DEDICATED_SERVER "Compile the dedicated server, too" TRUE)
 if(BUILD_DEDICATED_SERVER)
     add_executable(DedicatedServer DedicatedServer/DedicatedServer.cpp)

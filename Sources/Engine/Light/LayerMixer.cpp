@@ -35,7 +35,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Templates/StaticArray.cpp>
 #include <Engine/Templates/DynamicArray.cpp>
 
-#if (defined(__x86_64__) && defined(__GNUC__)) || (defined(PLATFORM_64BIT) && defined(_MSC_VER)) \
+#if (defined(__x86_64__) && defined(__GNUC__)) \
   && !PLATFORM_NOT_X86
 #include <xmmintrin.h>
 #endif
@@ -171,7 +171,7 @@ inline void CLayerMixer::AddToCluster( UBYTE *pub, SLONG slIntensity)
   IncrementByteWithClip(pub[2], (long) (((UBYTE*)&lm_colLight)[1] *slIntensity)>>16);
 }
 
-#if (defined(__x86_64__) && defined(__GNUC__)) || (defined(PLATFORM_64BIT) && defined(_MSC_VER)) \
+#if (defined(__x86_64__) && defined(__GNUC__)) \
   && !PLATFORM_NOT_X86
 inline UBYTE SaturateSignedWordToUnsignedByte(SLONG sl)
 {
@@ -305,80 +305,7 @@ void CLayerMixer::AddAmbientPoint(void)
   _slLightMax<<=7;
   _slLightStep>>=1;
 
-#if (defined __MSVC_INLINE__) && (defined  PLATFORM_32BIT) 
-  __asm {
-    // prepare interpolants
-    movd    mm0,D [_slL2Row]
-    movd    mm1,D [_slDL2oDURow]
-    psllq   mm1,32
-    por     mm1,mm0         // MM1 = slDL2oDURow | slL2Row
-    movd    mm0,D [_slDL2oDV]
-    movd    mm2,D [_slDDL2oDUoDV]
-    psllq   mm2,32
-    por     mm2,mm0         // MM2 = slDDL2oDUoDV | slDL2oDV
-    // prepare color
-    pxor    mm0,mm0
-    movd    mm7,D [ulLightRGB]
-    punpcklbw mm7,mm0
-    psllw   mm7,1
-    // loop thru rows
-    mov     edi,D [_pulLayer]
-    mov     ebx,D [_iRowCt]
-rowLoop:
-    push    ebx
-    movd    ebx,mm1         // EBX = slL2Point
-    movq    mm3,mm1
-    psrlq   mm3,32          // MM3 = 0 | slDL2oDU
-    // loop thru pixels in current row
-    mov     ecx,D [_iPixCt]
-pixLoop:
-    // check if pixel need to be drawn
-    cmp     ebx,FTOX
-    jge     skipPixel
-    // calculate intensities and do actual drawing of shadow pixel ARGB
-    movd    mm4,ecx
-    mov     eax,ebx
-    sar     eax,SHIFTX
-    and     eax,(SQRTTABLESIZE-1)
-    movzx   eax,B aubSqrt[eax]
-    mov     ecx,D [_slLightMax]
-    cmp     eax,D [_slHotSpot]
-    jle     skipInterpolation
-    mov     ecx,255
-    sub     ecx,eax
-    imul    ecx,D [_slLightStep]
-skipInterpolation:
-    // calculate rgb pixel to add
-    movd    mm6,ecx    
-    punpcklwd mm6,mm6
-    punpckldq mm6,mm6
-    pmulhw  mm6,mm7
-    // add dynamic light pixel to underlying pixel
-    movd    mm5,D [edi]
-    punpcklbw mm5,mm0
-    paddw   mm5,mm6
-    packuswb mm5,mm0
-    movd    D [edi],mm5
-    movd    ecx,mm4
-skipPixel:
-    // advance to next pixel
-    add     edi,4
-    movd    eax,mm3
-    add     ebx,eax
-    paddd   mm3,Q [mmDDL2oDU_AddAmbientPoint]
-    dec     ecx
-    jnz     pixLoop
-    // advance to the next row
-    pop     ebx
-    add     edi,D [_slModulo]
-    paddd   mm1,mm2
-    paddd   mm2,Q [mmDDL2oDV_AddAmbientPoint]
-    dec     ebx
-    jnz     rowLoop
-    emms
-  }
-
-#elif (defined __GNU_INLINE_X86_32__)
+#if   (defined __GNU_INLINE_X86_32__)
   ULONG tmp1, tmp2;
   __asm__ __volatile__ (
     // prepare interpolants
@@ -453,7 +380,7 @@ skipPixel:
         : FPU_REGS, MMX_REGS, "eax", "ecx", "edi", "cc", "memory"
   );
 
-#elif (defined(__x86_64__) && defined(__GNUC__)) || (defined(PLATFORM_64BIT) && defined(_MSC_VER)) \
+#elif (defined(__x86_64__) && defined(__GNUC__)) \
   && !PLATFORM_NOT_X86
 
   // prepare color
@@ -656,86 +583,7 @@ void CLayerMixer::AddAmbientMaskPoint( UBYTE *pubMask, UBYTE ubMask)
   _slLightStep>>=1;
 
 
-#if (defined __MSVC_INLINE__) && (defined  PLATFORM_32BIT) 
-  __asm {
-    // prepare interpolants
-    movd    mm0,D [_slL2Row]
-    movd    mm1,D [_slDL2oDURow]
-    psllq   mm1,32
-    por     mm1,mm0         // MM1 = slDL2oDURow | slL2Row
-    movd    mm0,D [_slDL2oDV]
-    movd    mm2,D [_slDDL2oDUoDV]
-    psllq   mm2,32
-    por     mm2,mm0         // MM2 = slDDL2oDUoDV | slDL2oDV
-    // prepare color
-    pxor    mm0,mm0         // MM0 = 0 | 0 (for unpacking purposes)
-    movd    mm7,D [ulLightRGB]
-    punpcklbw mm7,mm0
-    psllw   mm7,1
-    // loop thru rows
-    mov     esi,D [pubMask]
-    mov     edi,D [_pulLayer]
-    movzx   edx,B [ubMask]
-    mov     ebx,D [_iRowCt]
-rowLoop:
-    push    ebx
-    movd    ebx,mm1         // EBX = slL2Point
-    movq    mm3,mm1
-    psrlq   mm3,32          // MM3 = 0 | slDL2oDU
-    // loop thru pixels in current row
-    mov     ecx,D [_iPixCt]
-pixLoop:
-    // check if pixel need to be drawn; i.e. draw if( [esi] & ubMask && (slL2Point<FTOX))
-    cmp     ebx,FTOX
-    jge     skipPixel
-    test    dl,B [esi]
-    je      skipPixel
-    // calculate intensities and do actual drawing of shadow pixel ARGB
-    movd    mm4,ecx
-    mov     eax,ebx
-    sar     eax,SHIFTX
-    and     eax,(SQRTTABLESIZE-1)
-    movzx   eax,B aubSqrt[eax]
-    mov     ecx,D [_slLightMax]
-    cmp     eax,D [_slHotSpot]
-    jle     skipInterpolation
-    mov     ecx,255
-    sub     ecx,eax
-    imul    ecx,D [_slLightStep]
-skipInterpolation:
-    // mix underlaying pixels with the calculated one
-    movd    mm6,ecx 
-    punpcklwd mm6,mm6
-    punpckldq mm6,mm6
-    pmulhw  mm6,mm7
-    // add light pixel to underlying pixel
-    movd    mm5,D [edi]
-    punpcklbw mm5,mm0
-    paddw   mm5,mm6
-    packuswb mm5,mm0
-    movd    D [edi],mm5
-    movd    ecx,mm4
-skipPixel:
-    // advance to next pixel
-    add     edi,4
-    movd    eax,mm3
-    add     ebx,eax
-    paddd   mm3,Q [mmDDL2oDU_addAmbientMaskPoint]
-    rol     dl,1
-    adc     esi,0
-    dec     ecx
-    jnz     pixLoop
-    // advance to the next row
-    pop     ebx
-    add     edi,D [_slModulo]
-    paddd   mm1,mm2
-    paddd   mm2,Q [mmDDL2oDV_addAmbientMaskPoint]
-    dec     ebx
-    jnz     rowLoop
-    emms
-  }
-
-#elif (defined __GNU_INLINE_X86_32__)
+#if   (defined __GNU_INLINE_X86_32__)
   ULONG tmp1, tmp2;
   __asm__ __volatile__ (
     // prepare interpolants
@@ -819,7 +667,7 @@ skipPixel:
           "cc", "memory"
   );
 
-#elif (defined(__x86_64__) && defined(__GNUC__)) || (defined(PLATFORM_64BIT) && defined(_MSC_VER)) \
+#elif (defined(__x86_64__) && defined(__GNUC__)) \
   && !PLATFORM_NOT_X86
 
   // prepare color
@@ -1038,79 +886,7 @@ void CLayerMixer::AddDiffusionPoint(void)
   _slLightMax<<=7;
   _slLightStep>>=1;
 
-#if (defined __MSVC_INLINE__) && (defined  PLATFORM_32BIT) 
-  __asm {
-    // prepare interpolants
-    movd    mm0,D [_slL2Row]
-    movd    mm1,D [_slDL2oDURow]
-    psllq   mm1,32
-    por     mm1,mm0         // MM1 = slDL2oDURow | slL2Row
-    movd    mm0,D [_slDL2oDV]
-    movd    mm2,D [_slDDL2oDUoDV]
-    psllq   mm2,32
-    por     mm2,mm0         // MM2 = slDDL2oDUoDV | slDL2oDV
-    // prepare color
-    pxor    mm0,mm0
-    movd    mm7,D [ulLightRGB]
-    punpcklbw mm7,mm0
-    psllw   mm7,1
-    // loop thru rows
-    mov     edi,D [_pulLayer]
-    mov     ebx,D [_iRowCt]
-rowLoop:
-    push    ebx
-    movd    ebx,mm1         // EBX = slL2Point
-    movq    mm3,mm1
-    psrlq   mm3,32          // MM3 = 0 | slDL2oDU
-    // loop thru pixels in current row
-    mov     ecx,D [_iPixCt]
-pixLoop:
-    // check if pixel need to be drawn
-    cmp     ebx,FTOX
-    jge     skipPixel
-    // calculate intensities and do actual drawing of shadow pixel ARGB
-    movd    mm4,ecx
-    mov     eax,ebx
-    sar     eax,SHIFTX
-    and     eax,(SQRTTABLESIZE-1)
-    movzx   eax,W auw1oSqrt[eax*2]
-    mov     ecx,D [_slLightMax]
-    cmp     eax,D [slMax1oL]
-    jge     skipInterpolation
-    lea     ecx,[eax-256]
-    imul    ecx,D [_slLightStep]
-skipInterpolation:
-    // calculate rgb pixel to add
-    movd    mm6,ecx    
-    punpcklwd mm6,mm6
-    punpckldq mm6,mm6
-    pmulhw  mm6,mm7
-    // add dynamic light pixel to underlying pixel
-    movd    mm5,D [edi]
-    punpcklbw mm5,mm0
-    paddw   mm5,mm6
-    packuswb mm5,mm0
-    movd    D [edi],mm5
-    movd    ecx,mm4
-skipPixel:
-    // advance to next pixel
-    add     edi,4
-    movd    eax,mm3
-    add     ebx,eax
-    paddd   mm3,Q [mmDDL2oDU_AddDiffusionPoint]
-    dec     ecx
-    jnz     pixLoop
-    // advance to the next row
-    pop     ebx
-    add     edi,D [_slModulo]
-    paddd   mm1,mm2
-    paddd   mm2,Q [mmDDL2oDV_AddDiffusionPoint]
-    dec     ebx
-    jnz     rowLoop
-    emms
-  }
-
-#elif (defined __GNU_INLINE_X86_32__)
+#if   (defined __GNU_INLINE_X86_32__)
   ULONG tmp1, tmp2;
   __asm__ __volatile__ (
     // prepare interpolants
@@ -1185,7 +961,7 @@ skipPixel:
         : FPU_REGS, MMX_REGS, "eax", "ecx", "edi", "cc", "memory"
   );
 
-#elif (defined(__x86_64__) && defined(__GNUC__)) || (defined(PLATFORM_64BIT) && defined(_MSC_VER)) \
+#elif (defined(__x86_64__) && defined(__GNUC__)) \
   && !PLATFORM_NOT_X86
 
   // for each pixel in the shadow map
@@ -1400,85 +1176,7 @@ void CLayerMixer::AddDiffusionMaskPoint( UBYTE *pubMask, UBYTE ubMask)
   _slLightMax<<=7;
   _slLightStep>>=1;
 
-#if (defined __MSVC_INLINE__) && (defined  PLATFORM_32BIT)
-  __asm {
-    // prepare interpolants
-    movd    mm0,D [_slL2Row]
-    movd    mm1,D [_slDL2oDURow]
-    psllq   mm1,32
-    por     mm1,mm0         // MM1 = slDL2oDURow | slL2Row
-    movd    mm0,D [_slDL2oDV]
-    movd    mm2,D [_slDDL2oDUoDV]
-    psllq   mm2,32
-    por     mm2,mm0         // MM2 = slDDL2oDUoDV | slDL2oDV
-    // prepare color
-    pxor    mm0,mm0         // MM0 = 0 | 0 (for unpacking purposes)
-    movd    mm7,D [ulLightRGB]
-    punpcklbw mm7,mm0
-    psllw   mm7,1
-    // loop thru rows
-    mov     esi,D [pubMask]
-    mov     edi,D [_pulLayer]
-    movzx   edx,B [ubMask]
-    mov     ebx,D [_iRowCt]
-rowLoop:
-    push    ebx
-    movd    ebx,mm1         // EBX = slL2Point
-    movq    mm3,mm1
-    psrlq   mm3,32          // MM3 = 0 | slDL2oDU
-    // loop thru pixels in current row
-    mov     ecx,D [_iPixCt]
-pixLoop:
-    // check if pixel need to be drawn; i.e. draw if( [esi] & ubMask && (slL2Point<FTOX))
-    cmp     ebx,FTOX
-    jge     skipPixel
-    test    dl,B [esi]
-    je      skipPixel
-    // calculate intensities and do actual drawing of shadow pixel ARGB
-    movd    mm4,ecx
-    mov     eax,ebx
-    sar     eax,SHIFTX
-    and     eax,(SQRTTABLESIZE-1)
-    movzx   eax,W auw1oSqrt[eax*2]
-    mov     ecx,D [_slLightMax]
-    cmp     eax,D [slMax1oL]
-    jge     skipInterpolation
-    lea     ecx,[eax-256]
-    imul    ecx,D [_slLightStep]
-skipInterpolation:
-    // mix underlaying pixels with the calculated one
-    movd    mm6,ecx 
-    punpcklwd mm6,mm6
-    punpckldq mm6,mm6
-    pmulhw  mm6,mm7
-    // add light pixel to underlying pixel
-    movd    mm5,D [edi]
-    punpcklbw mm5,mm0
-    paddw   mm5,mm6
-    packuswb mm5,mm0
-    movd    D [edi],mm5
-    movd    ecx,mm4
-skipPixel:
-    // advance to next pixel
-    add     edi,4
-    movd    eax,mm3
-    add     ebx,eax
-    paddd   mm3,Q [mmDDL2oDU_AddDiffusionMaskPoint]
-    rol     dl,1
-    adc     esi,0
-    dec     ecx
-    jnz     pixLoop
-    // advance to the next row
-    pop     ebx
-    add     edi,D [_slModulo]
-    paddd   mm1,mm2
-    paddd   mm2,Q [mmDDL2oDV_AddDiffusionMaskPoint]
-    dec     ebx
-    jnz     rowLoop
-    emms
-  }
-
-#elif (defined __GNU_INLINE_X86_32__)
+#if   (defined __GNU_INLINE_X86_32__)
   ULONG tmp1, tmp2;
   __asm__ __volatile__ (
     // prepare interpolants
@@ -1561,7 +1259,7 @@ skipPixel:
           "cc", "memory"
   );
 
-#elif (defined(__x86_64__) && defined(__GNUC__)) || (defined(PLATFORM_64BIT) && defined(_MSC_VER)) \
+#elif (defined(__x86_64__) && defined(__GNUC__)) \
   && !PLATFORM_NOT_X86
 
   // prepare color
@@ -1835,35 +1533,6 @@ BOOL CLayerMixer::PrepareOneLayerPoint( CBrushShadowLayer *pbsl, BOOL bNoMask)
   FLOAT fDL2oDV     = fDDL2oDV + 2*(lm_vStepV%v00);
   //_v00 = v00;
 
-#if (defined __MSVC_INLINE__) && (defined  PLATFORM_32BIT) 
-  __asm {
-    fld     D [fDDL2oDU]
-    fadd    D [fDDL2oDU]
-    fld     D [fDDL2oDV]
-    fadd    D [fDDL2oDV]
-    fld     D [fDDL2oDUoDV]
-    fadd    D [fDDL2oDUoDV]
-    // st0=2*fDDL2oDUoDV, st1=2*fDDL2oDV, st2=2*fDDL2oDU
-    fld     D [fL2Row]
-    fmul    D [fFactor]
-    fld     D [fDL2oDURow]
-    fmul    D [fFactor]
-    fld     D [fDL2oDV]
-    fmul    D [fFactor]
-    // st0=fDL2oDV*fFactor, st1=fDL2oDURow*fFactor, st2=fL2Row*fFactor,
-    // st3=2*fDDL2oDUoDV, st4=2*fDDL2oDV, st5=2*fDDL2oDU
-    fld     D [fFactor]
-    fmul    st(4),st(0)
-    fmul    st(5),st(0)
-    fmulp   st(6),st(0)
-    fistp   D [_slDL2oDV]
-    fistp   D [_slDL2oDURow]
-    fistp   D [_slL2Row]
-    fistp   D [_slDDL2oDUoDV]
-    fistp   D [_slDDL2oDV]
-    fistp   D [_slDDL2oDU]
-  }
-#else
   fDDL2oDU     *= 2;
   fDDL2oDV     *= 2;
   fDDL2oDUoDV  *= 2;
@@ -1873,7 +1542,6 @@ BOOL CLayerMixer::PrepareOneLayerPoint( CBrushShadowLayer *pbsl, BOOL bNoMask)
   _slDDL2oDUoDV = FloatToInt( fDDL2oDUoDV * fFactor);
   _slDL2oDURow  = FloatToInt( fDL2oDURow  * fFactor);
   _slDL2oDV     = FloatToInt( fDL2oDV     * fFactor);
-#endif
 
   // prepare final light interpolants
   _slLightMax  = 255;
@@ -1948,121 +1616,6 @@ void CLayerMixer::AddOneLayerGradient( CGradientParameters &gp)
   _pulLayer  = lm_pulShadowMap;
   FLOAT fStart = Clamp( fGr00-(fDGroDJ+fDGroDI)*0.5f, 0.0f, 1.0f);
 
-#if (defined __MSVC_INLINE__) && (defined  PLATFORM_32BIT) 
-  __int64 mmRowAdv;
-  SLONG fixGRow  = (fGr00-(fDGroDJ+fDGroDI)*0.5f)*32767.0f; // 16:15
-  SLONG slModulo = (lm_pixCanvasSizeU-lm_pixPolygonSizeU) *BYTES_PER_TEXEL;
-  COLOR colStart = LerpColor( col0, col1, fStart);
-  INDEX ctCols = lm_pixPolygonSizeU;
-  INDEX ctRows = lm_pixPolygonSizeV;
-  BOOL  bDarkLight = gp.gp_bDark;
-  
-  __asm {
-    mov     eax,D [colStart]
-    mov     ebx,D [col0]
-    mov     edx,D [col1]
-    bswap   eax
-    bswap   ebx
-    bswap   edx
-    movd    mm1,eax
-    movd    mm2,ebx
-    movd    mm3,edx
-    punpcklbw mm1,mm1
-    punpcklbw mm2,mm2
-    punpcklbw mm3,mm3
-    psrlw   mm1,2
-    psrlw   mm2,1
-    psrlw   mm3,1
-    // eventually adjust for dark light
-    cmp     D [bDarkLight],0
-    je      skipDark
-    pcmpeqd mm0,mm0
-    pxor    mm1,mm0
-    pxor    mm2,mm0
-    pxor    mm3,mm0
-    psubw   mm1,mm0
-    psubw   mm2,mm0
-    psubw   mm3,mm0
-skipDark:
-    // keep colors
-    movq    mm0,mm2
-    movq    mm7,mm3
-    // find row and column advancers
-    psubw   mm3,mm2
-    movq    mm2,mm3
-    movd    mm5,D [fixDGroDI]
-    movd    mm6,D [fixDGroDJ]
-    punpcklwd mm5,mm5
-    punpcklwd mm6,mm6
-    punpckldq mm5,mm5
-    punpckldq mm6,mm6
-    pmulhw  mm2,mm5           // column color advancer (8:6)
-    pmulhw  mm3,mm6           // row color advancer    (8:6)
-    movq    Q [mmRowAdv],mm3 
-
-    // prepare starting variables
-    movq    mm5,mm0
-    movq    mm6,mm7
-    psraw   mm5,1   // starting color
-    psraw   mm6,1   // ending color
-    pxor    mm0,mm0
-    mov     esi,D [fixGRow]
-    mov     edi,D [_pulLayer]
-    mov     edx,D [ctRows]
-rowLoop:
-    mov     ebx,esi
-    movq    mm4,mm1
-    mov     ecx,D [ctCols]
-pixLoop:
-    // add or substract light pixel to underlying pixel
-    movq    mm7,mm4
-    psraw   mm7,6
-    movd    mm3,D [edi]
-    punpcklbw mm3,mm0
-    paddw   mm3,mm7
-    packuswb mm3,mm0
-    movd    D [edi],mm3
-
-    // advance to next pixel
-    add     ebx,D [fixDGroDI]
-    cmp     ebx,0x8000
-    ja      pixClamp
-    paddw   mm4,mm2
-    add     edi,4
-    dec     ecx
-    jnz     pixLoop
-    jmp     pixDone
-pixClamp:
-    movq    mm4,mm6
-    jg      pixNext
-    movq    mm4,mm5
-pixNext:
-    add     edi,4
-    dec     ecx
-    jnz     pixLoop
-pixDone:
-
-    // advance to next row
-    add     esi,D [fixDGroDJ]
-    cmp     esi,0x8000
-    ja      rowClamp
-    paddw   mm1,Q [mmRowAdv]
-    add     edi,D [slModulo]
-    dec     edx
-    jnz     rowLoop
-    jmp     rowDone
-rowClamp:
-    movq    mm1,mm6
-    jg      rowNext
-    movq    mm1,mm5
-rowNext:
-    add     edi,D [slModulo]
-    dec     edx
-    jnz     rowLoop
-rowDone:
-    emms
-  }
-#else
   // well, make gradient ...
   SLONG slR0=0,slG0=0,slB0=0;
   SLONG slR1=0,slG1=0,slB1=0;
@@ -2137,7 +1690,6 @@ rowDone:
     }
   }
 
-#endif
 
 }
 
@@ -2146,43 +1698,7 @@ rowDone:
 // apply directional light or ambient to layer
 void CLayerMixer::AddDirectional(void)
 {
-#if (defined __MSVC_INLINE__) && (defined  PLATFORM_32BIT) 
-  ULONG ulLight = ByteSwap( lm_colLight);
-  __asm {
-    // prepare pointers and variables
-    mov     edi,D [_pulLayer]
-    mov     ebx,D [_iRowCt]
-    movd    mm6,D [ulLight]
-    punpckldq mm6,mm6
-rowLoop: 
-    mov     ecx,D [_iPixCt]
-    shr     ecx,1
-    jz      pixRest
-pixLoop:
-    // mix underlaying pixels with the constant color pixel
-    movq    mm5,Q [edi]
-    paddusb mm5,mm6
-    movq    Q [edi],mm5
-    // advance to next pixel
-    add     edi,8
-    dec     ecx
-    jnz     pixLoop
-pixRest:
-    test    D [_iPixCt],1
-    jz      rowNext
-    movd    mm5,D [edi]
-    paddusb mm5,mm6
-    movd    D [edi],mm5
-    add     edi,4
-rowNext:
-    // advance to the next row
-    add     edi,D [_slModulo]
-    dec     ebx
-    jnz     rowLoop
-    emms
-  }
-
-#elif (defined __GNU_INLINE_X86_32__)
+#if   (defined __GNU_INLINE_X86_32__)
   ULONG ulLight = ByteSwap( lm_colLight);
   ULONG tmp;
   __asm__ __volatile__ (
@@ -2245,40 +1761,7 @@ rowNext:
 // apply directional light thru mask to layer
 void CLayerMixer::AddMaskDirectional( UBYTE *pubMask, UBYTE ubMask)
 {
-#if (defined __MSVC_INLINE__) && (defined  PLATFORM_32BIT) 
-  ULONG ulLight = ByteSwap( lm_colLight);
-  // prepare some local variables
-  __asm {
-    // prepare pointers and variables
-    movzx   edx,B [ubMask]
-    mov     esi,D [pubMask]
-    mov     edi,D [_pulLayer]
-    mov     ebx,D [_iRowCt]
-    movd    mm6,D [ulLight]
-rowLoop:
-    mov     ecx,D [_iPixCt]
-pixLoop:
-    // mix underlaying pixels with the constant light color if not shaded
-    test    dl,B [esi]
-    jz      skipLight
-    movd    mm5,D [edi]
-    paddusb mm5,mm6
-    movd    D [edi],mm5
-skipLight:
-    // advance to next pixel
-    add     edi,4
-    rol     dl,1
-    adc     esi,0
-    dec     ecx
-    jnz     pixLoop
-    // advance to the next row
-    add     edi,D [_slModulo]
-    dec     ebx
-    jnz     rowLoop
-    emms
-  }
-
-#elif (defined __GNU_INLINE_X86_32__)
+#if   (defined __GNU_INLINE_X86_32__)
   ULONG ulLight = ByteSwap( lm_colLight);
   ULONG tmp;
   __asm__ __volatile__ (
@@ -2443,19 +1926,7 @@ void CLayerMixer::MixOneMipmap(CBrushShadowMap *pbsm, INDEX iMipmap)
     }
   } // set initial color
 
-#if (defined __MSVC_INLINE__) && (defined  PLATFORM_32BIT) 
-  __asm {
-    cld
-    mov     ebx,D [this]
-    mov     ecx,D [ebx].lm_pixCanvasSizeU
-    imul    ecx,D [ebx].lm_pixCanvasSizeV
-    mov     edi,D [ebx].lm_pulShadowMap
-    mov     eax,D [colAmbient]
-    bswap   eax
-    rep     stosd
-  }
-
-#elif (defined __GNU_INLINE_X86_32__)
+#if   (defined __GNU_INLINE_X86_32__)
   ULONG clob1, clob2, clob3;
   __asm__ __volatile__ (
     "cld                    \n\t"
@@ -2565,17 +2036,7 @@ void CLayerMixer::MixOneMipmap(CBrushShadowMap *pbsm, INDEX iMipmap)
 // copy from static shadow map to dynamic layer
 __forceinline void CLayerMixer::CopyShadowLayer(void)
 {
-#if (defined __MSVC_INLINE__) && (defined  PLATFORM_32BIT) 
-  __asm {
-    cld
-    mov     ebx,D [this]
-    mov     ecx,D [ebx].lm_pixCanvasSizeU
-    imul    ecx,D [ebx].lm_pixCanvasSizeV
-    mov     esi,D [ebx].lm_pulStaticShadowMap
-    mov     edi,D [ebx].lm_pulShadowMap
-    rep     movsd
-  }
-#elif (defined __GNU_INLINE_X86_32__)
+#if   (defined __GNU_INLINE_X86_32__)
   ULONG clob1, clob2, clob3;
   __asm__ __volatile__ (
     "cld                    \n\t"
@@ -2597,19 +2058,7 @@ __forceinline void CLayerMixer::CopyShadowLayer(void)
 // copy from static shadow map to dynamic layer
 __forceinline void CLayerMixer::FillShadowLayer( COLOR col)
 {
-#if (defined __MSVC_INLINE__) && (defined  PLATFORM_32BIT) 
-  __asm {
-    cld
-    mov     ebx,D [this]
-    mov     ecx,D [ebx].lm_pixCanvasSizeU
-    imul    ecx,D [ebx].lm_pixCanvasSizeV
-    mov     edi,D [ebx].lm_pulShadowMap
-    mov     eax,D [col]
-    bswap   eax   // convert to R,G,B,A memory format!
-    rep     stosd
-  }
-
-#elif (defined __GNU_INLINE_X86_32__)
+#if   (defined __GNU_INLINE_X86_32__)
   ULONG clob1, clob2, clob3;
   __asm__ __volatile__ (
     "cld                    \n\t"

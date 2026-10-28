@@ -19,18 +19,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #define __STDC_LIMIT_MACROS 1
 
-#ifdef _MSC_VER
-#define __extern extern
-#else
 #define __extern
-#endif
 
-#ifdef _MSC_VER
-#ifndef INDEX_T
-#define INDEX_T INDEX
-#endif
-#include <stdint.h>
-#endif
 
 #include <stdlib.h>
 #include <stdarg.h>
@@ -42,17 +32,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <search.h>   // for qsort
 #include <float.h>    // for FPU control
 
-#ifdef _MSC_VER
-#include <io.h>
-#include <malloc.h>
-#include <conio.h>
-#include <crtdbg.h>
-#include <winsock2.h>
-#include <windows.h>
-#include <mmsystem.h> // for timers
-#else
 #include "SDL.h"
-#endif
 
 #if PLATFORM_MACOSX
 #ifdef MACOS

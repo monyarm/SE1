@@ -204,16 +204,7 @@ ENGINE_API extern COLOR AddColors( COLOR col1, COLOR col2); // fast color addito
 __forceinline ULONG ByteSwap( ULONG ul)
 {
 /* rcg10052001 Platform-wrappers. */
-#if (defined __MSVC_INLINE__)
-  ULONG ulRet;
-  __asm {
-    mov   eax,dword ptr [ul]
-    bswap eax
-    mov   dword ptr [ulRet],eax
-  }
-  return ulRet;
-
-#elif (defined __GNU_INLINE_X86_32__)
+#if   (defined __GNU_INLINE_X86_32__)
   __asm__ __volatile__ (
     "bswapl   %%eax    \n\t"
         : "=a" (ul)
@@ -237,16 +228,7 @@ __forceinline ULONG ByteSwap( ULONG ul)
 
 __forceinline ULONG rgba2argb( ULONG ul)
 {
-#if (defined __MSVC_INLINE__)
-  ULONG ulRet;
-  __asm {
-    mov   eax,dword ptr [ul]
-    ror   eax,8
-    mov   dword ptr [ulRet],eax
-  }
-  return ulRet;
-
-#elif (defined __GNU_INLINE_X86_32__)
+#if   (defined __GNU_INLINE_X86_32__)
   ULONG ulRet;
   __asm__ __volatile__ (
     "rorl   $8, %%eax       \n\t"
@@ -264,17 +246,7 @@ __forceinline ULONG rgba2argb( ULONG ul)
 
 __forceinline ULONG abgr2argb( COLOR col)
 {
-#if (defined __MSVC_INLINE__)
-  ULONG ulRet;
-  __asm {
-    mov   eax,dword ptr [col]
-    bswap eax
-    ror   eax,8
-    mov   dword ptr [ulRet],eax
-  }
-  return ulRet;
-
-#elif (defined __GNU_INLINE_X86_32__)
+#if   (defined __GNU_INLINE_X86_32__)
   ULONG ulRet;
   __asm__ __volatile__ (
     "bswapl %%eax           \n\t"
@@ -304,33 +276,14 @@ extern void abgr2argb( ULONG *pulSrc, ULONG *pulDst, INDEX ct);
 // fast memory copy of ULONGs
 inline void CopyLongs( ULONG *pulSrc, ULONG *pulDst, INDEX ctLongs)
 {
-#if (defined __MSVC_INLINE__)
-  __asm {
-    cld
-    mov   esi,dword ptr [pulSrc]
-    mov   edi,dword ptr [pulDst]
-    mov   ecx,dword ptr [ctLongs]
-    rep   movsd
-  }
-#else
   memcpy( pulDst, pulSrc, ctLongs*4);
-#endif
 }
 
 
 // fast memory set of ULONGs
 inline void StoreLongs( ULONG ulVal, ULONG *pulDst, INDEX ctLongs)
 {
-#if (defined __MSVC_INLINE__)
-  __asm {
-    cld
-    mov   eax,dword ptr [ulVal]
-    mov   edi,dword ptr [pulDst]
-    mov   ecx,dword ptr [ctLongs]
-    rep   stosd
-  }
-
-#elif (defined __GNU_INLINE_X86_32__)
+#if   (defined __GNU_INLINE_X86_32__)
   __asm__ __volatile__ (
     "cld    \n\t"
     "rep    \n\t"

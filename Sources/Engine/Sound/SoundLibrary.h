@@ -27,10 +27,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Templates/StaticStackArray.h>
 #include <Engine/Templates/DynamicArray.h>
 
-#ifdef PLATFORM_WIN32 /* rcg10042001 */
-#include <Engine/Sound/DSound.h>
-#include <Engine/Sound/EAX.h>
-#endif
 
 // Mixer
 // set master volume and resets mixer buffer (wipes it with zeroes and keeps pointers)
@@ -72,25 +68,7 @@ public:
   CSoundTimerHandler sl_thTimerHandler;  // handler for mixing sounds in timer
   INDEX sl_ctWaveDevices;                // number of devices detected
 
-/* rcg !!! FIXME: This needs to be abstracted. */
-  BOOL  sl_bUsingDirectSound;
-  BOOL  sl_bUsingEAX;
 
-#ifdef PLATFORM_WIN32
-  HWAVEOUT sl_hwoWaveOut;                   // wave out handle
-  CStaticStackArray<HWAVEOUT> sl_ahwoExtra; // preventively taken channels
-
-  LPDIRECTSOUND   sl_pDS;                   // direct sound 'handle'
-  LPKSPROPERTYSET sl_pKSProperty;           // for setting properties of EAX
-  LPDIRECTSOUNDBUFFER sl_pDSPrimary;        // and buffers
-  LPDIRECTSOUNDBUFFER sl_pDSSecondary;      // 2D usage 
-  LPDIRECTSOUNDBUFFER sl_pDSSecondary2; 
-  LPDIRECTSOUND3DLISTENER sl_pDSListener;   // 3D EAX
-  LPDIRECTSOUND3DBUFFER   sl_pDSSourceLeft;
-  LPDIRECTSOUND3DBUFFER   sl_pDSSourceRight;
-
-  CStaticArray<WAVEHDR> sl_awhWOBuffers; // the waveout buffers
-#endif
 
   UBYTE *sl_pubBuffersMemory;            // memory allocated for the sound buffer(s) output
 
@@ -132,7 +110,7 @@ public:
   /* Mute output until next UpdateSounds() */
   void Mute(void);
 
-  /* Set listener enviroment properties (EAX) */
+  /* Set listener enviroment properties (reverb; not applied yet) */
   BOOL SetEnvironment( INDEX iEnvNo, FLOAT fEnvSize=0);
 
   /* Add sound in sound aware list */

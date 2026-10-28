@@ -33,17 +33,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // !!! FIXME: This confuses GCC, since CDynamicArray is a #included
 // !!! FIXME:  source file, and it ends up compiling the template more than
 // !!! FIXME:  once.  :(   --ryan.
-#ifdef _MSC_VER
-template CDynamicArray<CBrush3D>;
-#endif
 
-#ifdef _MSC_VER
-extern BOOL _bPortalSectorLinksPreLoaded = FALSE;
-extern BOOL _bEntitySectorLinksPreLoaded = FALSE;
-#else
 BOOL _bPortalSectorLinksPreLoaded = FALSE;
 BOOL _bEntitySectorLinksPreLoaded = FALSE;
-#endif
 
 /*
  * Calculate bounding boxes in all brushes.

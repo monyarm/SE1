@@ -143,37 +143,7 @@ void AddElements( ScenePolygon *pspo)
   const INDEX ctElems = pspo->spo_ctElements;
   INDEX_T *piDst = _aiElements.Push(ctElems);
 
-#if (defined __MSVC_INLINE__)
-  __asm {
-    mov     eax,D [pspo]
-    mov     ecx,D [ctElems]
-    mov     edi,D [piDst]
-    mov     esi,D [eax]ScenePolygon.spo_piElements
-    mov     ebx,D [eax]ScenePolygon.spo_iVtx0Pass
-    movd    mm1,ebx
-    movq    mm0,mm1
-    psllq   mm1,32
-    por     mm1,mm0
-    shr     ecx,1
-    jz      elemRest
-elemLoop:
-    movq    mm0,Q [esi]
-    paddd   mm0,mm1
-    movq    Q [edi],mm0
-    add     esi,8
-    add     edi,8
-    dec     ecx
-    jnz     elemLoop
-elemRest:
-    emms
-    test    [ctElems],1
-    jz      elemDone
-    mov     eax,D [esi]
-    add     eax,ebx
-    mov     D [edi],eax
-elemDone:
-  }
-#elif (defined __GNU_INLINE_X86_32__)
+#if   (defined __GNU_INLINE_X86_32__)
   __asm__ __volatile__ (
     "movl    %[ctElems], %%ecx      \n\t"
     "movl    %[piDst], %%edi        \n\t"
@@ -479,15 +449,7 @@ static void RSBinToGroups( ScenePolygon *pspoFirst)
   // determine maximum used groups
   ASSERT( _ctGroupsCount);
 
-#if (defined __MSVC_INLINE__)
-  __asm {
-    mov     eax,2
-    bsr     ecx,D [_ctGroupsCount]
-    shl     eax,cl
-    mov     D [_ctGroupsCount],eax
-  }
-
-#elif (defined __GNU_INLINE_X86_32__)
+#if   (defined __GNU_INLINE_X86_32__)
   __asm__ __volatile__ (
     "movl     $2, %%eax          \n\t"
     "bsrl     (%%esi), %%ecx     \n\t"
@@ -845,104 +807,6 @@ static void RSSetTextureCoords( ScenePolygon *pspoGroup, INDEX iLayer, INDEX iUn
       continue;
     }
 
-#if (defined __MSVC_INLINE__)
-    __asm {
-      mov     esi,D [pspo]
-      mov     edi,D [iMappingOffset]
-
-// (This doesn't work with the Intel C++ compiler. :(  --ryan.)
-#ifdef _MSC_VER
-      lea     eax,[esi].spo_amvMapping[edi].mv_vO
-      lea     ebx,[esi].spo_amvMapping[edi].mv_vU
-      lea     ecx,[esi].spo_amvMapping[edi].mv_vV
-#else
-      lea     ebx,[esi].spo_amvMapping[edi]
-      lea     eax,[ebx].mv_vO
-      lea     ecx,[ebx].mv_vV
-      lea     ebx,[ebx].mv_vU
-#endif
-
-      mov     edx,D [esi].spo_ctVtx
-      mov     esi,D [pvtx]
-      mov     edi,D [ptex]
-vtxLoop:
-      fld     D [ebx+0]
-      fld     D [esi]GFXVertex.x
-      fsub    D [eax+0]
-      fmul    st(1),st(0)
-      fmul    D [ecx+0]   // vV(1)*fDX, vU(1)*fDX
-      fld     D [ebx+4]
-      fld     D [esi]GFXVertex.y
-      fsub    D [eax+4]
-      fmul    st(1),st(0)
-      fmul    D [ecx+4]   // vV(2)*fDY, vU(2)*fDY, vV(1)*fDX, vU(1)*fDX
-      fld     D [ebx+8]
-      fld     D [esi]GFXVertex.z
-      fsub    D [eax+8]
-      fmul    st(1),st(0)
-      fmul    D [ecx+8]   // vV(3)*fDZ, vU(3)*fDZ, vV(2)*fDY, vU(2)*fDY, vV(1)*fDX, vU(1)*fDX
-      fxch    st(5)
-      faddp   st(3),st(0) // vU(3)*fDZ, vV(2)*fDY, vU(1)*fDX+vU(2)*fDY, vV(1)*fDX, vV(3)*fDZ
-      fxch    st(1)
-      faddp   st(3),st(0) // vU(3)*fDZ, vU(1)*fDX+vU(2)*fDY, vV(1)*fDX+vV(2)*fDY, vV(3)*fDZ
-      faddp   st(1),st(0) // vU(1)*fDX+vU(2)*fDY+vU(3)*fDZ,  vV(1)*fDX+vV(2)*fDY, vV(3)*fDZ
-      fxch    st(1)
-      faddp   st(2),st(0) // vU(1)*fDX+vU(2)*fDY+vU(3)*fDZ,  vV(1)*fDX+vV(2)*fDY+vV(3)*fDZ
-      //fstp    D [edi]GFXTexCoord.s
-      //fstp    D [edi]GFXTexCoord.t
-	  fstp    D [edi]GFXTexCoord.st.s
-	  fstp    D [edi]GFXTexCoord.st.t
-      add     esi,4*4
-      add     edi,2*4
-      dec     edx
-      jnz     vtxLoop
-    }
-
-/*
-    // !!! FIXME: rcg11232001 This inline conversion is broken. Use the
-    // !!! FIXME: rcg11232001  C version for now on Linux.
-#elif (defined __GNU_INLINE_X86_32__)
-    STUBBED("debug this");
-    __asm__ __volatile__ (
-      "0:                                  \n\t" // vtxLoop
-      "flds    (%%ebx)                     \n\t"
-      "flds    (%%esi)                     \n\t"
-      "fsubs   (%%eax)                     \n\t"
-      "fmul    %%st(0), %%st(1)            \n\t"
-      "fmuls   (%%ecx)                     \n\t" // vV(1)*fDX, vU(1)*fDX
-      "flds    4(%%ebx)                    \n\t"
-      "flds    4(%%esi)                    \n\t" // GFXVertex.y
-      "fsubs   4(%%eax)                    \n\t"
-      "fmul    %%st(0), %%st(1)            \n\t"
-      "fmuls   4(%%ecx)                    \n\t" // vV(2)*fDY, vU(2)*fDY, vV(1)*fDX, vU(1)*fDX
-      "flds    8(%%ebx)                    \n\t"
-      "flds    8(%%esi)                    \n\t" // GFXVertex.z
-      "fsubs   8(%%eax)                    \n\t"
-      "fmul    %%st(0), %%st(1)            \n\t"
-      "fmuls   8(%%ecx)                    \n\t" // vV(3)*fDZ, vU(3)*fDZ, vV(2)*fDY, vU(2)*fDY, vV(1)*fDX, vU(1)*fDX
-      "fxch    %%st(5)                     \n\t"
-      "faddp   %%st(0), %%st(3)            \n\t" // vU(3)*fDZ, vV(2)*fDY, vU(1)*fDX+vU(2)*fDY, vV(1)*fDX, vV(3)*fDZ
-      "fxch    %%st(1)                     \n\t"
-      "faddp   %%st(0), %%st(3)            \n\t" // vU(3)*fD Z, vU(1)*fDX+vU(2)*fDY, vV(1)*fDX+vV(2)*fDY, vV(3)*fDZ
-      "faddp   %%st(0), %%st(1)            \n\t" // vU(1)*fDX+vU(2)*fDY+vU(3)*fDZ,  vV(1)*fDX+vV(2)*fDY, vV(3)*fDZ
-      "fxch    %%st(1)                     \n\t"
-      "faddp   %%st(0), %%st(2)            \n\t" // vU(1)*fDX+vU(2)*fDY+vU(3)*fDZ,  vV(1)*fDX+vV(2)*fDY+vV(3)*fDZ
-      "fstps   0(%%edi)                    \n\t" // GFXTexCoord.st.s
-      "fstps   4(%%edi)                    \n\t" // GFXTexCoord.st.t
-      "addl    $16, %%esi                  \n\t"
-      "addl    $8, %%edi                   \n\t"
-      "decl    %%edx                       \n\t"
-      "jnz     0b                          \n\t" // vtxLoop
-        : // no outputs.
-        : "a" (&pspo->spo_amvMapping[iMappingOffset].mv_vO.vector),
-          "b" (&pspo->spo_amvMapping[iMappingOffset].mv_vU.vector),
-          "c" (&pspo->spo_amvMapping[iMappingOffset].mv_vV.vector),
-          "d" (pspo->spo_ctVtx), "S" (pvtx), "D" (ptex)
-        : "cc", "memory"
-    );
-*/
-
-#else
 
     // diffuse mapping
     const FLOAT3D &vO = pspo->spo_amvMapping[iLayer].mv_vO;
@@ -955,7 +819,6 @@ vtxLoop:
       ptex[i].st.s = vU(1)*fDX + vU(2)*fDY + vU(3)*fDZ;
       ptex[i].st.t = vV(1)*fDX + vV(2)*fDY + vV(3)*fDZ;
     }
-#endif
 
   }
 

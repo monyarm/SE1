@@ -32,21 +32,6 @@ static inline __int64 ReadTSC_profile(void)
   clock_gettime(CLOCK_MONOTONIC, &tv);
   return( (((__int64) tv.tv_sec) * 1000) + (((__int64) tv.tv_nsec) / 1000000) );
 
-#elif (defined __MSVC_INLINE__)
-  __int64 mmRet;
-  __asm {
-    rdtsc
-    mov   dword ptr [mmRet+0],eax
-    mov   dword ptr [mmRet+4],edx
-  }
-  return mmRet;
-
-#elif (defined _MSC_VER) && (defined  PLATFORM_64BIT)
-	unsigned __int64 i;
-	i = __rdtsc();
-
-	return i;
-
 #elif (defined __GNU_INLINE_X86_32__)
   __int64 mmRet;
   __asm__ __volatile__ (

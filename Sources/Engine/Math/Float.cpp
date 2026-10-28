@@ -20,20 +20,14 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // Note: macro redefinition	for _MSC_VER
 // As a result of redefinition, objects inside the world are located incorrectly.
 // For Windows, you need to use the definitions from the header which is in the SDK.
-#if (!defined _MSC_VER)
 #define MCW_PC    0x0300
 #define _MCW_PC     MCW_PC
 #define _PC_24    0x0000
 #define _PC_53    0x0200
 #define _PC_64    0x0300
-#endif
 
 // !!! FIXME: I'd like to remove any dependency on the FPU control word from the game, asap.  --ryan.
-#if (defined _MSC_VER)
-
-// _control87 is provided by the compiler
-
-#elif (defined __GNU_INLINE_X86_32__)
+#if   (defined __GNU_INLINE_X86_32__)
 
 inline ULONG _control87(WORD newcw, WORD mask)
 {
@@ -52,24 +46,6 @@ inline ULONG _control87(WORD newcw, WORD mask)
 }
 
 // (for intel compiler...)
-#elif ((defined __MSVC_INLINE__) && (!defined _MSC_VER))
-
-inline ULONG _control87(WORD newcw, WORD mask)
-{
-    WORD fpw = 0;
-
-    // get the current FPU control word...
-    __asm fstcw word ptr [fpw];
-
-    if (mask != 0)
-    {
-        fpw &= ~mask;
-        fpw |= (newcw & mask);
-        __asm fldcw word ptr [fpw];
-    }
-    return(fpw);
-}
-
 #else
 
 // Fake control87 for USE_PORTABLE_C version
@@ -177,11 +153,7 @@ BOOL IsValidFloat(float f)
 
 BOOL IsValidDouble(double f)
 {
-#ifdef _MSC_VER
-  return _finite(f) && (*(unsigned __int64*)&f)!=0xcdcdcdcdcdcdcdcdI64;
-#else
   return _finite(f) && (*(unsigned long long*)&f)!=0xcdcdcdcdcdcdcdcdll;
-#endif
 /*  int iClass = _fpclass(f);
   return
     iClass==_FPCLASS_NN ||

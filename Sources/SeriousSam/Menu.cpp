@@ -12,6 +12,7 @@
 #endif
 
 #include "MainWindow.h"
+#include "SDL.h"
 #include <Engine/CurrentVersion.h>
 #include <Engine/Templates/Stock_CSoundData.h>
 #include <Engine/Classes/PlayerEntity.h>
@@ -3180,6 +3181,13 @@ static void LuaMenuBindings(void)
       CSoundLibrary::SF_NONE, CSoundLibrary::SF_11025_16, CSoundLibrary::SF_22050_16, CSoundLibrary::SF_44100_16 };
     _pSound->SetFormat(aFormats[Clamp(iFormat, 0, 3)]);
     snd_iFormat = _pSound->GetFormat();
+  };
+  // the SDL audio drivers this build has, for snd_strDriver ("" is SDL's own choice)
+  L["audio_drivers"] = [](sol::this_state ts) {
+    sol::state_view LV(ts);
+    sol::table t = LV.create_table();
+    for (int i = 0; i < SDL_GetNumAudioDrivers(); i++) t[i+1] = std::string(SDL_GetAudioDriver(i));
+    return t;
   };
   // the shipped script that picks the sound settings for this machine
   L["audio_auto_adjust"] = []() {

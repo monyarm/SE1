@@ -21,11 +21,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Base/ErrorReporting.h>
 
 /* rcg10282005  "new.h" is deprecated in newer C++ standards... --ryan. */
-#ifdef _MSC_VER
-#include <new.h>
-#else
 #include <new>
-#endif
 
 __extern FLOAT _bCheckAllAllocations = FALSE;
 
@@ -55,20 +51,11 @@ _CRTIMP _PNH __cdecl _set_new_handler( _PNH );*/
 
 
 // if not enough memory
-#ifdef _MSC_VER
-int NewHandler(size_t size)
-{
-  // terminate program
-  FatalError(TRANS("Not enough memory (%d bytes needed)!"), size);
-  return 0;
-}
-#else
 void NewHandler(void)
 {
   // terminate program
   FatalError(TRANS("Not enough memory!"));
 }
-#endif
 
 /* Static class used for initializing memory handlers. */
 static class CMemHandlerInit {
@@ -82,18 +69,11 @@ CMemHandlerInit::CMemHandlerInit(void)
   // set our not-enough-memory handler
   _set_new_handler(NewHandler);
   // make malloc use that handler
-  #ifdef _MSC_VER
-  _set_new_mode(1);
-  #endif
 }
 
 #undef AllocMemory
 
-#if (defined _MSC_VER) && (defined  PLATFORM_64BIT)
-void *AllocMemory(UINT64 memsize)
-#else
 void *AllocMemory( SLONG memsize)
-#endif
 {
   void *pmem;
   ASSERTMSG(memsize>0, "AllocMemory: Block size is less or equal zero.");
@@ -109,40 +89,7 @@ void *AllocMemory( SLONG memsize)
   return pmem;
 }
 
-#ifdef _MSC_VER
-#ifndef NDEBUG
-void *_debug_AllocMemory( SLONG memsize, int iType, const char *strFile, int iLine)
-{
-  void *pmem;
-  ASSERTMSG(memsize>0, "AllocMemory: Block size is less or equal zero.");
 
-  if (_bCheckAllAllocations) {
-    _CrtCheckMemory();
-  }
-  pmem = _malloc_dbg( memsize, iType, strFile, iLine);
-  // memory handler asures no null results here?!
-  if (pmem==NULL) {
-    _CrtCheckMemory();
-    FatalError(TRANS("Not enough memory (%d bytes needed)!"), memsize);
-  }
-  return pmem;
-}
-#endif
-#endif
-
-#if (defined _MSC_VER) && (defined  PLATFORM_64BIT)
-void *AllocMemoryAligned(UINT64 memsize, UINT64 slAlignPow2)
-{
-  UINT64 ulMem = (UINT64) AllocMemory(memsize + slAlignPow2 * 2);
-  UINT64 ulMemAligned = ((ulMem + slAlignPow2 - 1) & ~(slAlignPow2 - 1)) + slAlignPow2;
-  ((UINT64 *) ulMemAligned)[-1] = ulMem;
-  return (void *) ulMemAligned;
-}
-void FreeMemoryAligned(void *memory)
-{
-  FreeMemory((void *) (((UINT64 *) memory)[-1]));
-}
-#else
 void *AllocMemoryAligned( SLONG memsize, SLONG slAlignPow2)
 {
   ASSERT(slAlignPow2 >= (sizeof (void*) * 2));
@@ -155,7 +102,6 @@ void FreeMemoryAligned( void *memory)
 {
   FreeMemory((void*) ( ( (size_t*)memory )[-1] ) );
 }
-#endif
 
 void FreeMemory( void *memory )
 {

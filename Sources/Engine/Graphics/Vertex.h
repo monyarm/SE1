@@ -71,24 +71,8 @@ struct GFXColor
  *  simple class. It works for MSVC, though,
  *  so we'll keep it.
  */
-#if (defined __MSVC_INLINE__)
-  GFXColor( COLOR col) {
-    _asm mov   ecx,dword ptr [this]
-    _asm mov   eax,dword ptr [col]
-    _asm bswap eax
-    _asm mov   dword ptr [ecx],eax
-  }
-
-  __forceinline void Set( COLOR col) {
-    _asm mov   ecx,dword ptr [this]
-    _asm mov   eax,dword ptr [col]
-    _asm bswap eax
-    _asm mov   dword ptr [ecx],eax
-  }
-#else
   GFXColor( COLOR col) { ul.abgr = ByteSwap(col); }
   __forceinline void Set( COLOR col) { ul.abgr = ByteSwap(col); }
-#endif
 
   void MultiplyRGBA( const GFXColor &col1, const GFXColor &col2) {
     ub.r = (ULONG(col1.ub.r)*col2.ub.r)>>8;
@@ -124,19 +108,6 @@ struct GFXColor
 
 #define GFXVertex GFXVertex4
 
-#if (defined _MSC_VER)
-struct GFXVertex4
-{
-  GFXVertex4()
-  {
-  }
-  FLOAT x,y,z;
-  union {
-    struct { struct GFXColor col; };
-    struct { SLONG shade; };
-  };
-};
-#else
 /*
  * rcg10042001 Removed the union; objects with constructors can't be
  *  safely unioned, and there's not a whole lot of memory lost here anyhow.
@@ -151,7 +122,6 @@ struct GFXVertex4 {
   SLONG shade;
   void Clear(void) {};
 };
-#endif
 
 
 #define GFXNormal GFXNormal4

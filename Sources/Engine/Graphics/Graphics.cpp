@@ -209,44 +209,7 @@ static void MakeOneMipmap( ULONG *pulSrcMipmap, ULONG *pulDstMipmap, PIX pixWidt
   if( bBilinear) // type of filtering?
   { // BILINEAR
 
-   #if (defined __MSVC_INLINE__)
-    __asm {
-      pxor    mm0,mm0
-      mov     ebx,D [pixWidth]
-      mov     esi,D [pulSrcMipmap]
-      mov     edi,D [pulDstMipmap]
-      mov     edx,D [pixHeight]
-rowLoop:
-      mov     ecx,D [pixWidth]
-pixLoopN:           
-      movd    mm1,D [esi+ 0]        // up-left
-      movd    mm2,D [esi+ 4]        // up-right
-      movd    mm3,D [esi+ ebx*8 +0] // down-left
-      movd    mm4,D [esi+ ebx*8 +4] // down-right
-      punpcklbw mm1,mm0
-      punpcklbw mm2,mm0
-      punpcklbw mm3,mm0
-      punpcklbw mm4,mm0
-      paddw   mm1,mm2
-      paddw   mm1,mm3
-      paddw   mm1,mm4
-      paddw   mm1,Q [mmRounder]
-      psrlw   mm1,2
-      packuswb mm1,mm0
-      movd    D [edi],mm1
-      // advance to next pixel
-      add     esi,4*2
-      add     edi,4
-      dec     ecx
-      jnz     pixLoopN
-      // advance to next row
-      lea     esi,[esi+ ebx*8] // skip one row in source mip-map
-      dec     edx
-      jnz     rowLoop
-      emms
-    }
-
-   #elif (defined __GNU_INLINE_X86_32__)
+   #if   (defined __GNU_INLINE_X86_32__)
     __asm__ __volatile__ (
       "pxor    %%mm0, %%mm0                 \n\t"
       "movl    %[pulSrcMipmap], %%esi       \n\t"
@@ -351,53 +314,7 @@ pixLoopN:
     { // NEAREST-NEIGHBOUR but with border preserving
        ULONG ulRowModulo = pixWidth*2 *BYTES_PER_TEXEL;
 
-   #if (defined __MSVC_INLINE__)
-    __asm {
-      xor     ebx,ebx
-      mov     esi,D [pulSrcMipmap]
-      mov     edi,D [pulDstMipmap]
-      // setup upper half
-      mov     edx,D [pixHeight]
-      shr     edx,1
-halfLoop:
-      mov     ecx,D [pixWidth]
-      shr     ecx,1
-leftLoop:
-      mov     eax,D [esi+ ebx*8+ 0] // upper-left (or lower-left)
-      mov     D [edi],eax
-      // advance to next pixel
-      add     esi,4*2
-      add     edi,4
-      sub     ecx,1
-      jg      leftLoop
-      // do right row half
-      mov     ecx,D [pixWidth]
-      shr     ecx,1
-      jz      halfEnd
-rightLoop:
-      mov     eax,D [esi+ ebx*8+ 4] // upper-right (or lower-right)
-      mov     D [edi],eax
-      // advance to next pixel
-      add     esi,4*2
-      add     edi,4
-      sub     ecx,1
-      jg      rightLoop
-halfEnd:
-      // advance to next row
-      add     esi,D [ulRowModulo]  // skip one row in source mip-map
-      sub     edx,1
-      jg      halfLoop
-      // do eventual lower half loop (if not yet done)
-      mov     edx,D [pixHeight]
-      shr     edx,1
-      jz      fullEnd
-      cmp     ebx,D [pixWidth]
-      mov     ebx,D [pixWidth]
-      jne     halfLoop
-fullEnd:
-    }
-
-   #elif (defined __GNU_INLINE_X86_32__)
+   #if   (defined __GNU_INLINE_X86_32__)
     ULONG tmp, tmp2;
     __asm__ __volatile__ (
       "xorl     %[xbx], %[xbx]             \n\t"
@@ -644,7 +561,7 @@ __int64 mmShifter = 0;
 __int64 mmMask  = 0;
 ULONG *pulDitherTable;
 
-#if !(defined __MSVC_INLINE__) && !(defined __GNU_INLINE_X86_32__)
+#if !(defined __GNU_INLINE_X86_32__)
 extern const UBYTE *pubClipByte;
 // increment a byte without overflowing it
 static inline void IncrementByteWithClip( UBYTE &ub, SLONG slAdd)
@@ -774,53 +691,7 @@ void DitherBitmap( INDEX iDitherType, ULONG *pulSrc, ULONG *pulDst, PIX pixWidth
 // ------------------------------- ordered matrix dithering routine
 
 ditherOrder:
-#if (defined __MSVC_INLINE__)
-  __asm {
-    mov     esi,D [pulSrc]
-    mov     edi,D [pulDst]
-    mov     ebx,D [pulDitherTable]
-    // reset dither line offset
-    xor     eax,eax
-    mov     edx,D [pixHeight]
-rowLoopO:
-    // get horizontal dither patterns
-    movq    mm4,Q [ebx+ eax*4 +0]
-    movq    mm5,Q [ebx+ eax*4 +8]
-    psrlw   mm4,Q [mmShifter]
-    psrlw   mm5,Q [mmShifter]
-    pand    mm4,Q [mmMask]
-    pand    mm5,Q [mmMask]
-    // process row
-    mov     ecx,D [pixWidth]
-pixLoopO:
-    movq    mm1,Q [esi +0]
-    movq    mm2,Q [esi +8]
-    paddusb mm1,mm4
-    paddusb mm2,mm5
-    movq    Q [edi +0],mm1
-    movq    Q [edi +8],mm2
-    // advance to next pixel
-    add     esi,4*4
-    add     edi,4*4
-    sub     ecx,4
-    jg      pixLoopO  // !!!! possible memory leak?
-    je      nextRowO
-    // backup couple of pixels
-    lea     esi,[esi+ ecx*4]
-    lea     edi,[edi+ ecx*4]
-nextRowO:
-    // get next dither line patterns
-    add     esi,D [slModulo]
-    add     edi,D [slModulo]
-    add     eax,1*4
-    and     eax,4*4-1
-    // advance to next row
-    dec     edx
-    jnz     rowLoopO
-    emms;
-  }
-
-#elif (defined __GNU_INLINE_X86_32__)
+#if   (defined __GNU_INLINE_X86_32__)
   ULONG tmp;
   __asm__ __volatile__ (
     "movl     %[pulSrc], %%esi           \n\t"
@@ -881,12 +752,7 @@ nextRowO:
 
 #else
 
-#ifdef _MSC_VER
-#define PACKED
-#pragma pack(push,1)
-#else
 #define PACKED __attribute__ ((__packed__))
-#endif
 
   union uConv
   {
@@ -896,9 +762,6 @@ nextRowO:
     WORD  iwords[4];
     UBYTE bytes[8];
   } PACKED;	//avoid optimisation and BUSERROR on Pyra build
-#ifdef _MSC_VER
-#pragma pack(pop)
-#endif
 #undef PACKED
 
   for (int i=0; i<pixHeight; i++) {
@@ -932,102 +795,7 @@ ditherError:
   if( pulDst!=pulSrc) memcpy( pulDst, pulSrc, pixCanvasWidth*pixCanvasHeight *BYTES_PER_TEXEL);
   // slModulo+=4;
   // now, dither destination
-#if (defined __MSVC_INLINE__)
-  __asm {
-    pxor    mm0,mm0
-    mov     esi,D [pulDst]
-    mov     ebx,D [pixCanvasWidth]
-    mov     edx,D [pixHeight]
-    dec     edx // need not to dither last row
-rowLoopE:
-    // left to right
-    mov     ecx,D [pixWidth]
-    dec     ecx
-pixLoopEL:
-    movd    mm1,D [esi]
-    punpcklbw mm1,mm0
-    pand    mm1,Q [mmErrDiffMask] 
-    // determine errors
-    movq    mm3,mm1
-    movq    mm5,mm1
-    movq    mm7,mm1
-    pmullw  mm3,Q [mmW3]
-    pmullw  mm5,Q [mmW5]
-    pmullw  mm7,Q [mmW7]
-    psrlw   mm3,4     // *3/16
-    psrlw   mm5,4     // *5/16
-    psrlw   mm7,4     // *7/16
-    psubw   mm1,mm3
-    psubw   mm1,mm5
-    psubw   mm1,mm7   // *rest/16
-    packuswb mm1,mm0
-    packuswb mm3,mm0
-    packuswb mm5,mm0
-    packuswb mm7,mm0
-    // spread errors
-    paddusb mm7,Q [esi+       +4]
-    paddusb mm3,Q [esi+ ebx*4 -4]
-    paddusb mm5,Q [esi+ ebx*4 +0]
-    paddusb mm1,Q [esi+ ebx*4 +4]  // !!!! possible memory leak?
-    movd    D [esi+       +4],mm7
-    movd    D [esi+ ebx*4 -4],mm3
-    movd    D [esi+ ebx*4 +0],mm5
-    movd    D [esi+ ebx*4 +4],mm1
-    // advance to next pixel
-    add     esi,4
-    dec     ecx
-    jnz     pixLoopEL
-    // advance to next row
-    add     esi,D [slWidthModulo]
-    dec     edx
-    jz      allDoneE
-
-    // right to left
-    mov     ecx,D [pixWidth]
-    dec     ecx
-pixLoopER:
-    movd    mm1,D [esi]
-    punpcklbw mm1,mm0
-    pand    mm1,Q [mmErrDiffMask] 
-    // determine errors
-    movq    mm3,mm1
-    movq    mm5,mm1
-    movq    mm7,mm1
-    pmullw  mm3,Q [mmW3]
-    pmullw  mm5,Q [mmW5]
-    pmullw  mm7,Q [mmW7]
-    psrlw   mm3,4     // *3/16
-    psrlw   mm5,4     // *5/16
-    psrlw   mm7,4     // *7/16
-    psubw   mm1,mm3
-    psubw   mm1,mm5
-    psubw   mm1,mm7   // *rest/16
-    packuswb mm1,mm0
-    packuswb mm3,mm0
-    packuswb mm5,mm0
-    packuswb mm7,mm0
-    // spread errors
-    paddusb mm7,Q [esi+       -4]
-    paddusb mm1,Q [esi+ ebx*4 -4]
-    paddusb mm5,Q [esi+ ebx*4 +0]
-    paddusb mm3,Q [esi+ ebx*4 +4]   // !!!! possible memory leak?
-    movd    D [esi+       -4],mm7
-    movd    D [esi+ ebx*4 -4],mm1
-    movd    D [esi+ ebx*4 +0],mm5
-    movd    D [esi+ ebx*4 +4],mm3
-    // revert to previous pixel
-    sub     esi,4
-    dec     ecx
-    jnz     pixLoopER
-    // advance to next row
-    lea     esi,[esi+ ebx*4]
-    dec     edx
-    jnz     rowLoopE
-allDoneE:
-    emms;
-  }
-
-#elif (defined __GNU_INLINE_X86_32__)
+#if   (defined __GNU_INLINE_X86_32__)
   __asm__ __volatile__ (
     "pxor    %%mm0, %%mm0                 \n\t"
     "movl    %[pulDst], %%esi             \n\t"
@@ -1271,7 +1039,7 @@ extern "C" {
 }
 
 
-#if !(defined USE_MMX_INTRINSICS) && !(defined __MSVC_INLINE__) && !(defined __GNU_INLINE_X86_32__)
+#if !(defined USE_MMX_INTRINSICS) && !(defined __GNU_INLINE_X86_32__)
 typedef SWORD ExtPix[4];
 
 static inline void extpix_fromi64(ExtPix &pix, const __int64 i64)
@@ -1637,319 +1405,6 @@ void FilterBitmap( INDEX iFilter, ULONG *pulSrc, ULONG *pulDst, PIX pixWidth, PI
 
     _mm_empty();  // we're done, clear out the MMX registers!
 
-
-#elif (defined __MSVC_INLINE__)
-  __asm {
-    cld
-    mov     eax,D [pixCanvasWidth] // EAX = positive row offset
-    mov     edx,eax
-    neg     edx                    // EDX = negative row offset
-    pxor    mm0,mm0
-    mov     esi,D [pulSrc]
-    mov     edi,D [pulDst]
-    xor     ebx,ebx
-
-// ----------------------- process upper left corner
-
-    movd    mm1,D [esi+       +0]
-    movd    mm2,D [esi+       +4]
-    movd    mm3,D [esi+ eax*4 +0]
-    movd    mm4,D [esi+ eax*4 +4]
-    punpcklbw mm1,mm0
-    punpcklbw mm2,mm0
-    punpcklbw mm3,mm0
-    punpcklbw mm4,mm0
-    paddw   mm2,mm3
-    pmullw  mm1,Q [mmCm]
-    pmullw  mm2,Q [mmCe]
-    pmullw  mm4,Q [mmCc]
-    paddw   mm1,mm2
-    paddw   mm1,mm4
-    paddsw  mm1,Q [mmAdd]
-    pmulhw  mm1,Q [mmInvDiv]
-    packuswb mm1,mm0
-    movd    D [ebx+ aulRows],mm1
-    add     esi,4
-    add     ebx,4
-
-// ----------------------- process upper edge pixels
-
-    mov     ecx,D [pixWidth]
-    sub     ecx,2
-    // for each pixel
-upperLoop:      
-    movd    mm1,D [esi+       -4]
-    movd    mm2,D [esi+       +0]
-    movd    mm3,D [esi+       +4]
-    movd    mm4,D [esi+ eax*4 -4]
-    movd    mm5,D [esi+ eax*4 +0]
-    movd    mm6,D [esi+ eax*4 +4]
-    punpcklbw mm1,mm0
-    punpcklbw mm2,mm0
-    punpcklbw mm3,mm0
-    punpcklbw mm4,mm0
-    punpcklbw mm5,mm0
-    punpcklbw mm6,mm0
-    paddw   mm1,mm3
-    paddw   mm4,mm6
-    pmullw  mm1,Q [mmEch]
-    pmullw  mm2,Q [mmEm]
-    pmullw  mm4,Q [mmEcl]
-    pmullw  mm5,Q [mmEe]
-    paddw   mm1,mm2
-    paddw   mm1,mm4
-    paddw   mm1,mm5
-    paddsw  mm1,Q [mmAdd]
-    pmulhw  mm1,Q [mmInvDiv]
-    packuswb mm1,mm0
-    movd    D [ebx+ aulRows],mm1
-    // advance to next pixel
-    add     esi,4
-    add     ebx,4
-    dec     ecx
-    jnz     upperLoop
-
-// ----------------------- process upper right corner
-
-    movd    mm1,D [esi+       -4]
-    movd    mm2,D [esi+       +0]
-    movd    mm3,D [esi+ eax*4 -4]
-    movd    mm4,D [esi+ eax*4 +0]
-    punpcklbw mm1,mm0
-    punpcklbw mm2,mm0
-    punpcklbw mm3,mm0
-    punpcklbw mm4,mm0
-    paddw   mm1,mm4
-    pmullw  mm1,Q [mmCe]
-    pmullw  mm2,Q [mmCm]
-    pmullw  mm3,Q [mmCc]
-    paddw   mm1,mm2
-    paddw   mm1,mm3
-    paddsw  mm1,Q [mmAdd]
-    pmulhw  mm1,Q [mmInvDiv]
-    packuswb mm1,mm0
-    movd    D [ebx+ aulRows],mm1
-
-// ----------------------- process bitmap middle pixels
-
-    add     esi,D [slModulo1]
-    add     edi,D [slCanvasWidth]
-    mov     ebx,D [pixHeight]
-    sub     ebx,2
-    // for each row
-rowLoop:      
-    push    ebx
-    xor     ebx,ebx
-    // process left edge pixel
-    movd    mm1,D [esi+ edx*4 +0]
-    movd    mm2,D [esi+ edx*4 +4]
-    movd    mm3,D [esi+       +0]
-    movd    mm4,D [esi+       +4]
-    movd    mm5,D [esi+ eax*4 +0]
-    movd    mm6,D [esi+ eax*4 +4]
-    punpcklbw mm1,mm0
-    punpcklbw mm2,mm0
-    punpcklbw mm3,mm0
-    punpcklbw mm4,mm0
-    punpcklbw mm5,mm0
-    punpcklbw mm6,mm0
-    paddw   mm1,mm5
-    paddw   mm2,mm6
-    pmullw  mm1,Q [mmEch]
-    pmullw  mm2,Q [mmEcl]
-    pmullw  mm3,Q [mmEm]
-    pmullw  mm4,Q [mmEe]
-    paddw   mm1,mm2
-    paddw   mm1,mm3
-    paddw   mm1,mm4
-    paddsw  mm1,Q [mmAdd]
-    pmulhw  mm1,Q [mmInvDiv]
-    packuswb mm1,mm0
-    movd    mm2,D [ebx+ aulRows]
-    movd    D [ebx+ aulRows],mm1
-    movd    D [edi+ edx*4],mm2
-    add     esi,4
-    add     edi,4
-    add     ebx,4
-
-    // for each pixel in current row
-    mov     ecx,D [pixWidth]
-    sub     ecx,2
-pixLoop:
-    // prepare upper convolution row
-    movd    mm1,D [esi+ edx*4 -4]
-    movd    mm2,D [esi+ edx*4 +0]
-    movd    mm3,D [esi+ edx*4 +4]
-    punpcklbw mm1,mm0
-    punpcklbw mm2,mm0
-    punpcklbw mm3,mm0
-    // prepare middle convolution row
-    movd    mm4,D [esi+ -4]
-    movd    mm5,D [esi+ +0]
-    movd    mm6,D [esi+ +4]
-    punpcklbw mm4,mm0
-    punpcklbw mm5,mm0
-    punpcklbw mm6,mm0
-    // free some registers
-    paddw   mm1,mm3
-    paddw   mm2,mm4
-    pmullw  mm5,Q [mmMm]
-    // prepare lower convolution row
-    movd    mm3,D [esi+ eax*4 -4]
-    movd    mm4,D [esi+ eax*4 +0]
-    movd    mm7,D [esi+ eax*4 +4]
-    punpcklbw mm3,mm0
-    punpcklbw mm4,mm0
-    punpcklbw mm7,mm0
-    // calc weightened value
-    paddw   mm2,mm6
-    paddw   mm1,mm3
-    paddw   mm2,mm4
-    paddw   mm1,mm7
-    pmullw  mm2,Q [mmMe]
-    pmullw  mm1,Q [mmMc]
-    paddw   mm2,mm5
-    paddw   mm1,mm2
-    // calc and store wightened value
-    paddsw  mm1,Q [mmAdd]
-    pmulhw  mm1,Q [mmInvDiv]
-    packuswb mm1,mm0
-    movd    mm2,D [ebx+ aulRows]
-    movd    D [ebx+ aulRows],mm1
-    movd    D [edi+ edx*4],mm2
-    // advance to next pixel
-    add     esi,4
-    add     edi,4
-    add     ebx,4
-    dec     ecx
-    jnz     pixLoop
-
-    // process right edge pixel
-    movd    mm1,D [esi+ edx*4 -4]
-    movd    mm2,D [esi+ edx*4 +0]
-    movd    mm3,D [esi+       -4]
-    movd    mm4,D [esi+       +0]
-    movd    mm5,D [esi+ eax*4 -4]
-    movd    mm6,D [esi+ eax*4 +0]
-    punpcklbw mm1,mm0
-    punpcklbw mm2,mm0
-    punpcklbw mm3,mm0
-    punpcklbw mm4,mm0
-    punpcklbw mm5,mm0
-    punpcklbw mm6,mm0
-    paddw   mm1,mm5
-    paddw   mm2,mm6
-    pmullw  mm1,Q [mmEcl]
-    pmullw  mm2,Q [mmEch]
-    pmullw  mm3,Q [mmEe]
-    pmullw  mm4,Q [mmEm]
-    paddw   mm1,mm2
-    paddw   mm1,mm3
-    paddw   mm1,mm4
-    paddsw  mm1,Q [mmAdd]
-    pmulhw  mm1,Q [mmInvDiv]
-    packuswb mm1,mm0
-    movd    mm2,D [ebx+ aulRows]
-    movd    D [ebx+ aulRows],mm1
-    movd    D [edi+ edx*4],mm2
-    // advance to next row
-    add     esi,D [slModulo1]
-    add     edi,D [slModulo1]
-    pop     ebx
-    dec     ebx
-    jnz     rowLoop
-
-// ----------------------- process lower left corner
-
-    xor     ebx,ebx
-    movd    mm1,D [esi+ edx*4 +0]
-    movd    mm2,D [esi+ edx*4 +4]
-    movd    mm3,D [esi+       +0]
-    movd    mm4,D [esi+       +4]
-    punpcklbw mm1,mm0
-    punpcklbw mm2,mm0
-    punpcklbw mm3,mm0
-    punpcklbw mm4,mm0
-    paddw   mm1,mm4
-    pmullw  mm1,Q [mmCe]
-    pmullw  mm2,Q [mmCc]
-    pmullw  mm3,Q [mmCm]
-    paddw   mm1,mm2
-    paddw   mm1,mm3
-    paddsw  mm1,Q [mmAdd]
-    pmulhw  mm1,Q [mmInvDiv]
-    packuswb mm1,mm0
-    movd    mm2,D [ebx+ aulRows]
-    movd    D [edi],mm1
-    movd    D [edi+ edx*4],mm2
-    add     esi,4
-    add     edi,4
-    add     ebx,4
-
-// ----------------------- process lower edge pixels
-
-    mov     ecx,D [pixWidth]
-    sub     ecx,2
-    // for each pixel
-lowerLoop:      
-    movd    mm1,D [esi+ edx*4 -4]
-    movd    mm2,D [esi+ edx*4 +0]
-    movd    mm3,D [esi+ edx*4 +4]
-    movd    mm4,D [esi+       -4]
-    movd    mm5,D [esi+       +0]
-    movd    mm6,D [esi+       +4]
-    punpcklbw mm1,mm0
-    punpcklbw mm2,mm0
-    punpcklbw mm3,mm0
-    punpcklbw mm4,mm0
-    punpcklbw mm5,mm0
-    punpcklbw mm6,mm0
-    paddw   mm1,mm3
-    paddw   mm4,mm6
-    pmullw  mm1,Q [mmEcl]
-    pmullw  mm2,Q [mmEe]
-    pmullw  mm4,Q [mmEch]
-    pmullw  mm5,Q [mmEm]
-    paddw   mm1,mm2
-    paddw   mm1,mm4
-    paddw   mm1,mm5
-    paddsw  mm1,Q [mmAdd]
-    pmulhw  mm1,Q [mmInvDiv]
-    packuswb mm1,mm0
-    movd    mm2,D [ebx+ aulRows]
-    movd    D [edi],mm1
-    movd    D [edi+ edx*4],mm2
-    // advance to next pixel
-    add     esi,4
-    add     edi,4
-    add     ebx,4
-    dec     ecx
-    jnz     lowerLoop
-
-// ----------------------- lower right corners
-
-    movd    mm1,D [esi+ edx*4 -4]
-    movd    mm2,D [esi+ edx*4 +0]
-    movd    mm3,D [esi+       -4]
-    movd    mm4,D [esi+       +0]
-    punpcklbw mm1,mm0
-    punpcklbw mm2,mm0
-    punpcklbw mm3,mm0
-    punpcklbw mm4,mm0
-    paddw   mm2,mm3
-    pmullw  mm1,Q [mmCc]
-    pmullw  mm2,Q [mmCe]
-    pmullw  mm4,Q [mmCm]
-    paddw   mm1,mm2
-    paddw   mm1,mm4
-    paddsw  mm1,Q [mmAdd]
-    pmulhw  mm1,Q [mmInvDiv]
-    packuswb mm1,mm0
-    movd    mm2,D [ebx+ aulRows]
-    movd    D [edi],mm1
-    movd    D [edi+ edx*4],mm2
-    emms
-  }
 
 #elif (defined __GNU_INLINE_X86_32__)
 

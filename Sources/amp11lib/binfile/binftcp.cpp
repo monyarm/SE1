@@ -27,9 +27,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
  #include <winsock.h>
 #endif
 
-#ifdef _MSC_VER
-#pragma comment(lib, "wsock32.lib")
-#endif
 
 #ifdef UNIX
 #ifdef ALPHA

@@ -251,13 +251,6 @@ extern const CTString GetWindowsError(DWORD dwWindowsErrorCode)
 // must be in separate function to disable stupid optimizer
 extern void Breakpoint(void)
 {
-#if (defined _MSC_VER) && (defined  PLATFORM_32BIT)
-  __asm int 0x03;
-#elif (defined _MSC_VER) && (defined  PLATFORM_64BIT)
-  __debugbreak();
-  //__asm int 0x03;
-#else
   SDL_TriggerBreakpoint();
-#endif
 }
 

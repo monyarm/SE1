@@ -20,10 +20,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Base/Stream.h>
 #include <Engine/Base/Console.h>
 
-#ifndef _MSC_VER
 #include <stdio.h>   // for vsscanf()
 #include <stdarg.h>
-#endif
 
 /*
  * Equality comparison.
@@ -515,32 +513,7 @@ INDEX CTString::VPrintF(const char *strFormat, va_list arg)
 }
 
 // !!! FIXME: maybe don't do this, and just use the vsscanf() version.  --ryan.
-#if (defined __MSVC_INLINE__) && (defined  PLATFORM_32BIT)
-static void *psscanf = &sscanf;
-// Scan formatted from a string
-__declspec(naked) INDEX CTString::ScanF(const char *strFormat, ...)
-{
-  __asm {
-    push    eax
-    mov     eax,dword ptr [esp+8]
-    mov     eax,dword ptr [eax]
-    mov     dword ptr [esp+8], eax
-    pop     eax
-    jmp     dword ptr [psscanf]
-  }
-}
 
-#else
-
-#if defined(_WIN32) && (_MSC_VER <= 1700)
-int vsscanf(const char *s, const char *fmt, va_list ap)
-{
-  void *a[20];
-  int i;
-  for (i=0; i<sizeof(a)/sizeof(a[0]); i++) a[i] = va_arg(ap, void *);
-  return sscanf(s, fmt, a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9]);
-}
-#endif // MSC_VER <= 1700
 
 INDEX CTString::ScanF(const char *strFormat, ...)
 {
@@ -552,7 +525,6 @@ INDEX CTString::ScanF(const char *strFormat, ...)
     return(retval);
 }
 
-#endif
 
 
   // split string in two strings at specified position (char AT splitting position goes to str2)

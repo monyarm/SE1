@@ -292,19 +292,8 @@ inline FLOAT FastRcp( const FLOAT f)
 inline ULONG NormFloatToByte( const FLOAT f)
 {
     /* rcg10042001 !!! FIXME: Move this elsewhere. */
-#ifdef __MSVC_INLINE__
-  const FLOAT f255 = 255.0f;
-  ULONG ulRet;
-  __asm {
-    fld   D [f]
-    fmul  D [f255]
-    fistp D [ulRet]
-  }
-  return ulRet;
-#else
   ASSERT((f >= 0.0f) && (f <= 1.0f));
   return( (ULONG) (f * 255.0f) );
-#endif
 }
 
 // convert ulong from 0 to 255 -> float form 0.0f to 255.0f
@@ -313,32 +302,10 @@ inline FLOAT NormByteToFloat( const ULONG ul)
   return (FLOAT)ul * (1.0f/255.0f);
 }
 
-// fast float to int conversio _MSC_VER <= 1700
-#if defined(_WIN64) && (_MSC_VER <= 1700)
-inline SLONG FloatToInt( double d )
-{
-   union Cast
-   {
-      double d;
-      long l;
-    };
-   volatile Cast c;
-   c.d = d + 6755399441055744.0;
-   return c.l;
-}
-#else
 // fast float to int conversion
 inline SLONG FloatToInt( FLOAT f)
 {
-#if (defined __MSVC_INLINE__)
-  SLONG slRet;
-  __asm {
-    fld    D [f]
-    fistp  D [slRet]
-  }
-  return slRet;
-
-#elif (defined __GNU_INLINE_X86_32__)
+#if   (defined __GNU_INLINE_X86_32__)
   SLONG slRet;
   __asm__ __volatile__ (
     "flds     (%%eax)   \n\t"
@@ -356,22 +323,11 @@ inline SLONG FloatToInt( FLOAT f)
 
 #endif
 }
-#endif // _MSC_VER <= 1700
 
 
 // log base 2 of any float numero
 inline FLOAT Log2( FLOAT f) {
-#if (defined __MSVC_INLINE__)
-  FLOAT fRet;
-  _asm {
-    fld1
-    fld     D [f]
-    fyl2x
-    fstp    D [fRet]
-  }
-  return fRet;
-
-#elif (defined __GNU_INLINE_X86_32__)
+#if   (defined __GNU_INLINE_X86_32__)
   FLOAT fRet;
   __asm__ __volatile__ (
     "fld1               \n\t"
@@ -385,22 +341,7 @@ inline FLOAT Log2( FLOAT f) {
   return(fRet);
 #else
 
-#if ((defined(_WIN64) && (_MSC_VER >= 1800)) || defined(PLATFORM_UNIX))
-//#pragma message(">> log2f(f); <<")
   return log2f(f);
-#else
-  /*
-  int * const    exp_ptr = reinterpret_cast <int *> (&f);
-  int            x = *exp_ptr;
-  const int      log_2 = ((x >> 23) & 255) - 128;
-  x &= ~(255 << 23);
-  x += 127 << 23;
-  *exp_ptr = x;
-  f = ((-1.0f/3) * f + 2) * f - 2.0f/3;   // (1)
-  return (f + log_2);
-  */
-  return log(f) * M_LOG2E;
-#endif  // _MSC_VER >= 1800
    
 #endif
 }
@@ -409,15 +350,7 @@ inline FLOAT Log2( FLOAT f) {
 // returns accurate values only for integers that are power of 2
 inline SLONG FastLog2( SLONG x)
 {
-#if (defined __MSVC_INLINE__)
-  SLONG slRet;
-  __asm {
-    bsr   eax,D [x]
-    mov   D [slRet],eax
-  }
-  return slRet;
-
-#elif (defined __GNU_INLINE_X86_32__)
+#if   (defined __GNU_INLINE_X86_32__)
   SLONG slRet;
   __asm__ __volatile__ (
     "bsrl   %%ecx, %%eax      \n\t"
