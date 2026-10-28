@@ -241,9 +241,8 @@ plan. Ordered roughly by the recommended implementation sequence.
   LightWave for SeriousSkaStudio. Its export code can come back as a standalone tool:
   our own declarations of the few mesh and item queries it makes, backed by assimp
   (which reads LightWave objects with their weight maps, and scenes, `.lws`, with
-  bones and keyframes; skeletal meshes don't need the file's point order the
-  Modeler's frames do), writing the `.am`/`.as`/`.aa` files. After the SkaStudio
-  port.
+  bones and keyframes, the same reader the Modeler uses), writing the
+  `.am`/`.as`/`.aa` files. After the SkaStudio port.
 - **More 3D formats through assimp.** Model import and export (`CObject3D`) go through
   assimp, built with only the formats the original tools read: LightWave (`.lwo`),
   3D Studio (`.3ds`) and Wavefront `.obj`. assimp reads about 40 more (FBX, glTF,
