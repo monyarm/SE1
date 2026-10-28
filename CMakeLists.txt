@@ -125,4 +125,5 @@ endif(LINUX)
 
 # Unified tree: one source set, per-game modules built via overlays (added in Task 5).
 set(SERIOUS_GAME "tfe" CACHE STRING "Game to build (tfe|tse)")
+enable_testing()
 add_subdirectory(Sources)

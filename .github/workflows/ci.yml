@@ -1,0 +1,136 @@
+# Nix CI: evaluate every output CI builds (flake.nix `ciJobs`), build the ones the
+# se1 Cachix cache doesn't have yet, one job each on a runner of its system, and
+# report the result by output name. The tests that need the installed games (label
+# `data`) don't run here; see docs/TODO.md.
+name: ci
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CACHIX_CACHE: se1
+
+jobs:
+  eval:
+    name: Evaluate
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - uses: cachix/cachix-action@v16
+        with:
+          name: ${{ env.CACHIX_CACHE }}
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          skipPush: true
+      - name: List the outputs to build
+        id: matrix
+        run: |
+          nix run nixpkgs#nix-eval-jobs -- --flake .#ciJobs --force-recurse --check-cache-status \
+            --workers 2 > jobs.jsonl
+          # an output that doesn't evaluate fails the run here, by name
+          if jq -e 'select(.error)' jobs.jsonl > /dev/null; then
+            jq -r 'select(.error) | "::error title=\(.attr)::\(.error | split("\n")[0])"' jobs.jsonl
+            exit 1
+          fi
+          # one entry per output the cache lacks, with the runner for its system
+          jq -sc '
+            {
+              "x86_64-linux": "ubuntu-latest",
+              "aarch64-linux": "ubuntu-24.04-arm",
+              "x86_64-darwin": "macos-13",
+              "aarch64-darwin": "macos-latest"
+            } as $runners
+            | map(select(.cacheStatus != "cached" and .cacheStatus != "local"))
+            | map(.attr as $a | { attr: $a, system: ($a | split(".")[0]),
+                                  runner: $runners[$a | split(".")[0]] })
+            | { include: (if length == 0 then [{ attr: "", system: "none", runner: "ubuntu-latest" }] else . end) }
+          ' jobs.jsonl > matrix.json
+          echo "matrix=$(cat matrix.json)" >> "$GITHUB_OUTPUT"
+          jq -r '.include[] | "- \(.attr) (\(.runner))"' matrix.json >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: ${{ matrix.attr || 'nothing to build' }}
+    needs: eval
+    runs-on: ${{ matrix.runner }}
+    # a hung build must not hold a runner for GitHub's 6 hours
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      # the macOS runners are few; don't queue every darwin job at once
+      max-parallel: 8
+      matrix: ${{ fromJSON(needs.eval.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        if: matrix.attr != ''
+      - uses: cachix/install-nix-action@v31
+        if: matrix.attr != ''
+      - uses: cachix/cachix-action@v16
+        if: matrix.attr != ''
+        with:
+          name: ${{ env.CACHIX_CACHE }}
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - name: Build
+        if: matrix.attr != ''
+        run: nix build -L ".#ciJobs.${{ matrix.attr }}"
+
+  results:
+    name: Results
+    needs: [eval, build]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every output built
+        run: |
+          [ "${{ needs.eval.result }}" = success ] || { echo "evaluation failed"; exit 1; }
+          [ "${{ needs.build.result }}" = success ] || { echo "a build failed: see the failed jobs above, named by output"; exit 1; }
+
+  # every package, from the cache (all built by now), as a zip per target; a tag
+  # publishes them as a release
+  package:
+    name: Package
+    needs: results
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - uses: cachix/cachix-action@v16
+        with:
+          name: ${{ env.CACHIX_CACHE }}
+          skipPush: true
+      - name: Fetch and zip the packages
+        run: |
+          mkdir -p dist
+          # shellcheck disable=SC2016 # the ${...} below is Nix, inside a Nix expression
+          targets=$(nix eval --json .#ciJobs --apply 'j: builtins.concatLists (map (s:
+            [ "${s}.se1" ] ++ map (t: "${s}.cross.${t}.se1") (builtins.attrNames (j.${s}.cross or {})))
+            (builtins.attrNames j))' | jq -r '.[]')
+          for t in $targets; do
+            name=$(echo "$t" | sed 's/\.se1$//; s/^[^.]*\.cross\.//')
+            # --max-jobs 0: substitute only, never build here
+            nix build --max-jobs 0 -o "res-$name" ".#ciJobs.$t"
+            cp -rL "res-$name" "dist/se1-$name" && chmod -R u+w "dist/se1-$name"
+            (cd dist && zip -qr "se1-$name.zip" "se1-$name" && rm -rf "se1-$name")
+          done
+          ls dist >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: se1-packages
+          path: dist/*.zip
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          files: dist/*.zip
+          generate_release_notes: true

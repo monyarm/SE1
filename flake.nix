@@ -87,6 +87,22 @@
         }
       );
 
+      # nix flake check: the tests in tools/tests/ that need no installed game
+      checks = forSystems (pkgs: pkgs.callPackage ./nix/checks.nix { parts = parts pkgs; });
+
+      # what CI builds (nix-eval-jobs --flake .#ciJobs --force-recurse): every system's
+      # package, tools and checks, and from x86_64-linux every cross target's package
+      ciJobs = lib.genAttrs systems (
+        system:
+        {
+          inherit (self.packages.${system}) se1 tools;
+          checks = self.checks.${system};
+        }
+        // lib.optionalAttrs (system == "x86_64-linux") {
+          cross = lib.mapAttrs (_: c: { inherit (c) se1; }) self.legacyPackages.${system}.cross;
+        }
+      );
+
       # legacyPackages.<build system>.cross.<target>.{se1,engine,game,exe,tools,...}
       legacyPackages = forSystems (pkgs: {
         cross = lib.mapAttrs (_: target: parts (crossPkgs pkgs target)) crossTargets;

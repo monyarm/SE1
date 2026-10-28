@@ -1434,4 +1434,44 @@ elseif(_se1_install)
   install(TARGETS ${_se1_install} RUNTIME DESTINATION "Bin" LIBRARY DESTINATION "Bin")
 endif()
 
+# Tests (tools/tests/): `ctest` runs them all, `ctest -L lint` one label, and
+# `ctest -LE data` everything that needs no installed game. Labels:
+#   lint    the shipped scripts and data, no build needed
+#   source  the generated entity tables
+#   binary  SE1's self-check flags
+#   data    smoke, demo and save runs against the installed games (skipped without
+#           SE1_TFE_DATA / SE1_TSE_DATA)
+set(_se1_tests "${SERIOUS_TREE_ROOT}/tools/tests")
+function(se1_test NAME LABEL)
+  add_test(NAME ${NAME} COMMAND bash ${ARGN})
+  set(_env "SE1_ROOT=${SERIOUS_TREE_ROOT}" "SE1_TABLES_ROOT=${SERIOUS_TREE_ROOT}")
+  if(TARGET SeriousSam)
+    list(APPEND _env "SE1=$<TARGET_FILE:SeriousSam>" "SE1_LIBDIR=$<TARGET_FILE_DIR:${ENGINELIB}>")
+  endif()
+  set_tests_properties(${NAME} PROPERTIES LABELS ${LABEL} SKIP_RETURN_CODE 77 ENVIRONMENT "${_env}")
+endfunction()
+se1_test(lua-lint lint ${_se1_tests}/lua-lint.sh)
+se1_test(ui-data lint ${_se1_tests}/ui-data.sh)
+se1_test(no-game-names lint ${_se1_tests}/no-game-names.sh)
+if(SE1_PART_GAME)
+  se1_test(golden-ids source ${_se1_tests}/golden-ids.sh)
+endif()
+if(TARGET SeriousSam AND TARGET ${ENGINELIB})
+  foreach(_g tfe tse)
+    se1_test(print-game-info-${_g} binary ${_se1_tests}/selfcheck.sh --game ${_g} --print-game-info)
+    se1_test(list-content-${_g} binary ${_se1_tests}/selfcheck.sh --game ${_g} --list-content)
+  endforeach()
+  se1_test(dump-config binary ${_se1_tests}/selfcheck.sh --dump-config)
+  se1_test(lua-selftest binary ${_se1_tests}/selfcheck.sh --lua-selftest)
+  se1_test(dump-config-bogus binary ${_se1_tests}/dump-config-bogus.sh)
+  se1_test(ui-presets binary ${_se1_tests}/ui-presets.sh)
+  # the data runs one at a time: each starts the game on a private X server
+  foreach(_g tfe tse)
+    se1_test(smoke-${_g} data ${_se1_tests}/smoke.sh ${_g})
+    se1_test(save-${_g} data ${_se1_tests}/save.sh ${CMAKE_BINARY_DIR} ${_g})
+    se1_test(demo-${_g} data ${_se1_tests}/smoke.sh ${_g} se1-${_g})
+    set_tests_properties(smoke-${_g} save-${_g} demo-${_g} PROPERTIES RUN_SERIAL TRUE)
+  endforeach()
+endif()
+
 # end of CMakeLists.txt ...

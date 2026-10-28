@@ -22,7 +22,7 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   `GAMES.md`.
 - No `/Bin`; build output goes to `build/` (`build-tse/` is gitignored too).
 
-## Build & verify (there is no unit-test framework)
+## Build & verify
 - `. tools/se1-env.sh` — machine build flags (`SE1_CMAKE_FLAGS`). On this machine
   cmake/ninja/bison/flex/SDL2/zlib/libvorbis/mpg123 come from a `nix profile` and are
   **not on PATH by default**; install them with `nix profile install nixpkgs#cmake
@@ -31,7 +31,16 @@ merged into one `Sources/` and deleted — do not reintroduce them.
 - **`tools/check.sh` is the gate:** configures+builds, asserts both module sets exist
   (`libEntitiesTFE.so`+`libEntitiesTSE.so`, `libGameTFE.so`+`libGameTSE.so`, `libShaders.so`;
   the engine/exe/tools/shaders are built once, unsuffixed),
-  runs the self-check flags, then smoke-runs both games (`--no-smoke` to skip).
+  then runs the tests with CTest (`--no-smoke` leaves out the `data` label).
+- **Tests are CTest** (`Sources/CMakeLists.txt`, scripts in `tools/tests/`), by label:
+  `lint` (Lua format/lint/no-goto, UI data, no game-name checks), `source` (golden IDs),
+  `binary` (SE1's self-check flags) and `data` (smoke, demo and save runs; they skip
+  without `SE1_TFE_DATA`/`SE1_TSE_DATA`). `cd build && ctest -L lint`, `ctest -R
+  demo-tse -V`. A new check is a script there plus one `se1_test(...)` line; the
+  ones that need no game also go in `nix/checks.nix` (`nix flake check`).
+- **CI** (`.github/workflows/ci.yml`): `nix-eval-jobs` over `ciJobs` in `flake.nix`, one
+  build job per output the `se1` Cachix cache lacks, a results job, and a zip per
+  target (a `v*` tag makes a release). The `data` tests don't run in CI.
 - `tools/smoke.sh <tfe|tse> <SE1-binary> [libdir] [demo]` — muted run against the installed
   game (`--folder <install>`, no run dir). PASS = reaches gameplay with no `FatalError`. The optional
   `[demo]` plays a `Demos/*.dem` back via `+script` — a deeper entity/gameplay test;

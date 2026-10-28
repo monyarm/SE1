@@ -25,11 +25,14 @@ Usage:
 A deliberate refactor (e.g. a reviewed reparenting) may update the baseline by
 re-running `dump` and committing the change with its justification.
 """
+import os
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# the tree with ECC's generated *_tables.h: the checkout, or a build's ($SE1_TABLES_ROOT)
+TABLES = Path(os.environ.get("SE1_TABLES_ROOT", ROOT))
 
 # Real entity layers + engine entity classes (EntitiesMP/ is legacy, excluded).
 ROOTS = ["Sources/Engine/Classes", "Sources/Entities", "Sources/Entities/Sam1"]
@@ -48,7 +51,7 @@ RE_HANDLER = re.compile(
 def collect():
     lines = set()
     for root in ROOTS:
-        base = ROOT / root
+        base = TABLES / root
         if not base.is_dir():
             continue
         for th in sorted(base.rglob("*_tables.h")):
