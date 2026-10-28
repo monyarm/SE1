@@ -250,11 +250,11 @@ procedures:
       {
         switch (m_EhitType)
         {
-          case HIT_PILL:  IFeel_PlayEffect("PU_HealthPill"); break;
-          case HIT_SMALL: IFeel_PlayEffect("PU_HealthSmall"); break;
-          case HIT_MEDIUM:IFeel_PlayEffect("PU_HealthMedium"); break;
-          case HIT_LARGE: IFeel_PlayEffect("PU_HealthLarge"); break;
-          case HIT_SUPER: IFeel_PlayEffect("PU_HealthSuper"); break;
+          case HIT_PILL:  Rumble_Play("PU_HealthPill"); break;
+          case HIT_SMALL: Rumble_Play("PU_HealthSmall"); break;
+          case HIT_MEDIUM:Rumble_Play("PU_HealthMedium"); break;
+          case HIT_LARGE: Rumble_Play("PU_HealthLarge"); break;
+          case HIT_SUPER: Rumble_Play("PU_HealthSuper"); break;
         }
       }
       

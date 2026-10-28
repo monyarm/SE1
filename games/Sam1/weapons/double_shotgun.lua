@@ -94,7 +94,7 @@ return {
     { bullets = true },
     { recoil = true },
     { range_sound = 70 },
-    { ifeel = "Dblshotgun_fire" },
+    { rumble = "Dblshotgun_fire" },
     { ammo = 2 },
     { flare = true },
     { light = 4 },

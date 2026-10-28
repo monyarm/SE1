@@ -88,7 +88,7 @@ return {
     { channel = "weapon2", params = { 25, 1, 1, 1 } }, -- click
     { sound = "Models\\Weapons\\MiniGun\\Sounds\\Click.wav", channel = "weapon2" },
     { sound = "Models\\Weapons\\MiniGun\\Sounds\\RotateUp.wav", channel = "weapon1", offset_spin = 0.5 },
-    { ifeel = "Minigun_rotateup" },
+    { rumble = "Minigun_rotateup" },
   },
   spin_steps = {
     {
@@ -97,7 +97,7 @@ return {
       loop = true,
       smooth = true,
     },
-    { ifeel = "Minigun_rotate" },
+    { rumble = "Minigun_rotate" },
   },
   burst_start_steps = {
     { sound = "Models\\Weapons\\MiniGun\\Sounds\\Fire.wav", channel = "weapon0", loop = true },
@@ -107,7 +107,7 @@ return {
   -- ammo picked up while spinning dry
   burst_resume_steps = {
     { sound = "Models\\Weapons\\MiniGun\\Sounds\\Fire.wav", channel = "weapon0", loop = true },
-    { ifeel = "Minigun_fire" },
+    { rumble = "Minigun_fire" },
     { light = 3, loop = true },
     { body_anim = "MINIGUN_FIRESHORT", loop = true },
   },
@@ -168,8 +168,8 @@ return {
       smooth = true,
       offset_spin_down = 1.5,
     },
-    { ifeel_stop = "Minigun_rotate" },
-    { ifeel = "Minigun_rotatedown" },
+    { rumble_stop = "Minigun_rotate" },
+    { rumble = "Minigun_rotatedown" },
   },
   fire = {
     full_speed = 500,

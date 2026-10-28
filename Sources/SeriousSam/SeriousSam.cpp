@@ -1522,8 +1522,8 @@ int SubMain( HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int 
         if( _pGame->gm_csConsoleState==CS_OFF || _pGame->gm_csConsoleState==CS_TURNINGOFF) {
           // start it moving down and disable menu
           _pGame->gm_csConsoleState = CS_TURNINGON;
-          // stop all IFeel effects
-          IFeel_StopEffect(NULL);
+          // stop all rumble effects
+          Rumble_Stop(NULL);
           if( bMenuActive) {
             StopMenus(FALSE);
           }

@@ -3492,11 +3492,11 @@ procedures:
         switch (iSwing) {
           case 0: m_iAnim = KNIFE_ANIM_ATTACK01; m_fAnimWaitTime = 0.25f;
             PlaySound(pl.m_soWeapon0, SOUND_KNIFE_BACK, SOF_3D|SOF_VOLUMETRIC);
-            if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Knife_back");}
+            if(_pNetwork->IsPlayerLocal(m_penPlayer)) {Rumble_Play("Knife_back");}
             break;
           case 1: m_iAnim = KNIFE_ANIM_ATTACK02; m_fAnimWaitTime = 0.35f;
             PlaySound(pl.m_soWeapon1, SOUND_KNIFE_BACK, SOF_3D|SOF_VOLUMETRIC);
-            if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Knife_back");}
+            if(_pNetwork->IsPlayerLocal(m_penPlayer)) {Rumble_Play("Knife_back");}
             break;
         }
         break;
@@ -3505,11 +3505,11 @@ procedures:
         switch (iSwing) {
           case 0: m_iAnim = KNIFE_ANIM_ATTACK01; m_fAnimWaitTime = 0.50f;
             PlaySound(pl.m_soWeapon1, SOUND_KNIFE_BACK, SOF_3D|SOF_VOLUMETRIC);
-            if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Knife_back");}
+            if(_pNetwork->IsPlayerLocal(m_penPlayer)) {Rumble_Play("Knife_back");}
             break;
           case 1: m_iAnim = KNIFE_ANIM_ATTACK02; m_fAnimWaitTime = 0.50f;
             PlaySound(pl.m_soWeapon3, SOUND_KNIFE_BACK, SOF_3D|SOF_VOLUMETRIC);
-            if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Knife_back");}
+            if(_pNetwork->IsPlayerLocal(m_penPlayer)) {Rumble_Play("Knife_back");}
             break;
         }
         break;
@@ -3544,7 +3544,7 @@ procedures:
 
     // fire bullet
     FireOneBullet(wpn_fFX[WEAPON_COLT], wpn_fFY[WEAPON_COLT], 500.0f, 10.0f);
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Colt_fire");}
+    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {Rumble_Play("Colt_fire");}
     DoRecoil();
     SpawnRangeSound(40.0f);
     m_iColtBullets--;
@@ -3594,7 +3594,7 @@ procedures:
     PlaySound(pl.m_soWeapon1, SOUND_COLT_RELOAD, SOF_3D|SOF_VOLUMETRIC);
 
     m_moWeapon.PlayAnim(COLT_ANIM_RELOAD, 0);
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Colt_reload");}
+    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {Rumble_Play("Colt_reload");}
     autowait(m_moWeapon.GetAnimLength(COLT_ANIM_RELOAD));
     m_iColtBullets = 6;
     return EEnd();
@@ -3605,7 +3605,7 @@ procedures:
     // fire first colt - one bullet less in colt
     GetAnimator()->FireAnimation(BODY_ANIM_COLT_FIRERIGHT, 0);
     FireOneBullet(wpn_fFX[WEAPON_DOUBLECOLT], wpn_fFY[WEAPON_DOUBLECOLT], 500.0f, 10.0f);
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Colt_fire");}
+    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {Rumble_Play("Colt_fire");}
     
     /*
     CPlayer &pl1 = (CPlayer&)*m_penPlayer;
@@ -3642,7 +3642,7 @@ procedures:
     GetAnimator()->FireAnimation(BODY_ANIM_COLT_FIRELEFT, 0);
     m_bMirrorFire = TRUE;
     FireOneBullet(wpn_fFX[WEAPON_DOUBLECOLT], wpn_fFY[WEAPON_DOUBLECOLT], 500.0f, 10.0f);
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Colt_fire");}
+    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {Rumble_Play("Colt_fire");}
 
     /*
     CPlayer &pl2 = (CPlayer&)*m_penPlayer;
@@ -3692,7 +3692,7 @@ procedures:
     // sound
     CPlayer &pl = (CPlayer&)*m_penPlayer;
     PlaySound(pl.m_soWeapon3, SOUND_COLT_RELOAD, SOF_3D|SOF_VOLUMETRIC);
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Colt_reload");}
+    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {Rumble_Play("Colt_reload");}
 
     // wait second halt minus half shortest fire animation
     autowait(m_moWeapon.GetAnimLength(COLT_ANIM_RELOAD)-0.25f);
@@ -3710,7 +3710,7 @@ procedures:
         500.0f, 10.0f, 7, afSingleShotgunPellets, 0.2f, 0.03f);
       DoRecoil();
       SpawnRangeSound(60.0f);
-      if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Snglshotgun_fire");}
+      if(_pNetwork->IsPlayerLocal(m_penPlayer)) {Rumble_Play("Snglshotgun_fire");}
       DecAmmo(m_iShells, 1);
       SetFlare(0, FLARE_ADD);
       PlayLightAnim(LIGHT_ANIM_COLT_SHOTGUN, 0);
@@ -3807,7 +3807,7 @@ procedures:
         500.0f, 10.0f, 14, afDoubleShotgunPellets, 0.3f, 0.03f);
       DoRecoil();
       SpawnRangeSound(70.0f);
-      if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Dblshotgun_fire");}
+      if(_pNetwork->IsPlayerLocal(m_penPlayer)) {Rumble_Play("Dblshotgun_fire");}
       DecAmmo(m_iShells, 2);
       SetFlare(0, FLARE_ADD);
       PlayLightAnim(LIGHT_ANIM_COLT_SHOTGUN, 0);
@@ -3936,7 +3936,7 @@ procedures:
       FireMachineBullet(wpn_fFX[WEAPON_TOMMYGUN], wpn_fFY[WEAPON_TOMMYGUN], 
         500.0f, 10.0f, 0.01f, 0.5f);
       SpawnRangeSound(50.0f);
-      if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Tommygun_fire");}
+      if(_pNetwork->IsPlayerLocal(m_penPlayer)) {Rumble_Play("Tommygun_fire");}
       DecAmmo(m_iBullets, 1);
       SetFlare(0, FLARE_ADD);
       m_moWeapon.PlayAnim(TOMMYGUN_ANIM_FIRE, AOF_LOOPING|AOF_NORESTART);
@@ -4008,7 +4008,7 @@ procedures:
     PlaySound(pl.m_soWeapon2, SOUND_MINIGUN_CLICK, SOF_3D|SOF_VOLUMETRIC);
     PlaySound(pl.m_soWeapon1, SOUND_MINIGUN_SPINUP, SOF_3D|SOF_VOLUMETRIC);
     pl.m_soWeapon1.SetOffset((m_aMiniGunSpeed/MINIGUN_FULLSPEED)*MINIGUN_SPINUPSOUND);
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Minigun_rotateup");}
+    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {Rumble_Play("Minigun_rotateup");}
     // while not at full speed and fire is held
     while (m_aMiniGunSpeed<MINIGUN_FULLSPEED && HoldingFire()) {
       // every tick
@@ -4034,7 +4034,7 @@ procedures:
     // spinning sound
     CPlayer &pl = (CPlayer&)*m_penPlayer;
     PlaySound(pl.m_soWeapon1, SOUND_MINIGUN_ROTATE, SOF_3D|SOF_LOOP|SOF_VOLUMETRIC|SOF_SMOOTHCHANGE);
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Minigun_rotate");}
+    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {Rumble_Play("Minigun_rotate");}
     // if firing
     if(HoldingFire() && m_iBullets>0) {
       // play fire sound
@@ -4050,7 +4050,7 @@ procedures:
       if (!m_bHasAmmo && m_iBullets>0) {
         CPlayer &pl = (CPlayer&)*m_penPlayer;
         PlaySound(pl.m_soWeapon0, SOUND_MINIGUN_FIRE, SOF_3D|SOF_LOOP|SOF_VOLUMETRIC);
-        if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Minigun_fire");}
+        if(_pNetwork->IsPlayerLocal(m_penPlayer)) {Rumble_Play("Minigun_fire");}
         PlayLightAnim(LIGHT_ANIM_TOMMYGUN, AOF_LOOPING);
         GetAnimator()->FireAnimation(BODY_ANIM_MINIGUN_FIRESHORT, AOF_LOOPING);
         m_bHasAmmo = TRUE;
@@ -4156,8 +4156,8 @@ procedures:
     PlaySound(pl.m_soWeapon3, SOUND_MINIGUN_CLICK, SOF_3D|SOF_VOLUMETRIC);
     PlaySound(pl.m_soWeapon1, SOUND_MINIGUN_SPINDOWN, SOF_3D|SOF_VOLUMETRIC|SOF_SMOOTHCHANGE);
     pl.m_soWeapon1.SetOffset((1-m_aMiniGunSpeed/MINIGUN_FULLSPEED)*MINIGUN_SPINDNSOUND);
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_StopEffect("Minigun_rotate");}
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Minigun_rotatedown");}
+    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {Rumble_Stop("Minigun_rotate");}
+    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {Rumble_Play("Minigun_rotatedown");}
 
     // while still spinning and should not fire
     while ( m_aMiniGunSpeed>0 && (!HoldingFire() || m_iBullets<=0)) {
@@ -4217,7 +4217,7 @@ procedures:
 
       DoRecoil();
       SpawnRangeSound(20.0f);
-      if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Rocketlauncher_fire");}
+      if(_pNetwork->IsPlayerLocal(m_penPlayer)) {Rumble_Play("Rocketlauncher_fire");}
       DecAmmo(m_iRockets, 1);
       // sound
       CPlayer &pl = (CPlayer&)*m_penPlayer;
@@ -4277,7 +4277,7 @@ procedures:
       INDEX iPower = INDEX((_pTimer->CurrentTick()-F_TEMP)/_pTimer->TickQuantum);
       FireGrenade( iPower);
       SpawnRangeSound(10.0f);
-      if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Gnadelauncher");}
+      if(_pNetwork->IsPlayerLocal(m_penPlayer)) {Rumble_Play("Gnadelauncher");}
       DecAmmo(m_iGrenades, 1);
       // sound
       CPlayer &pl = (CPlayer&)*m_penPlayer;
@@ -4454,7 +4454,7 @@ procedures:
       autowait(0.1f);
       m_moWeapon.PlayAnim(LASER_ANIM_FIRE, AOF_LOOPING|AOF_NORESTART);
       FireLaserRay();
-      if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Laser_fire");}
+      if(_pNetwork->IsPlayerLocal(m_penPlayer)) {Rumble_Play("Laser_fire");}
       DecAmmo(m_iElectricity, 1);
       // sound
       SpawnRangeSound(20.0f);
@@ -4557,7 +4557,7 @@ procedures:
       PlaySound(pl.m_soWeapon1, SOUND_CANNON_PREPARE, SOF_3D|SOF_VOLUMETRIC);
     }
     
-    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Canon_prepare");}
+    if(_pNetwork->IsPlayerLocal(m_penPlayer)) {Rumble_Play("Canon_prepare");}
     while (HoldingFire() && ((_pTimer->CurrentTick()-TM_START)<1.0f) )
     {
       autowait(_pTimer->TickQuantum);
@@ -4608,7 +4608,7 @@ procedures:
       else
       {
       */
-      if(_pNetwork->IsPlayerLocal(m_penPlayer)) {IFeel_PlayEffect("Canon");}
+      if(_pNetwork->IsPlayerLocal(m_penPlayer)) {Rumble_Play("Canon");}
       DecAmmo(m_iIronBalls, 1);
 //      }
       SpawnRangeSound(30.0f);

@@ -98,7 +98,7 @@ return {
     { projectile = "Rocket" },
     { recoil = true },
     { range_sound = 20 },
-    { ifeel = "Rocketlauncher_fire" },
+    { rumble = "Rocketlauncher_fire" },
     { ammo = 1 },
     { sound = "Models\\Weapons\\RocketLauncher\\Sounds\\_Fire.wav", channel = "free" },
     { wait = "fire_delay" },

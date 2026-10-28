@@ -438,7 +438,7 @@ procedures:
     // if weapon is received
     if (epass.penOther->ReceiveItem(eWeapon)) {
       // play the pickup sound
-      if(_pNetwork->IsPlayerLocal(epass.penOther)) {IFeel_PlayEffect("PU_Weapon");}
+      if(_pNetwork->IsPlayerLocal(epass.penOther)) {Rumble_Play("PU_Weapon");}
       m_soPick.Set3DParameters(50.0f, 1.0f, 1.0f, 1.0f);
       PlaySound(m_soPick, SOUND_PICK, SOF_3D);
       m_fPickSoundLen = GetSoundLength(SOUND_PICK);

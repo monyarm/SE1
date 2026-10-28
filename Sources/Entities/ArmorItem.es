@@ -239,11 +239,11 @@ procedures:
       {
         switch (m_EaitType)
         {
-          case ARIT_SHARD:  IFeel_PlayEffect("PU_ArmourShard"); break;
-          case ARIT_SMALL:  IFeel_PlayEffect("PU_ArmourSmall"); break;
-          case ARIT_MEDIUM: IFeel_PlayEffect("PU_ArmourMedium"); break;
-          case ARIT_STRONG: IFeel_PlayEffect("PU_ArmourStrong"); break; 
-          case ARIT_SUPER:  IFeel_PlayEffect("PU_ArmourSuper"); break; 
+          case ARIT_SHARD:  Rumble_Play("PU_ArmourShard"); break;
+          case ARIT_SMALL:  Rumble_Play("PU_ArmourSmall"); break;
+          case ARIT_MEDIUM: Rumble_Play("PU_ArmourMedium"); break;
+          case ARIT_STRONG: Rumble_Play("PU_ArmourStrong"); break; 
+          case ARIT_SUPER:  Rumble_Play("PU_ArmourSuper"); break; 
         }
       }
 

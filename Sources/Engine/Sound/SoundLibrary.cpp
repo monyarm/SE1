@@ -36,7 +36,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Base/Console.h>
 #include <Engine/Base/Console_internal.h>
 #include <Engine/Base/Statistics_Internal.h>
-#include <Engine/Base/IFeel.h>
+#include <Engine/Base/Rumble.h>
 
 #include <Engine/Sound/SoundProfile.h>
 #include <Engine/Sound/SoundListener.h>
@@ -663,8 +663,8 @@ BOOL CSoundLibrary::SetEnvironment( INDEX iEnvNo, FLOAT fEnvSize/*=0*/)
 void CSoundLibrary::Mute(void)
 {
   ASSERT(this!=NULL);
-  // stop all IFeel effects
-  IFeel_StopEffect(NULL);
+  // stop all rumble effects
+  Rumble_Stop(NULL);
 
 // !!! FIXME : rcg12162001 This should probably be done everywhere, honestly.
   if (_bDedicatedServer)

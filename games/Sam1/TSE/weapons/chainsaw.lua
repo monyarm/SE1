@@ -75,11 +75,11 @@ return {
       loop = true,
       smooth = true,
     },
-    { ifeel = "ChainsawIdle" },
+    { rumble = "ChainsawIdle" },
   },
   put_down_steps = {
     { sound = "ModelsMP\\Weapons\\Chainsaw\\Sounds\\BringDown.wav", channel = "ambient", smooth = true },
-    { ifeel_stop = "ChainsawIdle" },
+    { rumble_stop = "ChainsawIdle" },
   },
   start_steps = {
     {
@@ -87,7 +87,7 @@ return {
       channel = "weapon0",
       params = { 50, 5, 1.5, 1 },
     },
-    { ifeel = "ChainsawBeginFire" },
+    { rumble = "ChainsawBeginFire" },
     { anim = "WAIT2FIRE" }, -- down to cutting height
     { wait_anim = "WAIT2FIRE", minus = 0.05 },
     { body_anim = "MINIGUN_FIRELONG" },
@@ -99,8 +99,8 @@ return {
       loop = true,
       smooth = true,
     },
-    { ifeel_stop = "ChainsawIdle" },
-    { ifeel = "ChainsawFire" },
+    { rumble_stop = "ChainsawIdle" },
+    { rumble = "ChainsawFire" },
     { anim = "FIRE", loop = true, no_restart = true },
     { part_anim = "ROTATE", part = { 1, 0 }, loop = true },
   },
@@ -110,9 +110,9 @@ return {
   },
   stop_steps = {
     { sound = "ModelsMP\\Weapons\\Chainsaw\\Sounds\\EndFire.wav", channel = "weapon0", smooth = true },
-    { ifeel_stop = "ChainsawFire" },
-    { ifeel = "ChainsawEnd" },
-    { ifeel = "ChainsawIdle" },
+    { rumble_stop = "ChainsawFire" },
+    { rumble = "ChainsawEnd" },
+    { rumble = "ChainsawIdle" },
     { channel = "ambient", params = { 30, 3, 1, 1 } },
     { anim = "FIRE2WAIT" },
     { wait_anim = "FIRE2WAIT" },

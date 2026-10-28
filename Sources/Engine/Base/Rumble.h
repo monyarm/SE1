@@ -13,20 +13,17 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-#ifndef SE_INCL_IFEEL_H
-#define SE_INCL_IFEEL_H
+#ifndef SE_INCL_RUMBLE_H
+#define SE_INCL_RUMBLE_H
 #ifdef PRAGMA_ONCE
   #pragma once
 #endif
 
-ENGINE_API BOOL IFeel_InitDevice(HINSTANCE &hInstance, HWND &hWnd);
-ENGINE_API void IFeel_DeleteDevice();
-ENGINE_API CTString IFeel_GetProductName();
-ENGINE_API CTString IFeel_GetProjectFileName();
-ENGINE_API BOOL IFeel_LoadFile(CTFileName fnFile);
-ENGINE_API void IFeel_UnLoadFile();
-ENGINE_API void IFeel_PlayEffect(const char *pstrEffectName);
-ENGINE_API void IFeel_StopEffect(const char *pstrEffectName);
-ENGINE_API void IFeel_ChangeGain(FLOAT fGain);
+// Effects by name, played as a rumble on SDL joysticks and gamepads (Rumble.cpp).
+ENGINE_API void Rumble_Init(void);
+ENGINE_API void Rumble_End(void);
+ENGINE_API void Rumble_Play(const char *pstrEffectName);
+ENGINE_API void Rumble_Stop(const char *pstrEffectName);
+ENGINE_API void Rumble_SetGain(FLOAT fGain);
 
 #endif  /* include-once check. */

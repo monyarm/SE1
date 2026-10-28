@@ -82,7 +82,7 @@ return {
   fire_steps = {
     { body_anim = "COLT_FIRERIGHT" },
     { bullets = true },
-    { ifeel = "Colt_fire" },
+    { rumble = "Colt_fire" },
     { recoil = true },
     { range_sound = 40 },
     { clip_shot = true },
@@ -98,7 +98,7 @@ return {
     { stop = true, when = "clip_full" },
     { sound = "Models\\Weapons\\Colt\\Sounds\\Reload.wav", channel = "weapon1" },
     { anim = "RELOAD" },
-    { ifeel = "Colt_reload" },
+    { rumble = "Colt_reload" },
     { wait_anim = "RELOAD" },
     { refill = true },
   },

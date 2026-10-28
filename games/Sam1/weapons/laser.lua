@@ -97,7 +97,7 @@ return {
     { wait = "refire" },
     { anim = "FIRE", loop = true, no_restart = true },
     { projectile = "Laser", from_barrel = true }, -- from the barrel firing
-    { ifeel = "Laser_fire" },
+    { rumble = "Laser_fire" },
     { ammo = 1 },
     { range_sound = 20 },
     { barrel = { anim = "FIRE", sound = "Models\\Weapons\\Laser\\Sounds\\_Fire.wav" } },

@@ -427,7 +427,7 @@ CMGSlider mgControlsSensitivity;
 CMGTrigger mgControlsInvertTrigger;
 CMGTrigger mgControlsSmoothTrigger;
 CMGTrigger mgControlsAccelTrigger;
-CMGTrigger mgControlsIFeelTrigger;
+CMGTrigger mgControlsRumbleTrigger;
 CMGButton mgControlsPredefined;
 CMGButton mgControlsAdvanced;
 
@@ -638,8 +638,8 @@ void StartMenus(const char *str)
   // disable printing of last lines
   CON_DiscardLastLineTimes();
 
-  // stop all IFeel effects
-  IFeel_StopEffect(NULL);
+  // stop all rumble effects
+  Rumble_Stop(NULL);
   if (pgmCurrentMenu==&gmMainMenu || pgmCurrentMenu==&gmInGameMenu) {
     if (_gmRunningGameMode==GM_NONE) {
       pgmCurrentMenu = &gmMainMenu;
@@ -4089,19 +4089,19 @@ void CControlsMenu::Initialize_t(void)
   TRIGGER_MG( mgControlsSmoothTrigger, 6.5, mgControlsInvertTrigger, mgControlsAccelTrigger,
               TRANS("SMOOTH AXIS"), astrNoYes);
   mgControlsSmoothTrigger.mg_strTip = TRANS("smooth mouse/joystick movements");
-  TRIGGER_MG( mgControlsAccelTrigger, 7.5, mgControlsSmoothTrigger, mgControlsIFeelTrigger,
+  TRIGGER_MG( mgControlsAccelTrigger, 7.5, mgControlsSmoothTrigger, mgControlsRumbleTrigger,
               TRANS("MOUSE ACCELERATION"), astrNoYes);
   mgControlsAccelTrigger.mg_strTip = TRANS("allow mouse acceleration");
-  TRIGGER_MG( mgControlsIFeelTrigger, 8.5, mgControlsAccelTrigger, mgControlsPredefined,
-              TRANS("ENABLE IFEEL"), astrNoYes);
-  mgControlsIFeelTrigger.mg_strTip = TRANS("enable support for iFeel tactile feedback mouse");
+  TRIGGER_MG( mgControlsRumbleTrigger, 8.5, mgControlsAccelTrigger, mgControlsPredefined,
+              TRANS("ENABLE RUMBLE"), astrNoYes);
+  mgControlsRumbleTrigger.mg_strTip = TRANS("rumble on gamepads and joysticks that have motors");
 
   mgControlsPredefined.mg_strText = TRANS("LOAD PREDEFINED SETTINGS");
   mgControlsPredefined.mg_iCenterI = 0;
   mgControlsPredefined.mg_boxOnScreen = BoxMediumRow(10, _fGlobalModAdjuster);
   mgControlsPredefined.mg_bfsFontSize = BFS_MEDIUM;
   gm_lhGadgets.AddTail( mgControlsPredefined.mg_lnNode);
-  mgControlsPredefined.mg_pmgUp   = &mgControlsIFeelTrigger;
+  mgControlsPredefined.mg_pmgUp   = &mgControlsRumbleTrigger;
   mgControlsPredefined.mg_pmgDown = &mgControlsButtons;
   mgControlsPredefined.mg_pActivatedFunction = &StartControlsLoadMenu;
   mgControlsPredefined.mg_strTip = TRANS("load one of several predefined control settings");
@@ -4145,13 +4145,13 @@ void CControlsMenu::ObtainActionSettings(void)
   mgControlsInvertTrigger.mg_iSelected = ctrls.ctrl_bInvertLook ? 1 : 0;
   mgControlsSmoothTrigger.mg_iSelected = ctrls.ctrl_bSmoothAxes ? 1 : 0;
   mgControlsAccelTrigger .mg_iSelected = _pShell->GetINDEX("inp_bAllowMouseAcceleration") ? 1 : 0;
-  mgControlsIFeelTrigger .mg_bEnabled = _pShell->GetINDEX("sys_bIFeelEnabled") ? 1 : 0;
-  mgControlsIFeelTrigger .mg_iSelected = _pShell->GetFLOAT("inp_fIFeelGain")>0 ? 1 : 0;
+  mgControlsRumbleTrigger .mg_bEnabled = _pShell->GetINDEX("sys_bRumbleEnabled") ? 1 : 0;
+  mgControlsRumbleTrigger .mg_iSelected = _pShell->GetFLOAT("inp_fRumbleGain")>0 ? 1 : 0;
 
   mgControlsInvertTrigger.ApplyCurrentSelection();
   mgControlsSmoothTrigger.ApplyCurrentSelection();
   mgControlsAccelTrigger .ApplyCurrentSelection();
-  mgControlsIFeelTrigger .ApplyCurrentSelection();
+  mgControlsRumbleTrigger .ApplyCurrentSelection();
 }
 
 void CControlsMenu::ApplyActionSettings(void)
@@ -4165,7 +4165,7 @@ void CControlsMenu::ApplyActionSettings(void)
   BOOL bInvert = mgControlsInvertTrigger.mg_iSelected != 0;
   BOOL bSmooth = mgControlsSmoothTrigger.mg_iSelected != 0;
   BOOL bAccel  = mgControlsAccelTrigger .mg_iSelected != 0;
-  BOOL bIFeel  = mgControlsIFeelTrigger .mg_iSelected != 0;
+  BOOL bRumble  = mgControlsRumbleTrigger .mg_iSelected != 0;
 
   if (INDEX(ctrls.ctrl_fSensitivity)!=INDEX(fSensitivity)) {
     ctrls.ctrl_fSensitivity = fSensitivity;
@@ -4173,7 +4173,7 @@ void CControlsMenu::ApplyActionSettings(void)
   ctrls.ctrl_bInvertLook = bInvert;
   ctrls.ctrl_bSmoothAxes = bSmooth;
   _pShell->SetINDEX("inp_bAllowMouseAcceleration", bAccel);
-  _pShell->SetFLOAT("inp_fIFeelGain", bIFeel ? 1.0f : 0.0f);
+  _pShell->SetFLOAT("inp_fRumbleGain", bRumble ? 1.0f : 0.0f);
   ctrls.CalculateInfluencesForAllAxis();
 }
 

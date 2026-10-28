@@ -43,7 +43,7 @@ return {
       channel = { odd = "weapon0", even = "weapon1" },
       params = { 25, 1, 3, 1 },
     },
-    { ifeel = "Canon_prepare" },
+    { rumble = "Canon_prepare" },
     { charge = "charge_time", pull = 0.25, power_start = false },
     { channel = { odd = "weapon0", even = "weapon1" }, params = { 25, 1, 0, 1 } }, -- the prepare sound off
     { body_anim = "MINIGUN_FIRELONG" },
@@ -60,7 +60,7 @@ return {
       power = "launch_power",
       power_step = "power_step",
     },
-    { ifeel = "Canon" },
+    { rumble = "Canon" },
     { ammo = 1 },
     { range_sound = 30 },
     { release = true, speedup = 2, until_anim = "FIRE" },

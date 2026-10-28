@@ -84,7 +84,7 @@ void CMenuGadget::OnSetFocus( void)
   if( !IsSeparator())
   {
     PlayMenuSound(_psdSelect);
-    IFeel_PlayEffect("Menu_select");
+    Rumble_Play("Menu_select");
   }
 }
 
@@ -182,7 +182,7 @@ void CMGButton::OnActivate( void)
   if( mg_pActivatedFunction!=NULL && mg_bEnabled)
   {
     PlayMenuSound(_psdPress);
-    IFeel_PlayEffect("Menu_press");
+    Rumble_Play("Menu_press");
     _pmgLastActivatedGadget = this;
     (*mg_pActivatedFunction)();
   }
@@ -677,7 +677,7 @@ void CMGEdit::OnActivate(void)
   }
   ASSERT( mg_pstrToChange != NULL);
   PlayMenuSound( _psdPress);
-  IFeel_PlayEffect("Menu_press");
+  Rumble_Play("Menu_press");
   SetText( mg_strText);
   mg_iCursorPos = strlen(mg_strText);
   mg_bEditing = TRUE;
@@ -1161,7 +1161,7 @@ void CMGSlider::Render( CDrawPort *pdp)
 void CMGLevelButton::OnActivate(void)
 {
   PlayMenuSound(_psdPress);
-  IFeel_PlayEffect("Menu_press");
+  Rumble_Play("Menu_press");
   _pGame->gam_strCustomLevel = mg_fnmLevel;
   extern void (*_pAfterLevelChosen)(void);
   _pAfterLevelChosen();
@@ -1409,7 +1409,7 @@ void CMGFileButton::OnActivate(void)
   }
 
   PlayMenuSound(_psdPress);
-  IFeel_PlayEffect("Menu_press");
+  Rumble_Play("Menu_press");
 
   // if loading
   if (!gmLoadSaveMenu.gm_bSave) {
@@ -1549,7 +1549,7 @@ FLOATaabbox2D GetBoxPartHoriz(const FLOATaabbox2D &box, FLOAT fMin, FLOAT fMax)
 void CMGChangePlayer::OnActivate(void)
 {
   PlayMenuSound(_psdPress);
-  IFeel_PlayEffect("Menu_press");
+  Rumble_Play("Menu_press");
   _iLocalPlayer = mg_iLocalPlayer;
   if( _pGame->gm_aiMenuLocalPlayers[ mg_iLocalPlayer] < 0) 
     _pGame->gm_aiMenuLocalPlayers[ mg_iLocalPlayer] = 0;
@@ -1582,7 +1582,7 @@ CMGKeyDefinition::CMGKeyDefinition( void)
 void CMGKeyDefinition::OnActivate(void)
 {
   PlayMenuSound(_psdPress);
-  IFeel_PlayEffect("Menu_press");
+  Rumble_Play("Menu_press");
   SetBindingNames(/*bDefining=*/TRUE);
   mg_iState = RELEASE_RETURN_WAITING;
 }

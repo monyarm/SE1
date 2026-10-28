@@ -43,7 +43,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Templates/Stock_CAnimSet.h>
 #include <Engine/Templates/Stock_CShader.h>
 #include <Engine/Templates/StaticArray.cpp>
-#include <Engine/Base/IFeel.h>
+#include <Engine/Base/Rumble.h>
 #include <Engine/Base/FileSystem.h>
 
 #if PLATFORM_UNIX
@@ -562,31 +562,9 @@ static void SetupSecondaryStorage(void)
 #endif
 }
 
-static void InitIFeel(void) 
+static void InitRumble(void)
 {
-// !!! FIXME : rcg12072001 Move this somewhere else.
-#ifdef PLATFORM_WIN32
-  // init IFeel
-  HWND hwnd = NULL;//GetDesktopWindow();
-  HINSTANCE hInstance = GetModuleHandle(NULL);
-  if(IFeel_InitDevice(hInstance,hwnd))
-  {
-    CTString strDefaultProject = "Data\\Default.ifr";
-    // get project file name for this device
-    CTString strIFeel = IFeel_GetProjectFileName();
-    // if no file name is returned use default file
-    if(strIFeel.Length()==0) strIFeel = strDefaultProject;
-    if(!IFeel_LoadFile(strIFeel))
-    {
-      if(strIFeel!=strDefaultProject)
-      {
-        IFeel_LoadFile(strDefaultProject);
-      }
-    }
-    CPrintF("\n");
-  }
-#endif
-
+  Rumble_Init();
 }
 
 static void InitSystemGammaSettings(void) 
@@ -1017,7 +995,7 @@ ENGINE_API void SE_InitEngine(CTString strGameID)
   _pfdConsoleFont = NULL;
 
   InitSystemGammaSettings();
-  InitIFeel(); // on non win32 platforms this will be optimized out if we play our cards right
+  InitRumble(); // on non win32 platforms this will be optimized out if we play our cards right
 }
 
 
@@ -1111,8 +1089,8 @@ ENGINE_API void SE_EndEngine(void)
   if( _pfdDisplayFont != NULL) { delete _pfdDisplayFont;  _pfdDisplayFont=NULL; }
   if( _pfdConsoleFont != NULL) { delete _pfdConsoleFont;  _pfdConsoleFont=NULL; } 
 
-  // deinit IFeel
-  IFeel_DeleteDevice();
+  // deinit rumble
+  Rumble_End();
 }
 
 

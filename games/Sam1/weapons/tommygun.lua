@@ -73,7 +73,7 @@ return {
   fire_steps = {
     { bullets = true },
     { range_sound = 50 },
-    { ifeel = "Tommygun_fire" },
+    { rumble = "Tommygun_fire" },
     { ammo = 1 },
     { flare = true },
     { anim = "FIRE", loop = true, no_restart = true },

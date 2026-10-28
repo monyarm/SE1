@@ -63,7 +63,7 @@ return {
     { charge = "charge_time" }, -- a grenade flies further the longer it was charged
     { projectile = "Grenade", speed = "launch_speed", power_speed = "power_speed" },
     { range_sound = 10 },
-    { ifeel = "Gnadelauncher" },
+    { rumble = "Gnadelauncher" },
     { ammo = 1 },
     { sound = "Models\\Weapons\\GrenadeLauncher\\Sounds\\_Fire.wav", channel = "weapon0" },
     { body_anim = "MINIGUN_FIRELONG" },

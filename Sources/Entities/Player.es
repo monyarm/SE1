@@ -2762,7 +2762,7 @@ functions:
     if( dmtType==DMT_DROWNING) {
       SetRandomMouthPitch( 0.9f, 1.1f);
       PlaySound( m_soMouth, SOUND_DROWN, SOF_3D);
-      if(_pNetwork->IsPlayerLocal(this)) {IFeel_PlayEffect("WoundWater");}
+      if(_pNetwork->IsPlayerLocal(this)) {Rumble_Play("WoundWater");}
       m_tmMouthSoundLast = _pTimer->CurrentTick();
       PlaySound( m_soLocalAmbientOnce, SOUND_WATERBUBBLES, SOF_3D|SOF_VOLUMETRIC|SOF_LOCAL);
       m_soLocalAmbientOnce.Set3DParameters( 25.0f, 5.0f, 2.0f, Lerp(0.5f, 1.5f, FRnd()) );
@@ -2772,22 +2772,22 @@ functions:
       if (GetFlags()&ENF_ALIVE) {
         // determine corresponding sound
         INDEX iSound;
-        const char *strIFeel = NULL;
+        const char *strRumble = NULL;
         if( m_fDamageAmmount<5.0f) {
           iSound = SOUND_WOUNDWEAK;
-          strIFeel = "WoundWeak";
+          strRumble = "WoundWeak";
         }
         else if( m_fDamageAmmount<25.0f) {
           iSound = SOUND_WOUNDMEDIUM;
-          strIFeel = "WoundMedium";
+          strRumble = "WoundMedium";
         }
         else {
           iSound = SOUND_WOUNDSTRONG;
-          strIFeel = "WoundStrong";
+          strRumble = "WoundStrong";
         }
         if( m_pstState==PST_DIVE) {
           iSound = SOUND_WOUNDWATER;
-          strIFeel = "WoundWater";
+          strRumble = "WoundWater";
         }
         // give some pause inbetween screaming
         TIME tmNow = _pTimer->CurrentTick();
@@ -2796,7 +2796,7 @@ functions:
 		   // override for diving
           SetRandomMouthPitch( 0.9f, 1.1f);
           PlaySound( m_soMouth, iSound, SOF_3D);
-          if(_pNetwork->IsPlayerLocal(this)) {IFeel_PlayEffect((char*)strIFeel);}
+          if(_pNetwork->IsPlayerLocal(this)) {Rumble_Play((char*)strRumble);}
         }
       }
     }
@@ -3680,7 +3680,7 @@ functions:
           // if dived in
           if (pstOld==PST_SWIM && m_pstState == PST_DIVE) {
             PlaySound(m_soFootL, SOUND_DIVEIN, SOF_3D);
-            if(_pNetwork->IsPlayerLocal(this)) {IFeel_PlayEffect("DiveIn");}
+            if(_pNetwork->IsPlayerLocal(this)) {Rumble_Play("DiveIn");}
             m_bMoveSoundLeft = TRUE;
             m_tmMoveSound = _pTimer->CurrentTick();
           // if dived out
@@ -3693,7 +3693,7 @@ functions:
         // if just fell to ground
         if (pstOld==PST_FALL && (m_pstState==PST_STAND||m_pstState==PST_CROUCH)) {
           PlaySound(m_soFootL, SOUND_LAND, SOF_3D);
-          if(_pNetwork->IsPlayerLocal(this)) {IFeel_PlayEffect("Land");}
+          if(_pNetwork->IsPlayerLocal(this)) {Rumble_Play("Land");}
         }
         // change ambience sounds
         if (m_pstState==PST_DIVE) {
@@ -3710,7 +3710,7 @@ functions:
         // play jump sound
         SetDefaultMouthPitch();
         PlaySound(m_soMouth, SOUND_JUMP, SOF_3D);
-        if(_pNetwork->IsPlayerLocal(this)) {IFeel_PlayEffect("Jump");}
+        if(_pNetwork->IsPlayerLocal(this)) {Rumble_Play("Jump");}
         // disallow jumping
         m_ulFlags&=~PLF_JUMPALLOWED;
       }
@@ -4829,10 +4829,10 @@ procedures:
   Death(EDeath eDeath) {
     // stop firing when dead
     ((CPlayerWeapons&)*m_penWeapons).SendEvent(EReleaseWeapon());
-    // stop all looping ifeel effects
+    // stop all looping rumble effects
     if(_pNetwork->IsPlayerLocal(this))
     {
-      IFeel_StopEffect("Minigun_rotate");
+      Rumble_Stop("Minigun_rotate");
     }
 
     // if in single player, or if this is a predictor entity
@@ -4979,11 +4979,11 @@ procedures:
     if (m_pstState==PST_DIVE) {
       SetDefaultMouthPitch();
       PlaySound(m_soMouth, SOUND_DEATHWATER, SOF_3D);
-      if(_pNetwork->IsPlayerLocal(this)) {IFeel_PlayEffect("DeathWater");}
+      if(_pNetwork->IsPlayerLocal(this)) {Rumble_Play("DeathWater");}
     } else {
       SetDefaultMouthPitch();
       PlaySound(m_soMouth, SOUND_DEATH, SOF_3D);
-      if(_pNetwork->IsPlayerLocal(this)) {IFeel_PlayEffect("Death");}
+      if(_pNetwork->IsPlayerLocal(this)) {Rumble_Play("Death");}
     }
 
     // initialize death camera view
@@ -5916,7 +5916,7 @@ procedures:
           // play jump sound
           SetDefaultMouthPitch();
           PlaySound(m_soMouth, SOUND_JUMP, SOF_3D);
-          if(_pNetwork->IsPlayerLocal(this)) {IFeel_PlayEffect("Jump");}
+          if(_pNetwork->IsPlayerLocal(this)) {Rumble_Play("Jump");}
         }
         resume;
       }

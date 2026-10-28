@@ -85,7 +85,7 @@ return {
     { bullets = true },
     { recoil = true },
     { range_sound = 60 },
-    { ifeel = "Snglshotgun_fire" },
+    { rumble = "Snglshotgun_fire" },
     { ammo = 1 },
     { flare = true },
     { light = 4 }, -- the colt/shotgun light animation

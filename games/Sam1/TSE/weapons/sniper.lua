@@ -56,7 +56,7 @@ return {
       channel = "weapon0",
       params = { coop = { 50, 5, 1.5, 1 }, dm = { 250, 75, 1.5, 1 } },
     },
-    { ifeel = "SniperFire" },
+    { rumble = "SniperFire" },
     { anim = "FIRE" },
     { wait = "shell_delay" },
     {

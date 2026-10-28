@@ -467,10 +467,10 @@ static float RunListStep(CPlayerWeapons *pw, const char *strList, int iStep)
     }
   } else if (step["range_sound"].valid()) {
     pw->SpawnRangeSound(Number(pw, step["range_sound"]));
-  } else if (step["ifeel"].valid()) {
-    if (_pNetwork->IsPlayerLocal(pw->m_penPlayer)) IFeel_PlayEffect(step["ifeel"].get<std::string>().c_str());
-  } else if (step["ifeel_stop"].valid()) {
-    if (_pNetwork->IsPlayerLocal(pw->m_penPlayer)) IFeel_StopEffect(step["ifeel_stop"].get<std::string>().c_str());
+  } else if (step["rumble"].valid()) {
+    if (_pNetwork->IsPlayerLocal(pw->m_penPlayer)) Rumble_Play(step["rumble"].get<std::string>().c_str());
+  } else if (step["rumble_stop"].valid()) {
+    if (_pNetwork->IsPlayerLocal(pw->m_penPlayer)) Rumble_Stop(step["rumble_stop"].get<std::string>().c_str());
   } else if (step["flame_times"].valid()) {
     // the flamer's stream starts / stops now (its particles read these)
     WD_GameFlameTimes(pw, step["flame_times"].get<std::string>() == "start");
@@ -584,7 +584,7 @@ static float RunListStep(CPlayerWeapons *pw, const char *strList, int iStep)
         FatalError("weapons.lua: %s", strError);
       }
     }
-    if (swing["ifeel"].valid() && _pNetwork->IsPlayerLocal(pw->m_penPlayer)) IFeel_PlayEffect(swing["ifeel"].get<std::string>().c_str());
+    if (swing["rumble"].valid() && _pNetwork->IsPlayerLocal(pw->m_penPlayer)) Rumble_Play(swing["rumble"].get<std::string>().c_str());
     pw->m_moWeapon.PlayAnim(pw->m_iAnim, 0);
   } else if (step["melee"].valid() && step["melee"].get_type() == sol::type::string) {
     // melee = "chainsaw": one cut, its damage scaled by `scale` (damage is per second)

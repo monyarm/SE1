@@ -233,11 +233,11 @@ procedures:
       {
         switch (m_puitType)
         {
-          case PUIT_INVISIB:  IFeel_PlayEffect("PU_Invulnerability"); break;
-          case PUIT_INVULNER: IFeel_PlayEffect("PU_Invulnerability"); break;
-          case PUIT_DAMAGE:   IFeel_PlayEffect("PU_Invulnerability"); break;
-          case PUIT_SPEED:    IFeel_PlayEffect("PU_FastShoes"); break; 
-          case PUIT_BOMB:     IFeel_PlayEffect("PU_SeriousBomb"); break; 
+          case PUIT_INVISIB:  Rumble_Play("PU_Invulnerability"); break;
+          case PUIT_INVULNER: Rumble_Play("PU_Invulnerability"); break;
+          case PUIT_DAMAGE:   Rumble_Play("PU_Invulnerability"); break;
+          case PUIT_SPEED:    Rumble_Play("PU_FastShoes"); break; 
+          case PUIT_BOMB:     Rumble_Play("PU_SeriousBomb"); break; 
         }
       }
       
