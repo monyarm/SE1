@@ -93,8 +93,6 @@ CTString _strModName;
 CTString _strModURL;
 // global string with current MOD extension (for adding to dlls)
 CTString _strModExt;
-// global string with CD path (for minimal installations)
-CTFileName _fnmCDPath;
 
 // include/exclude lists for base dir writing/browsing
 CDynamicStackArray<CTFileName> _afnmBaseWriteInc;
@@ -248,28 +246,6 @@ void InitStreams(void)
        UNZIPAddArchive( _fnmApplicationPath + _fnmMod + ((*files)[i]) );
      }
      delete files;
-  }
-
-  // if there is a CD path
-  if (_fnmCDPath!="") {
-    // for each group file on the CD
-    files = _pFileSystem->FindFiles(_fnmCDPath, "*.gro");
-    max = files->Count();
-    for (i = 0; i < max; i++) {
-      UNZIPAddArchive( _fnmCDPath + ((*files)[i]) );
-    }
-    delete files;
-
-    // if there is a mod active
-    if (_fnmMod!="") {
-      // for each group file in mod directory
-      files = _pFileSystem->FindFiles(_fnmCDPath+_fnmMod, "*.gro");
-      max = files->Count();
-      for (i = 0; i < max; i++) {
-        UNZIPAddArchive( _fnmCDPath + _fnmMod + ((*files)[i]) );
-      }
-      delete files;
-    }
   }
 
   // try to
@@ -1616,23 +1592,6 @@ static INDEX ExpandFilePath_read(ULONG ulType, const CTFileName &fnmFile, CTFile
     }
   }
 
-  // finally, try in the CD path
-  if (_fnmCDPath!="") {
-
-    // if a mod is active
-    if (_fnmMod!="") {
-      // first try in the mod's dir
-      fnmExpanded = _fnmCDPath + _fnmMod + convertWindow1251ToUtf8(fnmFile);
-      if (IsFileReadable_internal(fnmExpanded)) {
-        return EFP_FILE;
-      }
-    }
-
-    fnmExpanded = _fnmCDPath + convertWindow1251ToUtf8(fnmFile);
-    if (IsFileReadable_internal(fnmExpanded)) {
-      return EFP_FILE;
-    }
-  }
   return EFP_NONE;
 }
 

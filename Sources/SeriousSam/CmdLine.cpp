@@ -117,8 +117,6 @@ void ParseCommandLine(CTString strCmd)
       if (strMod!="SeriousSam") { // (we ignore default mod - always use base dir in that case)
         _fnmMod = "Mods\\"+strMod+"\\";
       }
-    } else if (strWord=="+cdpath") {
-      _fnmCDPath = GetNextParam();
 #ifdef PLATFORM_UNIX
     } else if (strWord=="+portable") {
       _bPortableVersion = TRUE; // portable version (all user files stored in game dir)

@@ -441,7 +441,6 @@ void StartNextDemo(void)
   }
 }
 
-BOOL _bCDPathFound = FALSE;
 
 BOOL FileExistsOnHD(const CTString &strFile)
 {
@@ -1749,43 +1748,6 @@ int PASCAL WinMain( HINSTANCE hInstance, HINSTANCE hPrevInstance,
 
 // !!! FIXME: rcg01052002 This should really get dumped to the game's
 // !!! FIXME: rcg01052002  console so it's in the log file, too.
-#ifdef BETAEXPIRE
-static inline void check_beta(void)
-{
-  bool bail = false;
-
-  setbuf(stderr, NULL);
-  fprintf(stderr, "\n\n\n");
-  fprintf(stderr, "*********************************************************\n");
-  fprintf(stderr, "*********************************************************\n");
-  fprintf(stderr, "*********************************************************\n");
-  fprintf(stderr, "*********************************************************\n");
-  fprintf(stderr, "*********************************************************\n");
-
-  if ( time(NULL) > (BETAEXPIRE + 30 * 24 * 60 * 60) ) {
-    fprintf(stderr,
-            "Sorry, but this beta of the game has expired, and will no\n"
-            " longer run. This is to prevent tech support on out-of-date\n"
-            " and prerelease versions of the game. Please go to\n"
-            " http://www.croteam.com/ for information on getting a release\n"
-            " version that does not expire.\n");
-    bail = true;
-  } else {
-    fprintf(stderr, "     Warning: This is a beta version of SERIOUS SAM.\n");
-  }
-
-  fprintf(stderr, "*********************************************************\n");
-  fprintf(stderr, "*********************************************************\n");
-  fprintf(stderr, "*********************************************************\n");
-  fprintf(stderr, "*********************************************************\n");
-  fprintf(stderr, "*********************************************************\n");
-  fprintf(stderr, "\n\n\n");
-
-  if (bail) {
-    _exit(0);
-  }
-} // check_beta
-#endif
 
 
 // !!! FIXME: rcg01102002 This should really get dumped to the game's
@@ -1808,7 +1770,7 @@ static inline void warn_profiling(void)
   fprintf(stderr, "*********************************************************\n");
   fprintf(stderr, "*********************************************************\n");
   fprintf(stderr, "\n\n\n");
-} // check_beta
+} // warn_profiling
 #endif
 
 
@@ -1952,10 +1914,6 @@ static bool se1_detect_profile(int argc, char **argv) {
 
 int main(int argc, char **argv)
 {
-  #ifdef BETAEXPIRE
-    // !!! FIXME: This is Unix-centric (at least, non-win32) if put in main().
-    check_beta();
-  #endif
 
   #ifdef PROFILING_ENABLED
     // !!! FIXME: This is Unix-centric (at least, non-win32) if put in main().

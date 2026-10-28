@@ -109,7 +109,7 @@ void LoadLevelsList(void)
 
   // list the levels directory with subdirs
   CDynamicStackArray<CTFileName> afnmDir;
-  MakeDirList(afnmDir, CTString("Levels\\"), CTString("*.wld"), DLI_RECURSIVE|DLI_SEARCHCD);
+  MakeDirList(afnmDir, CTString("Levels\\"), CTString("*.wld"), DLI_RECURSIVE);
 
   // for each file in the directory
   for (INDEX i=0; i<afnmDir.Count(); i++) {

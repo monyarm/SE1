@@ -291,9 +291,7 @@ void ReadZIPDirectory_t(CTFileName *pfnmZip)
   }
 
   // check if the zip is from a mod
-  BOOL bMod = 
-    pfnmZip->HasPrefix(_fnmApplicationPath+"Mods/") || 
-    pfnmZip->HasPrefix(_fnmCDPath+"Mods/");
+  BOOL bMod = pfnmZip->HasPrefix(_fnmApplicationPath+"Mods/");
 
   // go to the beginning of the central dir
   fseek(f, eod.eod_slDirOffsetInFile, SEEK_SET);
@@ -441,26 +439,8 @@ void ReadOneArchiveDir_t(CTFileName &fnm)
 // first (and therefore wins a same-name lookup).
 static INDEX LegacyArchivePriority(const CTFileName &fnm)
 {
-#ifdef PLATFORM_WIN32
-  // find if it is in a mod or on CD
-  BOOL bMod   = fnm.HasPrefix(_fnmApplicationPath+"Mods\\");
-  BOOL bCD    = fnm.HasPrefix(_fnmCDPath);
-  BOOL bModCD = fnm.HasPrefix(_fnmCDPath+"Mods\\");
-#else
-  BOOL bMod   = fnm.HasPrefix(_fnmApplicationPath+"Mods/");
-  BOOL bCD    = fnm.HasPrefix(_fnmCDPath);
-  BOOL bModCD = fnm.HasPrefix(_fnmCDPath+"Mods/");
-#endif
-
-  if (bMod) {
-    return 3;
-  } else if (bModCD) {
-    return 2;
-  } else if (bCD) {
-    return 0;
-  } else {
-    return 1;
-  }
+  // a mod's archives above the base game's
+  return fnm.HasPrefix(_fnmApplicationPath+"Mods/") ? 3 : 1;
 }
 
 // Read order (earlier read wins, since UNZIPOpen_t returns the first match):

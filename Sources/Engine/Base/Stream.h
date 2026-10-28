@@ -380,7 +380,6 @@ ENGINE_API INDEX ExpandFilePath(ULONG ulType, const CTFileName &fnmFile, CTFileN
 
 // these are input flags for directory reading
 #define DLI_RECURSIVE  (1UL<<0)  // recurse into subdirs
-#define DLI_SEARCHCD   (1UL<<1)  // search the CD path also
 // make a list of all files in a directory
 ENGINE_API void MakeDirList(
   CDynamicStackArray<CTFileName> &adeDir, 
@@ -402,8 +401,6 @@ ENGINE_API extern CTString _strModName;
 ENGINE_API extern CTString _strModURL;
 // global string with current MOD extension (for adding to dlls)
 ENGINE_API extern CTString _strModExt;
-// global string with CD path (for minimal installations)
-ENGINE_API extern CTFileName _fnmCDPath;
 // global string with filename of the started application
 ENGINE_API extern CTFileName _fnmApplicationExe;
 #ifdef PLATFORM_UNIX

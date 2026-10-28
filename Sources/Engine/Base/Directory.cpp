@@ -138,7 +138,6 @@ ENGINE_API void MakeDirList(
 {
   afnmDir.PopAll();
   BOOL bRecursive = ulFlags&DLI_RECURSIVE;
-  BOOL bSearchCD  = ulFlags&DLI_SEARCHCD;
 
   // make one temporary array
   CDynamicStackArray<CTFileName> afnm;
@@ -148,18 +147,11 @@ ENGINE_API void MakeDirList(
       &_afnmBaseBrowseInc, &_afnmBaseBrowseExc);
     FillDirList_internal(_fnmApplicationPath, afnm, fnmDir, fnmPattern, bRecursive,
       &_afnmBaseBrowseInc, &_afnmBaseBrowseExc);
-    if (bSearchCD) {
-      FillDirList_internal(_fnmCDPath, afnm, fnmDir, fnmPattern, bRecursive,
-      &_afnmBaseBrowseInc, &_afnmBaseBrowseExc);
-    }
     FillDirList_internal(_fnmUserDir+_fnmMod, afnm, fnmDir, fnmPattern, bRecursive, NULL, NULL);
     FillDirList_internal(_fnmApplicationPath+_fnmMod, afnm, fnmDir, fnmPattern, bRecursive, NULL, NULL);
   } else {
     FillDirList_internal(_fnmUserDir, afnm, fnmDir, fnmPattern, bRecursive, NULL, NULL);
     FillDirList_internal(_fnmApplicationPath, afnm, fnmDir, fnmPattern, bRecursive, NULL, NULL);
-    if (bSearchCD) {
-      FillDirList_internal(_fnmCDPath, afnm, fnmDir, fnmPattern, bRecursive, NULL, NULL);
-    }
   }
 
   // for each file in zip archives
