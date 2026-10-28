@@ -15,97 +15,24 @@ plan. Ordered roughly by the recommended implementation sequence.
   - SE2's Macro
   - Revolution's BromScript: closed source, so study only its observable behaviour,
     never its code or assets
-- **Runtime (delivered).** `Sources/Engine/Script/Se1Lua.*`:
-  - **VMs:** LuaJIT, or the vendored PUC Lua 5.1.5 where LuaJIT is missing
-    (`SE1_LUA=auto|luajit|lua51`). Both run exactly the Lua 5.1 language: no 5.2
-    compat, and `bit` on both (LuaBitOp on PUC). `Se1LuaBackend.cpp` is the only
-    code that knows which VM is built.
-  - **Sandbox, the only protection:** no `io`, `os`, `debug`, `package` or `jit`,
-    no code loading except `require`, and no precompiled chunks. There is no
-    instruction budget or memory cap, since both would need the JIT off.
-  - **Mods ship Lua:** scripts resolve through the content VFS first, then the
-    game's shipped `games/` directories.
-  - **Same result on every machine:** `pairs` iterates in sorted key order (LuaJIT
-    seeds its string hashes per run, and both VMs order table keys by address),
-    `next` is not available, and `math.random` is one generator of ours on both VMs
-    and every platform.
-  - `--lua-selftest` checks all of this on whichever VM is built.
-- **UI layouts in Lua.** Done for the HUD: each preset's `ui/hud/<preset>.lua`
-  draws it with C++ primitives (`border`, `icon`, `text`, `bar`, value colours,
-  shakes) and two C++ blocks (the enemies counter, the multiplayer list); there is
-  no C++ fallback. Done for the menus that are lists of buttons and option
-  forms (see FEATURES.md); left: UI Settings (its live preview stays a C++
-  widget), Select Players, the player profile and controls, and the special
-  screens, which stay C++ unless they turn out to be layouts.
-- **Entities in Lua, ammo and weapons first.** Gameplay Lua runs in lockstep on
-  every machine, so it only runs when definitions load (once per process), its result
-  is turned into C++ arrays, and a checksum of those joins the network file check
-  (`SE_LuaAddCRC`). State stays in the existing properties; every existing entry
-  keeps its old number as `id` (new ones may leave it out until a new level format
-  exists).
-  - **E1, ammo (done):** `games/Sam1/ammo.lua` (and TSE's layer) define the ammo
-    types (max, mana value, name, take-ammo bit) and the pickups (what each gives).
-    The player's ammo and `AmmoPack`'s amounts are no longer properties: they are
-    per-type arrays saved by type name (chunks `AMMN`, `APAK`), so a mod type needs
-    no C++. Old levels still load: their pack amounts are read through
-    `CEntity::GetRetiredProperty`, mapped by each type's `old_pack`, and the retired
-    numbers are listed in `tools/golden-ids.py`. Left in C++: the
-    pickups' models.
+- **UI layouts in Lua.** The HUD and the button-list and option-form menus are done
+  (see FEATURES.md). Left: UI Settings (its live preview stays a C++ widget), Select
+  Players, the player profile and controls, and the special screens, which stay C++
+  unless they turn out to be layouts.
+- **Entities in Lua: what is left of ammo and weapons.** Ammo, weapons, projectiles and
+  hooks are data (see FEATURES.md). Left:
+  - The pickups' models (ammo packs) are still C++.
   - **WorldEditor is broken for ammo packs** until the dehardcoding is finished:
     their per-type amounts have no static properties for its property sheet to edit,
     and saving extra types into levels waits for the new level format. Editor support
     (data-driven editable fields) is delegated to the editor work below.
-  - **E2, weapon data (done for gameplay):** `games/Sam1/weapons.lua` with the
-    TFE and TSE layers: ids, pickups, names and Netricsa messages, ammo type,
-    starting ammo, the number-key slots, the next/previous order and the
-    out-of-ammo fallbacks, the HUD's icons, ammo-list order and weapon row, and
-    each weapon's view-model placement and firing source (was `WeaponPositions.h`).
-    Recoil needs nothing: Croteam left it all commented out.
-  - **E3, firing numbers (done for hitscan):** each weapon's `fire` table holds
-    range, damage, pellets, spread, jitter, bullet size, melee reach and the sniper's
-    zoomed values, each a number or `{ coop, dm }`. Left: projectile damage (it lives
-    in `Projectile.es`), the shotgun pellet patterns and the fire timings.
-  - **E3, remaining (done):** the fixed fire delays (`shell_delay`, `refire`,
-    `fire_delay`, `start_delay`, with `{ coop, dm }` pairs) and the shotgun pellet
-    patterns are in the fire tables; waits on animation length stay, since they
-    follow the model.
-  - **Projectiles (done):** `projectiles.lua` holds the player weapons' rocket,
-    grenade, flame, laser bolt and cannonball numbers (speed, fly time, damage,
-    explosion), and the weapons' fire tables their launch strength. A cannonball uses
-    them only when a player fired it; level cannons and enemy projectile types keep
-    their C++ numbers until those are dehardcoded.
-  - **E4, hooks (done):** `hooks.lua` (base ships none) may define `on_pickup`
-    (ammo items, packs and weapons: refuse, or change the amounts), `on_fire` (once
-    per trigger pull: cancel, or scale the damage of its hitscan, projectiles and
-    cannonball, kept in a property so saves and joining clients agree) and
-    `on_damage` (damage players deal or take, through the engine's `_pDamageFilter`;
-    return the new amount). A hook gets a snapshot (`ctx`: health, armor, weapon,
-    coop, ammo, max ammo) plus `give_ammo`, `message` and `play_sound`, which work
-    only during its call; `math.random` is reseeded from the player's own random
-    sequence first. Prediction copies skip hooks. Which hooks exist joins the network
-    checksum, but not their code: the mod-list check (see Network consistency) has to
-    cover that.
-  - **E5, weapons described in full (done for the stock weapons):** a weapon's
-    `weapons.lua` entry describes its view and third-person models (by path from the
-    installed game, with an optional second model and second item), animations by
-    name, body stance and the steps of its shots, so no stock weapon has C++ cases,
-    components or fire procedures left; the removed procedures' state codes are retired
-    to the generic ones (`FireData`, `FireDataStart`, `FireDataStop`, `FireDataSingle`,
-    `FireDataReload`). Step lists: `fire_steps` (run by `FireData` while fire is held),
-    `start_steps`/`stop_steps` around a burst, `reload_steps`, `bring_up_steps`/
-    `put_down_steps`/`ready_steps`, and the spinning weapon's lists (below). Steps and
-    weapon fields are documented in `games/Sam1/weapons.lua` and
-    `Sources/Entities/Common/WeaponData.h`. Assets are precached from the data paths.
-    Still C++ (and next): the minigun's spin is a generic spinning-weapon kind
+  - The minigun's spin is a generic spinning-weapon kind
     (`MiniGunSpinUp`/`MiniGunFire`/`MiniGunSpinDown`, driven by `spin_up_steps`,
-    `shot_steps`, `smoke_steps`, ...), not steps; and the scoped shot (the sniper's
-    imprecision and trail) is TSE's. Projectiles are launched by their class's type name
-    (`projectile = "Rocket"`, with offset, speed/power, `chain`, `class =
-    "cannonball"`), and bullets are one hitscan shaped by the weapon's fire numbers
-    (pattern, jitter, size). TSE-only behaviour goes through `Sam1/TSE/Common/HudGameData.h`. The sniper's
-    zoom (`zoom`), the chainsaw's view shake (`cut_shake`) and the flamer's particle
-    source are data now, and body stances are animation names (`<BODY>_<STATE>`,
-    `<BODY>_SWIM_<STATE>`), so a new stance needs only the player model's animations.
+    `shot_steps`, `smoke_steps`, ...), not steps.
+  - The scoped shot (the sniper's imprecision and trail) is TSE's C++.
+  - Level cannons and enemy projectile types keep their C++ numbers.
+  - Hooks' code is not in the network checksum (only which hooks exist): the mod-list
+    check (see Network consistency) has to cover that.
 - **API surface.** Expose the Classics Patch API shape (the SE1 precedent) plus a
   BromScript-style `RegisterHook` entry point, with a minimal library set: Core,
   Shell, Timer, Message, World, Entities.
@@ -175,45 +102,7 @@ plan. Ordered roughly by the recommended implementation sequence.
 
 ## Save format
 
-- **Our own save format; original saves are not supported (the OpenMW way).** Done:
-  - `golden-ids` checks only level classes (`tools/level-classes.txt`); runtime classes
-    (`tools/runtime-classes.txt`) are not frozen.
-  - ECC emits each property's member name and, per state code, its procedure, resume
-    ordinal, source hash and whether the procedure takes `EVoid`.
-  - A session snapshot (save, demo, network join; session state version 3) stores
-    properties by member name and state frames by (class, procedure, ordinal, hash).
-    On load an unchanged frame resumes exactly; a changed one restarts its procedure
-    if it takes `EVoid`, else its caller gets `EEnd`; the bottom frame (`Main`) keeps
-    its code, with a warning. Levels keep the numbered layout.
-  - Loading an original save (version < 3) says "Saves from the original game are not
-    supported."
-  - Gameplay scripts (ammo, weapons, projectiles, hooks and what they pull in) load at
-    every level start from the files. A save holds copies of those scripts and of its
-    level's `.wld`; loading it runs the copies until the next level change.
-  - A demo holds its level only (no scripts). `RecordDemo("name")` / `StopDemo()`
-    record from the console.
-  - Our own demos, `tools/demos/se1-{tfe,tse}.dem`, run in `check.sh`. On TechTest,
-    `TestArena` spawns one of every regular enemy (blind and deaf until hit),
-    `ctl_bAimAtEnemies` turns the player's input at the nearest one, and the player
-    cycles every weapon in short bursts until all are dead (`tools/record-demo.sh`;
-    `tools/demo-hits.py` lists which weapon hit which enemy).
-  - A demo checks behaviour: every second (`dem_iBehaviourTicks`) it records each
-    player, enemy, projectile and item (position, heading, health, ammo, kills ...)
-    and every damage done since (who, with which weapon, to whom, type, amount).
-    Playback compares; the first difference prints `Demo desync at ...` with the
-    lines that differ, so a weapon doing less damage or missing shows as its hit.
-    A change in behaviour means re-recording the demos.
-  - A save stores its state (the behaviour record, every comparable property by
-    `Class.member`, think timer and state stack) and loading compares: `Save check:
-    N lines match` or the lines that differ. `tools/save-test.sh` saves and loads in
-    the middle of the arena fight; `check.sh` runs it for both games.
-  - A property is saved under its declaring class too (`CEnemyBase.m_fViewAngle`):
-    some classes declare a member of the same name as their base's.
-  - Runtime classes carry no retirements (no `retired` procedures or never-true
-    branches in `PlayerWeapons`, no ammo `old_save`). Original demos are refused
-    like original saves.
-- **Still to do:**
-  - The minigun's spin as steps.
+- Our own save format is done (see FEATURES.md). Still to do:
   - Bosses in the test demos: the arena (`TestArena`) spawns one of every regular enemy
     and skips the bosses (Devil, Summoner, Exotech Larva, Air Elemental, the lava
     Elemental, BigHead, Santa) for their health; add them later.
@@ -243,6 +132,8 @@ plan. Ordered roughly by the recommended implementation sequence.
   map) so features can be exercised without the games and the base/`none` entities have
   assets.
 - Lets `none` (and CI/smoke) run a real level built from base entities.
+- **Make `games/base` a playable game**, enough that the smoke, demo and save tests
+  can run on it in CI without the retail data.
 
 ## HUD subsystem
 
@@ -300,17 +191,45 @@ plan. Ordered roughly by the recommended implementation sequence.
   cost one debugging round on the CompModels `placement` table). Parse the generated
   TOML and compare against the source data it was extracted from.
 
-## Packaging / CI
+## Build, packaging and CI
 
-- **Replace the legacy packaging with Nix.** The old packaging/CI paths still reference
-  the removed `Sam*` trees and are **broken**: `.github/workflows/cibuild.yml`,
-  `build-linux*demo.sh`, `appimage/`, `flatpak/`, `debian/`, and `templates/` must be
-  removed or reworked. (Not touched by the MVP — documentation only, per its scope.)
-- **C++17 toolchain tradeoff.** The MVP requires **C++17** (toml++). This **drops
-  VS6 / retro Win95-98 toolchains.** Decide whether retro builds are dropped, pinned to
-  a frozen branch, or given a C++11 fallback.
+- **Nix flake.** `packages` and `checks` for Linux and macOS (x86_64, aarch64), and
+  `legacyPackages.<system>.cross.<target>` for every other supported platform: Windows
+  (MinGW + SDL2), Linux i686, armv7l, riscv64, loongarch64, ppc64le and mipsel,
+  FreeBSD, NetBSD and OpenBSD. A target is a nixpkgs cross system or a custom
+  toolchain plus SDL port, so the Vita and Switch forks plug in as new targets when
+  they are merged. CMake stays the build system.
+- **Remove the legacy packaging.** `.github/workflows/cibuild.yml`,
+  `build-linux*demo.sh`, `build-appimage.sh`, `run_*.sh`, `appimage/`, `flatpak/`,
+  `debian/`, `templates/` and `man/` still reference the removed `Sam*` trees and are
+  broken. Distro packaging (AppImage, flatpak) comes back later, built by Nix.
+- **Tests in CTest.** Each check (self-check flags, golden IDs, Lua lint, smoke, demo,
+  save and HUD tests) becomes a labelled CTest test; the tests that need retail game
+  data skip without it. `tools/check.sh` becomes a thin wrapper.
+- **Nix CI.** GitHub Actions: `nix-eval-jobs` builds the matrix from the flake outputs
+  (skipping what is already cached), one build job per output, the `se1` Cachix cache,
+  a results job naming the outputs that failed, and an artifact per target (a tag
+  makes a release). The smoke, demo and save tests stay out of CI until it can reach
+  the game data, or until `games/base` is playable (see Base test assets).
+- **No retro toolchains.** C++17 is required and MSVC is not a target, which drops VS6
+  and Win95/98 builds.
+- **e2k (Elbrus).** The upstream ifdefs stay but are untested: the only compiler is
+  MCST's proprietary LCC, and nixpkgs has no e2k toolchain. Look into whether it can
+  be built or tested at all.
 - Non-portable build-dir include alias for the `EntitiesMP/` prefix (Task 6) must be
   replaced for Windows.
+
+## Tools in Qt
+
+- **Port the editors to Qt.** WorldEditor, Modeler, SeriousSkaStudio and the other MFC
+  tools are Windows-only and unbuilt; rewrite them in Qt so they build on every
+  platform (and in CI). The MFC sources stay as reference until the Qt versions land.
+
+## Level format
+
+- **A new level package.** A zip/7z holding the level as JSON, a thumbnail image, and
+  an optional `content/` folder that is loaded as an extra mod for that level only.
+  This is also where new entity types, extra ammo types and new ids go (see Scripting).
 
 ## Content VFS: extension-agnostic lookup
 
@@ -353,9 +272,6 @@ plan. Ordered roughly by the recommended implementation sequence.
     content VFS, in load order;
   - the build's commit hash (the build-id version);
   - the mod list: the content menu's enabled sources and their order.
-- Until then the module checksum reads the file the loader really opened
-  (`CDynamicLoader::GetPath`) under its logical name, so a run from the build tree
-  can host.
 
 ## Version handling
 
@@ -366,8 +282,6 @@ plan. Ordered roughly by the recommended implementation sequence.
 
 ## Config
 
-- **`--dump-config` with an unknown token should error** like `--print-game-info`
-  (currently silently ignored).
 - **Stricter `[game.<name>]` validation** (required keys, bad values, duplicate ids).
 
 ## Demo replay fidelity
@@ -386,8 +300,6 @@ plan. Ordered roughly by the recommended implementation sequence.
 Small correctness/robustness items captured during the MVP reviews, to fold into the
 relevant follow-up work (not blockers):
 
-- `SE_VfsAddDir` should `lstat` and **skip symlinked directories**, plus add a depth
-  guard (mirror `SE_ConfigLoad`'s bounded `games/**` scan).
 - `--print-game-info` positional-path handling: detection honours `--folder` but not a
   bare positional path.
 - Strict **install metadata names** when a system install is used.
@@ -395,10 +307,17 @@ relevant follow-up work (not blockers):
   profile-driven `_strModExt` is applied, so it can go stale.
 - **Steam/GOG install auto-detect**: default is currently `--folder` else cwd; add
   auto-detection of the standard install locations.
-- Cleanup: dead `Sources/EntitiesMP/` left in place; `XPLUS` configure-time `.es` copy
-  can dirty frozen overlay `.es`; `check.sh` should hard-FAIL a missing self-check flag
-  rather than SKIP; `Se1GameInfo.h` should include `Engine/Base/Base.h` not `CTString.h`.
+- Cleanup: `XPLUS` configure-time `.es` copy can dirty frozen overlay `.es`;
+  `Se1GameInfo.h` should include `Engine/Base/Base.h` not `CTString.h`.
 
 - **UI Settings "Show Weapon" preview.** `hud_bShowWeapon` hides the first-person
   weapon, which only exists in a running level; the HUD preview has no world to draw
   it in, so the toggle changes nothing there.
+
+## Licensing
+
+- **Ask Croteam for an "or later" grant.** Their source headers say "version 2 of the
+  GNU General Public License" with no "or any later version", so the engine is
+  GPLv2-only and no part of it can be relicensed as GPLv3 (the "later version" text in
+  `LICENSE` is the GPL's own §9 and its "How to Apply" template, not a grant). A grant
+  from Croteam would allow GPLv3 parts and GPLv3 dependencies.
