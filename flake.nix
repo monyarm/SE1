@@ -19,7 +19,53 @@
       buildId = "${builtins.substring 0 4 date}.${builtins.substring 4 2 date}.${builtins.substring 6 2 date}-${
         self.shortRev or self.dirtyShortRev or "dirty"
       }";
-      parts = pkgs: pkgs.callPackage ./nix/parts.nix { inherit buildId; };
+      # nixpkgs' SDL3 turns ibus on for every Unix but dbus only on Linux, and ibus
+      # needs dbus: off on the BSDs. (Its package asserts that on evaluation, so
+      # `prev.sdl3.override` can't reach it; the package is called afresh.)
+      fixups =
+        pkgs:
+        if pkgs.stdenv.hostPlatform.isBSD then
+          pkgs.appendOverlays [
+            (final: prev: {
+              sdl3 = final.callPackage "${nixpkgs}/pkgs/by-name/sd/sdl3/package.nix" { ibusSupport = false; };
+            })
+          ]
+        else
+          pkgs;
+      parts = pkgs: (fixups pkgs).callPackage ./nix/parts.nix { inherit buildId; };
+
+      # Cross targets, built from any of the systems above. A target is the name of a
+      # nixpkgs `pkgsCross` set, a crossSystem attrset, or a function from the build
+      # machine's pkgs to a package set: the last is how a console port with its own
+      # toolchain and SDL (the Vita and Switch forks) plugs in.
+      crossTargets = {
+        windows = "ucrt64";
+        windows-xp = {
+          config = "i686-w64-mingw32";
+          libc = "msvcrt";
+        };
+        linux-i686 = "gnu32";
+        linux-armv7l = "armv7l-hf-multiplatform";
+        linux-riscv64 = "riscv64";
+        linux-loongarch64 = "loongarch64-linux";
+        linux-ppc64le = "powernv";
+        linux-mipsel = "mipsel-linux-gnu";
+        freebsd-x86_64 = "x86_64-freebsd";
+        freebsd-aarch64 = "aarch64-freebsd";
+        netbsd-x86_64 = "x86_64-netbsd";
+        openbsd-x86_64 = "x86_64-openbsd";
+      };
+      crossPkgs =
+        pkgs: target:
+        if builtins.isString target then
+          pkgs.pkgsCross.${target}
+        else if builtins.isFunction target then
+          target pkgs
+        else
+          import nixpkgs {
+            localSystem = pkgs.stdenv.buildPlatform.system;
+            crossSystem = target;
+          };
     in
     {
       packages = forSystems (
@@ -40,5 +86,10 @@
           default = p.se1;
         }
       );
+
+      # legacyPackages.<build system>.cross.<target>.{se1,engine,game,exe,tools,...}
+      legacyPackages = forSystems (pkgs: {
+        cross = lib.mapAttrs (_: target: parts (crossPkgs pkgs target)) crossTargets;
+      });
     };
 }

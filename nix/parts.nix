@@ -24,6 +24,8 @@
 
 let
   fs = lib.fileset;
+  # LuaJIT where it runs, else the vendored PUC Lua 5.1 (loongarch64, ppc64le, ...)
+  withLuajit = lib.meta.availableOn stdenv.hostPlatform luajit;
   root = ../.;
   src = fileset: fs.toSource { inherit root fileset; };
 
@@ -96,13 +98,14 @@ let
         libvorbis
         libogg
         mpg123
-        luajit
-      ];
+      ]
+      ++ lib.optional withLuajit luajit;
       cmakeFlags = [
         "-DCMAKE_BUILD_TYPE=Release"
         "-DLOCAL_INSTALL=ON"
         "-DSE1_PARTS=${lib.concatStringsSep ";" parts}"
         "-DECC=${ecc}/bin/ecc"
+        "-DSE1_LUA=${if withLuajit then "luajit" else "lua51"}"
         "-DSDL2_INCLUDE_DIR=${lib.getDev SDL2}/include/SDL2"
         "-DSDL2_LIBRARY=${lib.getLib SDL2}/lib/libSDL2${stdenv.hostPlatform.extensions.sharedLibrary}"
       ]
@@ -165,32 +168,53 @@ let
     installPhase = "mkdir -p $out/share/se1 && cp -r games $out/share/se1/games";
   };
 
-  # SE1 runs from <prefix>/Bin with its modules beside it
-  se1 = symlinkJoin {
-    name = "se1";
-    # games/ is not joined: the config scan skips symlinks, so SE1 reads it in place
-    paths = [
-      engine
-      game
-      exe
-    ];
-    nativeBuildInputs = [ makeWrapper ];
-    postBuild = ''
-      # the engine loads libvorbisfile at runtime
-      makeWrapper $out/Bin/SE1 $out/bin/SE1 \
-        --set-default SE1_GAMES_DIR ${games}/share/se1/games \
-        --set-default SE1_BUILD_ID ${buildId} \
-        --prefix ${
-          if stdenv.hostPlatform.isDarwin then "DYLD_LIBRARY_PATH" else "LD_LIBRARY_PATH"
-        } : ${lib.makeLibraryPath [ libvorbis ]}
-    '';
-    meta = {
-      description = "Serious Engine 1, unified: one binary for every SE1-family game";
-      license = lib.licenses.gpl2Only;
-      mainProgram = "SE1";
-      platforms = lib.platforms.unix;
-    };
+  meta = {
+    description = "Serious Engine 1, unified: one binary for every SE1-family game";
+    license = lib.licenses.gpl2Only;
+    mainProgram = "SE1";
+    platforms = lib.platforms.unix ++ lib.platforms.windows;
   };
+
+  # SE1 runs from <prefix>/Bin with its modules beside it
+  se1 =
+    if stdenv.hostPlatform.isWindows then
+      # a folder to zip up: Bin/ with every DLL it needs, and games/ beside it, which
+      # SE1 finds by walking up from its own directory
+      stdenv.mkDerivation {
+        pname = "se1";
+        version = buildId;
+        dontUnpack = true;
+        installPhase = ''
+          mkdir -p $out/Bin
+          for p in ${engine} ${game} ${exe}; do cp -L $p/Bin/* $out/Bin/; done
+          for lib in ${lib.concatStringsSep " " (map lib.getBin ([ SDL2 zlib libvorbis libogg mpg123 ] ++ lib.optional withLuajit luajit))}; do
+            cp -L $lib/bin/*.dll $out/Bin/ 2>/dev/null || true
+          done
+          cp -r ${games}/share/se1/games $out/games
+        '';
+        inherit meta;
+      }
+    else
+      symlinkJoin {
+        name = "se1";
+        # games/ is not joined: the config scan skips symlinks, so SE1 reads it in place
+        paths = [
+          engine
+          game
+          exe
+        ];
+        nativeBuildInputs = [ makeWrapper ];
+        postBuild = ''
+          # the engine loads libvorbisfile at runtime
+          makeWrapper $out/Bin/SE1 $out/bin/SE1 \
+            --set-default SE1_GAMES_DIR ${games}/share/se1/games \
+            --set-default SE1_BUILD_ID ${buildId} \
+            --prefix ${
+              if stdenv.hostPlatform.isDarwin then "DYLD_LIBRARY_PATH" else "LD_LIBRARY_PATH"
+            } : ${lib.makeLibraryPath [ libvorbis ]}
+        '';
+        inherit meta;
+      };
 in
 {
   inherit
