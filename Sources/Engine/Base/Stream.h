@@ -392,6 +392,9 @@ ENGINE_API void MakeDirList(
 ENGINE_API extern CTFileName _fnmApplicationPath;
 // global string with user-specific writable directory.
 ENGINE_API extern CTFileName _fnmUserDir;
+// an editor's write directory (the mod being edited, "" for none): files are written
+// there, and read from there before the rest of the content
+ENGINE_API extern CTFileName _fnmEditWriteDir;
 // global string with current MOD path
 ENGINE_API extern CTFileName _fnmMod;
 // global string with current name (the parameter that is passed on cmdline)

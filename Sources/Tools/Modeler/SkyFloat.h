@@ -13,17 +13,13 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-// SkyFloat.h : header file
-//
 #ifndef SKYFLOAT_H
 #define SKYFLOAT_H 1
 
-#include <afxwin.h>
-
-void AFXAPI DDX_SkyFloat(CDataExchange* pDX, int nIDC, float &fNumber);
-BOOL FloatFromString(CWnd* pWnd, float &fNumber);
-BOOL FloatFromString(HWND  pWnd, float &fNumber);
-void StringFromFloat(HWND hWnd, float fNumber);
-CString StringFromFloat(float fNumber);
+// a float in an edit box, three decimals; a lone "-" or an empty box keep the value
+void EdDDX_SkyFloat(CDataExchange* pDX, const char *strId, float &fNumber);
+#define DDX_SkyFloat(pDX, id, var) EdDDX_SkyFloat(pDX, #id, var)
+BOOL FloatFromString(wxWindow* pWnd, float &fNumber);
+void StringFromFloat(wxWindow* pWnd, float fNumber);
 
 #endif // SKYFLOAT_H

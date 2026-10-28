@@ -16,14 +16,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgPgInfoAttachingPlacement.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 #define UPDATE_DATA_AND_REFRESH 				      \
   ASSERT( m_iActivePlacement != -1);				      \
@@ -34,12 +28,8 @@ static char THIS_FILE[] = __FILE__;
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgInfoAttachingPlacement property page
-
-IMPLEMENT_DYNCREATE(CDlgPgInfoAttachingPlacement, CPropertyPage)
-
-CDlgPgInfoAttachingPlacement::CDlgPgInfoAttachingPlacement() : CPropertyPage(CDlgPgInfoAttachingPlacement::IDD)
+CDlgPgInfoAttachingPlacement::CDlgPgInfoAttachingPlacement() : CEdPropertyPage("IDD_INFO_ATTACHING_PLACEMENT")
 {
-	//{{AFX_DATA_INIT(CDlgPgInfoAttachingPlacement)
 	m_fBanking = 0.0f;
 	m_fHeading = 0.0f;
 	m_fPitch = 0.0f;
@@ -51,7 +41,6 @@ CDlgPgInfoAttachingPlacement::CDlgPgInfoAttachingPlacement() : CPropertyPage(CDl
 	m_strPlacementIndex = _T("");
 	m_strAttachingModel = _T("");
 	m_bIsVisible = FALSE;
-	//}}AFX_DATA_INIT
 
   theApp.m_pPgAttachingPlacement = this;
   m_iActivePlacement = -1;
@@ -130,8 +119,6 @@ void CDlgPgInfoAttachingPlacement::SetPlacementReferenceVertex(INDEX iCenter, IN
 
 void CDlgPgInfoAttachingPlacement::DoDataExchange(CDataExchange* pDX)
 {
-	CPropertyPage::DoDataExchange(pDX);
-
   CModelerView *pModelerView = CModelerView::GetActiveView();
   if(pModelerView == NULL) return;
   CModelerDoc* pDoc = pModelerView->GetDocument();
@@ -150,31 +137,31 @@ void CDlgPgInfoAttachingPlacement::DoDataExchange(CDataExchange* pDX)
   {
     
     BOOL bAttachmentExists = ( m_iActivePlacement != -1);
-    GetDlgItem( IDC_ATTACHING_PLACEMENT_INDEX_T     )->EnableWindow( bAttachmentExists);
-    GetDlgItem( IDC_PREVIOUS_ATTACHING_PLACEMENT    )->EnableWindow( bAttachmentExists);
-    GetDlgItem( IDC_ATTACHING_PLACEMENT_NAME	      )->EnableWindow( bAttachmentExists);
-    GetDlgItem( IDC_NEXT_ATTACHING_PLACEMENT	      )->EnableWindow( bAttachmentExists);
-    GetDlgItem( IDC_REMOVE_ATTACHING_PLACEMENT      )->EnableWindow( bAttachmentExists);
-    GetDlgItem( IDC_ATTACHING_PLACEMENT_X_OFFSET_T  )->EnableWindow( bAttachmentExists);
-    GetDlgItem( IDC_ATTACHING_PLACEMENT_X_OFFSET    )->EnableWindow( bAttachmentExists);
-    GetDlgItem( IDC_ATTACHING_PLACEMENT_Y_OFFSET_T  )->EnableWindow( bAttachmentExists);
-    GetDlgItem( IDC_ATTACHING_PLACEMENT_Y_OFFSET    )->EnableWindow( bAttachmentExists);
-    GetDlgItem( IDC_ATTACHING_PLACEMENT_Z_OFFSET_T  )->EnableWindow( bAttachmentExists);
-    GetDlgItem( IDC_ATTACHING_PLACEMENT_Z_OFFSET    )->EnableWindow( bAttachmentExists);
-    GetDlgItem( IDC_ATTACHING_PLACEMENT_HEADING_T   )->EnableWindow( bAttachmentExists);
-    GetDlgItem( IDC_ATTACHING_PLACEMENT_HEADING     )->EnableWindow( bAttachmentExists);
-    GetDlgItem( IDC_ATTACHING_PLACEMENT_PITCH_T     )->EnableWindow( bAttachmentExists);
-    GetDlgItem( IDC_ATTACHING_PLACEMENT_PITCH       )->EnableWindow( bAttachmentExists);
-    GetDlgItem( IDC_ATTACHING_PLACEMENT_BANKING_T   )->EnableWindow( bAttachmentExists);
-    GetDlgItem( IDC_ATTACHING_PLACEMENT_BANKING     )->EnableWindow( bAttachmentExists);
-    GetDlgItem( IDC_IS_VISIBLE		      )->EnableWindow( bAttachmentExists);
-    GetDlgItem( IDC_BROWSE_MODEL		      )->EnableWindow( bAttachmentExists);
-    GetDlgItem( IDC_MODEL_T			      )->EnableWindow( bAttachmentExists);
-    GetDlgItem( IDC_ATTACHING_MODEL_T			      )->EnableWindow( bAttachmentExists);
-    GetDlgItem( IDC_MODEL_ANIMATION_T 	      )->EnableWindow( bAttachmentExists);
-    GetDlgItem( IDC_ATTACHMENT_MODEL_ANIMATION_COMBO)->EnableWindow( bAttachmentExists);
-    GetDlgItem( IDC_VERTICES_T		      )->EnableWindow( bAttachmentExists);
-    GetDlgItem( IDC_ATTACHING_VERTICES              )->EnableWindow( bAttachmentExists);
+    GetDlgItem( IDC_ATTACHING_PLACEMENT_INDEX_T     )->Enable( bAttachmentExists);
+    GetDlgItem( IDC_PREVIOUS_ATTACHING_PLACEMENT    )->Enable( bAttachmentExists);
+    GetDlgItem( IDC_ATTACHING_PLACEMENT_NAME	      )->Enable( bAttachmentExists);
+    GetDlgItem( IDC_NEXT_ATTACHING_PLACEMENT	      )->Enable( bAttachmentExists);
+    GetDlgItem( IDC_REMOVE_ATTACHING_PLACEMENT      )->Enable( bAttachmentExists);
+    GetDlgItem( IDC_ATTACHING_PLACEMENT_X_OFFSET_T  )->Enable( bAttachmentExists);
+    GetDlgItem( IDC_ATTACHING_PLACEMENT_X_OFFSET    )->Enable( bAttachmentExists);
+    GetDlgItem( IDC_ATTACHING_PLACEMENT_Y_OFFSET_T  )->Enable( bAttachmentExists);
+    GetDlgItem( IDC_ATTACHING_PLACEMENT_Y_OFFSET    )->Enable( bAttachmentExists);
+    GetDlgItem( IDC_ATTACHING_PLACEMENT_Z_OFFSET_T  )->Enable( bAttachmentExists);
+    GetDlgItem( IDC_ATTACHING_PLACEMENT_Z_OFFSET    )->Enable( bAttachmentExists);
+    GetDlgItem( IDC_ATTACHING_PLACEMENT_HEADING_T   )->Enable( bAttachmentExists);
+    GetDlgItem( IDC_ATTACHING_PLACEMENT_HEADING     )->Enable( bAttachmentExists);
+    GetDlgItem( IDC_ATTACHING_PLACEMENT_PITCH_T     )->Enable( bAttachmentExists);
+    GetDlgItem( IDC_ATTACHING_PLACEMENT_PITCH       )->Enable( bAttachmentExists);
+    GetDlgItem( IDC_ATTACHING_PLACEMENT_BANKING_T   )->Enable( bAttachmentExists);
+    GetDlgItem( IDC_ATTACHING_PLACEMENT_BANKING     )->Enable( bAttachmentExists);
+    GetDlgItem( IDC_IS_VISIBLE		      )->Enable( bAttachmentExists);
+    GetDlgItem( IDC_BROWSE_MODEL		      )->Enable( bAttachmentExists);
+    GetDlgItem( IDC_MODEL_T			      )->Enable( bAttachmentExists);
+    GetDlgItem( IDC_ATTACHING_MODEL_T			      )->Enable( bAttachmentExists);
+    GetDlgItem( IDC_MODEL_ANIMATION_T 	      )->Enable( bAttachmentExists);
+    GetDlgItem( IDC_ATTACHMENT_MODEL_ANIMATION_COMBO)->Enable( bAttachmentExists);
+    GetDlgItem( IDC_VERTICES_T		      )->Enable( bAttachmentExists);
+    GetDlgItem( IDC_ATTACHING_VERTICES              )->Enable( bAttachmentExists);
     
     if( bAttachmentExists)
     {
@@ -217,8 +204,6 @@ void CDlgPgInfoAttachingPlacement::DoDataExchange(CDataExchange* pDX)
       m_udAllValues.MarkUpdated();
     }
   }
-
-	//{{AFX_DATA_MAP(CDlgPgInfoAttachingPlacement)
 	DDX_Control(pDX, IDC_ATTACHMENT_MODEL_ANIMATION_COMBO, m_comboAttachmentModelAnimation);
 	DDX_Text(pDX, IDC_ATTACHING_PLACEMENT_BANKING, m_fBanking);
 	DDX_Text(pDX, IDC_ATTACHING_PLACEMENT_HEADING, m_fHeading);
@@ -231,7 +216,6 @@ void CDlgPgInfoAttachingPlacement::DoDataExchange(CDataExchange* pDX)
 	DDX_Text(pDX, IDC_ATTACHING_VERTICES, m_strAttachingVertices);
 	DDX_Text(pDX, IDC_ATTACHING_PLACEMENT_INDEX_T, m_strPlacementIndex);
 	DDX_Check(pDX, IDC_IS_VISIBLE, m_bIsVisible);
-	//}}AFX_DATA_MAP
   // if transfering data from dialog to document
 
   if( pDX->m_bSaveAndValidate)
@@ -262,24 +246,22 @@ void CDlgPgInfoAttachingPlacement::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgPgInfoAttachingPlacement, CPropertyPage)
-	//{{AFX_MSG_MAP(CDlgPgInfoAttachingPlacement)
-	ON_BN_CLICKED(IDC_ADD_ATTACHING_PLACEMENT, OnAddAttachingPlacement)
-	ON_EN_CHANGE(IDC_ATTACHING_PLACEMENT_BANKING, OnChangeAttachingPlacementBanking)
-	ON_EN_CHANGE(IDC_ATTACHING_PLACEMENT_HEADING, OnChangeAttachingPlacementHeading)
-	ON_EN_CHANGE(IDC_ATTACHING_PLACEMENT_NAME, OnChangeAttachingPlacementName)
-	ON_EN_CHANGE(IDC_ATTACHING_PLACEMENT_PITCH, OnChangeAttachingPlacementPitch)
-	ON_EN_CHANGE(IDC_ATTACHING_PLACEMENT_X_OFFSET, OnChangeAttachingPlacementXOffset)
-	ON_EN_CHANGE(IDC_ATTACHING_PLACEMENT_Y_OFFSET, OnChangeAttachingPlacementYOffset)
-	ON_EN_CHANGE(IDC_ATTACHING_PLACEMENT_Z_OFFSET, OnChangeAttachingPlacementZOffset)
-	ON_BN_CLICKED(IDC_BROWSE_MODEL, OnBrowseModel)
-	ON_BN_CLICKED(IDC_NEXT_ATTACHING_PLACEMENT, OnNextAttachingPlacement)
-	ON_BN_CLICKED(IDC_PREVIOUS_ATTACHING_PLACEMENT, OnPreviousAttachingPlacement)
-	ON_BN_CLICKED(IDC_REMOVE_ATTACHING_PLACEMENT, OnRemoveAttachingPlacement)
-	ON_BN_CLICKED(IDC_IS_VISIBLE, OnIsVisible)
-	ON_CBN_SELCHANGE(IDC_ATTACHMENT_MODEL_ANIMATION_COMBO, OnSelchangeAttachmentModelAnimationCombo)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgPgInfoAttachingPlacement)
+	ED_COMMAND(IDC_ADD_ATTACHING_PLACEMENT, OnAddAttachingPlacement)
+	ED_TEXT_CHANGE(IDC_ATTACHING_PLACEMENT_BANKING, OnChangeAttachingPlacementBanking)
+	ED_TEXT_CHANGE(IDC_ATTACHING_PLACEMENT_HEADING, OnChangeAttachingPlacementHeading)
+	ED_TEXT_CHANGE(IDC_ATTACHING_PLACEMENT_NAME, OnChangeAttachingPlacementName)
+	ED_TEXT_CHANGE(IDC_ATTACHING_PLACEMENT_PITCH, OnChangeAttachingPlacementPitch)
+	ED_TEXT_CHANGE(IDC_ATTACHING_PLACEMENT_X_OFFSET, OnChangeAttachingPlacementXOffset)
+	ED_TEXT_CHANGE(IDC_ATTACHING_PLACEMENT_Y_OFFSET, OnChangeAttachingPlacementYOffset)
+	ED_TEXT_CHANGE(IDC_ATTACHING_PLACEMENT_Z_OFFSET, OnChangeAttachingPlacementZOffset)
+	ED_COMMAND(IDC_BROWSE_MODEL, OnBrowseModel)
+	ED_COMMAND(IDC_NEXT_ATTACHING_PLACEMENT, OnNextAttachingPlacement)
+	ED_COMMAND(IDC_PREVIOUS_ATTACHING_PLACEMENT, OnPreviousAttachingPlacement)
+	ED_COMMAND(IDC_REMOVE_ATTACHING_PLACEMENT, OnRemoveAttachingPlacement)
+	ED_COMMAND(IDC_IS_VISIBLE, OnIsVisible)
+	ED_SELCHANGE(IDC_ATTACHMENT_MODEL_ANIMATION_COMBO, OnSelchangeAttachmentModelAnimationCombo)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgInfoAttachingPlacement message handlers
@@ -351,7 +333,7 @@ BOOL CDlgPgInfoAttachingPlacement::BrowseAttachement( CAttachedModel *pam)
   {
     pam->SetModel_t( fnModel);
   }
-  catch( char *strError)
+  catch( const char *strError)
   {
     (void) strError;
     return FALSE;

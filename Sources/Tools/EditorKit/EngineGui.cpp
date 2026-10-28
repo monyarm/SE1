@@ -31,7 +31,7 @@ static void LoadEngineGuiResources(void)
 }
 
 // copies a file of the content to a writable place, through the engine's streams
-static void CopyContentFile_t(const CTFileName &fnmFrom, const CTFileName &fnmTo)
+void EdCopyContentFile_t(const CTFileName &fnmFrom, const CTFileName &fnmTo)
 {
   CTFileStream strmFrom;
   strmFrom.Open_t(fnmFrom);
@@ -488,8 +488,8 @@ private:
       fnSaveName = m_strCreatedTextureName;
     }
     try {
-      CopyContentFile_t(CTString(TEMPORARY_SCRIPT_NAME), fnSaveName.FileDir() + fnSaveName.FileName() + ".scr");
-      CopyContentFile_t(CTString(TEMPORARY_TEXTURE_NAME), fnSaveName);
+      EdCopyContentFile_t(CTString(TEMPORARY_SCRIPT_NAME), fnSaveName.FileDir() + fnSaveName.FileName() + ".scr");
+      EdCopyContentFile_t(CTString(TEMPORARY_TEXTURE_NAME), fnSaveName);
     } catch (const char *strError) {
       EdMessageBox(ErrorText(strError), wxOK|wxICON_ERROR);
       return;

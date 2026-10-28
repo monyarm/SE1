@@ -236,6 +236,13 @@ plan. Ordered roughly by the recommended implementation sequence.
   EngineGui, GameGUIMP and RCon are MFC, Windows-only and unbuilt; they move onto
   `Sources/Tools/EditorKit` (CMake/Nix part `editors`) so they build on every platform
   and in CI (Windows 7 and newer for the editors; the game keeps XP). In progress.
+- **A LightWave to SKA converter.** The `LWSkaExporter` plugin (removed with NewTek's
+  SDK, which has no licence grant) exported meshes, skeletons and animations from
+  LightWave for SeriousSkaStudio. Its export code can come back as a standalone tool:
+  our own declarations of the few mesh and item queries it makes, backed by the LWO
+  reader (plus weight maps) and a reader of LightWave scenes (`.lws`: bones,
+  keyframes, motion curves), writing the `.am`/`.as`/`.aa` files. After the
+  SkaStudio port.
 - **More 3D formats through assimp.** Model import and export (`CObject3D`) go through
   assimp, built with only the formats the original tools read: LightWave (`.lwo`),
   3D Studio (`.3ds`) and Wavefront `.obj`. assimp reads about 40 more (FBX, glTF,

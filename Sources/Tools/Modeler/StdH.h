@@ -13,31 +13,51 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-// stdafx.h : include file for standard system include files,
-//  or project specific include files that are used frequently, but
-//      are changed infrequently
-//
-
-#define VC_EXTRALEAN		// Exclude rarely-used stuff from Windows headers
-
-#include <afxwin.h>         // MFC core and standard components
-#include <afxext.h>         // MFC extensions
-#ifndef _AFX_NO_AFXCMN_SUPPORT
-#include <afxcmn.h>			// MFC support for Windows Common Controls
-#endif // _AFX_NO_AFXCMN_SUPPORT
-
-#include <htmlhelp.h>
+// What every Modeler source includes: EditorKit (wx, then the engine), the engine
+// GUI, and the Modeler's own classes.
+#ifndef SE_INCL_MODELER_STDH_H
+#define SE_INCL_MODELER_STDH_H
 
 #define ENGINE_INTERNAL 1
-#include <EngineGUI/EngineGUI.h>
+#include <EditorKit/EdApp.h>
+#include <EditorKit/EdCanvas.h>
+#include <EditorKit/EdCommands.h>
+#include <EditorKit/EdDialog.h>
+#include <EditorKit/EdDocument.h>
+#include <EditorKit/EdToolBar.h>
+#include <EditorKit/EdKeys.h>
+#include <EditorKit/EdOwnerDraw.h>
+#include <EditorKit/EdCtrl.h>
+#include <EditorKit/EdPrefs.h>
+#include <EditorKit/EngineGui.h>
+#include <wx/aui/aui.h>
+#include <wx/aui/auibook.h>
+#include <wx/aui/auibar.h>
+#include <wx/xrc/xmlres.h>
+#include <wx/stc/stc.h>
+// port aid: the MFC strings the old code converts through are engine strings now
+typedef CTString CString;
+#define CStringA CTString
+typedef wxPoint CPoint;
+typedef wxWindow CWnd;
+typedef CEdCtrl CButton;
+typedef CEdCtrl CComboBox;
+typedef CEdCtrl CEdit;
+typedef CEdCtrl CListBox;
+typedef CEdCtrl CStatic;
+typedef CEdCtrl CSliderCtrl;
+typedef CEdCtrl CSpinButtonCtrl;
+typedef CEdCtrl CProgressCtrl;
+inline bool IsWindow(const void *hwnd) { return hwnd != NULL; }
+#define _T(x) x
+#define CB_ERR (-1)
+#define LB_ERR (-1)
+#define DDV_MaxChars(pDX, str, n) ((void)0)
+typedef EdMsg MSG;
+#ifndef _WIN32
+typedef size_t DWORD_PTR;
+typedef size_t UINT_PTR;
+#endif
 #include "Modeler.h"
 
-#ifdef _UNICODE
-#if defined _M_IX86
-#pragma comment(linker,"/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='x86' publicKeyToken='6595b64144ccf1df' language='*'\"")
-#elif defined _M_X64
-#pragma comment(linker,"/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='amd64' publicKeyToken='6595b64144ccf1df' language='*'\"")
-#else
-#pragma comment(linker,"/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
-#endif
-#endif
+#endif  /* include-once check. */

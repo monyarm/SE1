@@ -13,46 +13,16 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-// TextureComboBox.h : header file
-//
-#ifndef TEXTURECOMBO_H
-#define TEXTURECOMBO_H 1
+#ifndef TEXTURECOMBOBOX_H
+#define TEXTURECOMBOBOX_H 1
 
-/////////////////////////////////////////////////////////////////////////////
-// CTextureComboBox window
-
-class CTextureComboBox : public CComboBox
+// The skin chooser of the texture toolbar: the active document's working textures.
+class CTextureComboBox : public wxChoice
 {
-// Construction
 public:
-	BOOL OnIdle(LONG lCount);
+  CTextureComboBox( wxWindow *pwndParent, wxWindowID id);
   CTextureData *m_ptdSelectedTexture;
-	CTextureComboBox();
-
-// Attributes
-public:
-
-// Operations
-public:
-
-// Overrides
-	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CTextureComboBox)
-	//}}AFX_VIRTUAL
-
-// Implementation
-public:
-	virtual ~CTextureComboBox();
-
-	// Generated message map functions
-protected:
-	//{{AFX_MSG(CTextureComboBox)
-	afx_msg void OnSelchange();
-	afx_msg void OnDropdown();
-	//}}AFX_MSG
-
-	DECLARE_MESSAGE_MAP()
+  BOOL OnIdle(LONG lCount);
+  void OnSelchange(wxCommandEvent &ev);
 };
-
-/////////////////////////////////////////////////////////////////////////////
-#endif // TEXTURECOMBO_H
+#endif

@@ -13,73 +13,31 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-// PaletteButton.cpp : implementation file
-//
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
-
-/////////////////////////////////////////////////////////////////////////////
-// CPaletteButton
-
-CPaletteButton::CPaletteButton()
+void CPaletteButton::DrawItem(wxDC &dc, const wxRect &rc)
 {
-}
-
-CPaletteButton::~CPaletteButton()
-{
-}
-
-
-BEGIN_MESSAGE_MAP(CPaletteButton, CButton)
-	//{{AFX_MSG_MAP(CPaletteButton)
-	ON_WM_LBUTTONDOWN()
-	ON_WM_RBUTTONDOWN()
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
-
-/////////////////////////////////////////////////////////////////////////////
-// CPaletteButton message handlers
-
-void CPaletteButton::DrawItem(LPDRAWITEMSTRUCT lpDrawItemStruct) 
-{
-  CDC *pDC = GetDC();
-
   CModelerView *pModelerView = CModelerView::GetActiveView();
   if( pModelerView == NULL)
   {
-    pDC->FillSolidRect( &lpDrawItemStruct->rcItem, 0x00aaaaaa);
-    pDC->DrawEdge( &lpDrawItemStruct->rcItem, EDGE_RAISED, BF_RECT);
+    FillSolidRect( dc, rc, 0x00aaaaaa);
+    DrawEdge( dc, rc, EE_RAISED);
+    return;
   }
-  else
-  {
-    INDEX iButtonNo = lpDrawItemStruct->CtlID - IDC_COLOR_PALETTE_BUTTON_BASE;
-  
-    COLORREF clrfColor = CLRF_CLR( PaletteColorValues[ iButtonNo]);
-
-    pDC->FillSolidRect( &lpDrawItemStruct->rcItem, clrfColor);
-    ULONG ulMask = pModelerView->m_ModelObject.mo_ColorMask;
-    if( ulMask & ((1L) << iButtonNo))
-      pDC->DrawEdge( &lpDrawItemStruct->rcItem, EDGE_SUNKEN, BF_RECT);
-    else
-      pDC->DrawEdge( &lpDrawItemStruct->rcItem, EDGE_RAISED, BF_RECT);
-  }
-  ReleaseDC( pDC);
+  INDEX iButtonNo = GetButtonIndex();
+  FillSolidRect( dc, rc, CLRF_CLR( PaletteColorValues[ iButtonNo]));
+  ULONG ulMask = pModelerView->m_ModelObject.mo_ColorMask;
+  DrawEdge( dc, rc, (ulMask & ((1L) << iButtonNo)) ? EE_SUNKEN : EE_RAISED);
 }
 
-void CPaletteButton::OnLButtonDown(UINT nFlags, CPoint point) 
+void CPaletteButton::OnLButtonDown(UINT nFlags, wxPoint point)
 {
-	INDEX iClickedColor = GetDlgCtrlID()-IDC_COLOR_PALETTE_BUTTON_BASE;
+	INDEX iClickedColor = GetButtonIndex();
   CModelerView *pModelerView = CModelerView::GetActiveView();
   if( pModelerView != NULL)
   {
-    // Doubble clicked, change mode
+    // clicked twice: change mode
     if( pModelerView->m_iChoosedColor == iClickedColor)
     {
       pModelerView->m_bOnColorMode = !pModelerView->m_bOnColorMode;
@@ -88,18 +46,15 @@ void CPaletteButton::OnLButtonDown(UINT nFlags, CPoint point)
     {
       pModelerView->m_iChoosedColor = iClickedColor;
     }
-    CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+    CMainFrame *pMainFrame = theApp.m_pMainWnd;
     pMainFrame->m_dlgPaletteDialog->m_ChoosedColorButton.Invalidate(FALSE);
     pMainFrame->m_dlgPaletteDialog->UpdateData(FALSE);
   }
-
-  CButton::OnLButtonDown(nFlags, point);
 }
 
-void CPaletteButton::OnRButtonDown(UINT nFlags, CPoint point) 
+void CPaletteButton::OnRButtonDown(UINT nFlags, wxPoint point)
 {
-	INDEX iClickedColor = GetDlgCtrlID()-IDC_COLOR_PALETTE_BUTTON_BASE;
-	
+	INDEX iClickedColor = GetButtonIndex();
   CModelerView *pModelerView = CModelerView::GetActiveView();
   if( (pModelerView != NULL) && (iClickedColor < 30))
   {
@@ -109,6 +64,4 @@ void CPaletteButton::OnRButtonDown(UINT nFlags, CPoint point)
     Invalidate( FALSE);
     pModelerView->Invalidate( FALSE);
   }
-  
-	CButton::OnRButtonDown(nFlags, point);
 }

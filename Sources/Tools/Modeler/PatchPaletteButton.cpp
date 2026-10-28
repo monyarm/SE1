@@ -13,130 +13,80 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-// PatchPaletteButton.cpp : implementation file
-//
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
-
-/////////////////////////////////////////////////////////////////////////////
-// CPatchPaletteButton
-
-CPatchPaletteButton::CPatchPaletteButton()
+void CPatchPaletteButton::DrawItem(wxDC &dc, const wxRect &rc)
 {
-}
-
-CPatchPaletteButton::~CPatchPaletteButton()
-{
-}
-
-
-BEGIN_MESSAGE_MAP(CPatchPaletteButton, CButton)
-	//{{AFX_MSG_MAP(CPatchPaletteButton)
-	ON_WM_LBUTTONDOWN()
-	ON_WM_RBUTTONDOWN()
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
-
-/////////////////////////////////////////////////////////////////////////////
-// CPatchPaletteButton message handlers
-
-void CPatchPaletteButton::DrawItem(LPDRAWITEMSTRUCT lpDrawItemStruct) 
-{
-  CDC *pDC = GetDC();
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-  
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   CModelerView *pModelerView = CModelerView::GetActiveMappingNormalView();
+  FillSolidRect( dc, rc, 0x00aaaaaa);
   if( pModelerView == NULL)
   {
-    pDC->FillSolidRect( &lpDrawItemStruct->rcItem, 0x00aaaaaa);
-    pDC->DrawEdge( &lpDrawItemStruct->rcItem, EDGE_RAISED, BF_RECT);
+    DrawEdge( dc, rc, EE_RAISED);
+    return;
   }
+  INDEX iButtonNo = GetButtonIndex();
+  ULONG ulCurrentMask = pModelerView->m_ModelObject.GetPatchesMask();
+  CModelerDoc* pDoc = pModelerView->GetDocument();
+  ULONG ulExistingMask = pDoc->m_emEditModel.GetExistingPatchesMask();
+  const wxPoint ptIcon = FromDIP( wxPoint( 2, 2));
+  CPatchPalette *pdlg = pMainFrame->m_dlgPatchesPalette;
+  // this patch doesn't exist
+  if( (ulExistingMask & (1UL << iButtonNo)) == 0)
+  {
+    DrawEdge( dc, rc, EE_RAISED);
+  }
+  // it exists but is not shown
+  else if( (ulCurrentMask & (1UL << iButtonNo)) == 0)
+  {
+    dc.DrawBitmap( iButtonNo == pModelerView->m_iActivePatchBitIndex ? pdlg->m_PatchActiveIcon : pdlg->m_PatchExistIcon, ptIcon, true);
+    DrawEdge( dc, rc, EE_RAISED);
+  }
+  // it is shown and active
+  else if( iButtonNo == pModelerView->m_iActivePatchBitIndex)
+  {
+    dc.DrawBitmap( pdlg->m_PatchActiveIcon, ptIcon, true);
+    DrawEdge( dc, rc, EE_SUNKEN);
+  }
+  // it is shown but not active
   else
   {
-    INDEX iButtonNo = lpDrawItemStruct->CtlID - IDC_PATCH_BUTTON_BASE;
-    ULONG ulCurrentMask = pModelerView->m_ModelObject.GetPatchesMask();
-    CModelerDoc* pDoc = pModelerView->GetDocument();
-    ULONG ulExistingMask = pDoc->m_emEditModel.GetExistingPatchesMask();
-    pDC->FillSolidRect( &lpDrawItemStruct->rcItem, 0x00aaaaaa);
-    // If this patch doesn't exist
-    if( (ulExistingMask & (1UL << iButtonNo)) == 0)
-    {
-      pDC->DrawEdge( &lpDrawItemStruct->rcItem, EDGE_RAISED, BF_RECT);
-    }
-    // If this patch exists but it is not turned on
-    else if( (ulCurrentMask & (1UL << iButtonNo)) == 0)
-    {
-      // If this is active patch
-      if( iButtonNo == pModelerView->m_iActivePatchBitIndex)
-        pDC->DrawIcon( 2, 2, pMainFrame->m_dlgPatchesPalette->m_PatchActiveIcon);
-      else
-        pDC->DrawIcon( 2, 2, pMainFrame->m_dlgPatchesPalette->m_PatchExistIcon);
-      pDC->DrawEdge( &lpDrawItemStruct->rcItem, EDGE_RAISED, BF_RECT);
-    }
-    // If this patch is turned on and it is active patch
-    else if( iButtonNo == pModelerView->m_iActivePatchBitIndex)
-    {
-      pDC->DrawIcon( 2, 2, pMainFrame->m_dlgPatchesPalette->m_PatchActiveIcon);
-      pDC->DrawEdge( &lpDrawItemStruct->rcItem, EDGE_SUNKEN, BF_RECT);
-    }
-    // If this patch is turned on and it is not active patch
-    else
-    {
-      pDC->DrawIcon( 2 ,2, pMainFrame->m_dlgPatchesPalette->m_PatchInactiveIcon);
-      pDC->DrawEdge( &lpDrawItemStruct->rcItem, EDGE_SUNKEN, BF_RECT);
-    }
+    dc.DrawBitmap( pdlg->m_PatchInactiveIcon, ptIcon, true);
+    DrawEdge( dc, rc, EE_SUNKEN);
   }
-  ReleaseDC( pDC);
-}          
-
-
-void CPatchPaletteButton::OnLButtonDown(UINT nFlags, CPoint point) 
-{
-	INDEX iButtonNo = GetDlgCtrlID()-IDC_PATCH_BUTTON_BASE;
-  CModelerView *pModelerView = CModelerView::GetActiveMappingNormalView();
-  if( pModelerView != NULL)
-  {
-    ULONG ulCurrentMask = pModelerView->m_ModelObject.GetPatchesMask();
-    CModelerDoc* pDoc = pModelerView->GetDocument();
-    ULONG ulExistingMask = pDoc->m_emEditModel.GetExistingPatchesMask();
-    if( (ulExistingMask & (1UL << iButtonNo)) != 0)
-    {
-      pModelerView->m_iActivePatchBitIndex = iButtonNo;
-      CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-      pMainFrame->m_dlgPatchesPalette->UpdateData( FALSE);
-      pMainFrame->m_dlgPatchesPalette->Invalidate( FALSE);
-    }
-  }
-
-	CButton::OnLButtonDown(nFlags, point);
 }
 
-void CPatchPaletteButton::OnRButtonDown(UINT nFlags, CPoint point) 
+void CPatchPaletteButton::OnLButtonDown(UINT nFlags, wxPoint point)
 {
-	INDEX iButtonNo = GetDlgCtrlID()-IDC_PATCH_BUTTON_BASE;
+	INDEX iButtonNo = GetButtonIndex();
   CModelerView *pModelerView = CModelerView::GetActiveMappingNormalView();
-  if( pModelerView != NULL)
+  if( pModelerView == NULL) return;
+  CModelerDoc* pDoc = pModelerView->GetDocument();
+  ULONG ulExistingMask = pDoc->m_emEditModel.GetExistingPatchesMask();
+  if( (ulExistingMask & (1UL << iButtonNo)) != 0)
   {
-    ULONG ulCurrentMask = pModelerView->m_ModelObject.GetPatchesMask();
-    CModelerDoc* pDoc = pModelerView->GetDocument();
-    ULONG ulExistingMask = pDoc->m_emEditModel.GetExistingPatchesMask();
-    if( (ulExistingMask & (1UL << iButtonNo)) != 0)
-    {
-      if( (ulCurrentMask & (1UL << iButtonNo)) != 0)
-        pModelerView->m_ModelObject.HidePatch( iButtonNo);
-      else
-        pModelerView->m_ModelObject.ShowPatch( iButtonNo);
-      CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-      pMainFrame->m_dlgPatchesPalette->Invalidate( FALSE);
-    }
+    pModelerView->m_iActivePatchBitIndex = iButtonNo;
+    CMainFrame *pMainFrame = theApp.m_pMainWnd;
+    pMainFrame->m_dlgPatchesPalette->UpdateData( FALSE);
+    pMainFrame->m_dlgPatchesPalette->Refresh( false);
   }
+}
 
-	CButton::OnRButtonDown(nFlags, point);
+void CPatchPaletteButton::OnRButtonDown(UINT nFlags, wxPoint point)
+{
+	INDEX iButtonNo = GetButtonIndex();
+  CModelerView *pModelerView = CModelerView::GetActiveMappingNormalView();
+  if( pModelerView == NULL) return;
+  ULONG ulCurrentMask = pModelerView->m_ModelObject.GetPatchesMask();
+  CModelerDoc* pDoc = pModelerView->GetDocument();
+  ULONG ulExistingMask = pDoc->m_emEditModel.GetExistingPatchesMask();
+  if( (ulExistingMask & (1UL << iButtonNo)) != 0)
+  {
+    if( (ulCurrentMask & (1UL << iButtonNo)) != 0)
+      pModelerView->m_ModelObject.HidePatch( iButtonNo);
+    else
+      pModelerView->m_ModelObject.ShowPatch( iButtonNo);
+    theApp.m_pMainWnd->m_dlgPatchesPalette->Refresh( false);
+  }
 }

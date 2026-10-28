@@ -13,72 +13,34 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-// ColoredButton.cpp : implementation file 
-// 
 
-#include "stdafx.h"
-
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
-
-/////////////////////////////////////////////////////////////////////////////
-// CColoredButton
+#include "StdH.h"
 
 COLOR _colColorClipboard = 0xFFFFFFFF;
 
 CColoredButton::CColoredButton()
 {
   m_colColor = 0xFFFFFFFF;
-  m_colLastColor = 0xFFFFFFFF;
+  m_colLastColor = 0x00000000;
   m_ptPickerType = PT_MFC;
   m_pwndParentDialog = NULL;
   m_bMixedColor = FALSE;
-
-  UBYTE ubR, ubG, ubB;
-  UBYTE ubH, ubS, ubV;
-  ColorToRGB( m_colColor, ubR, ubG, ubB);
-  ColorToHSV( m_colColor, ubH, ubS, ubV);
-  UBYTE ubA = (UBYTE) (m_colColor&255);
-  m_ubComponents[0][0] = ubH;
-  m_ubComponents[0][1] = ubS;
-  m_ubComponents[0][2] = ubV;
-  m_ubComponents[0][3] = ubA;
-  m_ubComponents[1][0] = ubR;
-  m_ubComponents[1][1] = ubG;
-  m_ubComponents[1][2] = ubB;
+  m_dx = m_dy = 0;
+  m_iColorIndex = m_iComponentIndex = -1;
+  ColorToComponents();
 }
 
-CColoredButton::~CColoredButton()
-{
-}
-
-
-BEGIN_MESSAGE_MAP(CColoredButton, CButton)
-	//{{AFX_MSG_MAP(CColoredButton)
-	ON_CONTROL_REFLECT(BN_CLICKED, OnClicked)
-	ON_WM_MOUSEMOVE()
-	ON_WM_LBUTTONDOWN()
-	ON_WM_LBUTTONUP()
-	ON_WM_CONTEXTMENU()
-	ON_COMMAND(ID_COPY_COLOR, OnCopyColor)
-	ON_COMMAND(ID_PASTE_COLOR, OnPasteColor)
-	ON_COMMAND(ID_NUMERIC_ALPHA, OnNumericAlpha)
-	ON_WM_LBUTTONDBLCLK()
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
-
-/////////////////////////////////////////////////////////////////////////////
-// CColoredButton message handlers
+ED_BEGIN_COMMANDS(CColoredButton)
+	ED_COMMAND(ID_COPY_COLOR, OnCopyColor)
+	ED_COMMAND(ID_PASTE_COLOR, OnPasteColor)
+	ED_COMMAND(ID_NUMERIC_ALPHA, OnNumericAlpha)
+ED_END_COMMANDS()
 
 void CColoredButton::SetColor(COLOR clrNew)
 {
   m_colColor = clrNew;
   m_bMixedColor = FALSE;
-  if( ::IsWindow(m_hWnd)) Invalidate( FALSE);
+  if( IsAttached()) Refresh( false);
 }
 
 void CColoredButton::ColorToComponents(void)
@@ -88,163 +50,120 @@ void CColoredButton::ColorToComponents(void)
   UBYTE ubH, ubS, ubV;
   ColorToRGB( m_colColor, ubR, ubG, ubB);
   ColorToHSV( m_colColor, ubH, ubS, ubV);
-
-  UBYTE ubA = (UBYTE) (m_colColor&255);
   m_ubComponents[0][0] = ubH;
   m_ubComponents[0][1] = ubS;
   m_ubComponents[0][2] = ubV;
-  m_ubComponents[0][3] = ubA;
+  m_ubComponents[0][3] = (UBYTE) (m_colColor&255);
   m_ubComponents[1][0] = ubR;
   m_ubComponents[1][1] = ubG;
   m_ubComponents[1][2] = ubB;
   m_colLastColor = m_colColor;
 }
 
-// CColoredButton message handlers
-void CColoredButton::DrawItem(LPDRAWITEMSTRUCT lpDrawItemStruct) 
+// a field of the button, in sixths across and halves down
+static wxRect FieldRect( const wxRect &rcButton, PIX dx, PIX dy, INDEX x, INDEX y, INDEX w, INDEX h)
 {
-  EnableToolTips( TRUE);
-  CDC *pDC = GetDC();
-  m_rectButton = lpDrawItemStruct->rcItem;
-  m_rectButton.top+=2;
-  m_rectButton.bottom-=2;
-  m_dx = (m_rectButton.right-m_rectButton.left)/6;
-  m_dy = (m_rectButton.top-m_rectButton.bottom)/2;
-  
-  if( m_bMixedColor && IsWindowEnabled())
+  wxRect rc;
+  rc.x = rcButton.x + dx*x;
+  rc.width = w < 0 ? rcButton.GetRight()-2-rc.x : dx*w;
+  rc.y = rcButton.y + dy*y;
+  rc.height = dy*h;
+  return rc;
+}
+
+void CColoredButton::DrawItem(wxDC &dc, const wxRect &rc)
+{
+  m_rectButton = rc;
+  m_rectButton.y += 2;
+  m_rectButton.height -= 4;
+  m_dx = m_rectButton.width/6;
+  m_dy = m_rectButton.height/2;
+  FillSolidRect( dc, rc, 0x00c0c0c0);
+  if( m_bMixedColor && IsEnabled())
   {
-    CBrush brush;
-    brush.CreateHatchBrush(HS_BDIAGONAL, CLRF_CLR( RGBToColor(100,100,100)));
-    pDC->FillRect( &m_rectButton, &brush);
+    dc.SetBrush( wxBrush( wxColour( 100, 100, 100), wxBRUSHSTYLE_BDIAGONAL_HATCH));
+    dc.SetPen( *wxTRANSPARENT_PEN);
+    dc.DrawRectangle( m_rectButton);
   }
   else
   {
     ColorToComponents();
-    UBYTE ubR, ubG, ubB;
-    UBYTE ubH, ubS, ubV, ubA;
-    ubH = m_ubComponents[0][0];
-    ubS = m_ubComponents[0][1];
-    ubV = m_ubComponents[0][2];
-    ubA = m_ubComponents[0][3];
-    ubR = m_ubComponents[1][0];
-    ubG = m_ubComponents[1][1];
-    ubB = m_ubComponents[1][2];
-
-  #define FILL_RECT( col, x, y, w, h) {\
-      RECT rectToFill;\
-      rectToFill.left = m_rectButton.left+m_dx*x;\
-      if( w<0) rectToFill.right = m_rectButton.right-2;\
-      else rectToFill.right = m_rectButton.left+rectToFill.left+m_dx*w;\
-      rectToFill.top = m_rectButton.top-m_dy*y;\
-      rectToFill.bottom = m_rectButton.top+rectToFill.top-m_dy*h;\
-      COLORREF clrfColor = CLRF_CLR( col);\
-      if( !IsWindowEnabled()) clrfColor = CLRF_CLR( 0xBBBBBBBB);\
-      pDC->FillSolidRect( &rectToFill, clrfColor);\
-      pDC->DrawEdge( &rectToFill, EDGE_SUNKEN, BF_RECT);}
-
-    FILL_RECT( HSVToColor( ubH, 255, 255), 0, 0, 1, 1);
-    FILL_RECT( HSVToColor( ubH, ubS, 255), 1, 0, 1, 1);
-    FILL_RECT( HSVToColor( ubH, 0, ubV), 2, 0, 1, 1);
-    FILL_RECT( RGBToColor( ubA, ubA, ubA), 3, 0, 1, 2);
-    FILL_RECT( RGBToColor( ubR, 0, 0), 0, 1, 1, 1);
-    FILL_RECT( RGBToColor( 0, ubG, 0), 1, 1, 1, 1);
-    FILL_RECT( RGBToColor( 0, 0, ubB), 2, 1, 1, 1);
-    FILL_RECT( m_colColor, 4, 0, 2, 2);
+    const UBYTE ubH = m_ubComponents[0][0], ubS = m_ubComponents[0][1], ubV = m_ubComponents[0][2], ubA = m_ubComponents[0][3];
+    const UBYTE ubR = m_ubComponents[1][0], ubG = m_ubComponents[1][1], ubB = m_ubComponents[1][2];
+    struct { COLOR col; INDEX x, y, w, h; } aFields[] = {
+      { HSVToColor( ubH, 255, 255), 0, 0, 1, 1}, { HSVToColor( ubH, ubS, 255), 1, 0, 1, 1},
+      { HSVToColor( ubH, 0, ubV), 2, 0, 1, 1}, { RGBToColor( ubA, ubA, ubA), 3, 0, 1, 2},
+      { RGBToColor( ubR, 0, 0), 0, 1, 1, 1}, { RGBToColor( 0, ubG, 0), 1, 1, 1, 1},
+      { RGBToColor( 0, 0, ubB), 2, 1, 1, 1}, { m_colColor, 4, 0, 2, 2},
+    };
+    for( const auto &f : aFields) {
+      const wxRect rcField = FieldRect( m_rectButton, m_dx, m_dy, f.x, f.y, f.w, f.h);
+      FillSolidRect( dc, rcField, IsEnabled() ? CLRF_CLR( f.col) : CLRF_CLR( 0xBBBBBBBB));
+      DrawEdge( dc, rcField, EE_SUNKEN);
+    }
   }
-
-  pDC->DrawEdge( &lpDrawItemStruct->rcItem, EDGE_BUMP, BF_RECT);
-  ReleaseDC( pDC);
+  DrawEdge( dc, rc, EE_BUMP);
+  // the components as a tooltip
+  SetToolTip( wxString::Format( "HSV=(%d,%d,%d),   RGB=(%d,%d,%d),    Alpha=%d",
+    m_ubComponents[0][0], m_ubComponents[0][1], m_ubComponents[0][2],
+    m_ubComponents[1][0], m_ubComponents[1][1], m_ubComponents[1][2], m_ubComponents[0][3]));
 }
 
-void CColoredButton::OnClicked() 
+void CColoredButton::OnClicked()
 {
   if( m_iColorIndex != -1) return;
-  // colored button can call eather custom palette window for choosing colors (where variable
-  // to receive result color is pointed with _pcolColorToSet) eather trough MFC-provided
-  // color picker
-  ASSERT( m_ptPickerType != PT_CUSTOM);
+  // the colour picker; alpha stays
   COLORREF TmpColor = CLRF_CLR( m_colColor);
   if( MyChooseColor( TmpColor, *GetParent()))
   {
     m_bMixedColor = FALSE;
-    // restore alpha value
-    m_colColor = CLR_CLRF( TmpColor) | m_colColor&0x000000FF;
-    Invalidate( FALSE);
+    m_colColor = CLR_CLRF( TmpColor) | (m_colColor&0x000000FF);
+    Refresh( false);
   }
-  // invalidate parent dialog
-  if( m_pwndParentDialog != NULL) m_pwndParentDialog->UpdateData( TRUE);
+  if( m_pwndParentDialog != NULL) m_pwndParentDialog->TransferDataFromWindow();
 }
 
-void CColoredButton::SetOverButtonInfo( CPoint point) 
+void CColoredButton::SetOverButtonInfo( wxPoint point)
 {
-#define SET_OVER_BUTTON_INFO( x, y, w, h, color_index, component_index) {\
-  RECT rectToClick;\
-  rectToClick.left = m_rectButton.left+m_dx*x;\
-  if( w<0) rectToClick.right = m_rectButton.right-2;\
-  else rectToClick.right = m_rectButton.left+rectToClick.left+m_dx*w;\
-  rectToClick.top = m_rectButton.top-m_dy*y;\
-  rectToClick.bottom = m_rectButton.top+rectToClick.top-m_dy*h;\
-  if( PtInRect( &rectToClick, point)) {\
-  m_iColorIndex = color_index; m_iComponentIndex = component_index;}}
-
-  SET_OVER_BUTTON_INFO( 0, 0, 1, 1, 0, 0); // H
-  SET_OVER_BUTTON_INFO( 1, 0, 1, 1, 0, 1); // S
-  SET_OVER_BUTTON_INFO( 2, 0, 1, 1, 0, 2); // V
-  SET_OVER_BUTTON_INFO( 3, 0, 1, 2, 0, 3); // A
-  SET_OVER_BUTTON_INFO( 0, 1, 1, 1, 1, 0); // R
-  SET_OVER_BUTTON_INFO( 1, 1, 1, 1, 1, 1); // G
-  SET_OVER_BUTTON_INFO( 2, 1, 1, 1, 1, 2); // B
-  SET_OVER_BUTTON_INFO( 4, 0, 2, 2,-1,-1); // Color
-}
-
-static BOOL _bMouseMoveEnabled;
-void CColoredButton::OnLButtonDown(UINT nFlags, CPoint point) 
-{
-  m_ptCenter.x = ::GetSystemMetrics(SM_CXSCREEN)/2;
-	m_ptCenter.y = ::GetSystemMetrics(SM_CYSCREEN)/2;
-  GetCursorPos( &m_ptStarting);
-
-  SetOverButtonInfo( point);
-
-  if( m_bMixedColor)
-    m_iColorIndex = -1;
-
-  if( m_iColorIndex != -1)
-  {
-    _bMouseMoveEnabled = TRUE;
-    ShowCursor(FALSE);
-    SetCursorPos(m_ptCenter.x, m_ptCenter.y);
+  static const struct { INDEX x, y, w, h, iColor, iComponent; } aFields[] = {
+    {0, 0, 1, 1, 0, 0}, {1, 0, 1, 1, 0, 1}, {2, 0, 1, 1, 0, 2}, {3, 0, 1, 2, 0, 3},
+    {0, 1, 1, 1, 1, 0}, {1, 1, 1, 1, 1, 1}, {2, 1, 1, 1, 1, 2}, {4, 0, 2, 2, -1, -1},
+  };
+  for( const auto &f : aFields) {
+    if( FieldRect( m_rectButton, m_dx, m_dy, f.x, f.y, f.w, f.h).Contains( point)) {
+      m_iColorIndex = f.iColor;
+      m_iComponentIndex = f.iComponent;
+    }
   }
-  CButton::OnLButtonDown(nFlags, point);
 }
 
-void CColoredButton::OnLButtonUp(UINT nFlags, CPoint point) 
-{
-  if( m_iColorIndex != -1)
-  {
-    ShowCursor(TRUE);
-    _bMouseMoveEnabled = FALSE;
-    SetCursorPos(m_ptStarting.x, m_ptStarting.y);
-  }
-  CButton::OnLButtonUp(nFlags, point);
-}
-
-void CColoredButton::OnMouseMove(UINT nFlags, CPoint point) 
+// a press on a component starts dragging it; the mouse's sideways moves change it
+void CColoredButton::OnLButtonDown(UINT nFlags, wxPoint point)
 {
   SetOverButtonInfo( point);
-  EnableToolTips( TRUE);
+  if( m_bMixedColor) m_iColorIndex = -1;
+  m_bDragging = m_iColorIndex != -1;
+  m_ptLast = point;
+  if( m_bDragging) SetCursor( wxCursor( wxCURSOR_SIZEWE));
+}
 
-  if( (m_iColorIndex != -1) && (nFlags & MK_LBUTTON) && _bMouseMoveEnabled)
+void CColoredButton::OnLButtonUp(UINT nFlags, wxPoint point)
+{
+  if( m_bDragging) SetCursor( wxNullCursor);
+  m_bDragging = FALSE;
+}
+
+void CColoredButton::OnMouseMove(UINT nFlags, wxPoint point)
+{
+  if( !m_bDragging) SetOverButtonInfo( point);
+  if( (m_iColorIndex != -1) && (nFlags & MK_LBUTTON) && m_bDragging)
   {
-    CPoint ptCurrent;
-    GetCursorPos( &ptCurrent);
-
     ColorToComponents();
     SLONG slResult = m_ubComponents[ m_iColorIndex][m_iComponentIndex];
-    slResult += ptCurrent.x-m_ptCenter.x;
-    slResult = Min(Max(slResult,0L), 255L);
+    slResult += point.x - m_ptLast.x;
+    m_ptLast = point;
+    slResult = Clamp( slResult, (SLONG)0, (SLONG)255);
     m_ubComponents[ m_iColorIndex][m_iComponentIndex] = UBYTE( slResult);
-
     COLOR colResult;
     if( m_iColorIndex == 0) {
       colResult = HSVToColor( m_ubComponents[0][0], m_ubComponents[0][1], m_ubComponents[0][2]);
@@ -253,76 +172,42 @@ void CColoredButton::OnMouseMove(UINT nFlags, CPoint point)
       colResult = RGBToColor( m_ubComponents[1][0], m_ubComponents[1][1], m_ubComponents[1][2]);
       ColorToHSV(colResult, m_ubComponents[0][0], m_ubComponents[0][1], m_ubComponents[0][2]);
     }
-    // add alpha
     colResult |= m_ubComponents[0][3];
     m_colColor = colResult;
     m_colLastColor = colResult;
     m_bMixedColor = FALSE;
-    Invalidate( FALSE);
-    SendMessage( WM_PAINT);
-    // invalidate parent dialog
-    if( m_pwndParentDialog != NULL) m_pwndParentDialog->UpdateData( TRUE);
-    if(ptCurrent != m_ptCenter)
-    {
-      SetCursorPos( m_ptCenter.x, m_ptCenter.y);
-    }
-  }
-
-  CButton::OnMouseMove(nFlags, point);
-}
-
-INT_PTR CColoredButton::OnToolHitTest( CPoint point, TOOLINFO* pTI ) const
-{
-  UBYTE ubR, ubG, ubB;
-  UBYTE ubH, ubS, ubV, ubA;
-  ubH = m_ubComponents[0][0];
-  ubS = m_ubComponents[0][1];
-  ubV = m_ubComponents[0][2];
-  ubA = m_ubComponents[0][3];
-  ubR = m_ubComponents[1][0];
-  ubG = m_ubComponents[1][1];
-  ubB = m_ubComponents[1][2];
-  
-  CTString strColor;
-  strColor.PrintF( "HSV=(%d,%d,%d),   RGB=(%d,%d,%d),    Alpha=%d", ubH, ubS, ubV, ubR, ubG, ubB, ubA);
-  pTI->lpszText = (wchar_t *)malloc( sizeof(wchar_t) * (strlen(strColor)+1));
-  wcscpy( pTI->lpszText, CString(strColor));
-  RECT rectToolTip;
-  rectToolTip.left = 50;
-  rectToolTip.right = 60;
-  rectToolTip.top = 50;
-  rectToolTip.bottom = 60;
-  pTI->hwnd = GetParent()->m_hWnd;
-  pTI->uId = (DWORD_PTR) m_hWnd;
-  pTI->rect = rectToolTip;
-  pTI->uFlags = TTF_IDISHWND;
-  return 1;
-}
-
-void CColoredButton::OnContextMenu(CWnd* pWnd, CPoint point) 
-{
-  CMenu menu;
-  if( menu.LoadMenu(IDR_COLOR_BUTTON))
-  {
-    CMenu* pPopup = menu.GetSubMenu(0);
-    pPopup->TrackPopupMenu(TPM_LEFTBUTTON | TPM_RIGHTBUTTON | TPM_LEFTALIGN,
-								 point.x, point.y, this);
+    Refresh( false);
+    Update();
+    if( m_pwndParentDialog != NULL) m_pwndParentDialog->TransferDataFromWindow();
   }
 }
 
-void CColoredButton::OnCopyColor() 
+void CColoredButton::OnContextMenu(wxPoint point)
+{
+  wxMenuBar *pmb = wxXmlResource::Get()->LoadMenuBar( "IDR_COLOR_BUTTON");
+  if( pmb == NULL) return;
+  wxMenu *pmenu = pmb->Remove( 0);
+  delete pmb;
+  const int iId = GetPopupMenuSelectionFromUser( *pmenu, point);
+  delete pmenu;
+  if( iId != wxID_NONE) {
+    wxCommandEvent ev( wxEVT_MENU, iId);
+    EdHandle( ev);
+  }
+}
+
+void CColoredButton::OnCopyColor()
 {
   _colColorClipboard = m_colColor;
 }
 
-void CColoredButton::OnPasteColor() 
+void CColoredButton::OnPasteColor()
 {
   SetColor( _colColorClipboard);
-  // invalidate parent dialog
-  if( m_pwndParentDialog != NULL) m_pwndParentDialog->UpdateData( TRUE);
+  if( m_pwndParentDialog != NULL) m_pwndParentDialog->TransferDataFromWindow();
 }
 
-void CColoredButton::OnNumericAlpha() 
+void CColoredButton::OnNumericAlpha()
 {
   CDlgNumericAlpha dlgNumericAlpha( GetColor()&0xFF);
   if( dlgNumericAlpha.DoModal() == IDOK)
@@ -331,14 +216,12 @@ void CColoredButton::OnNumericAlpha()
     m_colColor &= 0xFFFFFF00;
     m_colColor |= (dlgNumericAlpha.m_iAlpha & 0xFF);
     m_colLastColor = m_colColor;
-    if( ::IsWindow(m_hWnd)) Invalidate( FALSE);
-    // invalidate parent dialog
-    if( m_pwndParentDialog != NULL) m_pwndParentDialog->UpdateData( TRUE);
+    Refresh( false);
+    if( m_pwndParentDialog != NULL) m_pwndParentDialog->TransferDataFromWindow();
   }
 }
 
-void CColoredButton::OnLButtonDblClk(UINT nFlags, CPoint point) 
+void CColoredButton::OnLButtonDblClk(UINT nFlags, wxPoint point)
 {
   OnNumericAlpha();
-	CButton::OnLButtonDblClk(nFlags, point);
 }

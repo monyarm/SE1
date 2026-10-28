@@ -13,49 +13,16 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-// ScriptDoc.h : header file
-//
 #ifndef SCRIPTDOC_H
 #define SCRIPTDOC_H 1
 
-/////////////////////////////////////////////////////////////////////////////
-// CScriptDoc document
-
-class CScriptDoc : public CDocument
+// A model script (.scr): a text file, edited in its view.
+class CScriptDoc : public CEdDocument
 {
-protected:
-	CScriptDoc();           // protected constructor used by dynamic creation
-	DECLARE_DYNCREATE(CScriptDoc)
-
-// Attributes
 public:
-
-// Operations
-public:
-
-// Overrides
-	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CScriptDoc)
-	public:
-	virtual void Serialize(CArchive& ar);   // overridden for document i/o
-	protected:
-	virtual BOOL OnNewDocument();
-	//}}AFX_VIRTUAL
-
-// Implementation
-public:
-	virtual ~CScriptDoc();
-#ifdef _DEBUG
-	virtual void AssertValid() const;
-	virtual void Dump(CDumpContext& dc) const;
-#endif
-
-	// Generated message map functions
-protected:
-	//{{AFX_MSG(CScriptDoc)
-		// NOTE - the ClassWizard will add and remove member functions here.
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+  BOOL OnOpenDocument(const CTFileName &fnm) override;
+  BOOL OnSaveDocument(const CTFileName &fnm) override;
+  class CScriptView *m_pView = NULL;
 };
 
 #endif // SCRIPTDOC_H

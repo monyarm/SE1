@@ -79,6 +79,7 @@ ULONG _ulVirtuallyAllocatedSpaceTotal = 0;
 // global string with application path (utf-8)
 CTFileName _fnmApplicationPath;
 CTFileName _fnmApplicationPathTMP; // home dir or application path
+CTFileName _fnmEditWriteDir;
 
 // global string with filename of the started application
 CTFileName _fnmApplicationExe;
@@ -1638,6 +1639,23 @@ INDEX ExpandFilePath(ULONG ulType, const CTFileName &fnmFile, CTFileName &fnmExp
 {
   CTFileName fnmFileAbsolute = fnmFile;
   fnmFileAbsolute.SetAbsolutePath();
+
+  // an editor works in the mod it edits: written there, and what is there wins
+  if (_fnmEditWriteDir!="") {
+    CTFileName fnmInWriteDir = _fnmEditWriteDir + convertWindow1251ToUtf8(fnmFileAbsolute);
+    fnmInWriteDir.SetAbsolutePath();
+    if (ulType&EFP_WRITE) {
+      fnmExpanded = fnmInWriteDir;
+#ifdef PLATFORM_UNIX
+      VerifyDirsExist(fnmExpanded.FileDir());
+#endif
+      return EFP_FILE;
+    }
+    if ((ulType&EFP_READ) && IsFileReadable_internal(fnmInWriteDir)) {
+      fnmExpanded = fnmInWriteDir;
+      return EFP_FILE;
+    }
+  }
 
 #ifdef PLATFORM_WIN32
   _fnmApplicationPathTMP = _fnmApplicationPath;

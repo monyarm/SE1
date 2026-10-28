@@ -16,14 +16,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgCreateSpecularTexture.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgCreateSpecularTexture dialog
@@ -51,21 +45,15 @@ static ANGLE3D GetRotForDelta(CPoint ptDelta, BOOL bInvertY)
 #define DEFAULT_EXPONENT_POS 50
 
 CDlgCreateSpecularTexture::CDlgCreateSpecularTexture(CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgCreateSpecularTexture::IDD, pParent)
+	: CEdDialog("IDD_CREATE_SPECULAR_TEXTURE", pParent)
 {
-	//{{AFX_DATA_INIT(CDlgCreateSpecularTexture)
 	m_strNumericalExponent = _T("");
 	m_bAutoRotate = FALSE;
-	//}}AFX_DATA_INIT
   
 	m_bAutoRotate = TRUE;
   m_colorSpecular.m_pwndParentDialog = this;
   m_colorLight.m_pwndParentDialog = this;
   m_colorAmbient.m_pwndParentDialog = this;
-  m_pPreviewDrawPort = NULL;
-  m_pPreviewViewPort = NULL;
-  m_pGraphDrawPort = NULL;
-  m_pGraphViewPort = NULL;
 
   m_colorAmbient.SetColor( 0x030303FF);
   
@@ -74,15 +62,28 @@ CDlgCreateSpecularTexture::CDlgCreateSpecularTexture(CWnd* pParent /*=NULL*/)
   m_plPlacement.pl_OrientationAngle = ANGLE3D( 30, 0, 0);
   m_moModel.mo_Stretch = FLOAT3D( 1.0f, 1.0f, 1.0f);
 
-  // mark that timer is not yet started
-  m_iTimerID = -1;
+  m_tmPreview.SetOwner( this);
+  // the preview turns and its textures animate on the engine's clock
+  Bind( wxEVT_TIMER, [this]( wxTimerEvent &) {
+    TIME timeCurrentTick = _pTimer->GetRealTimeTick();
+    if( timeCurrentTick > timeLastTick )
+    {
+      _pTimer->SetCurrentTick( timeCurrentTick);
+      timeLastTick = timeCurrentTick;
+    }
+    RenderPreview();
+  });
+}
+
+CDlgCreateSpecularTexture::~CDlgCreateSpecularTexture()
+{
+  m_tmPreview.Stop();
+  _pTimer->SetCurrentTick( 0.0f);
 }
 
 
 void CDlgCreateSpecularTexture::DoDataExchange(CDataExchange* pDX)
 {
-	CDialog::DoDataExchange(pDX);
-
   if( !pDX->m_bSaveAndValidate)
   {
     INDEX iExponent = DEFAULT_EXPONENT_POS;
@@ -94,8 +95,6 @@ void CDlgCreateSpecularTexture::DoDataExchange(CDataExchange* pDX)
     strNumericalExponent.PrintF( "Value: %.1f", GetFactorForPercentage(iExponent));
     m_strNumericalExponent = strNumericalExponent;
   }
-	
-  //{{AFX_DATA_MAP(CDlgCreateSpecularTexture)
 	DDX_Control(pDX, IDC_SPECULAR_EXPONENT, m_sliderSpecularExponent);
 	DDX_Control(pDX, IDC_SPECULAR_COLOR, m_colorSpecular);
 	DDX_Control(pDX, IDC_SIZE_IN_PIXELS, m_comboSizeInPixels);
@@ -103,7 +102,6 @@ void CDlgCreateSpecularTexture::DoDataExchange(CDataExchange* pDX)
 	DDX_Control(pDX, IDC_AMBIENT_COLOR, m_colorAmbient);
 	DDX_Text(pDX, IDC_NUMERIC_EXPONENT_T, m_strNumericalExponent);
 	DDX_Check(pDX, IDC_AUTO_ROTATE, m_bAutoRotate);
-	//}}AFX_DATA_MAP
   
   if( (pDX->m_bSaveAndValidate) && IsWindow( m_sliderSpecularExponent.m_hWnd) )
   {                    
@@ -116,24 +114,17 @@ void CDlgCreateSpecularTexture::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgCreateSpecularTexture, CDialog)
-	//{{AFX_MSG_MAP(CDlgCreateSpecularTexture)
-	ON_WM_HSCROLL()
-	ON_WM_PAINT()
-	ON_WM_TIMER()
-	ON_WM_DESTROY()
-	ON_BN_CLICKED(IDC_AUTO_ROTATE, OnAutoRotate)
-	ON_CBN_SELCHANGE(IDC_SIZE_IN_PIXELS, OnSelchangeSizeInPixels)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgCreateSpecularTexture)
+	// ED_WM ON_WM_HSCROLL()
+	// ED_WM ON_WM_PAINT()
+	// ED_WM ON_WM_TIMER()
+	// ED_WM ON_WM_DESTROY()
+	ED_COMMAND(IDC_AUTO_ROTATE, OnAutoRotate)
+	ED_SELCHANGE(IDC_SIZE_IN_PIXELS, OnSelchangeSizeInPixels)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 
-void CDlgCreateSpecularTexture::OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar) 
-{
-  UpdateData( TRUE);
-  UpdateData( FALSE);
-}
 
 #define EXP_MIN (0.1)
 #define EXP_MAX (4000.0)
@@ -182,10 +173,10 @@ void CDlgCreateSpecularTexture::CreateTexture( CTFileName fnTexture, FLOAT fExp)
     fsFile.Close();
   }
   // if failed
-  catch (char *strError)
+  catch( const char *strError)
   {
     // report error
-    AfxMessageBox(CString(strError));
+    EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
   }
   II.Detach();
   FreeMemory(pubImage);
@@ -209,7 +200,7 @@ void CDlgCreateSpecularTexture::DrawPreview( CDrawPort *pdp, FLOAT fExp)
     m_moModel.mo_toTexture.SetData_t( fnTeapotTexture);
     m_moModel.mo_toSpecular.SetData_t( CTString("temp\\SpecularTemp.tex"));
   }
-  catch( char *strError)
+  catch( const char *strError)
   {
     (void) strError;
     bErrorOcured = TRUE;
@@ -300,127 +291,47 @@ void CDlgCreateSpecularTexture::DrawGraph( CDrawPort *pdp, FLOAT fExp)
 }
 
 
-void CDlgCreateSpecularTexture::RenderGraph(void) 
+void CDlgCreateSpecularTexture::RenderGraph(void)
 {
-  // ******** Render graph window
-  if (m_pGraphViewPort==NULL) {
-    _pGfx->CreateWindowCanvas( m_wndGraph.m_hWnd, &m_pGraphViewPort, &m_pGraphDrawPort);
-  }
-  if( (m_pGraphDrawPort != NULL) && (m_pGraphDrawPort->Lock()) )
-  {
-    INDEX iSlider = m_sliderSpecularExponent.GetPos();
-    DrawGraph( m_pGraphDrawPort, GetFactorForPercentage( iSlider));
-    m_pGraphDrawPort->Unlock();
-  }
-  if (m_pGraphViewPort!=NULL)    m_pGraphViewPort->SwapBuffers();
-  if( m_pGraphViewPort != NULL)
-  {
-    _pGfx->DestroyWindowCanvas( m_pGraphViewPort);
-    m_pGraphViewPort = NULL;
-  }
+  if( m_pGraph != NULL) m_pGraph->Redraw();
 }
 
-void CDlgCreateSpecularTexture::RenderPreview(void) 
+void CDlgCreateSpecularTexture::RenderPreview(void)
 {
-  // ******** Render preview window
-  if (m_pPreviewDrawPort==NULL) {
-    _pGfx->CreateWindowCanvas( m_wndPreview.m_hWnd, &m_pPreviewViewPort, &m_pPreviewDrawPort);
-  }
-  if( (m_pPreviewDrawPort != NULL) && (m_pPreviewDrawPort->Lock()) )
-  {
-    INDEX iSlider = m_sliderSpecularExponent.GetPos();
-    DrawPreview( m_pPreviewDrawPort, GetFactorForPercentage( iSlider));
-    m_pPreviewDrawPort->Unlock();
-  }
-  if (m_pPreviewViewPort!=NULL)    m_pPreviewViewPort->SwapBuffers();
+  if( m_pPreview != NULL) m_pPreview->Redraw();
 }
 
-void CDlgCreateSpecularTexture::OnPaint() 
+
+BOOL CDlgCreateSpecularTexture::OnInitDialog()
 {
-	CPaintDC dc(this); // device context for painting
-
-  if( m_iTimerID == -1)
-  {
-    m_iTimerID = (int) SetTimer( 1, 24, NULL);
-  }
-
-  if( !m_bCustomWindowsCreated)
-  {
-    // ---------------- Create window for graph
-    // obtain frames area window
-    CWnd *pwndGraph = GetDlgItem(IDC_GRAPH_FRAME);
-    ASSERT(pwndGraph != NULL);
-    CRect rectGraphWindow;
-    pwndGraph->GetWindowRect(&rectGraphWindow);
-    ScreenToClient(&rectGraphWindow);
-    m_wndGraph.Create( NULL, NULL, WS_BORDER|WS_VISIBLE, rectGraphWindow,
-                                 this, IDW_SPECULAR_GRAPH);
-    // ---------------- Create window for preview
-    CWnd *pWndPreview = GetDlgItem(IDC_PREVIEW_FRAME);
-    ASSERT(pWndPreview != NULL);
-    CRect rectPreview;
-    pWndPreview->GetWindowRect(&rectPreview);
-    ScreenToClient(&rectPreview);
-    // create window for for animation testing
-    m_wndPreview.Create( NULL, NULL, WS_BORDER|WS_VISIBLE, rectPreview,
-                                   this, IDW_SPECULAR_PREVIEW);
-    // mark that custom windows are created
-    m_bCustomWindowsCreated = TRUE;
-  }
-
-  RenderGraph();
-  RenderPreview();
-}
-
-BOOL CDlgCreateSpecularTexture::OnInitDialog() 
-{
-	CDialog::OnInitDialog();
-	
+  m_pGraph = CEdCallbackCanvas::Attach( this, "IDC_GRAPH_FRAME", [this]( CDrawPort *pdp) {
+    DrawGraph( pdp, GetFactorForPercentage( m_sliderSpecularExponent.GetPos()));
+  });
+  m_pPreview = CEdCallbackCanvas::Attach( this, "IDC_PREVIEW_FRAME", [this]( CDrawPort *pdp) {
+    DrawPreview( pdp, GetFactorForPercentage( m_sliderSpecularExponent.GetPos()));
+  });
+  if( m_pPreview != NULL) m_pPreview->SetMouseHandler( [this]( wxMouseEvent &ev) { OnPreviewMouse( ev); });
   if(::IsWindow( m_comboSizeInPixels.m_hWnd))
   {
     m_comboSizeInPixels.SetCurSel( 6);
   }
-
   if( IsWindow( m_sliderSpecularExponent.m_hWnd))
   {
     m_sliderSpecularExponent.SetRange(0, 100, TRUE);
     m_sliderSpecularExponent.SetPos(DEFAULT_EXPONENT_POS);
+    // the exponent: a new texture, the graph and its value
+    m_sliderSpecularExponent.m_hWnd->Bind( wxEVT_SLIDER, [this]( wxCommandEvent &) {
+      UpdateData( TRUE);
+      UpdateData( FALSE);
+      RenderGraph();
+    });
   }
-
   UpdateData( TRUE);
-
+  m_tmPreview.Start( 24);
 	return TRUE;
 }
 
-void CDlgCreateSpecularTexture::OnTimer(UINT_PTR nIDEvent) 
-{
-	// on our timer discard preview window
-  if( nIDEvent == 1)
-  {
-    TIME timeCurrentTick = _pTimer->GetRealTimeTick();
-    if( timeCurrentTick > timeLastTick )
-    {
-      _pTimer->SetCurrentTick( timeCurrentTick);
-      timeLastTick = timeCurrentTick;
-    }
-    RenderPreview();	
-  }
 
-	CDialog::OnTimer(nIDEvent);
-}
-
-void CDlgCreateSpecularTexture::OnDestroy() 
-{
-  if( m_pPreviewViewPort != NULL)
-  {
-    _pGfx->DestroyWindowCanvas( m_pPreviewViewPort);
-    m_pPreviewViewPort = NULL;
-  }
-
-  KillTimer( m_iTimerID);
-  _pTimer->SetCurrentTick( 0.0f);
-	CDialog::OnDestroy();
-}
 
 void CDlgCreateSpecularTexture::OnAutoRotate() 
 {
@@ -446,60 +357,46 @@ void CDlgCreateSpecularTexture::OnSelchangeSizeInPixels()
 
 static BOOL bWeStartedMouseDown = FALSE;
 
-BOOL CDlgCreateSpecularTexture::PreTranslateMessage(MSG* pMsg) 
+// a left drag turns the object, a right drag the light
+void CDlgCreateSpecularTexture::OnPreviewMouse( wxMouseEvent &ev)
 {
-  ULONG fwKeys = pMsg->wParam;
-  PIX xPos = LOWORD(pMsg->lParam);
-  PIX yPos = HIWORD(pMsg->lParam);
-  CPoint point = CPoint(xPos, yPos);
-  CPoint pointScreen;
-  GetCursorPos( &pointScreen);
-
-  CWnd *pWndPreview = GetDlgItem(IDC_PREVIEW_FRAME);
-  CRect rectPreview;
-  pWndPreview->GetClientRect( &rectPreview);
-  pWndPreview->ClientToScreen( &rectPreview);
-
-  
-  if( rectPreview.PtInRect( pointScreen))
+  const CPoint point = ev.GetPosition();
+  if( ev.Dragging() && bWeStartedMouseDown)
   {
-    if( (pMsg->message == WM_MOUSEMOVE) && (bWeStartedMouseDown) )
-    {
-      if( fwKeys&MK_LBUTTON)      a3dObjectRotation = GetRotForDelta( point-ptLMBDown, FALSE);
-      else if( fwKeys&MK_RBUTTON) a3dLightRotation = GetRotForDelta( point-ptRMBDown, FALSE);
-    }
-    else if( (pMsg->message == WM_LBUTTONDOWN) || ( pMsg->message == WM_RBUTTONDOWN) )
-    {
-      ptLMBDown = point;
-      ptRMBDown = point;
-      bWeStartedMouseDown = TRUE;
-    }
-    else if( (pMsg->message == WM_LBUTTONUP) && (bWeStartedMouseDown) )
-    {
-      a3dObjectRotation = GetRotForDelta( point-ptLMBDown, FALSE);
-      bWeStartedMouseDown = FALSE;
-    }
-    else if( (pMsg->message == WM_RBUTTONUP) && (bWeStartedMouseDown) )
-    {
-      a3dLightRotation = GetRotForDelta( point-ptRMBDown, FALSE);
-      bWeStartedMouseDown = FALSE;
-    }
+    if( ev.LeftIsDown())       a3dObjectRotation = GetRotForDelta( point-ptLMBDown, FALSE);
+    else if( ev.RightIsDown()) a3dLightRotation = GetRotForDelta( point-ptRMBDown, FALSE);
   }
-
-  return CDialog::PreTranslateMessage(pMsg);
+  else if( ev.LeftDown() || ev.RightDown())
+  {
+    ptLMBDown = point;
+    ptRMBDown = point;
+    bWeStartedMouseDown = TRUE;
+  }
+  else if( ev.LeftUp() && bWeStartedMouseDown)
+  {
+    a3dObjectRotation = GetRotForDelta( point-ptLMBDown, FALSE);
+    bWeStartedMouseDown = FALSE;
+  }
+  else if( ev.RightUp() && bWeStartedMouseDown)
+  {
+    a3dLightRotation = GetRotForDelta( point-ptRMBDown, FALSE);
+    bWeStartedMouseDown = FALSE;
+  }
 }
 
-void CDlgCreateSpecularTexture::OnOK() 
+void CDlgCreateSpecularTexture::OnOK()
 {
-  CTFileName fnTemp = _fnmApplicationPath+CTString("temp\\SpecularTemp.tex");
   CTFileName fnFinal = _EngineGUI.FileRequester( "Save texture as ...",
                                                 FILTER_TEX FILTER_ALL FILTER_END,
                                                 "Specular map textures directory",
-                                                "Textures\\");
+                                                "Textures\\", "", NULL, FALSE);
   if( fnFinal != "")
   {
-    CopyFileA( fnTemp, _fnmApplicationPath+fnFinal, FALSE);
+    try {
+      EdCopyContentFile_t( CTString("temp\\SpecularTemp.tex"), fnFinal);
+    } catch( const char *strError) {
+      EdMessageBox( EdWx(strError), wxOK|wxICON_ERROR);
+    }
   }
-
-	CDialog::OnOK();
+	CEdDialog::OnOK();
 }

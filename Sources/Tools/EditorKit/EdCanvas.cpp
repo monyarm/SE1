@@ -4,6 +4,7 @@
 #include <Engine/Graphics/GfxLibrary.h>
 #include <Engine/Graphics/ImageInfo.h>
 #include <algorithm>
+#include <wx/xrc/xmlres.h>
 #if defined(_WIN32)
   #include <windows.h>
 #else
@@ -166,6 +167,23 @@ void CEdCanvas::OnSize(wxSizeEvent &ev)
   }
   Refresh(false);
   ev.Skip();
+}
+
+void CEdCallbackCanvas::SetMouseHandler(const std::function<void(wxMouseEvent &)> &fnMouse)
+{
+  for (wxEventType et : {wxEVT_LEFT_DOWN, wxEVT_LEFT_UP, wxEVT_RIGHT_DOWN, wxEVT_RIGHT_UP, wxEVT_MOTION}) {
+    Bind(wxEventTypeTag<wxMouseEvent>(et), [fnMouse](wxMouseEvent &ev) { fnMouse(ev); ev.Skip(); });
+  }
+}
+
+CEdCallbackCanvas *CEdCallbackCanvas::Attach(wxWindow *pwndDialog, const char *strName,
+                                             const std::function<void(CDrawPort *)> &fnRender)
+{
+  if (pwndDialog->FindWindow(wxString(strName) + "_container") == NULL) return NULL;
+  CEdCallbackCanvas *pcnv = new CEdCallbackCanvas(pwndDialog, strName);
+  pcnv->ecc_fnRender = fnRender;
+  wxXmlResource::Get()->AttachUnknownControl(strName, pcnv, pwndDialog);
+  return pcnv;
 }
 
 bool CEdCanvas::SelfTest(void)

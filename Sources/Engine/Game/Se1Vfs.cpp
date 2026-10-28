@@ -32,10 +32,15 @@ static std::string absolute(const char *p) {
 
 static void add_file(const char *p) { Se1VfsSource s; s.path = absolute(p); _vfs.push_back(s); }
 
-// Lower-case, '/'-separated, so `Data\Foo.txt` finds `data/foo.txt` on disk.
+// Lower-case, '/'-separated, one separator at a time, so `Data\Foo.txt` (or a
+// joined `Models\Test\\Foo.lwo`) finds `data/foo.txt` on disk.
 static std::string loose_key(const char *p) {
-  std::string k = p;
-  for (char &c : k) c = (c == '\\') ? '/' : (char)tolower((unsigned char)c);
+  std::string k;
+  for (const char *pch = p; *pch != 0; pch++) {
+    const char c = (*pch == '\\') ? '/' : (char)tolower((unsigned char)*pch);
+    if (c == '/' && !k.empty() && k.back() == '/') continue;
+    k += c;
+  }
   return k;
 }
 

@@ -16,15 +16,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgPreferences.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include <Engine/Templates/Stock_CTextureData.h>
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPreferences dialog
@@ -32,9 +26,8 @@ static char THIS_FILE[] = __FILE__;
 extern UINT APIENTRY ModelerFileRequesterHook( HWND hdlg, UINT uiMsg, WPARAM wParam,	LPARAM lParam);
 
 CDlgPreferences::CDlgPreferences(CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgPreferences::IDD, pParent)
+	: CEdDialog("IDD_PREFERENCES", pParent)
 {
-	//{{AFX_DATA_INIT(CDlgPreferences)
 	m_AllwaysLamp = FALSE;
 	m_PrefsCopy = FALSE;
 	m_AutoMaximize = FALSE;
@@ -47,15 +40,12 @@ CDlgPreferences::CDlgPreferences(CWnd* pParent /*=NULL*/)
 	m_fDefaultFOW = 0.0f;
 	m_bIsBcgVisibleByDefault = FALSE;
 	m_bAllowSoundLock = FALSE;
-	//}}AFX_DATA_INIT
   m_Prefs = theApp.m_Preferences;
 }
 
 
 void CDlgPreferences::DoDataExchange(CDataExchange* pDX)
 {
-	CDialog::DoDataExchange(pDX);
-  
   // if dialog is recieving data
   if( pDX->m_bSaveAndValidate == FALSE )
   {
@@ -80,7 +70,6 @@ void CDlgPreferences::DoDataExchange(CDataExchange* pDX)
 	  m_fDefaultFOW = m_Prefs.ap_fDefaultFOW;
     m_bAllowSoundLock = m_Prefs.ap_bAllowSoundLock;
   }
-	//{{AFX_DATA_MAP(CDlgPreferences)
 	DDX_Control(pDX, IDC_API, m_ctrlGfxApi);
 	DDX_Control(pDX, IDC_DEFAULT_AMBIENT_COLOR, m_colorDefaultAmbientColor);
 	DDX_Control(pDX, IDC_WIN_BCG_COLOR, m_MappingWinBcgColor);
@@ -104,7 +93,6 @@ void CDlgPreferences::DoDataExchange(CDataExchange* pDX)
 	DDV_MinMaxFloat(pDX, m_fDefaultFOW, 1.f, 179.f);
 	DDX_Check(pDX, IDC_PREFS_ALLWAYS_BCG, m_bIsBcgVisibleByDefault);
 	DDX_Check(pDX, IDC_PREFS_ALLOW_SOUND_LOCK, m_bAllowSoundLock);
-	//}}AFX_DATA_MAP
   
   // if dialog is giving data
   if( pDX->m_bSaveAndValidate != FALSE)
@@ -162,22 +150,18 @@ void CDlgPreferences::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgPreferences, CDialog)
-	//{{AFX_MSG_MAP(CDlgPreferences)
-	ON_BN_CLICKED(IDC_ADD_WORKING_TEXTURE, OnAddWorkingTexture)
-	ON_BN_CLICKED(IDC_REMOVE_WORKING_TEXTURE, OnRemoveWorkingTexture)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgPreferences)
+	ED_COMMAND(IDC_ADD_WORKING_TEXTURE, OnAddWorkingTexture)
+	ED_COMMAND(IDC_REMOVE_WORKING_TEXTURE, OnRemoveWorkingTexture)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPreferences message handlers
 
 BOOL CDlgPreferences::OnInitDialog() 
 {
-  CDialog::OnInitDialog();
-
   m_ctrlGfxApi.ResetContent();
-  m_ctrlGfxApi.AddString(L"OpenGL");
+  m_ctrlGfxApi.AddString("OpenGL");
   if( IsWindow(m_ctrlGfxApi.m_hWnd))
   {
     switch(theApp.m_iApi)
@@ -200,7 +184,7 @@ void CDlgPreferences::InitTextureCombos()
   INDEX iChoosedWinBcg = 0;
   if( theApp.m_WorkingTextures.IsEmpty())
   {
-    m_ComboWinBcgTexture.AddString( L"None available");
+    m_ComboWinBcgTexture.AddString( "None available");
     m_ComboWinBcgTexture.EnableWindow( FALSE);
   }
   else

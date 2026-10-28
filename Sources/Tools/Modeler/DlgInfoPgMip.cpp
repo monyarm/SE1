@@ -16,23 +16,13 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgInfoPgMip.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgInfoPgMip property page
-
-IMPLEMENT_DYNCREATE(CDlgInfoPgMip, CPropertyPage)
-
-CDlgInfoPgMip::CDlgInfoPgMip() : CPropertyPage(CDlgInfoPgMip::IDD)
+CDlgInfoPgMip::CDlgInfoPgMip() : CEdPropertyPage("IDD_INFO_MIP")
 {
-	//{{AFX_DATA_INIT(CDlgInfoPgMip)
 	m_strCurrentMipModel = _T("");
 	m_strModelDistance = _T("");
 	m_strCurrentMipFactor = _T("");
@@ -42,7 +32,6 @@ CDlgInfoPgMip::CDlgInfoPgMip() : CPropertyPage(CDlgInfoPgMip::IDD)
 	m_strNoOfTriangles = _T("");
 	m_bHasPatches = FALSE;
 	m_bHasAttachedModels = FALSE;
-	//}}AFX_DATA_INIT
   theApp.m_pPgInfoMip = this;
 }
 
@@ -123,9 +112,6 @@ void CDlgInfoPgMip::DoDataExchange(CDataExchange* pDX)
     // mark that the values have been updated to reflect the state of the view
     m_udAllValues.MarkUpdated();
   }
-
-	CPropertyPage::DoDataExchange(pDX);
-	//{{AFX_DATA_MAP(CDlgInfoPgMip)
 	DDX_Text(pDX, IDC_CURRENT_MIP_MODEL, m_strCurrentMipModel);
 	DDX_Text(pDX, IDC_MODEL_DISTANCE, m_strModelDistance);
 	DDX_Text(pDX, IDC_CURRENT_FACTOR, m_strCurrentMipFactor);
@@ -135,7 +121,6 @@ void CDlgInfoPgMip::DoDataExchange(CDataExchange* pDX)
 	DDX_Text(pDX, IDC_NO_OF_TRIANGLES, m_strNoOfTriangles);
 	DDX_Check(pDX, IDC_HAS_PATCHES, m_bHasPatches);
 	DDX_Check(pDX, IDC_HAS_ATTACHED_MODELS, m_bHasAttachedModels);
-	//}}AFX_DATA_MAP
 
   if( pDX->m_bSaveAndValidate)
   {
@@ -144,12 +129,10 @@ void CDlgInfoPgMip::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgInfoPgMip, CPropertyPage)
-	//{{AFX_MSG_MAP(CDlgInfoPgMip)
-	ON_BN_CLICKED(IDC_HAS_PATCHES, OnHasPatches)
-	ON_BN_CLICKED(IDC_HAS_ATTACHED_MODELS, OnHasAttachedModels)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgInfoPgMip)
+	ED_COMMAND(IDC_HAS_PATCHES, OnHasPatches)
+	ED_COMMAND(IDC_HAS_ATTACHED_MODELS, OnHasAttachedModels)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgInfoPgMip message handlers
@@ -167,7 +150,6 @@ BOOL CDlgInfoPgMip::OnIdle(LONG lCount)
   }
 
   // refresh info frame size
-  ((CMainFrame *)( theApp.m_pMainWnd))->m_pInfoFrame->SetSizes();
   return TRUE;
 }
 

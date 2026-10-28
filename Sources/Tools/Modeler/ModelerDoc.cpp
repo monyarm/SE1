@@ -16,7 +16,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // ModelerDoc.cpp : implementation of the CModelerDoc class
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include <Engine/Templates/Stock_CAnimData.h>
 #include <Engine/Templates/Stock_CTextureData.h>
 #include <Engine/Templates/Stock_CSoundData.h>
@@ -24,27 +24,16 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include <Engine/Build.h>
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CModelerDoc
-
-IMPLEMENT_DYNCREATE(CModelerDoc, CDocument)
-
-BEGIN_MESSAGE_MAP(CModelerDoc, CDocument)
-	//{{AFX_MSG_MAP(CModelerDoc)
-	ON_COMMAND(ID_FILE_ADD_TEXTURE, OnFileAddTexture)
-	ON_UPDATE_COMMAND_UI(ID_FILE_ADD_TEXTURE, OnUpdateFileAddTexture)
-	ON_COMMAND(ID_NEXT_SURFACE, OnNextSurface)
-	ON_COMMAND(ID_PREV_SURFACE, OnPrevSurface)
-	ON_COMMAND(ID_LINK_SURFACES, OnLinkSurfaces)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CModelerDoc)
+	ED_COMMAND(ID_FILE_ADD_TEXTURE, OnFileAddTexture)
+	ED_UPDATE(ID_FILE_ADD_TEXTURE, OnUpdateFileAddTexture)
+	ED_COMMAND(ID_NEXT_SURFACE, OnNextSurface)
+	ED_COMMAND(ID_PREV_SURFACE, OnPrevSurface)
+	ED_COMMAND(ID_LINK_SURFACES, OnLinkSurfaces)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CModelerDoc construction/destruction
@@ -58,6 +47,11 @@ CModelerDoc::CModelerDoc()
   m_iCurrentMip = 0;
 }
 
+CModelerView *CModelerDoc::GetFirstView(void)
+{
+  return ed_apwndViews.empty() ? NULL : (CModelerView *)ed_apwndViews[0];
+}
+
 CModelerDoc::~CModelerDoc()
 {
   _pAnimStock->FreeUnused();
@@ -68,35 +62,20 @@ CModelerDoc::~CModelerDoc()
 
 BOOL CModelerDoc::CreateModelFromScriptFile( CTFileName fnScrFileName, char *strError)
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   try
   {
-    CWaitCursor StartWaitCursor;
-   	
-    CRect rectMainFrameSize;
-    CRect rectProgress, rectProgressNew;
-    
-    pMainFrame->GetWindowRect( &rectMainFrameSize);
-    pMainFrame->m_NewProgress.Create( IDD_NEW_PROGRESS, pMainFrame);
-    pMainFrame->m_NewProgress.GetWindowRect( &rectProgress);
-    
-    rectProgressNew.left = rectMainFrameSize.Width()/2 - rectProgress.Width()/2;
-    rectProgressNew.top = rectMainFrameSize.Height()/2 - rectProgress.Height()/2;
-    rectProgressNew.right = rectProgressNew.left + rectProgress.Width();
-    rectProgressNew.bottom = rectProgressNew.top + rectProgress.Height();
-
-    pMainFrame->m_NewProgress.MoveWindow( rectProgressNew);
-    pMainFrame->m_NewProgress.ShowWindow(SW_SHOW);
-
+    wxBusyCursor bc;
+    pMainFrame->StartProgress("Creating model");
     m_emEditModel.LoadFromScript_t( fnScrFileName);
   }
-  catch( char *err_str)
+  catch( const char *err_str)
   {
     strcpy( strError, err_str);
-    pMainFrame->m_NewProgress.DestroyWindow();
+    pMainFrame->EndProgress();
     return FALSE;
   }
-  pMainFrame->m_NewProgress.DestroyWindow();
+  pMainFrame->EndProgress();
 	m_bDocLoadedOk = TRUE;
 	return TRUE;
 }
@@ -104,57 +83,27 @@ BOOL CModelerDoc::CreateModelFromScriptFile( CTFileName fnScrFileName, char *str
 /////////////////////////////////////////////////////////////////////////////
 // CModelerDoc serialization
 
-void CModelerDoc::Serialize(CArchive& ar)
-{
-	if (ar.IsStoring())
-	{
-	}
-	else
-	{
-	}
-}
 
 /////////////////////////////////////////////////////////////////////////////
 // CModelerDoc diagnostics
 
-#ifdef _DEBUG
-void CModelerDoc::AssertValid() const
-{
-	CDocument::AssertValid();
-}
-
-void CModelerDoc::Dump(CDumpContext& dc) const
-{
-	CDocument::Dump(dc);
-}
-#endif //_DEBUG
 
 /////////////////////////////////////////////////////////////////////////////
 // CModelerDoc commands
 
-BOOL CModelerDoc::OnOpenDocument(LPCTSTR lpszPathName) 
+BOOL CModelerDoc::OnOpenDocument(const CTFileName &fnModelFile)
 {
 	m_bDocLoadedOk = FALSE;
-  CTFileName fnModelFile = CTString(CStringA(lpszPathName));
-
-  try
-  {
-    fnModelFile.RemoveApplicationPath_t();
-  }
-  catch( char *err_str)
-  {
-    AfxMessageBox( CString(err_str));
-    return FALSE;
-  }
+  SetPathName(fnModelFile);
 
   try
   {
     m_emEditModel.Load_t( fnModelFile);
   }
-  catch( char *err_str)
+  catch( const char *err_str)
   {
-    CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-    MessageBoxA(pMainFrame->m_hWnd, err_str, "Warning! Model load failed.", MB_OK|MB_ICONHAND|MB_SYSTEMMODAL);
+    CMainFrame *pMainFrame = theApp.m_pMainWnd;
+    EdMessageBoxA( err_str, "Warning! Model load failed.", MB_OK|MB_ICONHAND|MB_SYSTEMMODAL);
     return FALSE;
   }
 
@@ -176,7 +125,7 @@ BOOL CModelerDoc::OnOpenDocument(LPCTSTR lpszPathName)
       {
         am.SetModel_t(fnAxis);
       }
-      catch( char *strError)
+      catch( const char *strError)
       {
         WarningMessage( strError);
       }
@@ -191,29 +140,18 @@ BOOL CModelerDoc::OnOpenDocument(LPCTSTR lpszPathName)
   return TRUE;
 }
 
-BOOL CModelerDoc::OnSaveDocument(LPCTSTR lpszPathName) 
+BOOL CModelerDoc::OnSaveDocument(const CTFileName &fnModelFile)
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-	//return CDocument::OnSaveDocument(lpszPathName);
-  CTFileName fnModelFile = CTString(CStringA(lpszPathName));
-  try
-  {
-    fnModelFile.RemoveApplicationPath_t();
-  }
-  catch( char *err_str)
-  {
-    AfxMessageBox( CString(err_str));
-    return FALSE;
-  }
+  SetPathName(fnModelFile);
 
   try
   {
   	m_emEditModel.Save_t( fnModelFile);
     m_emEditModel.SaveMapping_t( fnModelFile.NoExt()+".map", 0);
   }
-  catch( char *err_str)
+  catch( const char *err_str)
   {
-    MessageBoxA(pMainFrame->m_hWnd, err_str, "Warning! Model Save failed.", MB_OK|MB_ICONHAND|MB_SYSTEMMODAL);
+    EdMessageBoxA( err_str, "Warning! Model Save failed.", MB_OK|MB_ICONHAND|MB_SYSTEMMODAL);
     return FALSE;
   }
   SetModifiedFlag( FALSE);
@@ -225,10 +163,7 @@ BOOL CModelerDoc::OnSaveDocument(LPCTSTR lpszPathName)
   }
 
   // reload attachments of all loaded models 
-  POSITION pos = theApp.m_pdtModelDocTemplate->GetFirstDocPosition();
-  while (pos!=NULL)
-  {
-    CModelerDoc *pmdCurrent = (CModelerDoc *)theApp.m_pdtModelDocTemplate->GetNextDoc(pos);
+  for (CModelerDoc *pmdCurrent : theApp.m_apmdDocuments) {
     if( pmdCurrent != this)
     {
       BOOL bUpdateAttachments = TRUE;
@@ -237,9 +172,9 @@ BOOL CModelerDoc::OnSaveDocument(LPCTSTR lpszPathName)
       if( pmdCurrent->IsModified())
       {
         CTString strMessage;
-        CTFileName fnDoc = CTString(CStringA(pmdCurrent->GetPathName()));
+        CTFileName fnDoc = pmdCurrent->GetPathName();
         strMessage.PrintF("Do you want to save model \"%s\" before reloading its attachments?", fnDoc.FileName() );
-        if( ::MessageBoxA( pMainFrame->m_hWnd, strMessage,
+        if( EdMessageBoxA( strMessage,
                         "Warning !", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON1 | 
                         MB_TASKMODAL | MB_TOPMOST) != IDYES)
         {
@@ -254,11 +189,8 @@ BOOL CModelerDoc::OnSaveDocument(LPCTSTR lpszPathName)
 
       if( bUpdateAttachments)
       {
-        POSITION pos = pmdCurrent->GetFirstViewPosition();
-        while (pos != NULL)
-        {
-          CView* pView = GetNextView(pos);
-          ((CModelerView *)pView)->m_ModelObject.AutoSetAttachments();
+        for (wxWindow *pView : pmdCurrent->ed_apwndViews) {
+    ((CModelerView *)pView)->m_ModelObject.AutoSetAttachments();
           
           //CModelData *pmd = (CModelData *) ((CModelerView *)pView)->m_ModelObject.GetData();
           //pmd->Reload();
@@ -273,10 +205,8 @@ BOOL CModelerDoc::OnSaveDocument(LPCTSTR lpszPathName)
 
 void CModelerDoc::OnIdle(void)
 {
-  POSITION pos = GetFirstViewPosition();
-
-  while ( pos !=NULL) {
-    CModelerView *pmvCurrent = (CModelerView *) GetNextView(pos);
+  for (wxWindow *_pwndView : ed_apwndViews) {
+    CModelerView *pmvCurrent = (CModelerView *)_pwndView;
     pmvCurrent->OnIdle();
   }
 }
@@ -284,10 +214,9 @@ void CModelerDoc::OnIdle(void)
 // overridden from mfc to discard rendering precalculations
 void CModelerDoc::SetModifiedFlag( BOOL bModified /*= TRUE*/ )
 {
-  CDocument::SetModifiedFlag(bModified);
+  CEdDocument::SetModifiedFlag(bModified);
 }
 
-extern UINT APIENTRY ModelerFileRequesterHook( HWND hdlg, UINT uiMsg, WPARAM wParam,	LPARAM lParam);
 
 void CModelerDoc::OnFileAddTexture() 
 {
@@ -297,8 +226,8 @@ void CModelerDoc::OnFileAddTexture()
 
   // call file requester for adding textures
   CDynamicArray<CTFileName> afnTextures;
-  CTFileName fnDocName = CTString(CStringA(GetPathName()));
-  theApp.WriteProfileString( L"Scape", L"Add texture directory", CString(fnDocName.FileDir()));
+  CTFileName fnDocName = GetPathName();
+  EdPrefsSetString( "Add texture directory", (const char *)fnDocName.FileDir());
   _EngineGUI.FileRequester( "Choose textures to add", FILTER_TEX FILTER_END,
     "Add texture directory", "Textures\\", fnDocName.FileName()+".tex", &afnTextures);
   MEX mexWidth, mexHeight;
@@ -313,10 +242,10 @@ void CModelerDoc::OnFileAddTexture()
     {
       pNewTDI =m_emEditModel.AddTexture_t( fnTexName, mexWidth, mexHeight);
     }
-    catch( char *err_str)
+    catch( const char *err_str)
     {
       pNewTDI = NULL;
-      AfxMessageBox( CString(err_str));
+      EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
     }
     if( pNewTDI != NULL)
     {
@@ -329,7 +258,7 @@ void CModelerDoc::OnFileAddTexture()
   }
 }
 
-void CModelerDoc::OnUpdateFileAddTexture(CCmdUI* pCmdUI) 
+void CModelerDoc::OnUpdateFileAddTexture(EdCmdUI* pCmdUI) 
 {
   CModelerView *pModelerView = CModelerView::GetActiveView();
   pCmdUI->Enable( pModelerView != NULL);
@@ -337,23 +266,21 @@ void CModelerDoc::OnUpdateFileAddTexture(CCmdUI* pCmdUI)
 
 CTString CModelerDoc::GetModelDirectory( void)
 {
-  CTFileName fnResult = CTFileName( CTString(CStringA(GetPathName()))).FileDir();
+  CTFileName fnResult = GetPathName().FileDir();
   return CTString( fnResult);
 }
 
 CTString CModelerDoc::GetModelName( void)
 {
-  CTFileName fnResult = CTFileName( CTString(CStringA(GetPathName()))).FileName();
+  CTFileName fnResult = GetPathName().FileName();
   return CTString( fnResult);
 }
 
 void CModelerDoc::SelectMipModel( INDEX iMipToSelect)
 {
   m_iCurrentMip = iMipToSelect;
-  POSITION pos = GetFirstViewPosition();
-
-  while ( pos !=NULL) {
-    CModelerView *pmvCurrent = (CModelerView *) GetNextView(pos);
+  for (wxWindow *_pwndView : ed_apwndViews) {
+    CModelerView *pmvCurrent = (CModelerView *)_pwndView;
     pmvCurrent->m_ModelObject.SetManualMipLevel( iMipToSelect);
   }
   SpreadSurfaceSelection();
@@ -362,20 +289,16 @@ void CModelerDoc::SelectMipModel( INDEX iMipToSelect)
 
 void CModelerDoc::ClearAttachments( void)
 {
-  POSITION pos = GetFirstViewPosition();
-  while ( pos !=NULL)
-  {
-    CModelerView *pmvView = (CModelerView *) GetNextView(pos);
+  for (wxWindow *_pwndView : ed_apwndViews) {
+    CModelerView *pmvView = (CModelerView *)_pwndView;
     pmvView->m_ModelObject.RemoveAllAttachmentModels();
   }
 }
 
 void CModelerDoc::SetupAttachments( void)
 {
-  POSITION pos = GetFirstViewPosition();
-  while ( pos !=NULL)
-  {
-    CModelerView *pmvView = (CModelerView *) GetNextView(pos);
+  for (wxWindow *_pwndView : ed_apwndViews) {
+    CModelerView *pmvView = (CModelerView *)_pwndView;
     INDEX iAttachment = 0;
     FOREACHINDYNAMICARRAY( m_emEditModel.edm_aamAttachedModels, CAttachedModel, itam)
     {

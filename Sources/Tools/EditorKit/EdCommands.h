@@ -81,7 +81,9 @@ public:
 
 // Builds an accelerator table from the se1Accelerators XRC object <name>_ACCEL
 // (tools/rc2xrc.py) and sets it on wnd; false when there is none.
-bool EdLoadAccelerators(wxWindow *pwnd, const char *strName);
+// With several names, their tables are merged (a frame's own and its document's).
+bool EdLoadAccelerators(wxWindow *pwnd, std::initializer_list<const char *> astrNames);
+inline bool EdLoadAccelerators(wxWindow *pwnd, const char *strName) { return EdLoadAccelerators(pwnd, {strName}); }
 
 // old Windows mouse flags (MK_*), from a wx mouse event
 #ifndef MK_LBUTTON

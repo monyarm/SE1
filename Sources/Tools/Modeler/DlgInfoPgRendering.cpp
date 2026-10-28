@@ -16,26 +16,15 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgInfoPgRendering.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgInfoPgRendering property page
-
-IMPLEMENT_DYNCREATE(CDlgInfoPgRendering, CPropertyPage)
-
-CDlgInfoPgRendering::CDlgInfoPgRendering() : CPropertyPage(CDlgInfoPgRendering::IDD)
+CDlgInfoPgRendering::CDlgInfoPgRendering() : CEdPropertyPage("IDD_INFO_RENDERING")
 {
-	//{{AFX_DATA_INIT(CDlgInfoPgRendering)
 	m_strMipModel = _T("");
 	m_strSurfaceName = _T("");
-	//}}AFX_DATA_INIT
   
 	m_IsDoubleSided.SetDialogPtr( this);
 	m_IsInvisible.SetDialogPtr( this);
@@ -58,8 +47,6 @@ CDlgInfoPgRendering::~CDlgInfoPgRendering()
 
 void CDlgInfoPgRendering::DoDataExchange(CDataExchange* pDX)
 {
-	CPropertyPage::DoDataExchange(pDX);
-  
   CModelerDoc* pDoc = theApp.GetDocument();
   if( pDoc == NULL) return;
 
@@ -197,22 +184,20 @@ void CDlgInfoPgRendering::DoDataExchange(CDataExchange* pDX)
 	  m_colorDiffuse.EnableWindow( bSelectionExists);
 	  m_colorBump.EnableWindow( bSelectionExists);
 	
-    GetDlgItem( IDC_TRANSLUCENCY)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_TRANSLUCENCY_T)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_MIP_MODEL)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_SURFACE_NAME)->EnableWindow( bSelectionExists);
+    GetDlgItem( IDC_TRANSLUCENCY)->Enable( bSelectionExists);
+    GetDlgItem( IDC_TRANSLUCENCY_T)->Enable( bSelectionExists);
+    GetDlgItem( IDC_MIP_MODEL)->Enable( bSelectionExists);
+    GetDlgItem( IDC_SURFACE_NAME)->Enable( bSelectionExists);
     
-    GetDlgItem( IDC_SHADING_T)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_DIFFUSE_COLOR_T)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_REFLECTION_COLOR_T2)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_SPECULAR_COLOR_T2)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_BUMP_COLOR_T)->EnableWindow( bSelectionExists);
+    GetDlgItem( IDC_SHADING_T)->Enable( bSelectionExists);
+    GetDlgItem( IDC_DIFFUSE_COLOR_T)->Enable( bSelectionExists);
+    GetDlgItem( IDC_REFLECTION_COLOR_T2)->Enable( bSelectionExists);
+    GetDlgItem( IDC_SPECULAR_COLOR_T2)->Enable( bSelectionExists);
+    GetDlgItem( IDC_BUMP_COLOR_T)->Enable( bSelectionExists);
     
     Invalidate( FALSE);
     m_udAllValues.MarkUpdated();
   }
-
-	//{{AFX_DATA_MAP(CDlgInfoPgRendering)
 	DDX_Control(pDX, IDC_TRANSLUCENCY, m_comboTranslucency);
 	DDX_Control(pDX, IDC_SHADING, m_comboShading);
 	DDX_Control(pDX, IDC_SPECULAR_COLOR, m_colorSpecular);
@@ -228,7 +213,6 @@ void CDlgInfoPgRendering::DoDataExchange(CDataExchange* pDX)
 	DDX_Control(pDX, IDC_USE_SPECULAR, m_IsSpecular);
 	DDX_Control(pDX, IDC_USE_BUMP, m_IsBump);
 	DDX_Control(pDX, IDC_DETAIL, m_IsDetail);
-	//}}AFX_DATA_MAP
 
 // set flags back to surface
 #define TRI_STATE_CTRL_TO_FLAGS( ctrl, flag)\
@@ -306,13 +290,11 @@ void CDlgInfoPgRendering::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgInfoPgRendering, CPropertyPage)
-	//{{AFX_MSG_MAP(CDlgInfoPgRendering)
-	ON_CBN_SELCHANGE(IDC_SHADING, OnSelchangeShading)
-	ON_CBN_SELCHANGE(IDC_TRANSLUCENCY, OnSelchangeTranslucency)
-	ON_BN_CLICKED(IDC_SELECT_ALL_SURFACES, OnSelectAllSurfaces)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgInfoPgRendering)
+	ED_SELCHANGE(IDC_SHADING, OnSelchangeShading)
+	ED_SELCHANGE(IDC_TRANSLUCENCY, OnSelchangeTranslucency)
+	ED_COMMAND(IDC_SELECT_ALL_SURFACES, OnSelectAllSurfaces)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgInfoPgRendering message handlers
@@ -340,7 +322,7 @@ BOOL CDlgInfoPgRendering::PreTranslateMessage(MSG* pMsg)
 {
   CModelerDoc* pDoc = theApp.GetDocument();
   if( pDoc == NULL) return TRUE;
-	BOOL bShift = (GetKeyState( VK_SHIFT)&0x8000) != 0;
+	BOOL bShift = (EdGetKeyState( VK_SHIFT)&0x8000) != 0;
   
   if(pMsg->message==WM_KEYDOWN)
   {
@@ -357,7 +339,7 @@ BOOL CDlgInfoPgRendering::PreTranslateMessage(MSG* pMsg)
     }
   }
 
-	return CPropertyPage::PreTranslateMessage(pMsg);
+	return FALSE;
 }
 
 void CDlgInfoPgRendering::OnSelectAllSurfaces() 

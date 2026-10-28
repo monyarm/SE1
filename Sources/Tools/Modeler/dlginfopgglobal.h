@@ -19,10 +19,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgInfoPgGlobal dialog
 
-class CDlgInfoPgGlobal : public CPropertyPage
+class CDlgInfoPgGlobal : public CEdPropertyPage
 {
-	DECLARE_DYNCREATE(CDlgInfoPgGlobal)
-
 // Construction
 public:
 	CUpdateable m_udAllValues;
@@ -34,8 +32,6 @@ public:
   void SetViewFromGlobalPage(CModelerView* pModelerView);
 
 // Dialog Data
-	//{{AFX_DATA(CDlgInfoPgGlobal)
-	enum { IDD = IDD_INFO_GLOBAL };
 	CColoredButton	m_colorDiffuse;
 	CColoredButton	m_colorBump;
 	CColoredButton	m_colorSpecular;
@@ -49,23 +45,18 @@ public:
 	CString	m_strSpecular;
 	CString	m_strMaxShadow;
 	CString	m_strBump;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generate virtual function overrides
-	//{{AFX_VIRTUAL(CDlgInfoPgGlobal)
 	public:
 	virtual BOOL OnSetActive();
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 	// Generated message map functions
-	//{{AFX_MSG(CDlgInfoPgGlobal)
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 
 };

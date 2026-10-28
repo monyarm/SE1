@@ -21,7 +21,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPreferences dialog
 
-class CDlgPreferences : public CDialog
+class CDlgPreferences : public CEdDialog
 {
 // Construction
 public:
@@ -30,8 +30,6 @@ public:
   CAppPrefs m_Prefs;
 
 // Dialog Data
-	//{{AFX_DATA(CDlgPreferences)
-	enum { IDD = IDD_PREFERENCES };
 	CComboBox	m_ctrlGfxApi;
 	CColoredButton	m_colorDefaultAmbientColor;
 	CColoredButton	m_MappingWinBcgColor;
@@ -54,25 +52,20 @@ public:
 	float	m_fDefaultFOW;
 	BOOL	m_bIsBcgVisibleByDefault;
 	BOOL	m_bAllowSoundLock;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CDlgPreferences)
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 
 	// Generated message map functions
-	//{{AFX_MSG(CDlgPreferences)
 	virtual BOOL OnInitDialog();
-	afx_msg void OnAddWorkingTexture();
-	afx_msg void OnRemoveWorkingTexture();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnAddWorkingTexture();
+	void OnRemoveWorkingTexture();
+	ED_DECLARE_COMMANDS()
 };
 #endif // DLGPREFERENCES_H

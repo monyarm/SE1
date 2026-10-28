@@ -13,50 +13,39 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-// CtrlEditBoolean.cpp : implementation file
-//
 
-#include "stdafx.h"
-#include "CtrlEditBoolean.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
-
-/////////////////////////////////////////////////////////////////////////////
-// CCtrlEditBoolean
-
-CCtrlEditBoolean::CCtrlEditBoolean()
+void EdDDX_Control(CEdDataExchange *pDX, const char *strId, CCtrlEditBoolean &ctrl)
 {
+  if( ctrl.m_pCheck == NULL) ctrl.Attach( wxDynamicCast( pDX->Control( strId), wxCheckBox));
 }
 
-CCtrlEditBoolean::~CCtrlEditBoolean()
+void CCtrlEditBoolean::Attach( wxCheckBox *pCheck)
 {
+  m_pCheck = pCheck;
+  if( m_pCheck != NULL) m_pCheck->Bind( wxEVT_CHECKBOX, [this]( wxCommandEvent &ev) { OnClicked(); ev.Skip(); });
 }
 
-void CCtrlEditBoolean::SetDialogPtr( CWnd *pDialog)
+int CCtrlEditBoolean::GetCheck(void) const
 {
-  m_pDialog = pDialog;
+  if( m_pCheck == NULL) return 0;
+  if( m_pCheck->Is3State() && m_pCheck->Get3StateValue() == wxCHK_UNDETERMINED) return 2;
+  return m_pCheck->GetValue() ? 1 : 0;
 }
 
-BEGIN_MESSAGE_MAP(CCtrlEditBoolean, CButton)
-	//{{AFX_MSG_MAP(CCtrlEditBoolean)
-	ON_CONTROL_REFLECT(BN_CLICKED, OnClicked)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+void CCtrlEditBoolean::SetCheck(int iCheck)
+{
+  if( m_pCheck == NULL) return;
+  if( m_pCheck->Is3State()) m_pCheck->Set3StateValue( iCheck == 2 ? wxCHK_UNDETERMINED : iCheck ? wxCHK_CHECKED : wxCHK_UNCHECKED);
+  else m_pCheck->SetValue( iCheck != 0);
+}
 
-/////////////////////////////////////////////////////////////////////////////
-// CCtrlEditBoolean message handlers
-
-void CCtrlEditBoolean::OnClicked() 
+void CCtrlEditBoolean::OnClicked()
 {
   // don't do anything if document doesn't exist
   if( theApp.GetDocument() == NULL) return;
-  // because this is three state button, we will make it working as two-state, but
-  // it will still be able to be grayed
+  // a three-state box working as a two-state one: the third state only shows
   if( GetCheck() == 2)
   {
     SetCheck( 0);
@@ -65,5 +54,5 @@ void CCtrlEditBoolean::OnClicked()
   // mark that document is changed
   theApp.GetDocument()->SetModifiedFlag( TRUE);
   // update dialog data (to reflect data change)
-	m_pDialog->UpdateData( TRUE);
+  if( m_pDialog != NULL) m_pDialog->TransferDataFromWindow();
 }

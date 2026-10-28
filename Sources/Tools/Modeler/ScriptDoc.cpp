@@ -13,67 +13,43 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-// ScriptDoc.cpp : implementation file
-//
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
-
-/////////////////////////////////////////////////////////////////////////////
-// CScriptDoc
-
-IMPLEMENT_DYNCREATE(CScriptDoc, CDocument)
-
-CScriptDoc::CScriptDoc()
+BOOL CScriptDoc::OnOpenDocument(const CTFileName &fnm)
 {
+  SetPathName(fnm);
+  try {
+    CTFileStream strm;
+    strm.Open_t(fnm);
+    const SLONG slSize = strm.GetStreamSize();
+    std::vector<char> ach(slSize + 1, 0);
+    strm.Read_t(&ach[0], slSize);
+    if (m_pView != NULL) {
+      m_pView->SetText(EdWx(&ach[0]));
+      m_pView->EmptyUndoBuffer();
+      m_pView->SetSavePoint();
+    }
+  } catch (const char *strError) {
+    EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
+    return FALSE;
+  }
+  SetModifiedFlag(FALSE);
+  return TRUE;
 }
 
-BOOL CScriptDoc::OnNewDocument()
+BOOL CScriptDoc::OnSaveDocument(const CTFileName &fnm)
 {
-	if (!CDocument::OnNewDocument())
-		return FALSE;
-	return TRUE;
+  try {
+    const CTString strText = m_pView != NULL ? EdCT(m_pView->GetText()) : CTString("");
+    CTFileStream strm;
+    strm.Create_t(fnm);
+    strm.Write_t((const char *)strText, strlen(strText));
+  } catch (const char *strError) {
+    EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
+    return FALSE;
+  }
+  if (m_pView != NULL) m_pView->SetSavePoint();
+  SetModifiedFlag(FALSE);
+  return TRUE;
 }
-
-CScriptDoc::~CScriptDoc()
-{
-}
-
-
-BEGIN_MESSAGE_MAP(CScriptDoc, CDocument)
-	//{{AFX_MSG_MAP(CScriptDoc)
-		// NOTE - the ClassWizard will add and remove mapping macros here.
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
-
-/////////////////////////////////////////////////////////////////////////////
-// CScriptDoc diagnostics
-
-#ifdef _DEBUG
-void CScriptDoc::AssertValid() const
-{
-	CDocument::AssertValid();
-}
-
-void CScriptDoc::Dump(CDumpContext& dc) const
-{
-	CDocument::Dump(dc);
-}
-#endif //_DEBUG
-
-/////////////////////////////////////////////////////////////////////////////
-// CScriptDoc serialization
-
-void CScriptDoc::Serialize(CArchive& ar)
-{
-	((CEditView*)m_viewList.GetHead())->SerializeRaw(ar);
-}
-
-/////////////////////////////////////////////////////////////////////////////
-// CScriptDoc commands

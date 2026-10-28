@@ -13,47 +13,16 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-// PaletteButton.h : header file
-//
 #ifndef COLORS_PALLETE_BUTTON_H
 #define COLORS_PALLETE_BUTTON_H 1
 
-/////////////////////////////////////////////////////////////////////////////
-// CPaletteButton window
-
-class CPaletteButton : public CButton
+// a colour of the colouring palette: left picks it, right toggles it in the model's mask
+class CPaletteButton : public CEdOwnerDrawButton
 {
-// Construction
 public:
-	CPaletteButton();
-
-// Attributes
-public:
-
-// Operations
-public:
-
-// Overrides
-	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CPaletteButton)
-	public:
-	virtual void DrawItem(LPDRAWITEMSTRUCT lpDrawItemStruct);
-	//}}AFX_VIRTUAL
-
-// Implementation
-public:
-	virtual ~CPaletteButton();
-
-	// Generated message map functions
-protected:
-	//{{AFX_MSG(CPaletteButton)
-	afx_msg void OnLButtonDown(UINT nFlags, CPoint point);
-	afx_msg void OnRButtonDown(UINT nFlags, CPoint point);
-	//}}AFX_MSG
-
-	DECLARE_MESSAGE_MAP()
+  void DrawItem(wxDC &dc, const wxRect &rc) override;
+	void OnLButtonDown(UINT nFlags, wxPoint point) override;
+	void OnRButtonDown(UINT nFlags, wxPoint point) override;
 };
-
-/////////////////////////////////////////////////////////////////////////////
 
 #endif // COLORS_PALLETE_BUTTON_H

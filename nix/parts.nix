@@ -194,6 +194,7 @@ let
       gameHeaders
       (fs.maybeMissing ../Sources/Tools/EditorKit)
       (fs.maybeMissing ../Sources/Tools/RCon)
+      (fs.maybeMissing ../Sources/Tools/Modeler)
     ];
   };
 

@@ -16,45 +16,32 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgNumericAlpha.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "DlgNumericAlpha.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgNumericAlpha dialog
 
 
 CDlgNumericAlpha::CDlgNumericAlpha(int iAlpha, CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgNumericAlpha::IDD, pParent)
+	: CEdDialog("IDD_NUMERIC_ALPHA", pParent)
 {
-	//{{AFX_DATA_INIT(CDlgNumericAlpha)
 	m_iAlpha = 0;
-	//}}AFX_DATA_INIT
   m_iAlpha = iAlpha;
 }
 
 
 void CDlgNumericAlpha::DoDataExchange(CDataExchange* pDX)
 {
-	CDialog::DoDataExchange(pDX);
-	//{{AFX_DATA_MAP(CDlgNumericAlpha)
 	DDX_Text(pDX, IDC_ALPHA, m_iAlpha);
 	DDV_MinMaxInt(pDX, m_iAlpha, 0, 255);
-	//}}AFX_DATA_MAP
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgNumericAlpha, CDialog)
-	//{{AFX_MSG_MAP(CDlgNumericAlpha)
+ED_BEGIN_COMMANDS(CDlgNumericAlpha)
 		// NOTE: the ClassWizard will add message map macros here
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgNumericAlpha message handlers

@@ -16,23 +16,13 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgInfoPgGlobal.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgInfoPgGlobal property page
-
-IMPLEMENT_DYNCREATE(CDlgInfoPgGlobal, CPropertyPage)
-
-CDlgInfoPgGlobal::CDlgInfoPgGlobal() : CPropertyPage(CDlgInfoPgGlobal::IDD)
+CDlgInfoPgGlobal::CDlgInfoPgGlobal() : CEdPropertyPage("IDD_INFO_GLOBAL")
 {
-	//{{AFX_DATA_INIT(CDlgInfoPgGlobal)
   m_strFlat = _T("");
 	m_strTextureSize = _T("");
 	m_strWndSize = _T("");
@@ -42,7 +32,6 @@ CDlgInfoPgGlobal::CDlgInfoPgGlobal() : CPropertyPage(CDlgInfoPgGlobal::IDD)
 	m_strSpecular = _T("");
 	m_strMaxShadow = _T("");
 	m_strBump = _T("");
-	//}}AFX_DATA_INIT
 
   theApp.m_pPgInfoGlobal = this;
   m_colorDiffuse.m_pwndParentDialog = this;
@@ -126,9 +115,6 @@ void CDlgInfoPgGlobal::DoDataExchange(CDataExchange* pDX)
     // mark that the values have been updated to reflect the state of the view
     m_udAllValues.MarkUpdated();
   }
-
-  CPropertyPage::DoDataExchange(pDX);
-	//{{AFX_DATA_MAP(CDlgInfoPgGlobal)
 	DDX_Control(pDX, IDC_DIFUSE_COLOR, m_colorDiffuse);
 	DDX_Control(pDX, IDC_BUMP_COLOR, m_colorBump);
 	DDX_Control(pDX, IDC_SPECULAR_COLOR, m_colorSpecular);
@@ -142,17 +128,14 @@ void CDlgInfoPgGlobal::DoDataExchange(CDataExchange* pDX)
 	DDX_Text(pDX, IDC_SPECULAR, m_strSpecular);
 	DDX_Text(pDX, IDC_MAX_SHADOW, m_strMaxShadow);
 	DDX_Text(pDX, IDC_BUMP, m_strBump);
-	//}}AFX_DATA_MAP
 
   if( pDX->m_bSaveAndValidate) {
     SetViewFromGlobalPage( pModelerView);
   }
 }
 
-BEGIN_MESSAGE_MAP(CDlgInfoPgGlobal, CPropertyPage)
-	//{{AFX_MSG_MAP(CDlgInfoPgGlobal)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgInfoPgGlobal)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgInfoPgGlobal message handlers
@@ -172,6 +155,6 @@ BOOL CDlgInfoPgGlobal::OnIdle(LONG lCount)
 BOOL CDlgInfoPgGlobal::OnSetActive() 
 {
   // mark that all values should be updated
-	return CPropertyPage::OnSetActive();
+	return CEdPropertyPage::OnSetActive();
 }
 

@@ -16,29 +16,21 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // CDlgExportForSkinning.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "DlgExportForSkinning.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgExportForSkinning dialog
 
 CDlgExportForSkinning::CDlgExportForSkinning(CTFileName fnExportFile, CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgExportForSkinning::IDD, pParent)
+	: CEdDialog("IDD_EXPORT_FOR_SKINNIG", pParent)
 {
-	//{{AFX_DATA_INIT(CDlgExportForSkinning)
 	m_bColoredSurfaces = FALSE;
 	m_bSurfaceNumbers = FALSE;
 	m_bWireFrame = FALSE;
 	m_strExportedFileName = _T("");
 	m_strSurfaceListFile = _T("");
-	//}}AFX_DATA_INIT
 
   m_bWireFrame =                    GetFlagFromProfile(   "Export mapping wire frame", TRUE);
   m_bColoredSurfaces =              GetFlagFromProfile(   "Export mapping colored surfaces", TRUE);
@@ -57,13 +49,10 @@ CDlgExportForSkinning::CDlgExportForSkinning(CTFileName fnExportFile, CWnd* pPar
 
 void CDlgExportForSkinning::DoDataExchange(CDataExchange* pDX)
 {
-	CDialog::DoDataExchange(pDX);
-  
   // if dialog is recieving data
   if( pDX->m_bSaveAndValidate == FALSE )
   {
   }
-	//{{AFX_DATA_MAP(CDlgExportForSkinning)
 	DDX_Control(pDX, IDC_EXPORT_WIRE_COLOR, m_ctrlWireColor);
 	DDX_Control(pDX, IDC_EXPORT_PAPER_COLOR, m_ctrlPaperColor);
 	DDX_Control(pDX, IDC_EXPORT_PICTURE_SIZE, m_ctrlExportPictureSize);
@@ -72,7 +61,6 @@ void CDlgExportForSkinning::DoDataExchange(CDataExchange* pDX)
 	DDX_Check(pDX, IDC_WIRE_FRAME, m_bWireFrame);
 	DDX_Text(pDX, IDC_EXPORT_FILE_NAME_T, m_strExportedFileName);
 	DDX_Text(pDX, IDC_SURFACE_LIST_T, m_strSurfaceListFile);
-	//}}AFX_DATA_MAP
 
   // if dialog is giving data
   if( pDX->m_bSaveAndValidate != FALSE )
@@ -92,18 +80,14 @@ void CDlgExportForSkinning::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgExportForSkinning, CDialog)
-	//{{AFX_MSG_MAP(CDlgExportForSkinning)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgExportForSkinning)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgExportForSkinning message handlers
 
 BOOL CDlgExportForSkinning::OnInitDialog() 
 {
-	CDialog::OnInitDialog();
-  
   m_iTextureWidth = GetIndexFromProfile(  "Export mapping width", 256);
   CModelerDoc* pDoc = theApp.GetDocument();
   FLOAT fWHRatio = FLOAT(pDoc->m_emEditModel.edm_md.md_Width)/pDoc->m_emEditModel.edm_md.md_Height;

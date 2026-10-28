@@ -37,6 +37,8 @@ template<class T> void EdDDX_Control(CEdDataExchange *pDX, const char *strId, T 
 {
   pctrl = wxDynamicCast(pDX->Control(strId), T);
 }
+// an owner-drawn member button: put in its placeholder's place
+void EdDDX_Control(CEdDataExchange *pDX, const char *strId, class CEdOwnerDrawButton &button);
 #define DDX_Text(pDX, id, var)    EdDDX_Text(pDX, #id, var)
 #define DDX_Check(pDX, id, var)   EdDDX_Check(pDX, #id, var)
 #define DDX_Radio(pDX, id, var)   EdDDX_Radio(pDX, #id, var)
@@ -55,6 +57,8 @@ public:
   // loads the template (done by the constructor); false when it is missing
   bool LoadTemplate(wxWindow *pwndParent);
   bool IsLoaded(void) const { return ed_bLoaded; }
+  // a modeless dialog: the controls filled (and OnInitDialog run); Show it after
+  bool Create(wxWindow *pwndParent = NULL);
 
   // MFC-style hooks: OnInitDialog runs once before the dialog shows (after the first
   // DoDataExchange), OnOK and OnCancel when those buttons or keys end it
@@ -66,6 +70,7 @@ public:
   int DoModal(void);
   void EndDialog(int iResult) { EndModal(iResult); }
   BOOL UpdateData(BOOL bSave = TRUE);
+  void Invalidate(BOOL bErase = TRUE) { Refresh(false); }
 
   // the control by its old name
   wxWindow *EdGetDlgItem(const char *strName) const;
@@ -91,6 +96,7 @@ public:
   virtual void DoDataExchange(CDataExchange *pDX) {}
   virtual BOOL OnSetActive(void) { return TRUE; }
   BOOL UpdateData(BOOL bSave = TRUE);
+  void Invalidate(BOOL bErase = TRUE) { Refresh(false); }
   wxWindow *EdGetDlgItem(const char *strName) const;
   bool TransferDataToWindow(void) override;
   bool TransferDataFromWindow(void) override;

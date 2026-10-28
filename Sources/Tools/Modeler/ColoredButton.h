@@ -13,78 +13,55 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-// ColoredButton.h : header file
-//
 #ifndef COLOREDBUTTON_H
 #define COLOREDBUTTON_H 1
 
-/////////////////////////////////////////////////////////////////////////////
-// CColoredButton window
-
-class CColoredButton : public CButton
+// A colour of a dialog: its hue, saturation, value, alpha and red, green, blue
+// fields, each changed by dragging it sideways; a click on the colour itself opens
+// the colour picker; the context menu copies, pastes and sets the alpha by number.
+class CColoredButton : public CEdOwnerDrawButton, public CEdCommandTarget
 {
-// Construction
 public:
   enum PickerType {
     PT_CUSTOM = 0,
     PT_MFC,
   };
-
 	CColoredButton();
-
-// Attributes
-public:
   COLOR m_colColor;
   COLOR m_colLastColor;
   UBYTE m_ubComponents[2][4];
   BOOL m_bMixedColor;
   enum PickerType m_ptPickerType;
   CWnd *m_pwndParentDialog;
-  RECT m_rectButton;
+  wxRect m_rectButton;
   PIX m_dx;
   PIX m_dy;
   INDEX m_iColorIndex;
   INDEX m_iComponentIndex;
-  CPoint m_ptStarting;
-  CPoint m_ptCenter;
-// Operations
-public:
+  wxPoint m_ptLast;
+  BOOL m_bDragging = FALSE;
+
   void SetColor(COLOR clrNew);
   inline void SetDialogPtr(CWnd *pwndParentDialog){ m_pwndParentDialog = pwndParentDialog;};
-  inline void SetMixedColor(void){ m_bMixedColor = TRUE;};
+  inline void SetMixedColor(void){ m_bMixedColor = TRUE; Refresh( false);};
   inline void SetPickerType( enum PickerType ptPickerType) { m_ptPickerType = ptPickerType;};
   inline COLOR GetColor(void) { return m_colColor;};
   inline BOOL IsColorValid(void) { return !m_bMixedColor;};
-  void SetOverButtonInfo( CPoint point);
+  void SetOverButtonInfo( wxPoint point);
   void ColorToComponents(void);
-  INT_PTR OnToolHitTest( CPoint point, TOOLINFO* pTI ) const;
-// Overrides
-	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CColoredButton)
-	public:
-	virtual void DrawItem(LPDRAWITEMSTRUCT lpDrawItemStruct);
-	//}}AFX_VIRTUAL
+  void EnableWindow( BOOL bEnable = TRUE) { Enable( bEnable != FALSE); }
 
-// Implementation
-public:
-	virtual ~CColoredButton();
-
-	// Generated message map functions
-protected:
-	//{{AFX_MSG(CColoredButton)
-	afx_msg void OnClicked();
-	afx_msg void OnMouseMove(UINT nFlags, CPoint point);
-	afx_msg void OnLButtonDown(UINT nFlags, CPoint point); 
-	afx_msg void OnLButtonUp(UINT nFlags, CPoint point);
-	afx_msg void OnContextMenu(CWnd* pWnd, CPoint point);
-	afx_msg void OnCopyColor();
-	afx_msg void OnPasteColor();
-	afx_msg void OnNumericAlpha();
-	afx_msg void OnLButtonDblClk(UINT nFlags, CPoint point);
-	//}}AFX_MSG
-
-	DECLARE_MESSAGE_MAP()
+  void DrawItem(wxDC &dc, const wxRect &rc) override;
+	void OnClicked() override;
+	void OnMouseMove(UINT nFlags, wxPoint point) override;
+	void OnLButtonDown(UINT nFlags, wxPoint point) override;
+	void OnLButtonUp(UINT nFlags, wxPoint point) override;
+	void OnLButtonDblClk(UINT nFlags, wxPoint point) override;
+	void OnContextMenu(wxPoint point) override;
+	void OnCopyColor();
+	void OnPasteColor();
+	void OnNumericAlpha();
+	ED_DECLARE_COMMANDS()
 };
 
-/////////////////////////////////////////////////////////////////////////////
 #endif // COLOREDBUTTON_H

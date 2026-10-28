@@ -15,7 +15,7 @@ void EdToolClicked(wxAuiToolBar *ptb, int iId)
 }
 
 // a PNG from wx's file systems (the memory one, where se1_embed puts them)
-static wxBitmap LoadBitmap(const wxString &strPath)
+wxBitmap EdLoadBitmap(const wxString &strPath)
 {
   wxFileSystem fs;
   std::unique_ptr<wxFSFile> pfile(fs.OpenFile(strPath));
@@ -58,7 +58,7 @@ wxAuiToolBar *EdLoadToolBar(wxWindow *pwndParent, const char *strName,
       ptb->AddControl(pctrl, Child(p, "label"));
       continue;
     }
-    ptb->AddTool(iId, Child(p, "label"), LoadBitmap(Child(p, "bitmap")), Child(p, "tooltip"), wxITEM_CHECK);
+    ptb->AddTool(iId, Child(p, "label"), EdLoadBitmap(Child(p, "bitmap")), Child(p, "tooltip"), wxITEM_CHECK);
     ptb->SetToolLongHelp(iId, Child(p, "longhelp"));
   }
   ptb->Realize();

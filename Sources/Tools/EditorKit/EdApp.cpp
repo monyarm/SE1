@@ -6,7 +6,10 @@
 #include <wx/evtloop.h>
 #include <Engine/Game/Se1Startup.h>
 #include <Engine/Game/Se1GameInfo.h>
+#include <Engine/Math/Object3D.h>
+#include "EdPrefs.h"
 #include <string.h>
+#include <filesystem>
 
 #ifndef SE1_BUILD_ID
   #define SE1_BUILD_ID "unknown"
@@ -63,6 +66,29 @@ std::vector<std::string> CEdApp::EdPositionals(void) const
   return astr;
 }
 
+static std::string ProfileKey(const char *strSection, const char *strKey)
+{
+  return std::string(strSection) + "." + strKey;
+}
+INDEX CEdApp::GetProfileInt(const char *strSection, const char *strKey, INDEX iDefault)
+{
+  return (INDEX)EdPrefsGetInt(ProfileKey(strSection, strKey).c_str(), iDefault);
+}
+void CEdApp::WriteProfileInt(const char *strSection, const char *strKey, INDEX iValue)
+{
+  EdPrefsSetInt(ProfileKey(strSection, strKey).c_str(), iValue);
+  EdPrefsSave();
+}
+CTString CEdApp::GetProfileString(const char *strSection, const char *strKey, const char *strDefault)
+{
+  return EdPrefsGetString(ProfileKey(strSection, strKey).c_str(), strDefault).c_str();
+}
+void CEdApp::WriteProfileString(const char *strSection, const char *strKey, const char *strValue)
+{
+  EdPrefsSetString(ProfileKey(strSection, strKey).c_str(), strValue);
+  EdPrefsSave();
+}
+
 bool CEdApp::EdLoadResources(void (*pfnEmbed)(void), const char *strName, const char *strXrc)
 {
   pfnEmbed();
@@ -104,6 +130,16 @@ bool CEdApp::OnInit(void)
 #else
     SE_InitEngine("");
 #endif
+    // what the editor saves goes to the mod on top, the last --folder
+    const std::vector<std::string> astrFolders = EdFlagValues("--folder");
+    if (EdUsesGame() && !astrFolders.empty()) {
+      std::string strDir = std::filesystem::absolute(astrFolders.back()).lexically_normal().string();
+      if (strDir.empty() || (strDir.back() != '/' && strDir.back() != '\\')) strDir += "/";
+      _fnmEditWriteDir = CTString(strDir.c_str());
+    }
+    // the editors read 3D files for the engine (model frames, imported geometry)
+    extern void EdRead3DMesh_t(const UBYTE *pubData, SLONG slSize, const CTString &strExt, CObject3DMesh &mesh);
+    _pfnRead3DMesh_t = EdRead3DMesh_t;
     // the fonts come from the game's content
     if (EdUsesGame()) {
       _strModExt = SE_GetGameInfo().moduleSuffix;
@@ -169,16 +205,22 @@ void CEdApp::StartSelfTest(void)
 
 void CEdApp::SelfTestTick(wxTimerEvent &)
 {
+  // ready when the top windows are up and a canvas (if there are any) is on screen;
+  // a canvas on a hidden page (a notebook's other documents) can't be drawn
   bool bReady = true;
-  for (CEdCanvas *pec : CEdCanvas::All()) {
-    if (!pec->IsShownOnScreen()) bReady = false;
+  for (wxWindow *pwnd : wxTopLevelWindows) {
+    if (pwnd->IsShown() && !pwnd->IsShownOnScreen()) bReady = false;
   }
+  INDEX ctOnScreen = 0;
+  for (CEdCanvas *pec : CEdCanvas::All()) ctOnScreen += pec->IsShownOnScreen() ? 1 : 0;
+  if (!CEdCanvas::All().empty() && ctOnScreen == 0) bReady = false;
   if (!bReady && ++ed_iSelfTestTries < 100) return;
   ed_ptmSelfTest->Stop();
 
   int iResult = 0;
+  if (!CEdCanvas::All().empty() && ctOnScreen == 0) iResult = 1;
   for (CEdCanvas *pec : CEdCanvas::All()) {
-    if (!pec->SelfTest()) iResult = 1;
+    if (pec->IsShownOnScreen() && !pec->SelfTest()) iResult = 1;
   }
   if (iResult == 0) iResult = EdSelfTest();
   if (ed_ctAsserts > 0) iResult = 1;

@@ -1,0 +1,42 @@
+#ifndef SE_INCL_EDCTRL_H
+#define SE_INCL_EDCTRL_H
+
+#include "EditorKit.h"
+
+// A dialog's control as the old code held it (a CButton, CComboBox, CEdit, ...
+// member, bound by DDX_Control): the control by its name, with the few calls the
+// editors make on such members, mapped to wx.
+class CEdCtrl {
+public:
+  wxWindow *m_hWnd = NULL;  // the control, NULL until DDX_Control binds it
+  wxWindow *GetWindow(void) const { return m_hWnd; }
+
+  void EnableWindow(BOOL bEnable = TRUE) { if (m_hWnd != NULL) m_hWnd->Enable(bEnable != FALSE); }
+  void ShowWindow(BOOL bShow) { if (m_hWnd != NULL) m_hWnd->Show(bShow != FALSE); }
+  void SetWindowText(const char *str);
+  void SetFocus(void) { if (m_hWnd != NULL) m_hWnd->SetFocus(); }
+  void Invalidate(BOOL bErase = TRUE) { if (m_hWnd != NULL) m_hWnd->Refresh(false); }
+  // check boxes and radio buttons
+  int GetCheck(void) const;
+  void SetCheck(int iCheck);
+  void SetIcon(const wxBitmap &bm);
+  // combo boxes and list boxes; -1 is MFC's CB_ERR/LB_ERR
+  int AddString(const char *str);
+  int GetCurSel(void) const;
+  void SetCurSel(int iItem);
+  void ResetContent(void);
+  int GetCount(void) const;
+  void SetItemData(int iItem, size_t ulData) { SetItemDataPtr(iItem, (void *)ulData); }
+  size_t GetItemData(int iItem) const { return (size_t)GetItemDataPtr(iItem); }
+  void SetItemDataPtr(int iItem, void *pData);
+  void *GetItemDataPtr(int iItem) const;
+  // sliders, spin buttons, gauges
+  int GetPos(void) const;
+  void SetPos(int iPos);
+  void SetRange(int iMin, int iMax, BOOL bRedraw = FALSE);
+private:
+  wxItemContainer *Items(void) const { return dynamic_cast<wxItemContainer *>(m_hWnd); }
+};
+void EdDDX_Control(class CEdDataExchange *pDX, const char *strId, CEdCtrl &ctrl);
+
+#endif  /* include-once check. */

@@ -35,6 +35,12 @@ public:
   std::vector<std::string> EdPositionals(void) const;
   bool ed_bSelfTest = false;
 
+  // the old registry calls, on the preferences ("<section>.<key>" in editors.toml)
+  INDEX GetProfileInt(const char *strSection, const char *strKey, INDEX iDefault);
+  void WriteProfileInt(const char *strSection, const char *strKey, INDEX iValue);
+  CTString GetProfileString(const char *strSection, const char *strKey, const char *strDefault);
+  void WriteProfileString(const char *strSection, const char *strKey, const char *strValue);
+
   // embedded resources (se1_embed in CMake): pfnEmbed is the generated
   // SE1Embed_<NAME>, strXrc the XRC file among them
   bool EdLoadResources(void (*pfnEmbed)(void), const char *strName, const char *strXrc);

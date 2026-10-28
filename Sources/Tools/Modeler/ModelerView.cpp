@@ -16,15 +16,11 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // ModelerView.cpp : implementation of the CModelerView class 
 //
 
-#include "stdafx.h"
+#include "StdH.h"
+#include <wx/busyinfo.h>
+#include <wx/colordlg.h>
 #include <Engine/Templates/Stock_CTextureData.h>
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;   
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CModelerView
@@ -36,186 +32,197 @@ static FLOAT _bSoundPlayed = FALSE;
 
 #define MIN_MODEL_DISTANCE 3
 #define MAX_MODEL_DISTANCE -200
-
-IMPLEMENT_DYNCREATE(CModelerView, CView)
-
-BEGIN_MESSAGE_MAP(CModelerView, CView)
-	//{{AFX_MSG_MAP(CModelerView)
-	ON_WM_DESTROY()
-	ON_WM_MOUSEMOVE()
-	ON_WM_LBUTTONDOWN()
-	ON_COMMAND(ID_ANIM_PLAY, OnAnimPlay)  
-	ON_COMMAND(ID_ANIM_PREVANIM, OnAnimPrevAnim)
-	ON_COMMAND(ID_ANIM_NEXTANIM, OnAnimNextAnim)
-	ON_COMMAND(ID_ANIM_NEXTFRAME, OnAnimNextFrame)
-	ON_COMMAND(ID_ANIM_PREVFRAME, OnAnimPrevFrame)
-	ON_WM_RBUTTONDOWN()
-	ON_UPDATE_COMMAND_UI(ID_ANIM_PLAY, OnUpdateAnimPlay)
-	ON_UPDATE_COMMAND_UI(ID_ANIM_NEXTFRAME, OnUpdateAnimNextframe)
-	ON_UPDATE_COMMAND_UI(ID_ANIM_PREVFRAME, OnUpdateAnimPrevframe)
-	ON_COMMAND(ID_ANIM_CHOOSE, OnAnimChoose)
-	ON_COMMAND(ID_ANIM_MIP_PRECIZE, OnAnimMipPrecize)
-	ON_COMMAND(ID_ANIM_MIP_ROUGH, OnAnimMipRough)
-	ON_UPDATE_COMMAND_UI(ID_ANIM_MIP_PRECIZE, OnUpdateAnimMipPrecize)
-	ON_UPDATE_COMMAND_UI(ID_ANIM_MIP_ROUGH, OnUpdateAnimMipRough)
-	ON_COMMAND(ID_OPT_AUTO_MIP_MODELING, OnOptAutoMipModeling)
-	ON_UPDATE_COMMAND_UI(ID_OPT_AUTO_MIP_MODELING, OnUpdateOptAutoMipModeling)
-	ON_COMMAND(ID_ANIM_ROTATION, OnAnimRotation)
-	ON_UPDATE_COMMAND_UI(ID_ANIM_ROTATION, OnUpdateAnimRotation)
-	ON_WM_LBUTTONUP()
-	ON_WM_RBUTTONUP()
-	ON_WM_SIZE()
-	ON_WM_CONTEXTMENU()
-	ON_COMMAND(ID_PREFS_CHANGE_INK, OnPrefsChangeInk)
-	ON_COMMAND(ID_PREFS_CHANGE_PAPER, OnPrefsChangePaper)
-	ON_COMMAND(ID_FILE_REMOVE_TEXTURE, OnFileRemoveTexture)
-	ON_COMMAND(ID_SCRIPT_OPEN, OnScriptOpen)
-	ON_COMMAND(ID_SCRIPT_UPDATE_ANIMATIONS, OnScriptUpdateAnimations)
-	ON_COMMAND(ID_SCRIPT_UPDATE_MIPMODELS, OnScriptUpdateMipmodels)
-	ON_COMMAND(ID_LIGHT_ON, OnLightOn)
-	ON_COMMAND(ID_LIGHT_COLOR, OnLightColor)
-	ON_UPDATE_COMMAND_UI(ID_LIGHT_ON, OnUpdateLightOn)
-	ON_COMMAND(ID_REND_BBOX_ALL, OnRendBboxAll)
-	ON_COMMAND(ID_REND_BBOX_FRAME, OnRendBboxFrame)
-	ON_COMMAND(ID_REND_WIRE_ONOFF, OnRendWireOnoff)
-	ON_COMMAND(ID_REND_HIDDEN_LINES, OnRendHiddenLines)
-	ON_COMMAND(ID_REND_NO_TEXTURE, OnRendNoTexture)
-	ON_COMMAND(ID_REND_ON_COLORS, OnRendOnColors)
-	ON_COMMAND(ID_REND_OFF_COLORS, OnRendOffColors)
-	ON_COMMAND(ID_REND_SURFACE_COLORS, OnRendSurfaceColors)
-	ON_COMMAND(ID_REND_WHITE_TEXTURE, OnRendWhiteTexture)
-	ON_COMMAND(ID_REND_USE_TEXTURE, OnRendUseTexture)
-	ON_UPDATE_COMMAND_UI(ID_LIGHT_COLOR, OnUpdateLightColor)
-	ON_UPDATE_COMMAND_UI(ID_MAPPING_ON, OnUpdateMappingOn)
-	ON_UPDATE_COMMAND_UI(ID_SCRIPT_OPEN, OnUpdateScriptOpen)
-	ON_UPDATE_COMMAND_UI(ID_SCRIPT_UPDATE_ANIMATIONS, OnUpdateScriptUpdateAnimations)
-	ON_UPDATE_COMMAND_UI(ID_SCRIPT_UPDATE_MIPMODELS, OnUpdateScriptUpdateMipmodels)
-	ON_UPDATE_COMMAND_UI(ID_ANIM_NEXTANIM, OnUpdateAnimNextanim)
-	ON_UPDATE_COMMAND_UI(ID_ANIM_PREVANIM, OnUpdateAnimPrevanim)
-	ON_UPDATE_COMMAND_UI(ID_ANIM_CHOOSE, OnUpdateAnimChoose)
-	ON_UPDATE_COMMAND_UI(ID_FILE_REMOVE_TEXTURE, OnUpdateFileRemoveTexture)
-	ON_COMMAND(ID_MAGNIFY_LESS, OnMagnifyLess)
-	ON_COMMAND(ID_MAGNIFY_MORE, OnMagnifyMore)
-	ON_COMMAND(ID_WINDOW_FIT, OnWindowFit)
-	ON_COMMAND(ID_WINDOW_CENTER, OnWindowCenter)
-	ON_WM_KEYDOWN()
-	ON_WM_KEYUP()
-	ON_COMMAND(ID_BACKGROUND_TEXTURE, OnBackgroundTexture)
-	ON_UPDATE_COMMAND_UI(ID_REND_HIDDEN_LINES, OnUpdateRendHiddenLines)
-	ON_UPDATE_COMMAND_UI(ID_REND_WIRE_ONOFF, OnUpdateRendWireOnoff)
-	ON_UPDATE_COMMAND_UI(ID_REND_NO_TEXTURE, OnUpdateRendNoTexture)
-	ON_UPDATE_COMMAND_UI(ID_REND_WHITE_TEXTURE, OnUpdateRendWhiteTexture)
-	ON_UPDATE_COMMAND_UI(ID_REND_SURFACE_COLORS, OnUpdateRendSurfaceColors)
-	ON_UPDATE_COMMAND_UI(ID_REND_ON_COLORS, OnUpdateRendOnColors)
-	ON_UPDATE_COMMAND_UI(ID_REND_OFF_COLORS, OnUpdateRendOffColors)
-	ON_UPDATE_COMMAND_UI(ID_REND_USE_TEXTURE, OnUpdateRendUseTexture)
-	ON_UPDATE_COMMAND_UI(ID_REND_BBOX_ALL, OnUpdateRendBboxAll)
-	ON_UPDATE_COMMAND_UI(ID_REND_BBOX_FRAME, OnUpdateRendBboxFrame)
-	ON_COMMAND(ID_TAKE_SCREEN_SHOOT, OnTakeScreenShoot)
-	ON_WM_KILLFOCUS()
-	ON_COMMAND(ID_BACKG_PICTURE, OnBackgPicture)
-	ON_COMMAND(ID_BACKG_COLOR, OnBackgColor)
-	ON_COMMAND(ID_REND_FLOOR, OnRendFloor)
-	ON_UPDATE_COMMAND_UI(ID_REND_FLOOR, OnUpdateRendFloor)
-	ON_COMMAND(ID_STAINS_INSERT, OnStainsInsert)
-	ON_COMMAND(ID_STAINS_DELETE, OnStainsDelete)
-	ON_UPDATE_COMMAND_UI(ID_STAINS_DELETE, OnUpdateStainsDelete)
-	ON_COMMAND(ID_STAINS_PREVIOUS_STAIN, OnStainsPreviousStain)
-	ON_COMMAND(ID_STAINS_NEXT_STAIN, OnStainsNextStain)
-	ON_UPDATE_COMMAND_UI(ID_STAINS_INSERT, OnUpdateStainsInsert)
-	ON_UPDATE_COMMAND_UI(ID_STAINS_NEXT_STAIN, OnUpdateStainsNextStain)
-	ON_UPDATE_COMMAND_UI(ID_STAINS_PREVIOUS_STAIN, OnUpdateStainsPreviousStain)
-	ON_COMMAND(ID_SHADOW_WORSE, OnShadowWorse)
-	ON_COMMAND(ID_SHADOW_BETTER, OnShadowBetter)
-	ON_WM_LBUTTONDBLCLK()
-	ON_COMMAND(ID_SAVE_THUMBNAIL, OnSaveThumbnail)
-	ON_UPDATE_COMMAND_UI(ID_SAVE_THUMBNAIL, OnUpdateSaveThumbnail)
-	ON_COMMAND(ID_RESTART_ANIMATIONS, OnRestartAnimations)
-	ON_COMMAND(ID_FRAME_RATE, OnFrameRate)
-	ON_UPDATE_COMMAND_UI(ID_FRAME_RATE, OnUpdateFrameRate)
-	ON_COMMAND(ID_HEADING, OnHeading)
-	ON_COMMAND(ID_PITCH, OnPitch)
-	ON_COMMAND(ID_BANKING, OnBanking)
-	ON_UPDATE_COMMAND_UI(ID_COLLISION_BOX, OnUpdateCollisionBox)
-	ON_COMMAND(ID_COLLISION_BOX, OnCollisionBox)
-	ON_COMMAND(ID_RESET_VIEWER, OnResetViewer)
-	ON_UPDATE_COMMAND_UI(ID_RESET_VIEWER, OnUpdateResetViewer)
-	ON_COMMAND(ID_DOLLY_VIEWER, OnDollyViewer)
-	ON_UPDATE_COMMAND_UI(ID_DOLLY_VIEWER, OnUpdateDollyViewer)
-	ON_COMMAND(ID_DOLLY_LIGHT, OnDollyLight)
-	ON_UPDATE_COMMAND_UI(ID_DOLLY_LIGHT, OnUpdateDollyLight)
-	ON_COMMAND(ID_DOLLY_LIGHT_COLOR, OnDollyLightColor)
-	ON_UPDATE_COMMAND_UI(ID_DOLLY_LIGHT_COLOR, OnUpdateDollyLightColor)
-	ON_COMMAND(ID_NEXT_TEXTURE, OnNextTexture)
-	ON_UPDATE_COMMAND_UI(ID_NEXT_TEXTURE, OnUpdateNextTexture)
-	ON_COMMAND(ID_PREVIOUS_TEXTURE, OnPreviousTexture)
-	ON_UPDATE_COMMAND_UI(ID_PREVIOUS_TEXTURE, OnUpdatePreviousTexture)
-	ON_COMMAND(ID_RECREATE_TEXTURE, OnRecreateTexture)
-	ON_UPDATE_COMMAND_UI(ID_RECREATE_TEXTURE, OnUpdateRecreateTexture)
-	ON_COMMAND(ID_CREATE_MIP_MODELS, OnCreateMipModels)
-	ON_COMMAND(ID_PICK_VERTEX, OnPickVertex)
-	ON_UPDATE_COMMAND_UI(ID_PICK_VERTEX, OnUpdatePickVertex)
-	ON_COMMAND(ID_DOLLY_MIP_MODELING, OnDollyMipModeling)
-	ON_UPDATE_COMMAND_UI(ID_DOLLY_MIP_MODELING, OnUpdateDollyMipModeling)
-	ON_COMMAND(ID_ANIM_PLAY_ONCE, OnAnimPlayOnce)
-	ON_UPDATE_COMMAND_UI(ID_ANIM_PLAY_ONCE, OnUpdateAnimPlayOnce)
-	ON_COMMAND(ID_TILE_TEXTURE, OnTileTexture)
-	ON_UPDATE_COMMAND_UI(ID_TILE_TEXTURE, OnUpdateTileTexture)
-	ON_COMMAND(ID_ADD_REFLECTION_TEXTURE, OnAddReflectionTexture)
-	ON_COMMAND(ID_ADD_SPECULAR, OnAddSpecular)
-	ON_COMMAND(ID_REMOVE_REFLECTION, OnRemoveReflection)
-	ON_UPDATE_COMMAND_UI(ID_REMOVE_REFLECTION, OnUpdateRemoveReflection)
-	ON_COMMAND(ID_REMOVE_SPECULAR, OnRemoveSpecular)
-	ON_UPDATE_COMMAND_UI(ID_REMOVE_SPECULAR, OnUpdateRemoveSpecular)
-	ON_COMMAND(ID_ADD_BUMP_TEXTURE, OnAddBumpTexture)
-	ON_COMMAND(ID_REMOVE_BUMP_MAP, OnRemoveBumpMap)
-	ON_UPDATE_COMMAND_UI(ID_REMOVE_BUMP_MAP, OnUpdateRemoveBumpMap)
-	ON_COMMAND(ID_MAPPING_ON, OnMappingOn)
-	ON_COMMAND(ID_SKIN_TEXTURE, OnSkinTexture)
-	ON_UPDATE_COMMAND_UI(ID_SKIN_TEXTURE, OnUpdateSkinTexture)
-	ON_WM_RBUTTONDBLCLK()
-	ON_COMMAND(ID_SURFACE_NUMBERS, OnSurfaceNumbers)
-	ON_UPDATE_COMMAND_UI(ID_SURFACE_NUMBERS, OnUpdateSurfaceNumbers)
-	ON_COMMAND(ID_EXPORT_SURFACES, OnExportSurfaces)
-	ON_COMMAND(ID_PREVIOUS_BCG_TEXTURE, OnPreviousBcgTexture)
-	ON_COMMAND(ID_NEXT_BCG_TEXTURE, OnNextBcgTexture)
-	ON_UPDATE_COMMAND_UI(ID_PREVIOUS_BCG_TEXTURE, OnUpdatePreviousBcgTexture)
-	ON_UPDATE_COMMAND_UI(ID_NEXT_BCG_TEXTURE, OnUpdateNextBcgTexture)
-	ON_COMMAND(ID_WINDOW_TOGGLEMAX, OnWindowTogglemax)
-	ON_COMMAND(ID_EXPORT_FOR_SKINING, OnExportForSkining)
-	ON_COMMAND(ID_RENDER_SURFACES_IN_COLORS, OnRenderSurfacesInColors)
-	ON_UPDATE_COMMAND_UI(ID_RENDER_SURFACES_IN_COLORS, OnUpdateRenderSurfacesInColors)
-	ON_COMMAND(ID_VIEW_AXIS, OnViewAxis)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_AXIS, OnUpdateViewAxis)
-	ON_COMMAND(ID_VIEW_INFO, OnViewInfo)
-	ON_COMMAND(ID_LIST_ANIMATIONS, OnListAnimations)
-	ON_UPDATE_COMMAND_UI(ID_LIST_ANIMATIONS, OnUpdateListAnimations)
-	ON_COMMAND(ID_CHANGE_AMBIENT, OnChangeAmbient)
-	ON_UPDATE_COMMAND_UI(ID_CHANGE_AMBIENT, OnUpdateChangeAmbient)
-	ON_COMMAND(ID_TOGGLE_ALL_SURFACES, OnToggleAllSurfaces)
-	ON_UPDATE_COMMAND_UI(ID_TOGGLE_ALL_SURFACES, OnUpdateToggleAllSurfaces)
-	ON_COMMAND(ID_KEY_A, OnKeyA)
-	ON_COMMAND(ID_KEY_T, OnKeyT)
-	ON_COMMAND(ID_ANIM_FIRST, OnAnimFirst)
-	ON_UPDATE_COMMAND_UI(ID_ANIM_FIRST, OnUpdateAnimFirst)
-	ON_COMMAND(ID_ANIM_LAST, OnAnimLast)
-	ON_UPDATE_COMMAND_UI(ID_ANIM_LAST, OnUpdateAnimLast)
-	ON_COMMAND(ID_TOGGLE_MEASURE_VTX, OnToggleMeasureVtx)
-	ON_UPDATE_COMMAND_UI(ID_TOGGLE_MEASURE_VTX, OnUpdateToggleMeasureVtx)
-	ON_COMMAND(ID_FIRST_FRAME, OnFirstFrame)
-	ON_COMMAND(ID_LAST_FRAME, OnLastFrame)
-	//}}AFX_MSG_MAP
+ED_BEGIN_COMMANDS(CModelerView)
+	// ED_WM ON_WM_DESTROY()
+	// ED_WM ON_WM_MOUSEMOVE()
+	// ED_WM ON_WM_LBUTTONDOWN()
+	ED_COMMAND(ID_ANIM_PLAY, OnAnimPlay)  
+	ED_COMMAND(ID_ANIM_PREVANIM, OnAnimPrevAnim)
+	ED_COMMAND(ID_ANIM_NEXTANIM, OnAnimNextAnim)
+	ED_COMMAND(ID_ANIM_NEXTFRAME, OnAnimNextFrame)
+	ED_COMMAND(ID_ANIM_PREVFRAME, OnAnimPrevFrame)
+	// ED_WM ON_WM_RBUTTONDOWN()
+	ED_UPDATE(ID_ANIM_PLAY, OnUpdateAnimPlay)
+	ED_UPDATE(ID_ANIM_NEXTFRAME, OnUpdateAnimNextframe)
+	ED_UPDATE(ID_ANIM_PREVFRAME, OnUpdateAnimPrevframe)
+	ED_COMMAND(ID_ANIM_CHOOSE, OnAnimChoose)
+	ED_COMMAND(ID_ANIM_MIP_PRECIZE, OnAnimMipPrecize)
+	ED_COMMAND(ID_ANIM_MIP_ROUGH, OnAnimMipRough)
+	ED_UPDATE(ID_ANIM_MIP_PRECIZE, OnUpdateAnimMipPrecize)
+	ED_UPDATE(ID_ANIM_MIP_ROUGH, OnUpdateAnimMipRough)
+	ED_COMMAND(ID_OPT_AUTO_MIP_MODELING, OnOptAutoMipModeling)
+	ED_UPDATE(ID_OPT_AUTO_MIP_MODELING, OnUpdateOptAutoMipModeling)
+	ED_COMMAND(ID_ANIM_ROTATION, OnAnimRotation)
+	ED_UPDATE(ID_ANIM_ROTATION, OnUpdateAnimRotation)
+	// ED_WM ON_WM_LBUTTONUP()
+	// ED_WM ON_WM_RBUTTONUP()
+	// ED_WM ON_WM_SIZE()
+	// ED_WM ON_WM_CONTEXTMENU()
+	ED_COMMAND(ID_PREFS_CHANGE_INK, OnPrefsChangeInk)
+	ED_COMMAND(ID_PREFS_CHANGE_PAPER, OnPrefsChangePaper)
+	ED_COMMAND(ID_FILE_REMOVE_TEXTURE, OnFileRemoveTexture)
+	ED_COMMAND(ID_SCRIPT_OPEN, OnScriptOpen)
+	ED_COMMAND(ID_SCRIPT_UPDATE_ANIMATIONS, OnScriptUpdateAnimations)
+	ED_COMMAND(ID_SCRIPT_UPDATE_MIPMODELS, OnScriptUpdateMipmodels)
+	ED_COMMAND(ID_LIGHT_ON, OnLightOn)
+	ED_COMMAND(ID_LIGHT_COLOR, OnLightColor)
+	ED_UPDATE(ID_LIGHT_ON, OnUpdateLightOn)
+	ED_COMMAND(ID_REND_BBOX_ALL, OnRendBboxAll)
+	ED_COMMAND(ID_REND_BBOX_FRAME, OnRendBboxFrame)
+	ED_COMMAND(ID_REND_WIRE_ONOFF, OnRendWireOnoff)
+	ED_COMMAND(ID_REND_HIDDEN_LINES, OnRendHiddenLines)
+	ED_COMMAND(ID_REND_NO_TEXTURE, OnRendNoTexture)
+	ED_COMMAND(ID_REND_ON_COLORS, OnRendOnColors)
+	ED_COMMAND(ID_REND_OFF_COLORS, OnRendOffColors)
+	ED_COMMAND(ID_REND_SURFACE_COLORS, OnRendSurfaceColors)
+	ED_COMMAND(ID_REND_WHITE_TEXTURE, OnRendWhiteTexture)
+	ED_COMMAND(ID_REND_USE_TEXTURE, OnRendUseTexture)
+	ED_UPDATE(ID_LIGHT_COLOR, OnUpdateLightColor)
+	ED_UPDATE(ID_MAPPING_ON, OnUpdateMappingOn)
+	ED_UPDATE(ID_SCRIPT_OPEN, OnUpdateScriptOpen)
+	ED_UPDATE(ID_SCRIPT_UPDATE_ANIMATIONS, OnUpdateScriptUpdateAnimations)
+	ED_UPDATE(ID_SCRIPT_UPDATE_MIPMODELS, OnUpdateScriptUpdateMipmodels)
+	ED_UPDATE(ID_ANIM_NEXTANIM, OnUpdateAnimNextanim)
+	ED_UPDATE(ID_ANIM_PREVANIM, OnUpdateAnimPrevanim)
+	ED_UPDATE(ID_ANIM_CHOOSE, OnUpdateAnimChoose)
+	ED_UPDATE(ID_FILE_REMOVE_TEXTURE, OnUpdateFileRemoveTexture)
+	ED_COMMAND(ID_MAGNIFY_LESS, OnMagnifyLess)
+	ED_COMMAND(ID_MAGNIFY_MORE, OnMagnifyMore)
+	ED_COMMAND(ID_WINDOW_FIT, OnWindowFit)
+	ED_COMMAND(ID_WINDOW_CENTER, OnWindowCenter)
+	// ED_WM ON_WM_KEYDOWN()
+	// ED_WM ON_WM_KEYUP()
+	ED_COMMAND(ID_BACKGROUND_TEXTURE, OnBackgroundTexture)
+	ED_UPDATE(ID_REND_HIDDEN_LINES, OnUpdateRendHiddenLines)
+	ED_UPDATE(ID_REND_WIRE_ONOFF, OnUpdateRendWireOnoff)
+	ED_UPDATE(ID_REND_NO_TEXTURE, OnUpdateRendNoTexture)
+	ED_UPDATE(ID_REND_WHITE_TEXTURE, OnUpdateRendWhiteTexture)
+	ED_UPDATE(ID_REND_SURFACE_COLORS, OnUpdateRendSurfaceColors)
+	ED_UPDATE(ID_REND_ON_COLORS, OnUpdateRendOnColors)
+	ED_UPDATE(ID_REND_OFF_COLORS, OnUpdateRendOffColors)
+	ED_UPDATE(ID_REND_USE_TEXTURE, OnUpdateRendUseTexture)
+	ED_UPDATE(ID_REND_BBOX_ALL, OnUpdateRendBboxAll)
+	ED_UPDATE(ID_REND_BBOX_FRAME, OnUpdateRendBboxFrame)
+	ED_COMMAND(ID_TAKE_SCREEN_SHOOT, OnTakeScreenShoot)
+	// ED_WM ON_WM_KILLFOCUS()
+	ED_COMMAND(ID_BACKG_PICTURE, OnBackgPicture)
+	ED_COMMAND(ID_BACKG_COLOR, OnBackgColor)
+	ED_COMMAND(ID_REND_FLOOR, OnRendFloor)
+	ED_UPDATE(ID_REND_FLOOR, OnUpdateRendFloor)
+	ED_COMMAND(ID_STAINS_INSERT, OnStainsInsert)
+	ED_COMMAND(ID_STAINS_DELETE, OnStainsDelete)
+	ED_UPDATE(ID_STAINS_DELETE, OnUpdateStainsDelete)
+	ED_COMMAND(ID_STAINS_PREVIOUS_STAIN, OnStainsPreviousStain)
+	ED_COMMAND(ID_STAINS_NEXT_STAIN, OnStainsNextStain)
+	ED_UPDATE(ID_STAINS_INSERT, OnUpdateStainsInsert)
+	ED_UPDATE(ID_STAINS_NEXT_STAIN, OnUpdateStainsNextStain)
+	ED_UPDATE(ID_STAINS_PREVIOUS_STAIN, OnUpdateStainsPreviousStain)
+	ED_COMMAND(ID_SHADOW_WORSE, OnShadowWorse)
+	ED_COMMAND(ID_SHADOW_BETTER, OnShadowBetter)
+	// ED_WM ON_WM_LBUTTONDBLCLK()
+	ED_COMMAND(ID_SAVE_THUMBNAIL, OnSaveThumbnail)
+	ED_UPDATE(ID_SAVE_THUMBNAIL, OnUpdateSaveThumbnail)
+	ED_COMMAND(ID_RESTART_ANIMATIONS, OnRestartAnimations)
+	ED_COMMAND(ID_FRAME_RATE, OnFrameRate)
+	ED_UPDATE(ID_FRAME_RATE, OnUpdateFrameRate)
+	ED_COMMAND(ID_HEADING, OnHeading)
+	ED_COMMAND(ID_PITCH, OnPitch)
+	ED_COMMAND(ID_BANKING, OnBanking)
+	ED_UPDATE(ID_COLLISION_BOX, OnUpdateCollisionBox)
+	ED_COMMAND(ID_COLLISION_BOX, OnCollisionBox)
+	ED_COMMAND(ID_RESET_VIEWER, OnResetViewer)
+	ED_UPDATE(ID_RESET_VIEWER, OnUpdateResetViewer)
+	ED_COMMAND(ID_DOLLY_VIEWER, OnDollyViewer)
+	ED_UPDATE(ID_DOLLY_VIEWER, OnUpdateDollyViewer)
+	ED_COMMAND(ID_DOLLY_LIGHT, OnDollyLight)
+	ED_UPDATE(ID_DOLLY_LIGHT, OnUpdateDollyLight)
+	ED_COMMAND(ID_DOLLY_LIGHT_COLOR, OnDollyLightColor)
+	ED_UPDATE(ID_DOLLY_LIGHT_COLOR, OnUpdateDollyLightColor)
+	ED_COMMAND(ID_NEXT_TEXTURE, OnNextTexture)
+	ED_UPDATE(ID_NEXT_TEXTURE, OnUpdateNextTexture)
+	ED_COMMAND(ID_PREVIOUS_TEXTURE, OnPreviousTexture)
+	ED_UPDATE(ID_PREVIOUS_TEXTURE, OnUpdatePreviousTexture)
+	ED_COMMAND(ID_RECREATE_TEXTURE, OnRecreateTexture)
+	ED_UPDATE(ID_RECREATE_TEXTURE, OnUpdateRecreateTexture)
+	ED_COMMAND(ID_CREATE_MIP_MODELS, OnCreateMipModels)
+	ED_COMMAND(ID_PICK_VERTEX, OnPickVertex)
+	ED_UPDATE(ID_PICK_VERTEX, OnUpdatePickVertex)
+	ED_COMMAND(ID_DOLLY_MIP_MODELING, OnDollyMipModeling)
+	ED_UPDATE(ID_DOLLY_MIP_MODELING, OnUpdateDollyMipModeling)
+	ED_COMMAND(ID_ANIM_PLAY_ONCE, OnAnimPlayOnce)
+	ED_UPDATE(ID_ANIM_PLAY_ONCE, OnUpdateAnimPlayOnce)
+	ED_COMMAND(ID_TILE_TEXTURE, OnTileTexture)
+	ED_UPDATE(ID_TILE_TEXTURE, OnUpdateTileTexture)
+	ED_COMMAND(ID_ADD_REFLECTION_TEXTURE, OnAddReflectionTexture)
+	ED_COMMAND(ID_ADD_SPECULAR, OnAddSpecular)
+	ED_COMMAND(ID_REMOVE_REFLECTION, OnRemoveReflection)
+	ED_UPDATE(ID_REMOVE_REFLECTION, OnUpdateRemoveReflection)
+	ED_COMMAND(ID_REMOVE_SPECULAR, OnRemoveSpecular)
+	ED_UPDATE(ID_REMOVE_SPECULAR, OnUpdateRemoveSpecular)
+	ED_COMMAND(ID_ADD_BUMP_TEXTURE, OnAddBumpTexture)
+	ED_COMMAND(ID_REMOVE_BUMP_MAP, OnRemoveBumpMap)
+	ED_UPDATE(ID_REMOVE_BUMP_MAP, OnUpdateRemoveBumpMap)
+	ED_COMMAND(ID_MAPPING_ON, OnMappingOn)
+	ED_COMMAND(ID_SKIN_TEXTURE, OnSkinTexture)
+	ED_UPDATE(ID_SKIN_TEXTURE, OnUpdateSkinTexture)
+	// ED_WM ON_WM_RBUTTONDBLCLK()
+	ED_COMMAND(ID_SURFACE_NUMBERS, OnSurfaceNumbers)
+	ED_UPDATE(ID_SURFACE_NUMBERS, OnUpdateSurfaceNumbers)
+	ED_COMMAND(ID_EXPORT_SURFACES, OnExportSurfaces)
+	ED_COMMAND(ID_PREVIOUS_BCG_TEXTURE, OnPreviousBcgTexture)
+	ED_COMMAND(ID_NEXT_BCG_TEXTURE, OnNextBcgTexture)
+	ED_UPDATE(ID_PREVIOUS_BCG_TEXTURE, OnUpdatePreviousBcgTexture)
+	ED_UPDATE(ID_NEXT_BCG_TEXTURE, OnUpdateNextBcgTexture)
+	ED_COMMAND(ID_WINDOW_TOGGLEMAX, OnWindowTogglemax)
+	ED_COMMAND(ID_EXPORT_FOR_SKINING, OnExportForSkining)
+	ED_COMMAND(ID_RENDER_SURFACES_IN_COLORS, OnRenderSurfacesInColors)
+	ED_UPDATE(ID_RENDER_SURFACES_IN_COLORS, OnUpdateRenderSurfacesInColors)
+	ED_COMMAND(ID_VIEW_AXIS, OnViewAxis)
+	ED_UPDATE(ID_VIEW_AXIS, OnUpdateViewAxis)
+	ED_COMMAND(ID_VIEW_INFO, OnViewInfo)
+	ED_COMMAND(ID_LIST_ANIMATIONS, OnListAnimations)
+	ED_UPDATE(ID_LIST_ANIMATIONS, OnUpdateListAnimations)
+	ED_COMMAND(ID_CHANGE_AMBIENT, OnChangeAmbient)
+	ED_UPDATE(ID_CHANGE_AMBIENT, OnUpdateChangeAmbient)
+	ED_COMMAND(ID_TOGGLE_ALL_SURFACES, OnToggleAllSurfaces)
+	ED_UPDATE(ID_TOGGLE_ALL_SURFACES, OnUpdateToggleAllSurfaces)
+	ED_COMMAND(ID_KEY_A, OnKeyA)
+	ED_COMMAND(ID_KEY_T, OnKeyT)
+	ED_COMMAND(ID_ANIM_FIRST, OnAnimFirst)
+	ED_UPDATE(ID_ANIM_FIRST, OnUpdateAnimFirst)
+	ED_COMMAND(ID_ANIM_LAST, OnAnimLast)
+	ED_UPDATE(ID_ANIM_LAST, OnUpdateAnimLast)
+	ED_COMMAND(ID_TOGGLE_MEASURE_VTX, OnToggleMeasureVtx)
+	ED_UPDATE(ID_TOGGLE_MEASURE_VTX, OnUpdateToggleMeasureVtx)
+	ED_COMMAND(ID_FIRST_FRAME, OnFirstFrame)
+	ED_COMMAND(ID_LAST_FRAME, OnLastFrame)
 	// Standard printing commands
 	//ON_COMMAND(ID_FILE_PRINT, CView::OnFilePrint)
 	//ON_COMMAND(ID_FILE_PRINT_DIRECT, CView::OnFilePrint)
 	//ON_COMMAND(ID_FILE_PRINT_PREVIEW, CView::OnFilePrintPreview)
-END_MESSAGE_MAP()
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CModelerView construction/destruction
 
-CModelerView::CModelerView()
+CModelerView::CModelerView( wxWindow *pwndParent, CModelerDoc *pDoc)
+  : CEdCanvas( pwndParent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxWANTS_CHARS, "ModelerView"),
+    m_pDoc( pDoc)
 {
+  pDoc->ed_apwndViews.push_back( this);
+  Bind( wxEVT_LEFT_DOWN, &CModelerView::OnMouseEvent, this);
+  Bind( wxEVT_LEFT_UP, &CModelerView::OnMouseEvent, this);
+  Bind( wxEVT_LEFT_DCLICK, &CModelerView::OnMouseEvent, this);
+  Bind( wxEVT_RIGHT_DOWN, &CModelerView::OnMouseEvent, this);
+  Bind( wxEVT_RIGHT_UP, &CModelerView::OnMouseEvent, this);
+  Bind( wxEVT_RIGHT_DCLICK, &CModelerView::OnMouseEvent, this);
+  Bind( wxEVT_MOTION, &CModelerView::OnMouseEvent, this);
+  Bind( wxEVT_KEY_DOWN, &CModelerView::OnKeyEvent, this);
+  Bind( wxEVT_KEY_UP, &CModelerView::OnKeyEvent, this);
+  Bind( wxEVT_SIZE, &CModelerView::OnSizeEvent, this);
+  Bind( wxEVT_SET_FOCUS, [this]( wxFocusEvent &ev) { OnActivateView( TRUE); ev.Skip(); });
+  Bind( wxEVT_KILL_FOCUS, [this]( wxFocusEvent &ev) { OnKillFocus( ev.GetWindow()); ev.Skip(); });
+  Bind( wxEVT_CONTEXT_MENU, [this]( wxContextMenuEvent &ev) { OnContextMenu( this, ScreenToClient( ev.GetPosition())); });
   m_bViewMeasureVertex = FALSE;
   m_vViewMeasureVertex = FLOAT3D(0,0,0);
   m_atAxisType = AT_NONE;
@@ -228,9 +235,8 @@ CModelerView::CModelerView()
   m_fTargetDistance = 2.0f;
   m_fDollySpeedMipModeling = 2.0f;
   
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-  CModelerView *pModelerView = DYNAMIC_DOWNCAST(CModelerView, 
-             pMainFrame->GetActiveFrame()->GetActiveView());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
+  CModelerView *pModelerView = pMainFrame->GetActiveModelView();
   // If view allready exists, copy preferences
   if( (pModelerView != NULL) && (theApp.m_Preferences.ap_CopyExistingWindowPrefs) )
   {
@@ -329,10 +335,55 @@ CModelerView::CModelerView()
 
 CModelerView::~CModelerView()
 {
-	// destroy canvas that is currently used
-	if (m_pViewPort!=NULL) {
-    _pGfx->DestroyWindowCanvas(m_pViewPort);
-	}
+  // CEdCanvas destroys the canvas
+  std::vector<wxWindow *> &apwnd = m_pDoc->ed_apwndViews;
+  apwnd.erase( std::remove( apwnd.begin(), apwnd.end(), (wxWindow *)this), apwnd.end());
+}
+
+// wx mouse events, to the MFC handlers (in pixels of the drawable)
+void CModelerView::OnMouseEvent( wxMouseEvent &ev)
+{
+  const UINT nFlags = EdMouseFlags( ev);
+  const CPoint point = ev.GetPosition()*GetContentScaleFactor();
+  const wxEventType et = ev.GetEventType();
+  EdMsg msg = EdMessageOf( ev);
+  if( et != wxEVT_MOTION) PreTranslateMessage( &msg);
+  if( et == wxEVT_LEFT_DOWN) { SetFocus(); CaptureMouse(); OnLButtonDown( nFlags, point); }
+  else if( et == wxEVT_LEFT_UP) { if( HasCapture()) ReleaseMouse(); OnLButtonUp( nFlags, point); }
+  else if( et == wxEVT_LEFT_DCLICK) OnLButtonDblClk( nFlags, point);
+  else if( et == wxEVT_RIGHT_DOWN) { SetFocus(); OnRButtonDown( nFlags, point); }
+  else if( et == wxEVT_RIGHT_UP) {
+    OnRButtonUp( nFlags, point);
+    // the context menu, if the right click asked for it
+    if( m_InputAction == IA_CONTEXT_MENU) OnContextMenu( this, ev.GetPosition());
+  }
+  else if( et == wxEVT_RIGHT_DCLICK) OnRButtonDblClk( nFlags, point);
+  else if( et == wxEVT_MOTION) OnMouseMove( nFlags, point);
+}
+
+void CModelerView::OnKeyEvent( wxKeyEvent &ev)
+{
+  EdMsg msg = EdMessageOf( ev);
+  PreTranslateMessage( &msg);
+  if( ev.GetEventType() == wxEVT_KEY_DOWN) OnKeyDown( msg.wParam, 1, 0);
+  else OnKeyUp( msg.wParam, 1, 0);
+  ev.Skip();
+}
+
+void CModelerView::OnSizeEvent( wxSizeEvent &ev)
+{
+  ev.Skip();
+  const wxSize sz = ev.GetSize();
+  OnSize( 0, sz.x, sz.y);
+}
+
+bool CModelerView::Redraw(void)
+{
+  if( !EnsureCanvas()) return false;
+  m_pViewPort = ec_pvp;
+  m_pDrawPort = ec_pdp;
+  OnDraw();
+  return true;
 }
 
 void CModelerView::ResetViewerPosition(void)
@@ -585,7 +636,7 @@ void CModelerView::RenderAxisOfAllAttachments(CPerspectiveProjection3D &prProjec
 
 void CModelerView::RenderView( CDrawPort *pDrawPort)
 {
-  CMainFrame* pmf = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pmf = theApp.m_pMainWnd;
   FLOATplane3D plFloorPlane;
   CModelerDoc* pDoc = GetDocument();
   CModelData *pMD = &pDoc->m_emEditModel.edm_md;
@@ -596,15 +647,15 @@ void CModelerView::RenderView( CDrawPort *pDrawPort)
   try {
     if( m_ModelObject.mo_toReflection.GetName() != pDoc->m_emEditModel.edm_fnReflectionTexture)
       m_ModelObject.mo_toReflection.SetData_t( pDoc->m_emEditModel.edm_fnReflectionTexture);
-  } catch (char *strError) { (void) strError;}
+  } catch( const char *strError) { (void) strError;}
   try {
     if( m_ModelObject.mo_toSpecular.GetName() != pDoc->m_emEditModel.edm_fnSpecularTexture)
       m_ModelObject.mo_toSpecular.SetData_t( pDoc->m_emEditModel.edm_fnSpecularTexture);
-  } catch (char *strError) { (void) strError;}
+  } catch( const char *strError) { (void) strError;}
   try {
     if( m_ModelObject.mo_toBump.GetName() != pDoc->m_emEditModel.edm_fnBumpTexture)
       m_ModelObject.mo_toBump.SetData_t( pDoc->m_emEditModel.edm_fnBumpTexture);
-  } catch (char *strError) { (void) strError;}
+  } catch( const char *strError) { (void) strError;}
 
   // Calculate light position in absolute sytem 
   CModelInfo MI;
@@ -679,7 +730,7 @@ void CModelerView::RenderView( CDrawPort *pDrawPort)
             pDoc->m_soSoundObject.Play_t( asSound.as_fnAttachedSound, 0);
           _bSoundPlayed = TRUE;
         }
-        catch( char *strError)
+        catch( const char *strError)
         {
           (void) strError;
           //WarningMessage( strError);
@@ -745,16 +796,12 @@ void CModelerView::RenderView( CDrawPort *pDrawPort)
     rmRenderModel.rm_colAmbient = m_colAmbientColor;
     
     // obtain translation speed value
-    CString csSpeed;
-    pmf->m_ctrlZSpeed.GetWindowText( csSpeed);
-    CTString strSpeed = CStringA(csSpeed);
+    CTString strSpeed = pmf->m_ctrlZSpeed != NULL ? EdCT( pmf->m_ctrlZSpeed->GetValue()) : CTString("0");
     FLOAT fSpeed;
     BOOL bSpeedValid = strSpeed.ScanF( "%g", &fSpeed);
     
     // obtain loop value
-    CString csLoop;
-    pmf->m_ctrlZLoop.GetWindowText( csLoop);
-    CTString strLoop = CStringA(csLoop);
+    CTString strLoop = pmf->m_ctrlZLoop != NULL ? EdCT( pmf->m_ctrlZLoop->GetValue()) : CTString("4");
     INDEX iLoop;
     BOOL bLoopValid = strLoop.ScanF( "%d", &iLoop);
     
@@ -1050,11 +1097,11 @@ void CModelerView::RenderView( CDrawPort *pDrawPort)
   }
 }
 
-void CModelerView::OnDraw(CDC* pDC)
+void CModelerView::OnDraw(void)
 {
   CModelerDoc* pDoc = GetDocument();
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-  ASSERT_VALID(pDoc);
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
+
   
   // ARGH!! I hate these two lines, very, very bad coding but can You do it better?
   if( !pDoc->m_bDocLoadedOk) return;
@@ -1092,16 +1139,9 @@ void CModelerView::OnDraw(CDC* pDC)
       tmSwapBuffers = (tvStop-tvStart).GetSeconds();
     }
   }
-  // no draw port ?
-  else {
-    // just fill window
-    CRect rectFillArea;
-    pDC->GetWindow()->GetClientRect(rectFillArea);
-    pDC->FillSolidRect( rectFillArea, GetSysColor( COLOR_APPWORKSPACE));
-  }
 
   // get active view 
-  CModelerView *pActiveView = DYNAMIC_DOWNCAST(CModelerView, pMainFrame->GetActiveFrame()->GetActiveView());
+  CModelerView *pActiveView = pMainFrame->GetActiveModelView();
   if( pActiveView == this) {
     INDEX iSurface = pDoc->GetOnlySelectedSurface();
     if( iSurface != -1) {
@@ -1111,64 +1151,21 @@ void CModelerView::OnDraw(CDC* pDC)
       // prepare pane text line
       sprintf( achrLine, "%s", pDoc->m_emEditModel.GetSurfaceName( pDoc->m_iCurrentMip, iSurface));
       // print active surface
-      pMainFrame->m_wndStatusBar.SetPaneText( ACTIVE_SURFACE_PANE, CString(achrLine));
+      pMainFrame->SetPaneText( ACTIVE_SURFACE_PANE, CString(achrLine));
     }
   }
   _pSound->UpdateSounds();
 }
 
-/////////////////////////////////////////////////////////////////////////////
-// CModelerView printing
-
-BOOL CModelerView::OnPreparePrinting(CPrintInfo* pInfo)
-{
-	// default preparation
-	return DoPreparePrinting(pInfo);
-}
-
-void CModelerView::OnBeginPrinting(CDC* /*pDC*/, CPrintInfo* /*pInfo*/)
-{
-	// TODO: add extra initialization before printing
-}
-
-void CModelerView::OnEndPrinting(CDC* /*pDC*/, CPrintInfo* /*pInfo*/)
-{
-	// TODO: add cleanup after printing
-}
-
-/////////////////////////////////////////////////////////////////////////////
-// CModelerView diagnostics
-
-#ifdef _DEBUG
-void CModelerView::AssertValid() const
-{
-	CView::AssertValid();
-}
-
-void CModelerView::Dump(CDumpContext& dc) const
-{
-	CView::Dump(dc);
-}
-
-CModelerDoc* CModelerView::GetDocument() // non-debug version is inline
-{
-	ASSERT(m_pDocument->IsKindOf(RUNTIME_CLASS(CModelerDoc)));
-	return (CModelerDoc*)m_pDocument;
-}
-#endif //_DEBUG
 
 /////////////////////////////////////////////////////////////////////////////
 // CModelerView message handlers
 
 void CModelerView::OnInitialUpdate() 
 {
-	CView::OnInitialUpdate();
-	
-	// at this time, m_hWnd is valid, so we do canvas initialization here
- 	_pGfx->CreateWindowCanvas(m_hWnd, &m_pViewPort, &m_pDrawPort);
-  
+  // the canvas comes with the first paint (CEdCanvas)
+
   CModelerDoc* pDoc = GetDocument();
-	ASSERT_VALID(pDoc);
 
   m_ModelObject.SetData( &pDoc->m_emEditModel.edm_md);
   m_ModelObject.SetAnim( 0);
@@ -1192,15 +1189,12 @@ void CModelerView::OnInitialUpdate()
 
 void CModelerView::OnSize(UINT nType, int cx, int cy) 
 {
-	CView::OnSize(nType, cx, cy);
-	// if window canvas is valid, resize it
-  if( m_pViewPort!=NULL) m_pViewPort->Resize();
+  // CEdCanvas resizes the canvas
   theApp.m_chGlobal.MarkChanged();
 }
 
 void CModelerView::OnDestroy() 
 {
-  CView::OnDestroy();
 }
 //--------------------------------------------------------------------------------------------
 void CModelerView::OnMouseMove(UINT nFlags, CPoint point) 
@@ -1209,7 +1203,7 @@ void CModelerView::OnMouseMove(UINT nFlags, CPoint point)
   char achrLine[ 256];
   achrLine[ 0] = 0;
 
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   pMainFrame->EnableSound();
 
   m_MousePosition = point;
@@ -1441,18 +1435,8 @@ void CModelerView::OnMouseMove(UINT nFlags, CPoint point)
     }
   }
 
-  HWND hwndUnderMouse = ::WindowFromPoint( point);
-  HWND hwndInfo = NULL;
-  if( pMainFrame->m_pInfoFrame != NULL)
-    hwndInfo = pMainFrame->m_pInfoFrame->m_hWnd;
-
-  if( (m_hWnd != ::GetActiveWindow()) && ( hwndInfo != hwndUnderMouse) )
-  {
-    SetActiveWindow();
-    SetFocus();
-    GetParentFrame()->SetActiveView( this);
-    pMainFrame->MDIActivate(GetParentFrame());
-  }
+  // the clicked view becomes the active page
+  if( pMainFrame->GetActiveModelView() != this) pMainFrame->ActivateView( this);
 
   m_MouseDownLocation = point;
 }
@@ -1484,8 +1468,7 @@ void CModelerView::MagnifyMapping(CPoint point, FLOAT fMagnification)
     CPoint ptCenter;
     ptCenter.x = pixDPWidth/2;
     ptCenter.y = pixDPHeight/2;
-    ClientToScreen( &ptCenter);
-    SetCursorPos(ptCenter.x, ptCenter.y);
+    WarpPointer( ptCenter.x/GetContentScaleFactor(), ptCenter.y/GetContentScaleFactor());
   }
 }
 
@@ -1517,8 +1500,8 @@ void CModelerView::FastZoomOut()
 void CModelerView::OnLButtonDown(UINT nFlags, CPoint point) 
 {
 	CModelerDoc *pDoc = (CModelerDoc *) GetDocument();
-  BOOL bSpace = (GetKeyState( ' ') & 128) != 0;  
-  BOOL bAlt = (GetKeyState( VK_MENU)&0x8000) != 0;
+  BOOL bSpace = (EdGetKeyState( ' ') & 128) != 0;  
+  BOOL bAlt = (EdGetKeyState( VK_MENU)&0x8000) != 0;
   BOOL bCtrl = nFlags & MK_CONTROL;
   BOOL bShift = nFlags & MK_SHIFT;
   BOOL bLMB = nFlags & MK_LBUTTON;
@@ -1592,14 +1575,13 @@ void CModelerView::OnLButtonDown(UINT nFlags, CPoint point)
   }
   
   m_MouseDownLocation = point;
-	CView::OnLButtonDown(nFlags, point);
 }
 //--------------------------------------------------------------------------------------------
 void CModelerView::OnRButtonDown(UINT nFlags, CPoint point) 
 {
 	CModelerDoc *pDoc = (CModelerDoc *) GetDocument();
-  BOOL bSpace = (GetKeyState( ' ') & 128) != 0;  
-  BOOL bAlt = (GetKeyState( VK_MENU)&0x8000) != 0;
+  BOOL bSpace = (EdGetKeyState( ' ') & 128) != 0;  
+  BOOL bAlt = (EdGetKeyState( VK_MENU)&0x8000) != 0;
   BOOL bCtrl = nFlags & MK_CONTROL;
   BOOL bShift = nFlags & MK_SHIFT;
   BOOL bLMB = nFlags & MK_LBUTTON;
@@ -1681,7 +1663,6 @@ void CModelerView::OnRButtonDown(UINT nFlags, CPoint point)
   }
 
   m_MouseDownLocation = point;
-	CView::OnRButtonDown(nFlags, point);
 }
 //--------------------------------------------------------------------------------------------
 void CModelerView::OnLButtonUp(UINT nFlags, CPoint point) 
@@ -1689,7 +1670,6 @@ void CModelerView::OnLButtonUp(UINT nFlags, CPoint point)
   CModelerDoc *pDoc = (CModelerDoc *) GetDocument();
   m_pmtvClosestVertex = NULL;
   m_InputAction = IA_NONE;
-  CView::OnLButtonUp(nFlags, point);
 }
 //--------------------------------------------------------------------------------------------
 void CModelerView::OnRButtonUp(UINT nFlags, CPoint point) 
@@ -1716,11 +1696,9 @@ void CModelerView::OnRButtonUp(UINT nFlags, CPoint point)
     CDlgInfoFrame *pInfoFrame = ((CMainFrame *)( theApp.m_pMainWnd))->m_pInfoFrame;
     if( pInfoFrame == NULL) return;
     CDlgInfoPgMip *pDlgMip = &pInfoFrame->m_pInfoSheet->m_PgInfoMip;
-    if( !::IsWindow(pDlgMip->m_hWnd)) return; 
+    if( pDlgMip->GetHandle() == NULL) return;
     pDlgMip->UpdateData( FALSE);
   }
-	
-	CView::OnRButtonUp(nFlags, point);
 }
 //--------------------------------------------------------------------------------------------
 // restart animation for all attachments recursivly
@@ -1810,7 +1788,7 @@ void CModelerView::OnAnimPrevFrame()
 	m_ModelObject.PrevFrame();	
 }
 
-void CModelerView::OnUpdateAnimPlay(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateAnimPlay(EdCmdUI* pCmdUI) 
 {
 	if( m_bMappingMode)
     pCmdUI->Enable( FALSE);
@@ -1839,7 +1817,7 @@ void CModelerView::OnRestartAnimations()
   }
 }
 
-void CModelerView::OnUpdateAnimNextframe(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateAnimNextframe(EdCmdUI* pCmdUI) 
 {
 	if( m_bMappingMode)
     pCmdUI->Enable( FALSE);
@@ -1847,7 +1825,7 @@ void CModelerView::OnUpdateAnimNextframe(CCmdUI* pCmdUI)
     pCmdUI->Enable(TRUE);
 }
 
-void CModelerView::OnUpdateAnimPrevframe(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateAnimPrevframe(EdCmdUI* pCmdUI) 
 {
 	if( m_bMappingMode)
     pCmdUI->Enable( FALSE);
@@ -1955,7 +1933,7 @@ void CModelerView::OnAnimMipRough()
   theApp.m_chGlobal.MarkChanged();
 }
 
-void CModelerView::OnUpdateAnimMipPrecize(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateAnimMipPrecize(EdCmdUI* pCmdUI) 
 {
   if( m_ModelObject.IsAutoMipModeling())
     pCmdUI->Enable(FALSE);
@@ -1963,7 +1941,7 @@ void CModelerView::OnUpdateAnimMipPrecize(CCmdUI* pCmdUI)
     pCmdUI->Enable(TRUE);
 }
 
-void CModelerView::OnUpdateAnimMipRough(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateAnimMipRough(EdCmdUI* pCmdUI) 
 {
   if( m_ModelObject.IsAutoMipModeling())
     pCmdUI->Enable(FALSE);
@@ -1980,7 +1958,7 @@ void CModelerView::OnOptAutoMipModeling()
   theApp.m_chGlobal.MarkChanged();
 }
 
-void CModelerView::OnUpdateOptAutoMipModeling(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateOptAutoMipModeling(EdCmdUI* pCmdUI) 
 {
 	if( m_bMappingMode)    pCmdUI->Enable( FALSE);
   else                pCmdUI->Enable( TRUE);
@@ -1993,7 +1971,7 @@ void CModelerView::OnAnimRotation()
   m_AutoRotating = !m_AutoRotating;
 }
 
-void CModelerView::OnUpdateAnimRotation(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateAnimRotation(EdCmdUI* pCmdUI) 
 {
 	if( m_bMappingMode)
     pCmdUI->Enable( FALSE);
@@ -2002,9 +1980,7 @@ void CModelerView::OnUpdateAnimRotation(CCmdUI* pCmdUI)
 
 CModelerView *CModelerView::GetActiveView(void)
 {
-  CModelerView *res;
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-  res = DYNAMIC_DOWNCAST(CModelerView, pMainFrame->GetActiveFrame()->GetActiveView());
+  CModelerView *res = theApp.m_pMainWnd != NULL ? theApp.m_pMainWnd->GetActiveModelView() : NULL;
   if( (res != NULL) && (res->m_bMappingMode) )
     return NULL;
   return res;
@@ -2012,9 +1988,7 @@ CModelerView *CModelerView::GetActiveView(void)
 
 CModelerView *CModelerView::GetActiveMappingView(void)
 {
-  CModelerView *res;
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-  res = DYNAMIC_DOWNCAST(CModelerView, pMainFrame->GetActiveFrame()->GetActiveView());
+  CModelerView *res = theApp.m_pMainWnd != NULL ? theApp.m_pMainWnd->GetActiveModelView() : NULL;
   if( (res != NULL) && (res->m_bMappingMode) )
     return res;
   return NULL;
@@ -2028,97 +2002,75 @@ CModelerView *CModelerView::GetActiveMappingNormalView(void)
   return pModelerView;
 }
 
-void CModelerView::OnContextMenu(CWnd* pWnd, CPoint point) 
+// the first menu of an XRC popup menu bar
+static wxMenu *LoadPopup( const char *strName)
 {
-  CMenu menu;
-	
-  if( m_bMappingMode)
-  {
-    if( (m_InputAction == IA_CONTEXT_MENU) && (menu.LoadMenu(IDR_MAPPING_VIEW_POPUP)))
-    {
-		  CMenu* pPopup = menu.GetSubMenu(0);
-		  ASSERT(pPopup != NULL);
-      pPopup->TrackPopupMenu(TPM_LEFTBUTTON | TPM_RIGHTBUTTON | TPM_LEFTALIGN,
-								   point.x, point.y, this);
-    }
-  }
-  else
-  {
-    if( (m_InputAction == IA_CONTEXT_MENU) && (menu.LoadMenu(IDR_MODEL_VIEW_POPUP)))
-  	{
-		  CMenu* pPopup = menu.GetSubMenu(0);
-		  ASSERT(pPopup != NULL);
-		  if( m_RenderPrefs.BBoxFrameVisible())
-        pPopup->CheckMenuItem(ID_REND_BBOX_FRAME, MF_CHECKED);
-		  if( m_RenderPrefs.BBoxAllVisible())
-        pPopup->CheckMenuItem(ID_REND_BBOX_ALL, MF_CHECKED);
-
-      if( m_RenderPrefs.WireOn()) pPopup->CheckMenuItem(ID_REND_WIRE_ONOFF, MF_CHECKED);
-      if( m_RenderPrefs.HiddenLines()) pPopup->CheckMenuItem(ID_REND_HIDDEN_LINES, MF_CHECKED);
-    
-      ULONG rtRenderType = m_RenderPrefs.GetRenderType();
-      if( (rtRenderType & RT_NO_POLYGON_FILL) != 0)
-        pPopup->CheckMenuItem( ID_REND_NO_TEXTURE, MF_CHECKED);
-      if( (rtRenderType & RT_WHITE_TEXTURE) != 0)
-        pPopup->CheckMenuItem( ID_REND_WHITE_TEXTURE, MF_CHECKED);
-      if( (rtRenderType & RT_SURFACE_COLORS) != 0)
-        pPopup->CheckMenuItem( ID_REND_SURFACE_COLORS, MF_CHECKED);
-      if( (rtRenderType & RT_ON_COLORS) != 0)
-        pPopup->CheckMenuItem( ID_REND_ON_COLORS, MF_CHECKED);
-      if( (rtRenderType & RT_OFF_COLORS) != 0)
-        pPopup->CheckMenuItem( ID_REND_OFF_COLORS, MF_CHECKED);
-      if( (rtRenderType & RT_TEXTURE) != 0)
-        pPopup->CheckMenuItem( ID_REND_USE_TEXTURE, MF_CHECKED);
-    
-      if( (rtRenderType & RT_SHADING_NONE) != 0)
-        pPopup->CheckMenuItem( ID_REND_SHADING_NONE, MF_CHECKED);
-      if( (rtRenderType & RT_SHADING_LAMBERT) != 0)
-        pPopup->CheckMenuItem( ID_REND_SHADING_LAMBERT, MF_CHECKED);
-      if( (rtRenderType & RT_SHADING_PHONG) != 0)
-        pPopup->CheckMenuItem( ID_REND_PHONG, MF_CHECKED);
-
-      pPopup->TrackPopupMenu(TPM_LEFTBUTTON | TPM_RIGHTBUTTON | TPM_LEFTALIGN,
-								   point.x, point.y, this);
-	  }
-  }
-  m_InputAction = IA_NONE;	
+  wxMenuBar *pmb = wxXmlResource::Get()->LoadMenuBar( strName);
+  if( pmb == NULL || pmb->GetMenuCount() == 0) { delete pmb; return NULL; }
+  wxMenu *pmenu = pmb->Remove( 0);
+  delete pmb;
+  return pmenu;
 }
 
-BOOL MyChooseColor( COLORREF &clrNewColor, CWnd &wndOwner)
+static void CheckItem( wxMenu *pmenu, const char *strId, BOOL bCheck)
 {
-	COLORREF MyCustColors[ 16];
-  CHOOSECOLOR ccInit;
+  wxMenuItem *pitem = pmenu->FindItem( EdCommandId( strId));
+  if( pitem != NULL && bCheck) {
+    if( !pitem->IsCheckable()) pitem->SetCheckable( true);
+    pitem->Check( true);
+  }
+}
 
-  ASSERT( &wndOwner != NULL);
-  MyCustColors[ 0] = CLRF_CLR(C_BLACK);
-  MyCustColors[ 1] = CLRF_CLR(C_WHITE);
-  MyCustColors[ 2] = CLRF_CLR(C_dGRAY);
-  MyCustColors[ 3] = CLRF_CLR(C_GRAY);
-  MyCustColors[ 4] = CLRF_CLR(C_lGRAY);
-  MyCustColors[ 5] = CLRF_CLR(C_dRED); 
-  MyCustColors[ 6] = CLRF_CLR(C_dGREEN);
-  MyCustColors[ 7] = CLRF_CLR(C_dBLUE);
-  MyCustColors[ 8] = CLRF_CLR(C_dCYAN);
-  MyCustColors[ 9] = CLRF_CLR(C_dMAGENTA);
-  MyCustColors[10] = CLRF_CLR(C_dYELLOW);
-  MyCustColors[11] = CLRF_CLR(C_dORANGE);
-  MyCustColors[12] = CLRF_CLR(C_dBROWN);
-  MyCustColors[13] = CLRF_CLR(C_dPINK);
-  MyCustColors[14] = CLRF_CLR(C_lORANGE);
-  MyCustColors[15] = CLRF_CLR(C_lBROWN);
+void CModelerView::OnContextMenu(CWnd* pWnd, CPoint point)
+{
+  if( m_InputAction != IA_CONTEXT_MENU) return;
+  m_InputAction = IA_NONE;
+  wxMenu *pPopup = LoadPopup( m_bMappingMode ? "IDR_MAPPING_VIEW_POPUP" : "IDR_MODEL_VIEW_POPUP");
+  if( pPopup == NULL) return;
+  if( !m_bMappingMode)
+  {
+    CheckItem( pPopup, "ID_REND_BBOX_FRAME", m_RenderPrefs.BBoxFrameVisible());
+    CheckItem( pPopup, "ID_REND_BBOX_ALL", m_RenderPrefs.BBoxAllVisible());
+    CheckItem( pPopup, "ID_REND_WIRE_ONOFF", m_RenderPrefs.WireOn());
+    CheckItem( pPopup, "ID_REND_HIDDEN_LINES", m_RenderPrefs.HiddenLines());
+    ULONG rtRenderType = m_RenderPrefs.GetRenderType();
+    CheckItem( pPopup, "ID_REND_NO_TEXTURE", (rtRenderType & RT_NO_POLYGON_FILL) != 0);
+    CheckItem( pPopup, "ID_REND_WHITE_TEXTURE", (rtRenderType & RT_WHITE_TEXTURE) != 0);
+    CheckItem( pPopup, "ID_REND_SURFACE_COLORS", (rtRenderType & RT_SURFACE_COLORS) != 0);
+    CheckItem( pPopup, "ID_REND_ON_COLORS", (rtRenderType & RT_ON_COLORS) != 0);
+    CheckItem( pPopup, "ID_REND_OFF_COLORS", (rtRenderType & RT_OFF_COLORS) != 0);
+    CheckItem( pPopup, "ID_REND_USE_TEXTURE", (rtRenderType & RT_TEXTURE) != 0);
+    CheckItem( pPopup, "ID_REND_SHADING_NONE", (rtRenderType & RT_SHADING_NONE) != 0);
+    CheckItem( pPopup, "ID_REND_SHADING_LAMBERT", (rtRenderType & RT_SHADING_LAMBERT) != 0);
+    CheckItem( pPopup, "ID_REND_PHONG", (rtRenderType & RT_SHADING_PHONG) != 0);
+  }
+  // the chosen command goes the frame's route (this view first)
+  const int iId = GetPopupMenuSelectionFromUser( *pPopup, point);
+  delete pPopup;
+  if( iId != wxID_NONE) {
+    wxCommandEvent ev( wxEVT_MENU, iId);
+    theApp.m_pMainWnd->GetEventHandler()->ProcessEvent( ev);
+  }
+}
 
-  memset(&ccInit, 0, sizeof(CHOOSECOLOR));
-  
-  ccInit.lStructSize = sizeof(CHOOSECOLOR);
-  ccInit.Flags = CC_RGBINIT | CC_FULLOPEN;
-  ccInit.rgbResult = clrNewColor;
-  ccInit.lpCustColors = &MyCustColors[ 0];
-  ccInit.hwndOwner = wndOwner.m_hWnd;
-  
-  if( !ChooseColor( &ccInit))
-    return FALSE;
-  
-  clrNewColor = ccInit.rgbResult;
+// a colour dialog with the engine's palette as the custom colours; the colour is a
+// Windows COLORREF (0x00BBGGRR)
+BOOL MyChooseColor( COLORREF &clrNewColor, wxWindow &wndOwner)
+{
+  static const COLOR acolCustom[16] = {
+    C_BLACK, C_WHITE, C_dGRAY, C_GRAY, C_lGRAY, C_dRED, C_dGREEN, C_dBLUE,
+    C_dCYAN, C_dMAGENTA, C_dYELLOW, C_dORANGE, C_dBROWN, C_dPINK, C_lORANGE, C_lBROWN};
+  wxColourData cd;
+  cd.SetChooseFull( true);
+  for( INDEX i=0; i<16; i++) {
+    const COLORREF clr = CLRF_CLR( acolCustom[i]);
+    cd.SetCustomColour( i, wxColour( clr&0xFF, (clr>>8)&0xFF, (clr>>16)&0xFF));
+  }
+  cd.SetColour( wxColour( clrNewColor&0xFF, (clrNewColor>>8)&0xFF, (clrNewColor>>16)&0xFF));
+  wxColourDialog dlg( &wndOwner, &cd);
+  if( dlg.ShowModal() != wxID_OK) return FALSE;
+  const wxColour col = dlg.GetColourData().GetColour();
+  clrNewColor = col.Red() | (col.Green()<<8) | (col.Blue()<<16);
   return TRUE;
 }
 
@@ -2141,11 +2093,11 @@ void CModelerView::OnPrefsChangePaper()
 void CModelerView::OnFileRemoveTexture() 
 {
   // remove curently selected skin texture
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
 	CModelerDoc *pDoc = (CModelerDoc *) GetDocument();
   ASSERT( pDoc->m_emEditModel.edm_WorkingSkins.Count() != 0);
   CTextureDataInfo *ptdiSelected = NULL;
-  INDEX iCurSel = pMainFrame->m_SkinComboBox.GetCurSel();
+  INDEX iCurSel = pMainFrame->m_SkinComboBox->GetSelection();
   INDEX iIter = 0;
   FOREACHINLIST( CTextureDataInfo, tdi_ListNode, pDoc->m_emEditModel.edm_WorkingSkins, it)
   {
@@ -2165,8 +2117,8 @@ void CModelerView::OnFileRemoveTexture()
 void CModelerView::OnScriptOpen() 
 {
 	CModelerDoc *pDoc = (CModelerDoc *) GetDocument();
-  CTFileName fnDocName = CTString(CStringA(pDoc->GetPathName()));
-  AfxGetApp()->OpenDocumentFile( CString(fnDocName.FileDir() + fnDocName.FileName() + ".scr"));
+  CTFileName fnDocName = pDoc->GetPathName();
+  theApp.OpenDocument( fnDocName.FileDir() + fnDocName.FileName() + ".scr");
 }
 
 void CModelerView::OnScriptUpdateAnimations() 
@@ -2176,62 +2128,57 @@ void CModelerView::OnScriptUpdateAnimations()
 
 BOOL CModelerView::UpdateAnimations(void) 
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   CModelerDoc *pDoc = (CModelerDoc *) GetDocument();
-  CTFileName fnModelName = CTString(CStringA(pDoc->GetPathName()));
+  CTFileName fnModelName = pDoc->GetPathName();
   CTFileName fnScriptName = fnModelName.FileDir() + fnModelName.FileName() + ".scr";
 	
   pDoc->OnSaveDocument( pDoc->GetPathName());
 
   try
   {
-    fnScriptName.RemoveApplicationPath_t();
-    pMainFrame->m_NewProgress.Create( IDD_NEW_PROGRESS, pMainFrame);
-    pMainFrame->m_NewProgress.CenterWindow();
-    pMainFrame->m_NewProgress.ShowWindow(SW_SHOW);
+    pMainFrame->StartProgress( "Updating animations");
     pDoc->m_emEditModel.UpdateAnimations_t( fnScriptName);
   }
-  catch( char *str_err)
+  catch( const char *str_err)
   {
-    pMainFrame->m_NewProgress.DestroyWindow();
-    pDoc->OnCloseDocument();       // explicit delete on error
-    AfxMessageBox( CString(str_err));
+    pMainFrame->EndProgress();
+    EdMessageBox(EdWx(str_err), wxOK|wxICON_ERROR);
+    // the model is unusable: close it, after this view is done
+    CallAfter( [pDoc]() { theApp.CloseDocument( pDoc, FALSE); });
     return FALSE;
   }
-  pMainFrame->m_NewProgress.DestroyWindow();
+  pMainFrame->EndProgress();
   pDoc->m_emEditModel.edm_md.md_bPreparedForRendering = FALSE;
   pDoc->SetModifiedFlag();
-  pMainFrame->m_AnimComboBox.m_pvLastUpdatedView = NULL;
+  pMainFrame->m_AnimComboBox->m_pvLastUpdatedView = NULL;
   theApp.m_chGlobal.MarkChanged();
   return TRUE;
 }
 
 void CModelerView::OnScriptUpdateMipmodels() 
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   CModelerDoc *pDoc = (CModelerDoc *) GetDocument();
-  CTFileName fnModelName = CTString(CStringA(pDoc->GetPathName()));
+  CTFileName fnModelName = pDoc->GetPathName();
   CTFileName fnScriptName = fnModelName.FileDir() + fnModelName.FileName() + ".scr";
 	
-  if( ::MessageBoxA( this->m_hWnd, "Updating mip-models will discard current mip-model mapping "
+  if( EdMessageBoxA( "Updating mip-models will discard current mip-model mapping "
                                   "and colorizing data. Are you sure that you want that?",
              "Warning !", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON1|
              MB_SYSTEMMODAL | MB_TOPMOST) == IDYES)
   {
     try
     {
-      fnScriptName.RemoveApplicationPath_t();
-      pMainFrame->m_NewProgress.Create( IDD_NEW_PROGRESS, pMainFrame);
-      pMainFrame->m_NewProgress.CenterWindow();
-      pMainFrame->m_NewProgress.ShowWindow(SW_SHOW);
+      pMainFrame->StartProgress( "Updating mip-models");
       pDoc->m_emEditModel.UpdateMipModels_t( fnScriptName);
     }
-    catch( char *str_err)
+    catch( const char *str_err)
     {
-      AfxMessageBox( CString(str_err));
+      EdMessageBox(EdWx(str_err), wxOK|wxICON_ERROR);
     }
   }
-  pMainFrame->m_NewProgress.DestroyWindow();
+  pMainFrame->EndProgress();
   pDoc->m_emEditModel.edm_md.md_bPreparedForRendering = FALSE;
   pDoc->SetModifiedFlag();
   theApp.m_chGlobal.MarkChanged();
@@ -2256,13 +2203,13 @@ void CModelerView::OnLightColor()
   }
 }
 
-void CModelerView::OnUpdateLightOn(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateLightOn(EdCmdUI* pCmdUI) 
 {
 	pCmdUI->Enable( !m_bMappingMode);
   pCmdUI->SetCheck( m_LightModeOn);
 }
 
-void CModelerView::OnUpdateLightColor(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateLightColor(EdCmdUI* pCmdUI) 
 {
 	if( m_bMappingMode)
     pCmdUI->Enable( FALSE);
@@ -2349,42 +2296,42 @@ void CModelerView::OnMappingOn()
   Invalidate( FALSE);
 }
 
-void CModelerView::OnUpdateMappingOn(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateMappingOn(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck( m_bMappingMode);
 }
 
-void CModelerView::OnUpdateScriptOpen(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateScriptOpen(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( !m_bMappingMode);
 }
 
-void CModelerView::OnUpdateScriptUpdateAnimations(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateScriptUpdateAnimations(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( !m_bMappingMode);
 }
 
-void CModelerView::OnUpdateScriptUpdateMipmodels(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateScriptUpdateMipmodels(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( !m_bMappingMode);
 }
 
-void CModelerView::OnUpdateAnimNextanim(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateAnimNextanim(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( !m_bMappingMode);	
 }
 
-void CModelerView::OnUpdateAnimPrevanim(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateAnimPrevanim(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( !m_bMappingMode);
 }
 
-void CModelerView::OnUpdateAnimChoose(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateAnimChoose(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( !m_bMappingMode);
 }
 
-void CModelerView::OnUpdateFileRemoveTexture(CCmdUI* pCmdUI)
+void CModelerView::OnUpdateFileRemoveTexture(EdCmdUI* pCmdUI)
 {
 	CModelerDoc *pDoc = (CModelerDoc *) GetDocument();
   INDEX ctSkins = pDoc->m_emEditModel.edm_WorkingSkins.Count();
@@ -2393,7 +2340,7 @@ void CModelerView::OnUpdateFileRemoveTexture(CCmdUI* pCmdUI)
 
 void CModelerView::OnMagnifyLess() 
 {
-  BOOL bAlt = (GetKeyState( VK_MENU)&0x8000) != 0;
+  BOOL bAlt = (EdGetKeyState( VK_MENU)&0x8000) != 0;
 	if( m_bMappingMode)
   {
     if( m_MagnifyFactor > 1.0/16384.0)
@@ -2414,7 +2361,7 @@ void CModelerView::OnMagnifyLess()
 
 void CModelerView::OnMagnifyMore() 
 {
-  BOOL bAlt = (GetKeyState( VK_MENU)&0x8000) != 0;
+  BOOL bAlt = (EdGetKeyState( VK_MENU)&0x8000) != 0;
   if( m_bMappingMode)
   {
     if(m_MagnifyFactor < 4)
@@ -2435,7 +2382,7 @@ void CModelerView::OnMagnifyMore()
 
 void CModelerView::OnWindowFit() 
 {
-  if( m_bMappingMode && !GetParent()->IsZoomed())
+  if( m_bMappingMode)
   {
  	  MEX mexWidth, mexHeight;
     mexWidth = m_ModelObject.GetWidth();
@@ -2445,29 +2392,9 @@ void CModelerView::OnWindowFit()
     PIX pixWidth = (PIX) (mexWidth * m_MagnifyFactor);
     PIX pixHeight = (PIX) (mexHeight * m_MagnifyFactor);
   
-    CRect rectClient;
-    CRect rectNewPos;
-  
-    CWnd *pWnd = GetParent();                       // view's window
-    pWnd->GetParent()->GetClientRect( rectClient);  // size of whole working area window
-    pWnd->GetWindowRect( rectNewPos);               // size of view's window
-    pWnd->GetParent()->ScreenToClient( rectNewPos); // view's window size relative to working area
-  
-    rectNewPos.left += pixLeft;
-    if( rectNewPos.left < 0)
-      rectNewPos.left = 0;
+    // a page fills the notebook: the mapping starts at its corner
     m_offx = 0;
-    rectNewPos.top += pixUp;
-    if( rectNewPos.top < 0)
-      rectNewPos.top = 0;
     m_offy = 0;
-    rectNewPos.right = rectNewPos.left + pixWidth + 12;
-    if( rectNewPos.right > rectClient.right)
-      rectNewPos.right = rectClient.right;
-    rectNewPos.bottom = rectNewPos.top + pixHeight + 31;
-    if( rectNewPos.bottom > rectClient.bottom)
-      rectNewPos.bottom = rectClient.bottom;
-    pWnd->MoveWindow( rectNewPos, TRUE);
     theApp.m_chGlobal.MarkChanged();
   }
 }
@@ -2497,9 +2424,8 @@ void CModelerView::OnWindowCenter()
   }
 }
 
-void CModelerView::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags) 
+void CModelerView::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
 {
-  CView::OnKeyDown(nChar, nRepCnt, nFlags);
 }
 
 void CModelerView::OnKeyUp(UINT nChar, UINT nRepCnt, UINT nFlags) 
@@ -2508,7 +2434,6 @@ void CModelerView::OnKeyUp(UINT nChar, UINT nRepCnt, UINT nFlags)
   {
     m_InputAction = IA_NONE;
   }
-	CView::OnKeyUp(nChar, nRepCnt, nFlags);
 }
 
 void CModelerView::OnListAnimations() 
@@ -2518,12 +2443,12 @@ void CModelerView::OnListAnimations()
   Invalidate(FALSE);
 }
 
-void CModelerView::OnUpdateListAnimations(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateListAnimations(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( !m_bMappingMode);
 }
 
-void CModelerView::OnUpdateSkinTexture(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateSkinTexture(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( m_bMappingMode);
 }
@@ -2539,61 +2464,61 @@ void CModelerView::OnBackgroundTexture()
   Invalidate(FALSE);
 }
 
-void CModelerView::OnUpdateRendHiddenLines(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateRendHiddenLines(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( !m_bMappingMode);
   pCmdUI->SetCheck( m_RenderPrefs.HiddenLines());
 }
 
-void CModelerView::OnUpdateRendWireOnoff(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateRendWireOnoff(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( !m_bMappingMode);
   pCmdUI->SetCheck( m_RenderPrefs.WireOn());
 }
 
-void CModelerView::OnUpdateRendNoTexture(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateRendNoTexture(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( !m_bMappingMode);
   pCmdUI->SetCheck( (m_RenderPrefs.GetRenderType() & RT_NO_POLYGON_FILL) != 0);
 }
 
-void CModelerView::OnUpdateRendWhiteTexture(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateRendWhiteTexture(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( !m_bMappingMode);
   pCmdUI->SetCheck( (m_RenderPrefs.GetRenderType() & RT_WHITE_TEXTURE) != 0);
 }
 
-void CModelerView::OnUpdateRendSurfaceColors(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateRendSurfaceColors(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( !m_bMappingMode);
   pCmdUI->SetCheck( (m_RenderPrefs.GetRenderType() & RT_SURFACE_COLORS) != 0);
 }
 
-void CModelerView::OnUpdateRendOnColors(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateRendOnColors(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( !m_bMappingMode);
   pCmdUI->SetCheck( (m_RenderPrefs.GetRenderType() & RT_ON_COLORS) != 0);
 }
 
-void CModelerView::OnUpdateRendOffColors(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateRendOffColors(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( !m_bMappingMode);
   pCmdUI->SetCheck( (m_RenderPrefs.GetRenderType() & RT_OFF_COLORS) != 0);
 }
 
-void CModelerView::OnUpdateRendUseTexture(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateRendUseTexture(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( !m_bMappingMode);
   pCmdUI->SetCheck( (m_RenderPrefs.GetRenderType() & RT_TEXTURE) != 0);
 }
 
-void CModelerView::OnUpdateRendBboxAll(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateRendBboxAll(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( !m_bMappingMode);
   pCmdUI->SetCheck( m_RenderPrefs.BBoxAllVisible() );
 }
 
-void CModelerView::OnUpdateRendBboxFrame(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateRendBboxFrame(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( !m_bMappingMode);
   pCmdUI->SetCheck( m_RenderPrefs.BBoxFrameVisible() );
@@ -2618,20 +2543,15 @@ void CModelerView::OnTakeScreenShoot()
                             "ScreenShots\\", "", NULL, FALSE);
   if( fnSSFileName == "") return;
 
-  CWaitCursor StartWaitCursor;
-  CDlgPleaseWait dlg( "Please wait while saving screen shoot:", fnSSFileName);
-  dlg.Create( IDD_PLEASE_WAIT);
-  dlg.CenterWindow();
-  dlg.RedrawWindow();
+  wxBusyInfo wbi( wxString::Format( "Please wait while saving screen shoot: %s", EdWx( fnSSFileName)));
   // try to
   try {
     // save image info into file
     iiImageInfo.SaveTGA_t( fnSSFileName);
   }
-  catch(char *strError) {
-    AfxMessageBox(CString(strError));
+  catch( const char *strError) {
+    EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
   }
-  dlg.DestroyWindow();
 }
 
 /*
@@ -2639,25 +2559,16 @@ void CModelerView::OnTakeScreenShoot()
  */
 CMainFrame *CModelerView::GetMainFrame()
 {
-	// get the MDIChildFrame of this window
-	CChildFrame *pfrChild = (CChildFrame *)this->GetParentFrame();
-  ASSERT(pfrChild!=NULL);
-  // get the MDIFrameWnd
-  CMainFrame *pfrMain = (CMainFrame *)pfrChild->GetParentFrame();
-  ASSERT(pfrMain!=NULL);
-
-	return pfrMain;
+	return theApp.m_pMainWnd;
 }
 
 void CModelerView::OnKillFocus(CWnd* pNewWnd) 
 {
-	CView::OnKillFocus(pNewWnd);
 }
 
-void CModelerView::OnActivateView(BOOL bActivate, CView* pActivateView, CView* pDeactiveView) 
+void CModelerView::OnActivateView(BOOL bActivate)
 {
   theApp.m_chGlobal.MarkChanged();
-	CView::OnActivateView(bActivate, pActivateView, pDeactiveView);
 }
 
 void CModelerView::OnBackgPicture() 
@@ -2678,7 +2589,7 @@ void CModelerView::OnRendFloor()
   Invalidate( FALSE);
 }
 
-void CModelerView::OnUpdateRendFloor(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateRendFloor(EdCmdUI* pCmdUI) 
 {
   if( !m_bMappingMode)
   {
@@ -2699,10 +2610,10 @@ void CModelerView::OnUpdateRendFloor(CCmdUI* pCmdUI)
 void CModelerView::OnStainsInsert() 
 {
   CModelerDoc* pDoc = GetDocument();
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   
   CWorkingPatch *pWP = NULL;
-  int iSelected = pMainFrame->m_StainsComboBox.GetCurSel();
+  int iSelected = pMainFrame->m_StainsComboBox->GetSelection();
 
   if( iSelected != CB_ERR)
   {
@@ -2748,11 +2659,8 @@ void CModelerView::OnStainsDelete()
 {
   CModelerDoc* pDoc = GetDocument();
   
-  POSITION pos = pDoc->GetFirstViewPosition();
-  while (pos != NULL)
+  for (wxWindow *pView : pDoc->ed_apwndViews)
   {
-    CView *pView = pDoc->GetNextView( pos);
-    if( DYNAMIC_DOWNCAST(CModelerView, pView) != NULL)
     {
       CModelerView* pModelerView = (CModelerView *) pView;
       pModelerView->m_ModelObject.HidePatch( m_iActivePatchBitIndex);
@@ -2766,11 +2674,8 @@ void CModelerView::OnStainsDelete()
 
   // for all views in this document,
   // select first patch that exists if deleted patch has been selected
-  pos = pDoc->GetFirstViewPosition();
-  while (pos != NULL)
+  for (wxWindow *pView : pDoc->ed_apwndViews)
   {
-    CView *pView = pDoc->GetNextView( pos);
-    if( DYNAMIC_DOWNCAST(CModelerView, pView) != NULL)
     {
       CModelerView* pModelerView = (CModelerView *) pView;
       if( pModelerView->m_iActivePatchBitIndex == iRemovedPatch)
@@ -2780,7 +2685,7 @@ void CModelerView::OnStainsDelete()
     }
   }
   
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   if( pMainFrame->m_dlgPatchesPalette != NULL)
   {
     pMainFrame->m_dlgPatchesPalette->UpdateData( FALSE);
@@ -2788,12 +2693,12 @@ void CModelerView::OnStainsDelete()
   }
 }
 
-void CModelerView::OnUpdateStainsInsert(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateStainsInsert(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( !theApp.m_WorkingPatches.IsEmpty());
 }
 
-void CModelerView::OnUpdateStainsDelete(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateStainsDelete(EdCmdUI* pCmdUI) 
 {
   CModelerDoc* pDoc = GetDocument();
   pCmdUI->Enable( pDoc->m_emEditModel.CountPatches() != 0);
@@ -2804,7 +2709,7 @@ void CModelerView::OnStainsPreviousStain()
   CModelerDoc* pDoc = GetDocument();
   pDoc->m_emEditModel.GetPreviousValidPatchIndex( m_iActivePatchBitIndex);
 
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   if( pMainFrame->m_dlgPatchesPalette != NULL)
   {
     pMainFrame->m_dlgPatchesPalette->UpdateData( FALSE);
@@ -2817,7 +2722,7 @@ void CModelerView::OnStainsNextStain()
   CModelerDoc* pDoc = GetDocument();
   pDoc->m_emEditModel.GetNextValidPatchIndex( m_iActivePatchBitIndex);
 
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   if( pMainFrame->m_dlgPatchesPalette != NULL)
   {
     pMainFrame->m_dlgPatchesPalette->UpdateData( FALSE);
@@ -2825,13 +2730,13 @@ void CModelerView::OnStainsNextStain()
   }
 }
 
-void CModelerView::OnUpdateStainsNextStain(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateStainsNextStain(EdCmdUI* pCmdUI) 
 {
   CModelerDoc* pDoc = GetDocument();
   pCmdUI->Enable( pDoc->m_emEditModel.CountPatches() > 1);
 }
 
-void CModelerView::OnUpdateStainsPreviousStain(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateStainsPreviousStain(EdCmdUI* pCmdUI) 
 {
   CModelerDoc* pDoc = GetDocument();
   pCmdUI->Enable( pDoc->m_emEditModel.CountPatches() > 1);
@@ -2874,7 +2779,7 @@ void CModelerView::OnFallDown()
 
 void CModelerView::OnLButtonDblClk(UINT nFlags, CPoint point) 
 {
-  BOOL bSpace = (GetKeyState( ' ') & 128) != 0;  
+  BOOL bSpace = (EdGetKeyState( ' ') & 128) != 0;  
   BOOL bCtrl = nFlags & MK_CONTROL;
 
   // ctrl+space+XMB is used for 2x zooming
@@ -2892,21 +2797,17 @@ void CModelerView::OnLButtonDblClk(UINT nFlags, CPoint point)
   }
 
   Invalidate( FALSE);
-
-	CView::OnLButtonDblClk(nFlags, point);
 }
 
 void CModelerView::OnRButtonDblClk(UINT nFlags, CPoint point) 
 {
-  BOOL bSpace = (GetKeyState( ' ') & 128) != 0;  
+  BOOL bSpace = (EdGetKeyState( ' ') & 128) != 0;  
   BOOL bCtrl = nFlags & MK_CONTROL;
 
   // ctrl+space+XMB is used for 2x zooming
   if( bCtrl && bSpace) {
     FastZoomOut();
   }
-	
-	CView::OnRButtonDblClk(nFlags, point);
 }
 
 void CModelerView::OnKeyA()
@@ -2921,7 +2822,7 @@ void CModelerView::OnKeyA()
   }
 }
 
-void CModelerView::OnUpdateSaveThumbnail(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateSaveThumbnail(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( !m_bMappingMode);
 }
@@ -2933,7 +2834,7 @@ void CModelerView::OnSaveThumbnail()
   // mark that thumbnail settings have been set
   pDoc->m_emEditModel.edm_tsThumbnailSettings.ts_bSet = TRUE;
   SaveThumbnail();
-  STATUS_LINE_MESSAGE( L"Thumbnail saved."); 
+  STATUS_LINE_MESSAGE( "Thumbnail saved."); 
 }
 
 void CModelerView::SaveThumbnail() 
@@ -2993,9 +2894,9 @@ void CModelerView::SaveThumbnail()
       File.Close();
     }
     // if failed
-    catch (char *strError) {
+    catch( const char *strError) {
       // report error
-      AfxMessageBox(CString(strError));
+      EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
     }
 
     m_ModelObject.SetManualMipLevel( iCurrentMip);
@@ -3016,7 +2917,7 @@ void CModelerView::OnFrameRate()
   Invalidate( FALSE);
 }
 
-void CModelerView::OnUpdateFrameRate(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateFrameRate(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck( m_bFrameRate);
 }
@@ -3040,7 +2941,7 @@ void CModelerView::OnBanking()
   theApp.m_chGlobal.MarkChanged();
 }
 
-void CModelerView::OnUpdateCollisionBox(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateCollisionBox(EdCmdUI* pCmdUI) 
 {
   if( !m_bMappingMode)
   {
@@ -3084,7 +2985,7 @@ void CModelerView::OnResetViewer()
   Invalidate( FALSE);
 }
 
-void CModelerView::OnUpdateResetViewer(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateResetViewer(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( TRUE);
 }
@@ -3095,13 +2996,13 @@ void CModelerView::OnDollyViewer()
   Invalidate( FALSE);
 }
 
-void CModelerView::OnUpdateDollyViewer(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateDollyViewer(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck( m_bDollyViewer);
   pCmdUI->Enable( !m_bMappingMode);
 }
 
-void CModelerView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint) 
+void CModelerView::OnUpdate(void)
 {
   // just invalidate the whole window area
 	Invalidate(FALSE);	
@@ -3113,7 +3014,7 @@ void CModelerView::OnDollyLight()
   Invalidate( FALSE);
 }
 
-void CModelerView::OnUpdateDollyLight(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateDollyLight(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck( m_bDollyLight);
   pCmdUI->Enable( !m_bMappingMode);
@@ -3125,29 +3026,29 @@ void CModelerView::OnDollyLightColor()
   Invalidate( FALSE);
 }
 
-void CModelerView::OnUpdateDollyLightColor(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateDollyLightColor(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck( m_bDollyLightColor);
   pCmdUI->Enable( !m_bMappingMode);
 }
 
-BOOL CModelerView::PreTranslateMessage(MSG* pMsg) 
+// the status line's hints for the keys held, and the attachment axis keys
+BOOL CModelerView::PreTranslateMessage(EdMsg* pMsg)
 {
-	// translate message first
-  BOOL bResult = CView::PreTranslateMessage(pMsg);
+  BOOL bResult = FALSE;
 
   CModelerView *pModelerView = CModelerView::GetActiveMappingNormalView();
   if(pModelerView != this) return bResult;
   CModelerDoc* pDoc = GetDocument();
 
   // get key statuses 
-  BOOL bShift = (GetKeyState( VK_SHIFT)&0x8000) != 0;
-  BOOL bAlt = (GetKeyState( VK_MENU)&0x8000) != 0;
-  BOOL bControl = (GetKeyState( VK_CONTROL)&0x8000) != 0;
-  BOOL bSpace = (GetKeyState( VK_SPACE)&0x8000) != 0;
+  BOOL bShift = (EdGetKeyState( VK_SHIFT)&0x8000) != 0;
+  BOOL bAlt = (EdGetKeyState( VK_MENU)&0x8000) != 0;
+  BOOL bControl = (EdGetKeyState( VK_CONTROL)&0x8000) != 0;
+  BOOL bSpace = (EdGetKeyState( VK_SPACE)&0x8000) != 0;
   // get mouse button statuses
-  BOOL bLMB = (GetKeyState( VK_LBUTTON)&0x8000) != 0;
-  BOOL bRMB = (GetKeyState( VK_RBUTTON)&0x8000) != 0;
+  BOOL bLMB = (EdGetKeyState( VK_LBUTTON)&0x8000) != 0;
+  BOOL bRMB = (EdGetKeyState( VK_RBUTTON)&0x8000) != 0;
 
   if( (pMsg->message==WM_KEYDOWN) || bShift || bControl || bSpace || bLMB || bRMB )
   {
@@ -3160,7 +3061,7 @@ BOOL CModelerView::PreTranslateMessage(MSG* pMsg)
 
   CDlgPgInfoAttachingPlacement *pAttPg = theApp.m_pPgAttachingPlacement;
   BOOL bAttachmentExists = (pAttPg!=NULL) && (pAttPg->GetCurrentAttachingPlacement() != -1);
-  BOOL bViewHasFocus = (this == CWnd::GetFocus());
+  BOOL bViewHasFocus = (this == wxWindow::FindFocus());
   // see if we are picking vertices to define axis
   if( bViewHasFocus && bAttachmentExists && (pMsg->message==WM_KEYDOWN) &&
       (( pMsg->wParam=='1') || ( pMsg->wParam=='2') || ( pMsg->wParam=='3')) )
@@ -3201,17 +3102,17 @@ BOOL CModelerView::PreTranslateMessage(MSG* pMsg)
       // nothing
       if( !bShift && !bAlt && !bControl && !bSpace && !bLMB && !bRMB)
       {
-        STATUS_LINE_MESSAGE( L"Try: Space, Ctrl+Space"); 
+        STATUS_LINE_MESSAGE( "Try: Space, Ctrl+Space"); 
       }
       // space
       else if( !bShift && !bAlt && !bControl && bSpace && !bLMB && !bRMB)
       {
-        STATUS_LINE_MESSAGE( L"Move with LMB, zoom with RMB, center with LMBx2. Try: Ctrl+Space");
+        STATUS_LINE_MESSAGE( "Move with LMB, zoom with RMB, center with LMBx2. Try: Ctrl+Space");
       }
       // ctrl+space
       else if( !bShift && !bAlt && bControl && bSpace && !bLMB && !bRMB)
       {
-        STATUS_LINE_MESSAGE( L"LMB zooms in, RMB zooms out");
+        STATUS_LINE_MESSAGE( "LMB zooms in, RMB zooms out");
       }
     }
     // model view mode
@@ -3221,27 +3122,27 @@ BOOL CModelerView::PreTranslateMessage(MSG* pMsg)
       if( !bShift && !bAlt && !bControl && !bSpace && !bLMB && !bRMB)
       {
         // nothing pressed
-        STATUS_LINE_MESSAGE( L"Try: Space, Ctrl+Space, Ctrl, Shift"); 
+        STATUS_LINE_MESSAGE( "Try: Space, Ctrl+Space, Ctrl, Shift"); 
       }
       // space
       else if( !bShift && !bAlt && !bControl && bSpace && !bLMB && !bRMB && !m_bMappingMode)
       {
-        STATUS_LINE_MESSAGE( L"LMB moves, RMB zoomes, LMB+RMB rotates viewer. Try: Ctrl+Space");
+        STATUS_LINE_MESSAGE( "LMB moves, RMB zoomes, LMB+RMB rotates viewer. Try: Ctrl+Space");
       }
       // ctrl+space
       else if( !bShift && !bAlt && bControl && bSpace && !bLMB && !bRMB && !m_bMappingMode)
       {
-        STATUS_LINE_MESSAGE( L"LMB zooms in, RMB zoomes out");
+        STATUS_LINE_MESSAGE( "LMB zooms in, RMB zoomes out");
       }
       // ctrl
       else if( !bShift && !bAlt && bControl && !bSpace && !bLMB && !bRMB && !m_bMappingMode)
       {
-        STATUS_LINE_MESSAGE( L"LMB moves, RMB zoomes, LMB+RMB rotates model");
+        STATUS_LINE_MESSAGE( "LMB moves, RMB zoomes, LMB+RMB rotates model");
       }
       // shift
       else if( bShift && !bAlt && !bControl && !bSpace && !bLMB && !bRMB && !m_bMappingMode)
       {
-        STATUS_LINE_MESSAGE( L"RMB zoomes, LMB+RMB rotates light");
+        STATUS_LINE_MESSAGE( "RMB zoomes, LMB+RMB rotates light");
       }
     }
   }
@@ -3250,10 +3151,10 @@ BOOL CModelerView::PreTranslateMessage(MSG* pMsg)
 
 void CModelerView::OnNextTexture() 
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   // get curently selected combo member
-  int iCurrentlySelected = pMainFrame->m_SkinComboBox.GetCurSel();
-  int iComboMembersCt = pMainFrame->m_SkinComboBox.GetCount();
+  int iCurrentlySelected = pMainFrame->m_SkinComboBox->GetSelection();
+  int iComboMembersCt = pMainFrame->m_SkinComboBox->GetCount();
   
   // if next combo member can't be selected
   if( (iCurrentlySelected+1) >= iComboMembersCt)
@@ -3262,20 +3163,20 @@ void CModelerView::OnNextTexture()
   }
 
   // select next combo member
-  pMainFrame->m_SkinComboBox.SetCurSel( iCurrentlySelected+1);
+  pMainFrame->m_SkinComboBox->SetSelection( iCurrentlySelected+1);
   // set new texture ptr for active view
   m_ptdiTextureDataInfo = (CTextureDataInfo *) 
-    pMainFrame->m_SkinComboBox.GetItemDataPtr( iCurrentlySelected+1);
+    pMainFrame->m_SkinComboBox->GetClientData( iCurrentlySelected+1);
   // redraw view
   Invalidate( FALSE);
 }
 
-void CModelerView::OnUpdateNextTexture(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateNextTexture(EdCmdUI* pCmdUI) 
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   // get curently selected combo member
-  int iCurrentlySelected = pMainFrame->m_SkinComboBox.GetCurSel();
-  int iComboMembersCt = pMainFrame->m_SkinComboBox.GetCount();
+  int iCurrentlySelected = pMainFrame->m_SkinComboBox->GetSelection();
+  int iComboMembersCt = pMainFrame->m_SkinComboBox->GetCount();
   
   // if next combo member can't be selected
   pCmdUI->Enable( (iCurrentlySelected+1) < iComboMembersCt);
@@ -3283,9 +3184,9 @@ void CModelerView::OnUpdateNextTexture(CCmdUI* pCmdUI)
 
 void CModelerView::OnPreviousTexture() 
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   // get curently selected combo member
-  int iCurrentlySelected = pMainFrame->m_SkinComboBox.GetCurSel();
+  int iCurrentlySelected = pMainFrame->m_SkinComboBox->GetSelection();
   
   // if next combo member can't be selected
   if( (iCurrentlySelected == 0) || (iCurrentlySelected==CB_ERR) )
@@ -3294,19 +3195,19 @@ void CModelerView::OnPreviousTexture()
   }
 
   // select next combo member
-  pMainFrame->m_SkinComboBox.SetCurSel( iCurrentlySelected-1);
+  pMainFrame->m_SkinComboBox->SetSelection( iCurrentlySelected-1);
   // set new texture ptr for active view
   m_ptdiTextureDataInfo = (CTextureDataInfo *) 
-    pMainFrame->m_SkinComboBox.GetItemDataPtr( iCurrentlySelected-1);
+    pMainFrame->m_SkinComboBox->GetClientData( iCurrentlySelected-1);
   // redraw view
   Invalidate( FALSE);
 }
 
-void CModelerView::OnUpdatePreviousTexture(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdatePreviousTexture(EdCmdUI* pCmdUI) 
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   // get curently selected combo member
-  int iCurrentlySelected = pMainFrame->m_SkinComboBox.GetCurSel();
+  int iCurrentlySelected = pMainFrame->m_SkinComboBox->GetSelection();
   // if previous combo member can't be selected
   pCmdUI->Enable( (iCurrentlySelected != 0) && (iCurrentlySelected!=CB_ERR) );
 }
@@ -3325,8 +3226,8 @@ void CModelerView::OnRecreateTexture()
     // obtain texture
     ptdTextureToReload = _pTextureStock->Obtain_t( fnTextureName);
   }
-  catch ( char *err_str) {
-    AfxMessageBox( CString(err_str));
+  catch( const char *err_str) {
+    EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
     return;
   }    
   // reload the texture
@@ -3337,7 +3238,7 @@ void CModelerView::OnRecreateTexture()
   pDoc->UpdateAllViews( NULL);
 }
 
-void CModelerView::OnUpdateRecreateTexture(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateRecreateTexture(EdCmdUI* pCmdUI) 
 {
   if( AssureValidTDI())
   {
@@ -3352,7 +3253,7 @@ void CModelerView::OnUpdateRecreateTexture(CCmdUI* pCmdUI)
 #define EQUAL_SUB_STR( str) (strnicmp( achrLine, str, strlen(str)) == 0)
 void CModelerView::OnCreateMipModels() 
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
 	CObject3D objRestFrame, objMipSourceFrame;
 	CListHead FrameNamesList;
   CTFileName fnFrameFileName;
@@ -3362,7 +3263,7 @@ void CModelerView::OnCreateMipModels()
 	char achrRestFrameFullPath[ PATH_MAX] = "";
 
   CModelerDoc* pDoc = GetDocument();
-  CTFileName fnModelName = CTString(CStringA(pDoc->GetPathName()));
+  CTFileName fnModelName = pDoc->GetPathName();
   CTFileName fnScriptName = fnModelName.FileDir() + fnModelName.FileName() + ".scr";
   try
   {
@@ -3435,7 +3336,7 @@ void CModelerView::OnCreateMipModels()
         }
       }
     }
-    catch( char *pstrError)
+    catch( const char *pstrError)
     {
       (void) pstrError;
     }
@@ -3448,17 +3349,7 @@ void CModelerView::OnCreateMipModels()
       objMipSourceFrame.LoadAny3DFormat_t( fnFrameFileName, mStretch);
 
       // show progres dialog
-      CRect rectMainFrameSize;
-      CRect rectProgress, rectProgressNew;
-      pMainFrame->GetWindowRect( &rectMainFrameSize);
-      pMainFrame->m_NewProgress.Create( IDD_NEW_PROGRESS, pMainFrame);
-      pMainFrame->m_NewProgress.GetWindowRect( &rectProgress);
-      rectProgressNew.left = rectMainFrameSize.Width()/2 - rectProgress.Width()/2;
-      rectProgressNew.top = rectMainFrameSize.Height()/2 - rectProgress.Height()/2;
-      rectProgressNew.right = rectProgressNew.left + rectProgress.Width();
-      rectProgressNew.bottom = rectProgressNew.top + rectProgress.Height();
-      pMainFrame->m_NewProgress.MoveWindow( rectProgressNew);
-      pMainFrame->m_NewProgress.ShowWindow(SW_SHOW);
+      pMainFrame->StartProgress( "Creating mip-models");
 
       CDlgAutoMipModeling dlgAutoMipModeling;
       if( (dlgAutoMipModeling.DoModal() != IDOK) ||
@@ -3466,7 +3357,7 @@ void CModelerView::OnCreateMipModels()
           (dlgAutoMipModeling.m_iSurfacePreservingFactor<1) ||
           (dlgAutoMipModeling.m_iSurfacePreservingFactor>99) )
       {
-        pMainFrame->m_NewProgress.DestroyWindow();
+        pMainFrame->EndProgress();
         return;
       }
       // create mip models
@@ -3504,14 +3395,14 @@ void CModelerView::OnCreateMipModels()
         }
       }
       // destroy progres window
-      pMainFrame->m_NewProgress.DestroyWindow();
+      pMainFrame->EndProgress();
     }
   }
-  catch( char *pStrError)
+  catch( const char *pStrError)
   {
     // destroy progress window
-    pMainFrame->m_NewProgress.DestroyWindow();
-    AfxMessageBox( CString(pStrError));
+    pMainFrame->EndProgress();
+    EdMessageBox(EdWx(pStrError), wxOK|wxICON_ERROR);
   }
   pDoc->SelectMipModel( 0);
   pDoc->SelectSurface( 0, TRUE);
@@ -3522,7 +3413,7 @@ void CModelerView::OnCreateMipModels()
   pDoc->SetModifiedFlag();
 }
 
-void CModelerView::OnUpdatePickVertex(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdatePickVertex(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( !m_bMappingMode);
 }
@@ -3547,8 +3438,8 @@ void CModelerView::OnPickVertex()
     char achrLine[ 256];
     sprintf( achrLine, "Vertex index = %d (%g, %g, %g)",
     iClosestVertex, vClosestVertex(1), vClosestVertex(2), vClosestVertex(3));
-    CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-    pMainFrame->m_wndStatusBar.SetPaneText( CLOSEST_SURFACE_PANE, CString(achrLine));
+    CMainFrame *pMainFrame = theApp.m_pMainWnd;
+    pMainFrame->SetPaneText( CLOSEST_SURFACE_PANE, CString(achrLine));
   }
 }
 
@@ -3557,7 +3448,7 @@ void CModelerView::OnDollyMipModeling()
   m_bDollyMipModeling = !m_bDollyMipModeling;
 }
 
-void CModelerView::OnUpdateDollyMipModeling(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateDollyMipModeling(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck( m_bDollyMipModeling!=0);
 }
@@ -3571,7 +3462,7 @@ void CModelerView::OnAnimPlayOnce()
   PlayAnimForAllAttachments( m_ModelObject, AOF_NORESTART);
 }
 
-void CModelerView::OnUpdateAnimPlayOnce(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateAnimPlayOnce(EdCmdUI* pCmdUI) 
 {
 	if( m_bMappingMode) pCmdUI->Enable( FALSE);
 }
@@ -3616,7 +3507,7 @@ void CModelerView::OnTileTexture()
   GetDocument()->UpdateAllViews( NULL);	
 }
 
-void CModelerView::OnUpdateTileTexture(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateTileTexture(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck( m_bTileMappingBCG);
 }
@@ -3631,7 +3522,7 @@ void CModelerView::OnAddReflectionTexture()
     m_ModelObject.mo_toReflection.SetData_t( fnChoosedFile);
     GetDocument()->m_emEditModel.edm_fnReflectionTexture = fnChoosedFile;
   }
-  catch( char *strError)
+  catch( const char *strError)
   {
     WarningMessage( strError);
   }
@@ -3648,7 +3539,7 @@ void CModelerView::OnAddSpecular()
     m_ModelObject.mo_toSpecular.SetData_t( fnChoosedFile);
     GetDocument()->m_emEditModel.edm_fnSpecularTexture = fnChoosedFile;
   }
-  catch( char *strError)
+  catch( const char *strError)
   {
     WarningMessage( strError);
   }
@@ -3665,7 +3556,7 @@ void CModelerView::OnAddBumpTexture()
     m_ModelObject.mo_toBump.SetData_t( fnChoosedFile);
     GetDocument()->m_emEditModel.edm_fnBumpTexture = fnChoosedFile;
   }
-  catch( char *strError)
+  catch( const char *strError)
   {
     WarningMessage( strError);
   }
@@ -3678,7 +3569,7 @@ void CModelerView::OnRemoveReflection()
     m_ModelObject.mo_toReflection.SetData_t( CTString(""));
     GetDocument()->m_emEditModel.edm_fnReflectionTexture = CTString("");
   }
-  catch( char *strError) { (void) strError;}
+  catch( const char *strError) { (void) strError;}
   theApp.m_chGlobal.MarkChanged();
 }
 
@@ -3688,7 +3579,7 @@ void CModelerView::OnRemoveSpecular()
     m_ModelObject.mo_toSpecular.SetData_t( CTString(""));
     GetDocument()->m_emEditModel.edm_fnSpecularTexture = CTString("");
   }
-  catch( char *strError) { (void) strError;}
+  catch( const char *strError) { (void) strError;}
   theApp.m_chGlobal.MarkChanged();
 }
 
@@ -3698,21 +3589,21 @@ void CModelerView::OnRemoveBumpMap()
     m_ModelObject.mo_toBump.SetData_t( CTString(""));
     GetDocument()->m_emEditModel.edm_fnBumpTexture = CTString("");
   }
-  catch( char *strError) { (void) strError;}
+  catch( const char *strError) { (void) strError;}
   theApp.m_chGlobal.MarkChanged();
 }
 
-void CModelerView::OnUpdateRemoveReflection(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateRemoveReflection(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( m_ModelObject.mo_toReflection.GetData() != NULL);
 }
 
-void CModelerView::OnUpdateRemoveSpecular(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateRemoveSpecular(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( m_ModelObject.mo_toSpecular.GetData() != NULL);
 }
 
-void CModelerView::OnUpdateRemoveBumpMap(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateRemoveBumpMap(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( m_ModelObject.mo_toBump.GetData() != NULL);
 }
@@ -3722,7 +3613,7 @@ void CModelerView::OnSurfaceNumbers()
 	m_bPrintSurfaceNumbers = !m_bPrintSurfaceNumbers;	
 }
 
-void CModelerView::OnUpdateSurfaceNumbers(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateSurfaceNumbers(EdCmdUI* pCmdUI) 
 {
 	if( !m_bMappingMode)
   {
@@ -3755,7 +3646,7 @@ void CModelerView::OnPreviousBcgTexture()
   Invalidate( FALSE);
 }
 
-void CModelerView::OnUpdatePreviousBcgTexture(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdatePreviousBcgTexture(EdCmdUI* pCmdUI) 
 {
   if( theApp.m_WorkingTextures.Count() > 1)
   {
@@ -3773,7 +3664,7 @@ void CModelerView::OnNextBcgTexture()
   Invalidate( FALSE);
 }
 
-void CModelerView::OnUpdateNextBcgTexture(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateNextBcgTexture(EdCmdUI* pCmdUI) 
 {
   if( theApp.m_WorkingTextures.Count() > 1)
   {
@@ -3787,14 +3678,14 @@ void CModelerView::OnUpdateNextBcgTexture(CCmdUI* pCmdUI)
 
 void CModelerView::OnWindowTogglemax() 
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   pMainFrame->OnWindowTogglemax();	
 }
 
 void CModelerView::OnExportForSkining() 
 {
   CModelerDoc* pDoc = GetDocument();
-  CTFileName fnDocName = CTString(CStringA(pDoc->GetPathName()));
+  CTFileName fnDocName = pDoc->GetPathName();
   CTFileName fnDirectory = fnDocName.FileDir();
   CTFileName fnDefaultSelected = fnDocName.FileName()+CTString(".tga");
 
@@ -3802,9 +3693,9 @@ void CModelerView::OnExportForSkining()
   {
     fnDirectory.RemoveApplicationPath_t();
   }
-  catch( char *str_err)
+  catch( const char *str_err)
   {
-    AfxMessageBox( CString(str_err));
+    EdMessageBox(EdWx(str_err), wxOK|wxICON_ERROR);
     return;
   }
 
@@ -3815,12 +3706,12 @@ void CModelerView::OnExportForSkining()
     NULL, fnDirectory, fnDefaultSelected, NULL, FALSE);
   if( fnExportName == "") return;
 
-  CTFileName fnFullPath = _fnmApplicationPath+fnExportName;
-  if( GetFileAttributesA( fnFullPath) != -1)
+  CTFileName fnFullPath = fnExportName;
+  if( FileExists( fnFullPath))
   {
     CTString strMsg;
     strMsg.PrintF( "File \"%s\" already exist. Do you want to replace it?", fnFullPath);
-    if( ::MessageBoxA( this->m_hWnd, strMsg, "Warning !", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON1|
+    if( EdMessageBoxA( strMsg, "Warning !", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON1|
                MB_SYSTEMMODAL | MB_TOPMOST) != IDYES)
     {
       return;
@@ -3880,9 +3771,9 @@ void CModelerView::OnExportForSkining()
   {
     iiImageInfo.SaveTGA_t( fnExportName);
   }
-  catch (char *strError)
+  catch( const char *strError)
   {
-    AfxMessageBox(CString(strError));
+    EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
   }
   
   _pGfx->DestroyWorkCanvas( pdp);
@@ -3894,7 +3785,7 @@ void CModelerView::OnRenderSurfacesInColors()
   Invalidate( FALSE);
 }
 
-void CModelerView::OnUpdateRenderSurfacesInColors(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateRenderSurfacesInColors(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck( m_bRenderMappingInSurfaceColors);
   pCmdUI->Enable( m_bMappingMode);
@@ -3908,35 +3799,25 @@ void CModelerView::OnViewAxis()
   Invalidate( FALSE);
 }
 
-void CModelerView::OnUpdateViewAxis(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateViewAxis(EdCmdUI* pCmdUI)
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-  UINT nIDView, nStyleView;
-  int iViewImage;
-  pMainFrame->m_RenderControlBar.GetButtonInfo( 13, nIDView, nStyleView, iViewImage);
-  // if no axis at all
-  if( m_atAxisType == AT_NONE)
-  {
-    pMainFrame->m_RenderControlBar.SetButtonInfo( 13, nIDView, nStyleView, 13);
-    pCmdUI->SetCheck( FALSE);
-  }
-  // if only axis of main model are visible
-  else if( m_atAxisType == AT_MAIN)
-  {
-    pMainFrame->m_RenderControlBar.SetButtonInfo( 13, nIDView, nStyleView, 14);
-    pCmdUI->SetCheck( TRUE);
-  }
-  // if all axis are visible
-  else if( m_atAxisType == AT_ALL)
-  {
-    pMainFrame->m_RenderControlBar.SetButtonInfo( 13, nIDView, nStyleView, 15);
-    pCmdUI->SetCheck( TRUE);
+  // the tool's picture says which axes show: none, the model's, all
+  INDEX iImage = 13;
+  if( m_atAxisType == AT_MAIN) iImage = 14;
+  else if( m_atAxisType == AT_ALL) iImage = 15;
+  pCmdUI->SetCheck( m_atAxisType != AT_NONE);
+  wxAuiToolBar *ptb = theApp.m_pMainWnd->m_RenderControlBar;
+  static INDEX iShown = -1;
+  if( ptb != NULL && iShown != iImage) {
+    iShown = iImage;
+    ptb->SetToolBitmap( pCmdUI->GetID(), EdLoadBitmap( wxString::Format( "memory:Modeler/IDR_RENDERCONTROL_%d.png", iImage)));
+    ptb->Refresh( false);
   }
 }
 
 void CModelerView::OnViewInfo() 
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   pMainFrame->ToggleInfoWindow();
 }
 
@@ -3951,7 +3832,7 @@ void CModelerView::OnChangeAmbient()
   }
 }
 
-void CModelerView::OnUpdateChangeAmbient(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateChangeAmbient(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( !m_bMappingMode);
   GetDocument()->UpdateAllViews( NULL);	
@@ -3963,7 +3844,7 @@ void CModelerView::OnToggleAllSurfaces()
   GetDocument()->UpdateAllViews( NULL);	
 }
 
-void CModelerView::OnUpdateToggleAllSurfaces(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateToggleAllSurfaces(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( m_bMappingMode);
   GetDocument()->UpdateAllViews( NULL);	
@@ -3992,12 +3873,12 @@ void CModelerView::OnAnimLast()
   m_ModelObject.StartAnim( m_ModelObject.GetAnimsCt()-1);  
 }
 
-void CModelerView::OnUpdateAnimFirst(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateAnimFirst(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( !m_bMappingMode);
 }
 
-void CModelerView::OnUpdateAnimLast(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateAnimLast(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( !m_bMappingMode);
 }
@@ -4014,7 +3895,7 @@ void CModelerView::OnToggleMeasureVtx()
     strCoords.PrintF( "(%gf, %gf, %gf)",vDelta(1), vDelta(2), vDelta(3));
     try {
       strCoords.Save_t(CTString("temp\\VertexCoords.txt"));
-    } catch( char *strError) {
+    } catch( const char *strError) {
       WarningMessage( strError);
     }
   }
@@ -4024,7 +3905,7 @@ void CModelerView::OnToggleMeasureVtx()
   Invalidate( FALSE);
 }
 
-void CModelerView::OnUpdateToggleMeasureVtx(CCmdUI* pCmdUI) 
+void CModelerView::OnUpdateToggleMeasureVtx(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( !m_bMappingMode);
   pCmdUI->SetCheck( m_bViewMeasureVertex);

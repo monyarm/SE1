@@ -21,7 +21,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPleaseWait dialog
 
-class CDlgPleaseWait : public CDialog
+class CDlgPleaseWait : public CEdDialog
 {
 // Construction
 public:
@@ -29,27 +29,20 @@ public:
                   CWnd* pParent = NULL);
 
 // Dialog Data
-	//{{AFX_DATA(CDlgPleaseWait)
-	enum { IDD = IDD_PLEASE_WAIT };
 	CString	m_MessageArgument;
 	CString	m_Message;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CDlgPleaseWait)
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 
 	// Generated message map functions
-	//{{AFX_MSG(CDlgPleaseWait)
 		// NOTE: the ClassWizard will add member functions here
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
 #endif // DLGPLEASEWAIT_H

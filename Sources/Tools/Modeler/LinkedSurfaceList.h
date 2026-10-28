@@ -13,47 +13,22 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-// LinkedSurfaceList.h : header file
-//
-
 #ifndef LINKEDSURFACELIST_H
 #define LINKEDSURFACELIST_H 1
 
-/////////////////////////////////////////////////////////////////////////////
-// CLinkedSurfaceList window
-
-class CLinkedSurfaceList : public CCheckListBox
+// The surfaces of the linked surfaces dialog: a double click keeps only that one and
+// closes the dialog, Z cancels it. DDX_Control puts it in its placeholder's place.
+class CLinkedSurfaceList : public wxCheckListBox
 {
-// Construction
 public:
-	CLinkedSurfaceList();
-  CDialog *m_pdlgParentDialog;
-
-// Attributes
-public:
-
-// Operations
-public:
-
-// Overrides
-	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CLinkedSurfaceList)
-	public:
-	virtual BOOL PreTranslateMessage(MSG* pMsg);
-	//}}AFX_VIRTUAL
-
-// Implementation
-public:
-	virtual ~CLinkedSurfaceList();
-
-	// Generated message map functions
-protected:
-	//{{AFX_MSG(CLinkedSurfaceList)
-	afx_msg void OnLButtonDblClk(UINT nFlags, CPoint point);
-	//}}AFX_MSG
-
-	DECLARE_MESSAGE_MAP()
+  CEdDialog *m_pdlgParentDialog = NULL;
+  bool Attach( wxWindow *pwndDialog, const char *strName);
+  void SetCheck( int iItem, int iCheck) { Check( iItem, iCheck != 0); }
+  int GetCheck( int iItem) const { return IsChecked( iItem) ? 1 : 0; }
+  int AddString( const char *str) { return Append( EdWx(str)); }
+  void SetItemData( int iItem, DWORD_PTR ulData) { SetClientData( iItem, (void *)ulData); }
+  DWORD_PTR GetItemData( int iItem) { return (DWORD_PTR)GetClientData( iItem); }
 };
+void EdDDX_Control(CEdDataExchange *pDX, const char *strId, CLinkedSurfaceList &list);
 
-/////////////////////////////////////////////////////////////////////////////
 #endif // LINKEDSURFACELIST_H

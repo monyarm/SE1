@@ -1454,6 +1454,10 @@ if(SE1_PART_EDITORS)
     Tools/EditorKit/EdCommands.cpp
     Tools/EditorKit/EdDialog.cpp
     Tools/EditorKit/EdToolBar.cpp
+    Tools/EditorKit/EdKeys.cpp
+    Tools/EditorKit/EdOwnerDraw.cpp
+    Tools/EditorKit/EdCtrl.cpp
+    Tools/EditorKit/Ed3DImport.cpp
     Tools/EditorKit/EdContent.cpp
     Tools/EditorKit/EdPrefs.cpp
     Tools/EditorKit/EdUtil.cpp
@@ -1463,7 +1467,7 @@ if(SE1_PART_EDITORS)
   )
   se1_embed(EditorKit EngineGui "${SERIOUS_TREE_ROOT}/Sources/Tools/EditorKit/EngineGui.xrc")
   target_include_directories(EditorKit PUBLIC "${SERIOUS_TREE_ROOT}/Sources/Tools")
-  target_link_libraries(EditorKit PUBLIC se1_wx ${ENGINELIB})
+  target_link_libraries(EditorKit PUBLIC se1_wx ${ENGINELIB} PRIVATE assimp::assimp)
   target_compile_definitions(EditorKit PRIVATE "SE1_BUILD_ID=\"${SE1_BUILD_ID}\"")
   add_dependencies(EditorKit ParseEntities${MP})
   if(WIN32)
@@ -1476,6 +1480,55 @@ if(SE1_PART_EDITORS)
   add_executable(EdKitTest Tools/EditorKit/EdKitTest.cpp ${SE1_EDITORS_RC})
   target_link_libraries(EdKitTest EditorKit)
   se1_editor_link(EdKitTest NOINSTALL)
+
+  # the Modeler: model documents (.mdl from .scr scripts), their views and dialogs
+  file(GLOB _modeler_png "${SERIOUS_TREE_ROOT}/Sources/Tools/Modeler/res/png/*.png")
+  add_executable(Modeler
+    Tools/Modeler/AnimComboBox.cpp
+    Tools/Modeler/ChoosedColorButton.cpp
+    Tools/Modeler/ColoredButton.cpp
+    Tools/Modeler/CtrlEditBoolean.cpp
+    Tools/Modeler/DlgAutoMipModeling.cpp
+    Tools/Modeler/DlgChooseAnim.cpp
+    Tools/Modeler/DlgCreateReflectionTexture.cpp
+    Tools/Modeler/DlgCreateSpecularTexture.cpp
+    Tools/Modeler/DlgExportForSkinning.cpp
+    Tools/Modeler/DlgInfoFrame.cpp
+    Tools/Modeler/DlgInfoPgAnim.cpp
+    Tools/Modeler/DlgInfoPgGlobal.cpp
+    Tools/Modeler/DlgInfoPgMip.cpp
+    Tools/Modeler/DlgInfoPgNone.cpp
+    Tools/Modeler/DlgInfoPgPos.cpp
+    Tools/Modeler/DlgInfoPgRendering.cpp
+    Tools/Modeler/DlgInfoSheet.cpp
+    Tools/Modeler/DlgMarkLinkedSurfaces.cpp
+    Tools/Modeler/DlgMultiplyMapping.cpp
+    Tools/Modeler/DlgNewProgress.cpp
+    Tools/Modeler/DlgNumericAlpha.cpp
+    Tools/Modeler/DlgPgCollision.cpp
+    Tools/Modeler/DlgPgInfoAttachingPlacement.cpp
+    Tools/Modeler/DlgPgInfoAttachingSound.cpp
+    Tools/Modeler/DlgPleaseWait.cpp
+    Tools/Modeler/DlgPreferences.cpp
+    Tools/Modeler/LinkedSurfaceList.cpp
+    Tools/Modeler/MainFrm.cpp
+    Tools/Modeler/Modeler.cpp
+    Tools/Modeler/ModelerDoc.cpp
+    Tools/Modeler/ModelerView.cpp
+    Tools/Modeler/PaletteButton.cpp
+    Tools/Modeler/PaletteDialog.cpp
+    Tools/Modeler/PatchPalette.cpp
+    Tools/Modeler/PatchPaletteButton.cpp
+    Tools/Modeler/ScriptDoc.cpp
+    Tools/Modeler/ScriptView.cpp
+    Tools/Modeler/SkyFloat.cpp
+    Tools/Modeler/StainsComboBox.cpp
+    Tools/Modeler/TextureComboBox.cpp
+    ${SE1_EDITORS_RC})
+  target_include_directories(Modeler PRIVATE "${SERIOUS_TREE_ROOT}/Sources/Tools/Modeler")
+  target_link_libraries(Modeler EditorKit)
+  se1_editor_link(Modeler)
+  se1_embed(Modeler Modeler "${SERIOUS_TREE_ROOT}/Sources/Tools/Modeler/Modeler.xrc" ${_modeler_png})
 
   add_executable(RCon Tools/RCon/RCon.cpp ${SE1_EDITORS_RC})
   target_link_libraries(RCon EditorKit)
@@ -1597,6 +1650,12 @@ if(TARGET SeriousSam AND TARGET ${ENGINELIB})
       se1_test(editor-${_ed} editors ${_se1_tests}/editors.sh $<TARGET_FILE:${_ed}>)
     endif()
   endforeach()
+  # the Modeler on each game's content: a model from a LightWave object, saved and loaded
+  if(TARGET Modeler)
+    foreach(_g tfe tse)
+      se1_test(editor-Modeler-${_g} data ${_se1_tests}/modeler.sh $<TARGET_FILE:Modeler> ${_g})
+    endforeach()
+  endif()
   # EditorKit on each game's content: the file requester's tree, the texture dialogs
   if(TARGET EdKitTest)
     foreach(_g tfe tse)

@@ -1,0 +1,76 @@
+#include "EdCtrl.h"
+#include "EdDialog.h"
+#include <wx/slider.h>
+#include <wx/spinbutt.h>
+#include <wx/gauge.h>
+#include <wx/statbmp.h>
+
+void EdDDX_Control(CEdDataExchange *pDX, const char *strId, CEdCtrl &ctrl)
+{
+  if (ctrl.m_hWnd == NULL) ctrl.m_hWnd = pDX->Control(strId);
+}
+
+void CEdCtrl::SetWindowText(const char *str)
+{
+  if (wxTextEntry *pte = dynamic_cast<wxTextEntry *>(m_hWnd)) pte->ChangeValue(EdWx(str));
+  else if (m_hWnd != NULL) m_hWnd->SetLabel(EdWx(str));
+}
+
+int CEdCtrl::GetCheck(void) const
+{
+  if (wxCheckBox *pchk = wxDynamicCast(m_hWnd, wxCheckBox)) {
+    if (pchk->Is3State() && pchk->Get3StateValue() == wxCHK_UNDETERMINED) return 2;
+    return pchk->GetValue() ? 1 : 0;
+  }
+  if (wxRadioButton *prb = wxDynamicCast(m_hWnd, wxRadioButton)) return prb->GetValue() ? 1 : 0;
+  return 0;
+}
+
+void CEdCtrl::SetCheck(int iCheck)
+{
+  if (wxCheckBox *pchk = wxDynamicCast(m_hWnd, wxCheckBox)) {
+    if (pchk->Is3State()) pchk->Set3StateValue(iCheck == 2 ? wxCHK_UNDETERMINED : iCheck ? wxCHK_CHECKED : wxCHK_UNCHECKED);
+    else pchk->SetValue(iCheck != 0);
+  } else if (wxRadioButton *prb = wxDynamicCast(m_hWnd, wxRadioButton)) {
+    prb->SetValue(iCheck != 0);
+  }
+}
+
+void CEdCtrl::SetIcon(const wxBitmap &bm)
+{
+  if (wxAnyButton *pbtn = dynamic_cast<wxAnyButton *>(m_hWnd)) pbtn->SetBitmap(bm);
+  else if (wxStaticBitmap *psb = wxDynamicCast(m_hWnd, wxStaticBitmap)) psb->SetBitmap(bm);
+}
+
+int CEdCtrl::AddString(const char *str) { return Items() != NULL ? Items()->Append(EdWx(str)) : -1; }
+int CEdCtrl::GetCurSel(void) const { return Items() != NULL ? Items()->GetSelection() : -1; }
+void CEdCtrl::SetCurSel(int iItem) { if (Items() != NULL) Items()->SetSelection(iItem); }
+void CEdCtrl::ResetContent(void) { if (Items() != NULL) Items()->Clear(); }
+int CEdCtrl::GetCount(void) const { return Items() != NULL ? (int)Items()->GetCount() : 0; }
+void CEdCtrl::SetItemDataPtr(int iItem, void *pData) { if (Items() != NULL) Items()->SetClientData(iItem, pData); }
+void *CEdCtrl::GetItemDataPtr(int iItem) const
+{
+  return Items() != NULL && iItem >= 0 && iItem < (int)Items()->GetCount() ? Items()->GetClientData(iItem) : NULL;
+}
+
+int CEdCtrl::GetPos(void) const
+{
+  if (wxSlider *psl = wxDynamicCast(m_hWnd, wxSlider)) return psl->GetValue();
+  if (wxSpinButton *psb = wxDynamicCast(m_hWnd, wxSpinButton)) return psb->GetValue();
+  if (wxGauge *pg = wxDynamicCast(m_hWnd, wxGauge)) return pg->GetValue();
+  return 0;
+}
+
+void CEdCtrl::SetPos(int iPos)
+{
+  if (wxSlider *psl = wxDynamicCast(m_hWnd, wxSlider)) psl->SetValue(iPos);
+  else if (wxSpinButton *psb = wxDynamicCast(m_hWnd, wxSpinButton)) psb->SetValue(iPos);
+  else if (wxGauge *pg = wxDynamicCast(m_hWnd, wxGauge)) pg->SetValue(iPos);
+}
+
+void CEdCtrl::SetRange(int iMin, int iMax, BOOL bRedraw)
+{
+  if (wxSlider *psl = wxDynamicCast(m_hWnd, wxSlider)) psl->SetRange(iMin, iMax);
+  else if (wxSpinButton *psb = wxDynamicCast(m_hWnd, wxSpinButton)) psb->SetRange(iMin, iMax);
+  else if (wxGauge *pg = wxDynamicCast(m_hWnd, wxGauge)) pg->SetRange(iMax);
+}

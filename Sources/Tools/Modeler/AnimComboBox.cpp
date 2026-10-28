@@ -13,40 +13,17 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-// AnimComboBox.cpp : implementation file 
-//
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
-
-/////////////////////////////////////////////////////////////////////////////
-// CAnimComboBox
-
-CAnimComboBox::CAnimComboBox()
+CAnimComboBox::CAnimComboBox( wxWindow *pwndParent, wxWindowID id)
+  : wxChoice( pwndParent, id, wxDefaultPosition, pwndParent->FromDIP( wxSize( 150, -1)))
 {
   m_pvLastUpdatedView = NULL;
+  Append( "None available");
+  SetSelection( 0);
+  Bind( wxEVT_CHOICE, &CAnimComboBox::OnSelchange, this);
 }
-
-CAnimComboBox::~CAnimComboBox()
-{
-}
-
-
-BEGIN_MESSAGE_MAP(CAnimComboBox, CComboBox)
-	//{{AFX_MSG_MAP(CAnimComboBox)
-	ON_CONTROL_REFLECT(CBN_SELCHANGE, OnSelchange)
-	ON_CONTROL_REFLECT(CBN_DROPDOWN, OnDropdown)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
-
-/////////////////////////////////////////////////////////////////////////////
-// CAnimComboBox message handlers
 
 BOOL CAnimComboBox::OnIdle(LONG lCount)
 {
@@ -54,53 +31,29 @@ BOOL CAnimComboBox::OnIdle(LONG lCount)
   if( (pModelerView == NULL) && (m_pvLastUpdatedView != NULL) )
   {
     m_pvLastUpdatedView = NULL;
-    ResetContent();
-    AddString( L"None available");
-    SetCurSel( 0);
+    Clear();
+    Append( "None available");
+    SetSelection( 0);
   }
   else if( (pModelerView != NULL) &&
            ( (m_pvLastUpdatedView != pModelerView) ||
-             ( (pModelerView->m_ModelObject.GetAnim() != GetCurSel()) &&
-               (GetDroppedState() == FALSE))))
-
+             (pModelerView->m_ModelObject.GetAnim() != GetSelection())))
   {
     m_pvLastUpdatedView = pModelerView;
     CAnimInfo aiInfo;
-    ResetContent();
+    Clear();
     for( INDEX i=0; i<pModelerView->m_ModelObject.GetAnimsCt(); i++)
     {
       pModelerView->m_ModelObject.GetAnimInfo( i, aiInfo);
-      AddString( CString(aiInfo.ai_AnimName));
-      SetCurSel( pModelerView->m_ModelObject.GetAnim());
+      Append( EdWx(aiInfo.ai_AnimName));
     }
+    SetSelection( pModelerView->m_ModelObject.GetAnim());
   }
   return TRUE;
 }
 
-void CAnimComboBox::OnSelchange() 
+void CAnimComboBox::OnSelchange(wxCommandEvent &)
 {
   CModelerView *pModelerView = CModelerView::GetActiveView();
-  if( pModelerView != NULL)
-  {
-    pModelerView->m_ModelObject.SetAnim( GetCurSel());
-  }	
-}
-
-void CAnimComboBox::OnDropdown() 
-{
-  INDEX ctItems = GetCount();
-  if( ctItems == CB_ERR) return;
-  
-  CRect rectCombo;
-  GetWindowRect( &rectCombo);
-  
-  PIX pixScreenHeight = ::GetSystemMetrics(SM_CYSCREEN);
-  PIX pixMaxHeight = pixScreenHeight - rectCombo.top;
-
-  CWnd *pwndParent = GetParent();
-  if( pwndParent == NULL) return;
-  pwndParent->ScreenToClient( &rectCombo);
-  PIX pixNewHeight = GetItemHeight(0)*(ctItems+2);
-  rectCombo.bottom = rectCombo.top + ClampUp( pixNewHeight, pixMaxHeight);
-  MoveWindow( rectCombo);
+  if( pModelerView != NULL) pModelerView->m_ModelObject.SetAnim( GetSelection());
 }

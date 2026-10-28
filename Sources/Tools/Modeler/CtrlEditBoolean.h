@@ -13,48 +13,25 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-// CtrlEditBoolean.h : header file
-//
 #ifndef CTRLEDITBOOLEAN_H
 #define CTRLEDITBOOLEAN_H 1
 
-class CPropertyComboBar;
-/////////////////////////////////////////////////////////////////////////////
-// CCtrlEditBoolean window
-
-class CCtrlEditBoolean : public CButton
+// A three-state check box of the info pages that works as a two-state one (the third
+// state shows a mixed selection); a click marks the document changed and updates
+// the page. DDX_Control finds it its check box.
+class CCtrlEditBoolean
 {
-// Construction
 public:
-	CCtrlEditBoolean();
-
-// Attributes
-public:
+  wxCheckBox *m_pCheck = NULL;
   // ptr to parent dialog
-  CWnd *m_pDialog;
-
-// Operations
-public:
-  // sets ptr to parent dialog
-  void SetDialogPtr( CWnd *pDialog);
-
-// Overrides
-	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CCtrlEditBoolean)
-	//}}AFX_VIRTUAL
-
-// Implementation
-public:
-	virtual ~CCtrlEditBoolean();
-
-	// Generated message map functions
-protected:
-	//{{AFX_MSG(CCtrlEditBoolean)
-	afx_msg void OnClicked();
-	//}}AFX_MSG
-
-	DECLARE_MESSAGE_MAP()
+  CWnd *m_pDialog = NULL;
+  void SetDialogPtr( CWnd *pDialog) { m_pDialog = pDialog; }
+  void Attach( wxCheckBox *pCheck);
+  int GetCheck(void) const;
+  void SetCheck(int iCheck);
+  void EnableWindow(BOOL bEnable = TRUE) { if( m_pCheck != NULL) m_pCheck->Enable( bEnable != FALSE); }
+	void OnClicked();
 };
+void EdDDX_Control(CEdDataExchange *pDX, const char *strId, CCtrlEditBoolean &ctrl);
 
-/////////////////////////////////////////////////////////////////////////////
 #endif  // CTRLEDITBOOLEAN_H

@@ -21,10 +21,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgInfoPgAnim dialog
 
-class CDlgInfoPgAnim : public CPropertyPage
+class CDlgInfoPgAnim : public CEdPropertyPage
 {
-	DECLARE_DYNCREATE(CDlgInfoPgAnim)
-
 // Construction
 public:
 	CDlgInfoPgAnim();
@@ -34,8 +32,6 @@ public:
   CUpdateable m_udAllValues;
   
 // Dialog Data
-	//{{AFX_DATA(CDlgInfoPgAnim)
-	enum { IDD = IDD_INFO_ANIMATION };
 	CString	m_strCurrentFrame;
 	CString	m_strFramesInAnim;
 	CString	m_strAnimName;
@@ -45,25 +41,20 @@ public:
 	CString	m_strNoOfAnimations;
 	CString	m_strNoOfFrames;
 	float	m_fAnimSpeed;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generate virtual function overrides
-	//{{AFX_VIRTUAL(CDlgInfoPgAnim)
 	public:
 	virtual BOOL OnSetActive();
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 	// Generated message map functions
-	//{{AFX_MSG(CDlgInfoPgAnim)
-	afx_msg void OnChangeAnimSpeed();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnChangeAnimSpeed();
+	ED_DECLARE_COMMANDS()
 
 };
 #endif // DLGINFOPGANIM

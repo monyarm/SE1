@@ -13,152 +13,67 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-// Modeler.cpp : Defines the class behaviors for the application.
-//
 
-#include "stdafx.h"
+#include "StdH.h"
 #include <Engine/Templates/Stock_CModelData.h>
 #include <Engine/Templates/Stock_CTextureData.h>
+#include <wx/filename.h>
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
+extern void SE1Embed_Modeler(void);
 
-// Macros used for ini i/o operations
-#define INI_READ( strname, def)                               \
-  wcscpy( strIni, theApp.GetProfileString( L"Modeler prefs", CString(strname), CString(def)))
-#define GET_FLAG( var)                                        \
-  if( wcscmp( strIni, L"YES") == 0)   var = TRUE;              \
-  else                          var = FALSE;
-#define GET_COLOR( var)                                       \
-  swscanf( strIni, L"0X%08x", &var);
-#define GET_INDEX( var)                                       \
-  swscanf( strIni, L"%d", &var);
-#define GET_FLOAT( var)                                       \
-  swscanf( strIni, L"%f", &var);
+ED_IMPLEMENT_APP(CModelerApp, "Modeler");
 
-#define SET_FLAG( var)                                        \
-  if( var) wcscpy( strIni, L"YES");                            \
-  else     wcscpy( strIni, L"NO");
-#define SET_COLOR( var)                                       \
-  swprintf( strIni, L"0x%08x", var);                            \
-  _wcsupr( strIni);
-#define SET_INDEX( var)                                       \
-  swprintf( strIni, L"%d", var);                                \
-  _wcsupr( strIni);
-#define SET_FLOAT( var)                                       \
-  swprintf( strIni, L"%f", var);                                \
-  _wcsupr( strIni);
-#define INI_WRITE( strname)                                   \
-  theApp.WriteProfileString( L"Modeler prefs", CString(strname), strIni)
+// the old "Modeler prefs" registry values, kept in the editor's preferences
+#define INI_READ( strname, def)  strIni = theApp.GetProfileString( "Modeler prefs", strname, def)
+#define GET_FLAG( var)           var = (strIni == "YES")
+#define GET_COLOR( var)          sscanf( strIni, "%x", &var)
+#define GET_INDEX( var)          sscanf( strIni, "%d", &var)
+#define GET_FLOAT( var)          sscanf( strIni, "%f", &var)
+#define SET_FLAG( var)           strIni = (var) ? "YES" : "NO"
+#define SET_COLOR( var)          strIni.PrintF( "0X%08X", var)
+#define SET_INDEX( var)          strIni.PrintF( "%d", var)
+#define SET_FLOAT( var)          strIni.PrintF( "%f", var)
+#define INI_WRITE( strname)      theApp.WriteProfileString( "Modeler prefs", strname, strIni)
 
 BOOL GetFlagFromProfile( CTString strVarName, BOOL bDefault)
 {
-  CTString strDefault;
-  if( bDefault) strDefault = "YES";
-  else          strDefault = "NO";
-  CTString strTemp = CStringA(theApp.GetProfileString( L"Modeler prefs", CString(strVarName), CString(strDefault)));
-  if( strTemp == "YES") return TRUE;
-  return FALSE;
-};
+  return theApp.GetProfileString( "Modeler prefs", strVarName, bDefault ? "YES" : "NO") == "YES";
+}
 
 void SetFlagToProfile( CTString strVarName, BOOL bValue)
 {
-  if( bValue) theApp.WriteProfileString( L"Modeler prefs", CString(strVarName), L"YES");
-  else        theApp.WriteProfileString( L"Modeler prefs", CString(strVarName), L"NO");
-};
+  theApp.WriteProfileString( "Modeler prefs", strVarName, bValue ? "YES" : "NO");
+}
 
 INDEX GetIndexFromProfile( CTString strVarName, INDEX iDefault)
 {
-  CTString strDefault;
-  strDefault.PrintF("%d", iDefault);
-  CTString strTemp = CStringA(theApp.GetProfileString( L"Modeler prefs", CString(strVarName), CString(strDefault)));
-  INDEX iValue;
-  sscanf( strTemp, "%d", &iValue);
-  return iValue;
-};
+  return theApp.GetProfileInt( "Modeler prefs", strVarName, iDefault);
+}
 
 void SetIndexToProfile( CTString strVarName, INDEX iValue)
 {
-  CTString strTemp;
-  strTemp.PrintF("%d", iValue);
-  theApp.WriteProfileString( L"Modeler prefs", CString(strVarName), CString(strTemp));
-};
+  theApp.WriteProfileInt( "Modeler prefs", strVarName, iValue);
+}
 
 COLOR GetColorFromProfile( CTString strVarName, COLOR colDefault)
 {
-  CTString strDefault;
-  strDefault.PrintF("0x%08x", colDefault);
-  CTString strTemp = CStringA(theApp.GetProfileString( L"Modeler prefs", CString(strVarName), CString(strDefault)));
-  COLOR colValue;
-  sscanf( strTemp, "0x%08x", &colValue);
+  const CTString strTemp = theApp.GetProfileString( "Modeler prefs", strVarName, CTString(0, "0x%08x", colDefault));
+  COLOR colValue = colDefault;
+  sscanf( strTemp, "%x", &colValue);
   return colValue;
-};
+}
 
 void SetColorToProfile( CTString strVarName, COLOR colValue)
 {
-  CTString strTemp;
-  strTemp.PrintF("0x%08x", colValue);
-  theApp.WriteProfileString( L"Modeler prefs", CString(strVarName), CString(strTemp));
-};
-
-/////////////////////////////////////////////////////////////////////////////
-// CModelerApp
-
-BEGIN_MESSAGE_MAP(CModelerApp, CWinApp)
-	//{{AFX_MSG_MAP(CModelerApp)
-	ON_COMMAND(ID_APP_ABOUT, OnAppAbout)
-	ON_COMMAND(ID_FILE_NEW, OnFileNew)
-	ON_COMMAND(ID_FILE_OPEN, OnFileOpen)
-	ON_COMMAND(ID_FILE_PREFERENCES, OnFilePreferences)
-	//}}AFX_MSG_MAP
-	// Standard file based document commands
-	ON_COMMAND(ID_FILE_OPEN, CWinApp::OnFileOpen)
-	// Standard print setup command
-	ON_COMMAND(ID_FILE_PRINT_SETUP, CWinApp::OnFilePrintSetup)
-END_MESSAGE_MAP()
-
-/////////////////////////////////////////////////////////////////////////////
-
-UINT APIENTRY ModelerFileRequesterHook( HWND hdlg, UINT uiMsg, WPARAM wParam,	LPARAM lParam)
-{
-  if( uiMsg == WM_INITDIALOG)
-  {
-    CRect rectMainFrame, rectFileReqPos, rectFileReqNewPos;
-    CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-    LONG left, top;
-    
-    GetWindowRect( GetParent( hdlg), rectFileReqPos);
-    pMainFrame->GetWindowRect( rectMainFrame);
-    
-    left = (rectMainFrame.right - rectMainFrame.left)/2
-                             - rectFileReqPos.Width()/2;
-    top = (rectMainFrame.bottom - rectMainFrame.top)/2
-                             - rectFileReqPos.Height()/2;
-    MoveWindow( GetParent( hdlg), left, top,
-                rectFileReqPos.Width(), rectFileReqPos.Height(), TRUE);
-  }
-  return 0;
+  theApp.WriteProfileString( "Modeler prefs", strVarName, CTString(0, "0x%08x", colValue));
 }
 
-/////////////////////////////////////////////////////////////////////////////
-// CModelerApp construction
-
-CModelerApp::CModelerApp()
-{
-  m_bRefreshPatchPalette = FALSE;
-  m_OnIdlePaused = FALSE;
-  m_pLampModelData = NULL;
-  m_pFloorModelData = NULL;
-  m_pCollisionBoxModelData = NULL;
-  m_ptdCollisionBoxTexture = NULL;
-  m_ptdLamp = NULL;
-  m_ptdFloorTexture = NULL;
-  m_pfntFont = NULL;
-}
+ED_BEGIN_COMMANDS(CModelerApp)
+	ED_COMMAND(ID_APP_ABOUT, OnAppAbout)
+	ED_COMMAND(ID_FILE_NEW, OnFileNew)
+	ED_COMMAND(ID_FILE_OPEN, OnFileOpen)
+	ED_COMMAND(ID_FILE_PREFERENCES, OnFilePreferences)
+ED_END_COMMANDS()
 
 CBcgTexture::CBcgTexture()
 {
@@ -169,465 +84,306 @@ CBcgTexture::~CBcgTexture()
 {
 }
 
+CModelerApp::CModelerApp()
+{
+  m_bRefreshPatchPalette = FALSE;
+  m_bFirstTimeStarted = FALSE;
+  m_OnIdlePaused = FALSE;
+  m_bChangeDisplayModeInProgress = FALSE;
+  m_pLampModelData = NULL;
+  m_LampModelObject = NULL;
+  m_pFloorModelData = NULL;
+  m_pFloorModelObject = NULL;
+  m_pCollisionBoxModelData = NULL;
+  m_pCollisionBoxModelObject = NULL;
+  m_ptdCollisionBoxTexture = NULL;
+  m_ptdLamp = NULL;
+  m_ptdFloorTexture = NULL;
+  m_pfntFont = NULL;
+  m_iApi = GAT_OGL;
+}
+
 CModelerApp::~CModelerApp()
 {
-  if( m_pLampModelData != NULL)
-  {
-    _pModelStock->Release( m_pLampModelData);
-    delete m_LampModelObject;
+}
+
+// the editor models (lamp, floor, collision box): an object with its texture
+static void LoadEditorModel_t( const char *strModel, const char *strTexture,
+  CModelData *&pmd, CModelObject *&pmo, CTextureData *&ptd)
+{
+  pmd = _pModelStock->Obtain_t( CTString(strModel));
+  pmo = new CModelObject;
+  pmo->SetData( pmd);
+  pmo->SetAnim( 0);
+  ptd = _pTextureStock->Obtain_t( CTString(strTexture));
+  pmo->mo_toTexture.SetData( ptd);
+}
+
+static void ReleaseEditorModel( CModelData *&pmd, CModelObject *&pmo, CTextureData *&ptd)
+{
+  if( pmo != NULL) { delete pmo; pmo = NULL; }
+  if( pmd != NULL) { _pModelStock->Release( pmd); pmd = NULL; }
+  if( ptd != NULL) { _pTextureStock->Release( ptd); ptd = NULL; }
+}
+
+bool CModelerApp::EdInit(void)
+{
+  if( !EdLoadResources( SE1Embed_Modeler, "Modeler", "Modeler.xrc")) return false;
+  _pShell->Execute( "include \"Scripts\\Modeler_startup.ini\"");
+  m_iApi = GetProfileInt( "Display modes", "SED Gfx API", GAT_OGL);
+  m_bFirstTimeStarted = GetProfileInt( "Modeler prefs", "Started before", 0) == 0;
+  WriteProfileInt( "Modeler prefs", "Started before", 1);
+  m_Preferences.ReadFromIniFile();
+
+  CTString strIni;
+  INDEX iWorkingTexturesCt = GetProfileInt( "Modeler prefs", "Modeler working textures count", -1);
+  for( INDEX i=0; i<iWorkingTexturesCt; i++) {
+    INI_READ( CTString(0, "Working texture %02d", i), "");
+    if( strIni != "") AddModelerWorkingTexture( strIni);
   }
-  
-  if( m_pCollisionBoxModelData != NULL)
-  {
-    _pModelStock->Release( m_pCollisionBoxModelData);
-    delete m_pCollisionBoxModelObject;
-    m_pCollisionBoxModelObject = NULL;
+  INDEX iWorkingPatchesCt = GetProfileInt( "Modeler prefs", "Modeler working patches count", -1);
+  for( INDEX i=0; i<iWorkingPatchesCt; i++) {
+    INI_READ( CTString(0, "Working patch %02d", i), "");
+    if( strIni != "") AddModelerWorkingPatch( strIni);
   }
 
-  if( m_pFloorModelData != NULL)
-  {
-    _pModelStock->Release( m_pFloorModelData);
-    delete m_pFloorModelObject;
-    m_pFloorModelObject = NULL;
+  try {
+    LoadEditorModel_t( "Models\\Editor\\Lamp.mdl", "Models\\Editor\\SpotLight.tex",
+                       m_pLampModelData, m_LampModelObject, m_ptdLamp);
+    LoadEditorModel_t( "Models\\Editor\\CollisionBox.mdl", "Models\\Editor\\CollisionBox.tex",
+                       m_pCollisionBoxModelData, m_pCollisionBoxModelObject, m_ptdCollisionBoxTexture);
+    LoadEditorModel_t( "Models\\Editor\\Floor.mdl", "Models\\Editor\\Floor.tex",
+                       m_pFloorModelData, m_pFloorModelObject, m_ptdFloorTexture);
+    _toSimpleModelShadow.SetData_t( CTString("Textures\\Effects\\Shadow\\SimpleModelShadow.tex"));
+  } catch( const char *err_str) {
+    // report it and carry on without them
+    EdMessageBox( EdWx(err_str), wxOK|wxICON_ERROR);
+    ReleaseEditorModel( m_pCollisionBoxModelData, m_pCollisionBoxModelObject, m_ptdCollisionBoxTexture);
+    ReleaseEditorModel( m_pLampModelData, m_LampModelObject, m_ptdLamp);
+    ReleaseEditorModel( m_pFloorModelData, m_pFloorModelObject, m_ptdFloorTexture);
   }
-  
-  if( m_ptdCollisionBoxTexture != NULL)
-  {
-    _pTextureStock->Release( m_ptdCollisionBoxTexture);
-    m_ptdCollisionBoxTexture = NULL;
-  }
+  m_pfntFont = _pfdDisplayFont;
 
-  if( m_ptdLamp != NULL)
-  {
-    _pTextureStock->Release( m_ptdLamp);
-    m_ptdLamp = NULL;
-  }
-  
-  if( m_ptdFloorTexture != NULL)
-  {
-    _pTextureStock->Release( m_ptdFloorTexture);
-    m_ptdFloorTexture = NULL;
-  }
-  
+  m_pMainWnd = new CMainFrame;
+  SetTopWindow( m_pMainWnd);
+  m_pMainWnd->m_StainsComboBox->Refresh();
+  m_pMainWnd->Maximize( !ed_bSelfTest);
+  m_pMainWnd->Show();
+  Bind( wxEVT_IDLE, &CModelerApp::OnIdle, this);
 
-  FORDELETELIST( CBcgTexture, wt_ListNode, m_WorkingTextures, litTex)
-  {
-    ASSERT( litTex->wt_TextureData != NULL);
+  // the documents on the command line
+  for( const std::string &strFile : EdFlagValues( "--open")) OpenDocument( CTString(strFile.c_str()));
+  for( const std::string &strFile : EdFlagValues( "--create")) CreateNewDocument( CTString(strFile.c_str()));
+  if( m_bFirstTimeStarted && !ed_bSelfTest) CallAfter( [this]() { OnFilePreferences(); });
+  return true;
+}
+
+void CModelerApp::EdExit(void)
+{
+  m_Preferences.WriteToIniFile();
+  WriteProfileInt( "Display modes", "SED Gfx API", m_iApi);
+  while( !m_apmdDocuments.empty()) CloseDocument( m_apmdDocuments.back(), FALSE);
+  while( !m_apsdScripts.empty()) CloseDocument( m_apsdScripts.back(), FALSE);
+  ReleaseEditorModel( m_pLampModelData, m_LampModelObject, m_ptdLamp);
+  ReleaseEditorModel( m_pCollisionBoxModelData, m_pCollisionBoxModelObject, m_ptdCollisionBoxTexture);
+  ReleaseEditorModel( m_pFloorModelData, m_pFloorModelObject, m_ptdFloorTexture);
+  FORDELETELIST( CBcgTexture, wt_ListNode, m_WorkingTextures, litTex) {
     _pTextureStock->Release( litTex->wt_TextureData);
     delete &litTex.Current();
   }
-
-  FORDELETELIST( CWorkingPatch, wp_ListNode, m_WorkingPatches, litPatch)
-  {
-    CTextureData *pTD = litPatch->wp_TextureData;
+  FORDELETELIST( CWorkingPatch, wp_ListNode, m_WorkingPatches, litPatch) {
     _pTextureStock->Release( litPatch->wp_TextureData);
     delete &litPatch.Current();
   }
-
-  SE_EndEngine();
 }
 
-
-/////////////////////////////////////////////////////////////////////////////
-// The one and only CModelerApp object
-
-CModelerApp theApp;
-
-/////////////////////////////////////////////////////////////////////////////
-// CModelerApp initialization
-
-BOOL CModelerApp::InitInstance()
+// --self-test: with a --open model, it is loaded and shown (the canvas test renders it)
+int CModelerApp::EdSelfTest(void)
 {
-  BOOL bResult;
-  CTSTREAM_BEGIN {
-    bResult = SubInitInstance();
-  } CTSTREAM_END;
-  return bResult;
+  const size_t ctAsked = EdFlagValues( "--open").size() + EdFlagValues( "--create").size();
+  if( ctAsked != m_apmdDocuments.size() + m_apsdScripts.size()) {
+    fprintf( stderr, "Modeler self-test: %d of %d documents opened\n",
+             (int)(m_apmdDocuments.size() + m_apsdScripts.size()), (int)ctAsked);
+    return 1;
+  }
+  INDEX iFailed = 0;
+  for( CModelerDoc *pDoc : m_apmdDocuments) {
+    const CModelData &md = pDoc->m_emEditModel.edm_md;
+    printf( "Modeler self-test: %s, %d frames, %d animations\n", (const char *)pDoc->GetPathName(),
+            md.md_FramesCt, md.GetAnimsCt());
+    // saved and loaded again, the model is the same
+    try {
+      const CTFileName fnmTemp = CTString( "Temp\\ModelerSelfTest.mdl");
+      pDoc->m_emEditModel.Save_t( fnmTemp);
+      CEditModel emLoaded;
+      emLoaded.Load_t( fnmTemp);
+      const CModelData &mdLoaded = emLoaded.edm_md;
+      if( mdLoaded.md_FramesCt != md.md_FramesCt || mdLoaded.md_VerticesCt != md.md_VerticesCt
+       || mdLoaded.md_MipCt != md.md_MipCt || mdLoaded.GetAnimsCt() != md.GetAnimsCt()) {
+        fprintf( stderr, "Modeler self-test: %s differs after saving and loading it\n", (const char *)pDoc->GetPathName());
+        iFailed++;
+      }
+    } catch( const char *strError) {
+      fprintf( stderr, "Modeler self-test: %s\n", strError);
+      iFailed++;
+    }
+  }
+  return iFailed;
 }
 
-BOOL CModelerApp::SubInitInstance()
-{
-  wchar_t strIni[ 128];
-	// Standard initialization
-	// If you are not using these features and wish to reduce the size
-	//  of your final executable, you should remove from the following
-	//  the specific initialization routines you do not need.
-
-#ifdef _AFXDLL
-	Enable3dControls();			// Call this when using MFC in a shared DLL
-#else
-	Enable3dControlsStatic();	// Call this when linking to MFC statically
-#endif
-
-  // settings will be saved into registry instead of ini file
-  SetRegistryKey( L"CroTeam");
-
-	LoadStdProfileSettings(8);  // Load standard INI file options (including MRU)
-
-	// Register the application's document templates.  Document templates
-	//  serve as the connection between documents, frame windows and views.
-
-	CMultiDocTemplate* pDocTemplate;
-	m_pdtModelDocTemplate = pDocTemplate = new CMultiDocTemplate(
-		IDR_MDLDOCTYPE,
-		RUNTIME_CLASS(CModelerDoc),
-		RUNTIME_CLASS(CChildFrame), // custom MDI child frame
-		RUNTIME_CLASS(CModelerView));
-	AddDocTemplate(pDocTemplate);
-  
-  m_pdtScriptTemplate = pDocTemplate = new CMultiDocTemplate(
-		IDR_SCRIPTDOCTYPE,
-		RUNTIME_CLASS(CScriptDoc),
-		RUNTIME_CLASS(CChildFrame), // custom MDI child frame
-		RUNTIME_CLASS(CScriptView));
-	AddDocTemplate(pDocTemplate);
-
-  // initialize engine, without network
-  SE_InitEngine("");  // DO NOT SPECIFY NAME HERE!
-  SE_LoadDefaultFonts();
-
-	// create main MDI Frame window
-	CMainFrame* pMainFrame = new CMainFrame;
-	if( !pMainFrame->LoadFrame(IDR_MAINFRAME)) return FALSE;
-  m_pMainWnd = pMainFrame;
-  
-  // set main window for engine
-  SE_UpdateWindowHandle( m_pMainWnd->m_hWnd);
-
-	// Enable drag/drop open
-	m_pMainWnd->DragAcceptFiles();
-
-	// Enable DDE Execute open
-	EnableShellOpen();
-	RegisterShellFileTypes(TRUE);
-
-	// Parse command line for standard shell commands, DDE, file open
-	CCommandLineInfo cmdInfo;
-	ParseCommandLine(cmdInfo);
-
-  // load startup script
-  _pShell->Execute( "include \"Scripts\\Modeler_startup.ini\"");
-  
-  m_iApi=GAT_OGL;
-  m_iApi=GetProfileInt(L"Display modes", L"SED Gfx API", GAT_OGL);
-  // (re)set default display mode
-  _pGfx->ResetDisplayMode((enum GfxAPIType) m_iApi);
-
-  m_Preferences.ReadFromIniFile();
-
-  // load background textures
-  INDEX iWorkingTexturesCt = theApp.GetProfileInt( L"Modeler prefs", 
-                                                   L"Modeler working textures count", -1);
-  if( iWorkingTexturesCt != -1) {
-    char strWTName[ 128];
-    for( INDEX i=0; i<iWorkingTexturesCt; i++) {
-      sprintf( strWTName, "Working texture %02d", i);
-      INI_READ( strWTName, "Error in INI .file!");
-      AddModelerWorkingTexture( CTString(CStringA(strIni)));
-    }
-  }
-  // load working patches
-  INDEX iWorkingPatchesCt = theApp.GetProfileInt( L"Modeler prefs", 
-                                                 L"Modeler working patches count", -1);
-  char strWPName[ 128];
-  for( INDEX i=0; i<iWorkingPatchesCt; i++) {
-    sprintf( strWPName, "Working patch %02d", i);
-    INI_READ( strWPName, "Error in INI .file!");
-    AddModelerWorkingPatch( CTString(CStringA(strIni)));
-  }
-  pMainFrame->m_StainsComboBox.Refresh();
-
-  // don't start new document automatically
-  cmdInfo.m_nShellCommand = CCommandLineInfo::FileNothing;
-  
-  // create temporary directory to contain copy/paste mapping all
-  CreateDirectoryA( _fnmApplicationPath + "Temp\\", NULL);
-  
-  // try to
-  try
-  { // load lamp model
-    DECLARE_CTFILENAME( fnLampName, "Models\\Editor\\Lamp.mdl");
-    m_pLampModelData = _pModelStock->Obtain_t( fnLampName);
-    m_LampModelObject = new CModelObject;
-    m_LampModelObject->SetData(m_pLampModelData);
-    m_LampModelObject->SetAnim( 0);
-    // load lamp's texture
-    DECLARE_CTFILENAME( fnLampTex, "Models\\Editor\\SpotLight.tex");
-    m_ptdLamp = _pTextureStock->Obtain_t( fnLampTex);
-    m_LampModelObject->mo_toTexture.SetData( m_ptdLamp); 
-
-    // load collision box model
-    DECLARE_CTFILENAME( fnCollisionBox, "Models\\Editor\\CollisionBox.mdl");
-    m_pCollisionBoxModelData = _pModelStock->Obtain_t( fnCollisionBox);
-    m_pCollisionBoxModelObject = new CModelObject;
-    m_pCollisionBoxModelObject->SetData(m_pCollisionBoxModelData);
-    m_pCollisionBoxModelObject->SetAnim( 0);
-    // load collision box's texture
-    DECLARE_CTFILENAME( fnCollisionBoxTex, "Models\\Editor\\CollisionBox.tex");
-    m_ptdCollisionBoxTexture = _pTextureStock->Obtain_t( fnCollisionBoxTex);
-    m_pCollisionBoxModelObject->mo_toTexture.SetData( m_ptdCollisionBoxTexture); 
-
-    // load floor model
-    DECLARE_CTFILENAME( fnFloor, "Models\\Editor\\Floor.mdl");
-    m_pFloorModelData = _pModelStock->Obtain_t( fnFloor);
-    m_pFloorModelObject = new CModelObject;
-    m_pFloorModelObject->SetData(m_pFloorModelData);
-    m_pFloorModelObject->SetAnim( 0);
-    // load collision box's texture
-    DECLARE_CTFILENAME( fnFloorTex, "Models\\Editor\\Floor.tex");
-    m_ptdFloorTexture = _pTextureStock->Obtain_t( fnFloorTex);
-    m_pFloorModelObject->mo_toTexture.SetData( m_ptdFloorTexture); 
-
-    DECLARE_CTFILENAME( fnShadowTex, "Textures\\Effects\\Shadow\\SimpleModelShadow.tex");
-    // setup simple model shadow texture
-    _toSimpleModelShadow.SetData_t( fnShadowTex);
-  }
-  catch( char *err_str)
-  { // report error and continue without models
-    AfxMessageBox( CString(err_str));
-
-    // if we allocated model object for collision box
-    if( m_pCollisionBoxModelObject != NULL) {
-      // delete it
-      delete m_pCollisionBoxModelObject;
-      m_pCollisionBoxModelObject = NULL;
-    }
-    // if we loaded collision box's texture
-    if( m_ptdCollisionBoxTexture != NULL) {
-      // release it and
-      _pTextureStock->Release( m_ptdCollisionBoxTexture);
-      m_ptdCollisionBoxTexture = NULL;
-    }
-
-    // if we loaded lamp's texture
-    if( m_ptdLamp != NULL) {
-      // release it and
-      _pTextureStock->Release( m_ptdLamp);
-      m_ptdLamp = NULL;
-    }
-
-    // if we allocated model object for floor
-    if( m_pFloorModelObject != NULL) {
-      // delete it
-      delete m_pFloorModelObject;
-      m_pFloorModelObject = NULL;
-    }
-    // if we loaded floor's texture
-    if( m_ptdFloorTexture != NULL) {
-      // release it and
-      _pTextureStock->Release( m_ptdFloorTexture);
-      m_ptdFloorTexture = NULL;
-    }
-  }
-
-  // assign system font
-  m_pfntFont = _pfdDisplayFont;
-
-  // Dispatch commands specified on the command line
-	if( !ProcessShellCommand(cmdInfo)) return FALSE;
-
-	// The main window has been initialized, so show and update it.
-  m_nCmdShow = SW_SHOWMAXIMIZED; // maximize main frame !!!
-	pMainFrame->ShowWindow(m_nCmdShow);
-	pMainFrame->UpdateWindow();
-
-  // if stating modeler for the first time
-  if( m_bFirstTimeStarted) {
-    // call preferences
-    OnFilePreferences();
-  }
-  
-  return TRUE;
-}
-
-/////////////////////////////////////////////////////////////////////////////
-// CAboutDlg dialog used for App About
-
-class CAboutDlg : public CDialog
+class CAboutDlg : public CEdDialog
 {
 public:
-	CAboutDlg();
-
-// Dialog Data
-	//{{AFX_DATA(CAboutDlg)
-	enum { IDD = IDD_ABOUTBOX };
-	//}}AFX_DATA
-
-	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CAboutDlg)
-	protected:
-	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
-
-// Implementation
-protected:
-	//{{AFX_MSG(CAboutDlg)
-		// No message handlers
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+  CAboutDlg() : CEdDialog( "IDD_ABOUTBOX") {}
 };
 
-CAboutDlg::CAboutDlg() : CDialog(CAboutDlg::IDD)
-{
-	//{{AFX_DATA_INIT(CAboutDlg)
-	//}}AFX_DATA_INIT
-}
-
-void CAboutDlg::DoDataExchange(CDataExchange* pDX)
-{
-	CDialog::DoDataExchange(pDX);
-	//{{AFX_DATA_MAP(CAboutDlg)
-	//}}AFX_DATA_MAP
-}
-
-BEGIN_MESSAGE_MAP(CAboutDlg, CDialog)
-	//{{AFX_MSG_MAP(CAboutDlg)
-		// No message handlers
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
-
-// App command to run the dialog
 void CModelerApp::OnAppAbout()
 {
 	CAboutDlg aboutDlg;
 	aboutDlg.DoModal();
 }
 
-/////////////////////////////////////////////////////////////////////////////
-// CModelerApp commands
-
 static TIME timeLastTick=TIME(0);
-BOOL CModelerApp::OnIdle(LONG lCount) 
+extern BOOL _bApplicationActive;
+
+// the engine's clock, then each model document's views and the main frame's bars
+void CModelerApp::OnIdle(wxIdleEvent &ev)
 {
-  if( _pTimer != NULL)
+  ev.Skip();
+  if( _pTimer == NULL || m_pMainWnd == NULL) return;
+  TIME timeCurrentTick = _pTimer->GetRealTimeTick();
+  if( (timeCurrentTick > timeLastTick) && !m_OnIdlePaused)
   {
-    TIME timeCurrentTick = _pTimer->GetRealTimeTick();
-    if( (timeCurrentTick > timeLastTick) && !m_OnIdlePaused)
-    {
-      _pTimer->SetCurrentTick( timeCurrentTick);
-      timeLastTick = timeCurrentTick;
-      POSITION pos = m_pdtModelDocTemplate->GetFirstDocPosition();
-
-      while (pos!=NULL) {
-        CModelerDoc *pmdCurrent = (CModelerDoc *)m_pdtModelDocTemplate->GetNextDoc(pos);
-        pmdCurrent->OnIdle();
-      }
-  
-      ((CMainFrame *)m_pMainWnd)->OnIdle( lCount);
-    }
+    _pTimer->SetCurrentTick( timeCurrentTick);
+    timeLastTick = timeCurrentTick;
+    for( CModelerDoc *pmdCurrent : m_apmdDocuments) pmdCurrent->OnIdle();
+    m_pMainWnd->OnIdle( 0);
   }
-
-  // if application is active
-  extern BOOL _bApplicationActive;
-  if (_bApplicationActive) {
-    // never release idle
-    return CWinApp::OnIdle(lCount) || TRUE;
-  // if application is inactive
-  } else {
-    // release idle when not needed
-    return CWinApp::OnIdle(lCount);
-  }
+  // animations keep the idle ticks coming while the app is active
+  if( _bApplicationActive) ev.RequestMore();
 }
 
-/////////////////////////////////////////////////////////////////////////////
+CModelerDoc *CModelerApp::FindModelDocument( const CTFileName &fnm)
+{
+  for( CModelerDoc *pDoc : m_apmdDocuments) {
+    if( pDoc->GetPathName() == fnm) return pDoc;
+  }
+  return NULL;
+}
+
+CModelerView *CModelerApp::ShowModelDocument( CModelerDoc *pDoc)
+{
+  m_apmdDocuments.push_back( pDoc);
+  CModelerView *pView = new CModelerView( m_pMainWnd->m_pNotebook, pDoc);
+  m_pMainWnd->AddDocumentPage( pView, pDoc);
+  pView->OnInitialUpdate();
+  return pView;
+}
+
+BOOL CModelerApp::CloseDocument( CEdDocument *pDoc, BOOL bAsk)
+{
+  if( bAsk && pDoc->IsModified()) {
+    const int iAnswer = EdMessageBoxA( CTString(0, "Save changes to %s?", (const char *)pDoc->GetTitle()),
+                                       "Modeler", MB_YESNOCANCEL|MB_ICONQUESTION);
+    if( iAnswer == IDCANCEL) return FALSE;
+    if( iAnswer == IDYES && !pDoc->DoFileSave()) return FALSE;
+  }
+  // the pages go first: the views refer to their document
+  std::vector<wxWindow *> apwndViews = pDoc->ed_apwndViews;
+  for( wxWindow *pwnd : apwndViews) m_pMainWnd->RemoveDocumentPage( pwnd);
+  m_apmdDocuments.erase( std::remove( m_apmdDocuments.begin(), m_apmdDocuments.end(), pDoc), m_apmdDocuments.end());
+  m_apsdScripts.erase( std::remove( m_apsdScripts.begin(), m_apsdScripts.end(), pDoc), m_apsdScripts.end());
+  delete pDoc;
+  return TRUE;
+}
+
+BOOL CModelerApp::OpenDocument( CTFileName fnFile)
+{
+  if( fnFile.FileExt() == ".scr")
+  {
+    CScriptDoc *pDoc = new CScriptDoc;
+    CScriptView *pView = new CScriptView( m_pMainWnd->m_pNotebook, pDoc);
+    if( !pDoc->OnOpenDocument( fnFile)) {
+      pView->Destroy();
+      delete pDoc;
+      return FALSE;
+    }
+    m_apsdScripts.push_back( pDoc);
+    m_pMainWnd->AddDocumentPage( pView, pDoc);
+    return TRUE;
+  }
+  CModelerDoc *pDoc = FindModelDocument( fnFile);
+  if( pDoc != NULL) {
+    m_pMainWnd->ActivateView( pDoc->GetFirstView());
+    return TRUE;
+  }
+  pDoc = new CModelerDoc;
+  if( !pDoc->OnOpenDocument( fnFile)) {
+    delete pDoc;
+    return FALSE;
+  }
+  pDoc->SetModifiedFlag( FALSE);
+  ShowModelDocument( pDoc);
+  return TRUE;
+}
+
+// a new model from a 3D object (making its script first) or from a script
 void CModelerApp::CreateNewDocument( CTFileName fnRequestedFile)
 {
   CTFileName fnMdlFile    = fnRequestedFile.FileDir() + fnRequestedFile.FileName() + ".mdl";
   CTFileName fnScriptFile = fnRequestedFile.FileDir() + fnRequestedFile.FileName() + ".scr";
-  
   if( fnRequestedFile.FileExt() != ".scr")
   {
-    if( GetFileAttributesA( _fnmApplicationPath + fnScriptFile) != -1)
+    if( FileExists( fnScriptFile))
     {
-      if( MessageBoxA( m_pMainWnd->m_hWnd, "Script file allready exists, "
-                                          "do you want to overwrite it?",
-                 "Warning !", MB_YESNO | MB_ICONWARNING |
-                 MB_DEFBUTTON1| MB_SYSTEMMODAL | MB_TOPMOST) == IDYES)
-      {
-        DeleteFileA( _fnmApplicationPath + fnScriptFile);
-      }
-      else
-      {
-        return;
-      }
+      if( EdMessageBoxA( "Script file allready exists, do you want to overwrite it?",
+                         "Warning !", MB_YESNO | MB_ICONWARNING) != IDYES) return;
     }
     CEditModel em;
-    
     try
     {
       em.CreateScriptFile_t( fnRequestedFile);
     }
-    catch( char *err_str)
+    catch( const char *err_str)
     {
-      AfxMessageBox( CString(err_str));
+      EdMessageBox( EdWx(err_str), wxOK|wxICON_ERROR);
       return;
     }
   }
-  else if( GetFileAttributesA( _fnmApplicationPath + fnMdlFile) != -1)
+  else if( FileExists( fnMdlFile))
   {
-    if( MessageBoxA( m_pMainWnd->m_hWnd, "Model file allready exists, do you want to "
-                    "overwrite it and loose all possible data describing mapping, "
-                    "colored polygons, patch positions, ... ?",
-                    "Warning !", MB_YESNO | MB_ICONWARNING | 
-                    MB_DEFBUTTON1| MB_SYSTEMMODAL | MB_TOPMOST) != IDYES)
-      return;
+    if( EdMessageBoxA( "Model file allready exists, do you want to overwrite it and loose all possible data "
+                       "describing mapping, colored polygons, patch positions, ... ?",
+                       "Warning !", MB_YESNO | MB_ICONWARNING) != IDYES) return;
   }
-
-  // Now we create document instance of type CModelerDoc
-  CDocument* pDocument = m_pdtModelDocTemplate->CreateNewDocument();
- 	if (pDocument == NULL)
-	{
-		TRACE0("CDocTemplate::CreateNewDocument returned NULL.\n");
-		AfxMessageBox(AFX_IDP_FAILED_TO_CREATE_DOC);
-		return;
-	}
-	ASSERT_VALID(pDocument);
-	
-  BOOL bAutoDelete = pDocument->m_bAutoDelete;
-	pDocument->m_bAutoDelete = FALSE;   // don't destroy if something goes wrong
-	CFrameWnd* pFrame = m_pdtModelDocTemplate->CreateNewFrame(pDocument, NULL);
-	pDocument->m_bAutoDelete = bAutoDelete;
-	if (pFrame == NULL)
-	{
-		AfxMessageBox(AFX_IDP_FAILED_TO_CREATE_DOC);
-		delete pDocument;       // explicit delete on error
-		return;
-	}
-	ASSERT_VALID(pFrame);
-
-  pDocument->SetModifiedFlag();
-  pDocument->SetPathName( CString(_fnmApplicationPath + fnMdlFile), FALSE);
-  pDocument->SetTitle( CString(fnMdlFile.FileName() + ".mdl"));       
-
+  CModelerDoc *pDoc = new CModelerDoc;
+  pDoc->SetPathName( fnMdlFile);
   char strError[ 256];
-  if( !((CModelerDoc *)pDocument)->CreateModelFromScriptFile( fnScriptFile, strError))
+  if( !pDoc->CreateModelFromScriptFile( fnScriptFile, strError))
   {
-  	pDocument->OnCloseDocument();       // explicit delete on error
-    AfxMessageBox( CString(strError));
-		return;
+    delete pDoc;
+    EdMessageBox( EdWx(strError), wxOK|wxICON_ERROR);
+    return;
   }
-	m_pdtModelDocTemplate->InitialUpdateFrame(pFrame, pDocument, TRUE);
+  pDoc->SetModifiedFlag();
+  ShowModelDocument( pDoc);
 }
 
 void CModelerApp::OnFileNew()
 {
-  // call file requester for opening documents
   CDynamicArray<CTFileName> afnCreateModel;
   _EngineGUI.FileRequester( "Create new model from 3D or script file",
     "3D objects and scripts\0*.lwo;*.obj;*.3ds;*.scr\0"
     FILTER_3DOBJ FILTER_LWO FILTER_OBJ FILTER_3DS FILTER_SCR FILTER_ALL FILTER_END,
     "Create model directory", "Models\\", "", &afnCreateModel);
-  // create new models
   FOREACHINDYNAMICARRAY( afnCreateModel, CTFileName, itModel)
   {
-    // create new models
     CreateNewDocument( itModel.Current());
   }
 }
-/////////////////////////////////////////////////////////////////////////////
-void CModelerApp::OnFileOpen() 
+
+void CModelerApp::OnFileOpen()
 {
-  // call file requester for opening documents
   CDynamicArray<CTFileName> afnOpenModel;
   _EngineGUI.FileRequester( "Open model or script file",
     "Model files (*.mdl)\0*.mdl\0"
@@ -635,98 +391,27 @@ void CModelerApp::OnFileOpen()
     "Model or script files (*.mdl; *.scr)\0*.mdl;*.scr\0"
     "All files (*.*)\0*.*\0\0",
     "Open model directory", "Models\\", "", &afnOpenModel);
-
-  // create new models
   FOREACHINDYNAMICARRAY( afnOpenModel, CTFileName, itModel)
   {
-    // we will use full file name to call OnOpenDocument()
-    CTFileName fnFullRequestedFile = _fnmApplicationPath + itModel.Current();
-    // choose right document template using file's extension
-    CDocTemplate *pDocTemplate = m_pdtModelDocTemplate;
-    BOOL bScriptDocument = FALSE;
-    if( fnFullRequestedFile.FileExt() == ".scr")
-    {
-      pDocTemplate = m_pdtScriptTemplate;
-      bScriptDocument = TRUE;
-    }
-
-    // Now we create document instance 
-    CDocument* pDocument = pDocTemplate->CreateNewDocument();
- 	  if (pDocument == NULL)
-	  {
-		  TRACE0("CDocTemplate::CreateNewDocument returned NULL.\n");
-		  AfxMessageBox(AFX_IDP_FAILED_TO_CREATE_DOC);
-		  return;
-	  }
-	  ASSERT_VALID(pDocument);
-	  
-    // Model documents must be opened before view creation
-    if( !bScriptDocument)
-    {
-      if( !pDocument->OnOpenDocument( CString(fnFullRequestedFile)))
-      {
-		    AfxMessageBox(AFX_IDP_FAILED_TO_CREATE_DOC);
-		    //delete pDocument;       // explicit delete on error
-		    return;
-      }
-    }
-  
-    // View creation
-    BOOL bAutoDelete = pDocument->m_bAutoDelete;
-	  pDocument->m_bAutoDelete = FALSE;   // don't destroy if something goes wrong
-	  CFrameWnd* pFrame = pDocTemplate->CreateNewFrame(pDocument, NULL);
-	  pDocument->m_bAutoDelete = bAutoDelete;
-	  if (pFrame == NULL)
-	  {
-		  AfxMessageBox(AFX_IDP_FAILED_TO_CREATE_DOC);
-		  delete pDocument;       // explicit delete on error
-		  return;
-	  }
-	  ASSERT_VALID(pFrame);
-
-    // Script documents must be opened after view creation
-    if( bScriptDocument)
-    {
-      if( !pDocument->OnOpenDocument( CString(fnFullRequestedFile)))
-      {
-		    AfxMessageBox(AFX_IDP_FAILED_TO_CREATE_DOC);
-		    delete pDocument;       // explicit delete on error
-		    return;
-      }
-    }
-
-    pDocument->SetModifiedFlag( FALSE);
-    pDocument->SetPathName( CString(fnFullRequestedFile), TRUE);
-    pDocument->SetTitle( CString(fnFullRequestedFile.FileName() + fnFullRequestedFile.FileExt()));
-	  pDocTemplate->InitialUpdateFrame(pFrame, pDocument, TRUE);
+    OpenDocument( itModel.Current());
   }
 }
 
-void CModelerApp::OnFilePreferences() 
+void CModelerApp::OnFilePreferences()
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
   CDlgPreferences dlg;
   if( dlg.DoModal() == IDOK)
-  { 
+  {
     m_Preferences = dlg.m_Prefs;
-    // change wiew's background texture
     CModelerView *pModelerView = CModelerView::GetActiveView();
     if( pModelerView != NULL) {
       pModelerView->m_fnBcgTexture = dlg.m_Prefs.ap_DefaultWinBcgTexture;
     }
     pModelerView = CModelerView::GetActiveMappingNormalView();
     if( pModelerView != NULL) {
-      CModelerDoc *pDoc = pModelerView->GetDocument();
-      pDoc->UpdateAllViews( NULL);
+      pModelerView->GetDocument()->UpdateAllViews( NULL);
     }
   }
-}
-
-int CModelerApp::ExitInstance() 
-{
-  m_Preferences.WriteToIniFile();
-  WriteProfileInt(L"Display modes", L"SED Gfx API", m_iApi);
-	return CWinApp::ExitInstance();
 }
 
 BOOL CModelerApp::AddModelerWorkingTexture( CTFileName fnTexName)
@@ -738,9 +423,9 @@ BOOL CModelerApp::AddModelerWorkingTexture( CTFileName fnTexName)
   {
     pNewWT->wt_TextureData = _pTextureStock->Obtain_t( fnTexName);
   }
-  catch( char *err_str)
+  catch( const char *err_str)
   {
-    MessageBoxA( m_pMainWnd->m_hWnd, err_str, "Warning!", MB_OK|MB_ICONHAND|MB_SYSTEMMODAL);
+    EdMessageBoxA( err_str, "Warning!", MB_OK|MB_ICONHAND|MB_SYSTEMMODAL);
     if( pNewWT != NULL) delete pNewWT;
     return FALSE;
   }
@@ -757,8 +442,8 @@ BOOL CModelerApp::AddModelerWorkingPatch( CTFileName fnPatchName)
     if( itPatch->wp_FileName == fnPatchName)
     {
       char achrMessage[ 256];
-      sprintf( achrMessage, "Working patch \"%s\" already exists.", (CTString&)fnPatchName);
-      AfxMessageBox( CString(achrMessage));
+      sprintf( achrMessage, "Working patch \"%s\" already exists.", (const char *)fnPatchName);
+      EdMessageBox(EdWx(achrMessage), wxOK|wxICON_ERROR);
       return FALSE;
     }
   }
@@ -769,9 +454,9 @@ BOOL CModelerApp::AddModelerWorkingPatch( CTFileName fnPatchName)
   {
     pNewWP->wp_TextureData = _pTextureStock->Obtain_t( pNewWP->wp_FileName);
   }
-  catch( char *err_str)
+  catch( const char *err_str)
   {
-    MessageBoxA( m_pMainWnd->m_hWnd, err_str, "Warning!", MB_OK|MB_ICONHAND|MB_SYSTEMMODAL);
+    EdMessageBoxA( err_str, "Warning!", MB_OK|MB_ICONHAND|MB_SYSTEMMODAL);
     delete pNewWP;
     return FALSE;
   }
@@ -829,10 +514,9 @@ CAppPrefs::~CAppPrefs()
 {
 }
 
-// Modeler ini read function for preferences
 void CAppPrefs::ReadFromIniFile()
 {
-  wchar_t strIni[ 128];
+  CTString strIni;
   
   INI_READ( "Copy existing window preferences", "NO");
   GET_FLAG( ap_CopyExistingWindowPrefs);
@@ -877,15 +561,14 @@ void CAppPrefs::ReadFromIniFile()
   GET_COLOR( ap_MappingWinBcgColor);
 
   INI_READ( "Default background texture", "");
-  ap_DefaultWinBcgTexture = CTString(CStringA(strIni));
+  ap_DefaultWinBcgTexture = strIni;
   
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
 }
 
 // Modeler ini write function for preferences
 void CAppPrefs::WriteToIniFile()
 {
-  wchar_t strIni[ 128];
+  CTString strIni;
   
   SET_FLAG( ap_CopyExistingWindowPrefs);
   INI_WRITE( "Copy existing window preferences");
@@ -929,65 +612,43 @@ void CAppPrefs::WriteToIniFile()
   SET_COLOR( ap_MappingWinBcgColor);
   INI_WRITE( "Mapping view win bcg color");
 
-  wcscpy( strIni, CString(ap_DefaultWinBcgTexture));
+  strIni = ap_DefaultWinBcgTexture;
   INI_WRITE( "Default background texture");
   
   // Now for working textures
   INDEX iWorkingTexturesCt = theApp.m_WorkingTextures.Count();
-  theApp.WriteProfileInt( L"Modeler prefs", L"Modeler working textures count",
+  theApp.WriteProfileInt( "Modeler prefs", "Modeler working textures count",
                          iWorkingTexturesCt);
   INDEX iWTCt = 0;
   FOREACHINLIST( CBcgTexture, wt_ListNode, theApp.m_WorkingTextures, it_wt)
   {
     char strWTName[ 128];
     sprintf( strWTName, "Working texture %02d", iWTCt);
-    theApp.WriteProfileString( L"Modeler prefs", CString(strWTName), CString(it_wt->wt_FileName));
+    theApp.WriteProfileString( "Modeler prefs", CString(strWTName), CString(it_wt->wt_FileName));
     iWTCt++;
   }
   
   // And now for patches....
   INDEX iWorkingPatchesCt = theApp.m_WorkingPatches.Count();
-  theApp.WriteProfileInt( L"Modeler prefs", L"Modeler working patches count",
+  theApp.WriteProfileInt( "Modeler prefs", "Modeler working patches count",
                          iWorkingPatchesCt);
   INDEX iWPCt = 0;
   FOREACHINLIST( CWorkingPatch, wp_ListNode, theApp.m_WorkingPatches, it_wp)
   {
     char strWPName[ 128];
     sprintf( strWPName, "Working patch %02d", iWPCt);
-    theApp.WriteProfileString( L"Modeler prefs", CString(strWPName), CString(it_wp->wp_FileName));
+    theApp.WriteProfileString( "Modeler prefs", CString(strWPName), CString(it_wp->wp_FileName));
     iWPCt++;
   }
 }
 
-int CModelerApp::Run() 
-{
-  int iResult;
-  CTSTREAM_BEGIN {
-    iResult=CWinApp::Run();
-  } CTSTREAM_END;
-	return CWinApp::Run();
-}
-
 CModelerView* CModelerApp::GetActiveView(void)
 {
-  CModelerView *res;
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-  res = DYNAMIC_DOWNCAST(CModelerView, pMainFrame->GetActiveFrame()->GetActiveView());
-  return res;
+  return m_pMainWnd != NULL ? m_pMainWnd->GetActiveModelView() : NULL;
 }
 
 CModelerDoc *CModelerApp::GetDocument()
 {
-  // obtain current view ptr
   CModelerView *pModelerView = GetActiveView();
-  // if view does not exist, return
-  if( pModelerView == NULL)
-  {
-    return NULL;
-  }
-  // obtain document ptr
-  CModelerDoc *pDoc = pModelerView->GetDocument();
-  // return it
-  return pDoc;
+  return pModelerView != NULL ? pModelerView->GetDocument() : NULL;
 }
-

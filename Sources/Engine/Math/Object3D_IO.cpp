@@ -38,7 +38,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #undef W
 #undef NONE
 
-void FillConversionArrays_t(const FLOATmatrix3D &mTransform);
 void ClearConversionArrays( void);
 void RemapVertices(BOOL bAsOpened);
 
@@ -202,8 +201,75 @@ void CObject3D::BatchLoading_t(BOOL bOn)
   }
   _bBatchLoading = bOn;
 #else
-  throw("3D Exploration is disabled in this build.");
+  // loading needs no setup with a reader hook
 #endif
+}
+
+void (*_pfnRead3DMesh_t)(const UBYTE *pubData, SLONG slSize, const CTString &strExt, CObject3DMesh &mesh) = NULL;
+
+// the conversion arrays from a mesh: the transform applied (and the engine's axes),
+// triangles flipped when it mirrors, grouped by material
+static void FillConversionArrays_t(const CObject3DMesh &mesh, const FLOATmatrix3D &mTransform)
+{
+  const FLOATmatrix3D &m = mTransform;
+  FLOAT fDet =
+    m(1,1)*(m(2,2)*m(3,3)-m(2,3)*m(3,2))+
+    m(1,2)*(m(2,3)*m(3,1)-m(2,1)*m(3,3))+
+    m(1,3)*(m(2,1)*m(3,2)-m(2,2)*m(3,1));
+  BOOL bFlipped = fDet<0;
+
+  INDEX ctVertices = mesh.m_avVertices.Count();
+  avVertices.New(ctVertices);
+  for( INDEX iVtx=0; iVtx<ctVertices; iVtx++)
+  {
+    avVertices[iVtx] = mesh.m_avVertices[iVtx]*mTransform;
+    avVertices[iVtx](1) = -avVertices[iVtx](1);
+    avVertices[iVtx](3) = -avVertices[iVtx](3);
+  }
+  INDEX ctTextureVertices = mesh.m_avTextureVertices.Count();
+  avTextureVertices.New(ctTextureVertices);
+  for( INDEX iTVtx=0; iTVtx<ctTextureVertices; iTVtx++)
+  {
+    avTextureVertices[iTVtx] = mesh.m_avTextureVertices[iTVtx];
+  }
+
+  INDEX ctTriangles = mesh.m_atTriangles.Count();
+  actTriangles.New(ctTriangles);
+  // the materials in the mesh's order, each with its triangles
+  INDEX ctMaterials = Max( mesh.m_amMaterials.Count(), (INDEX)1);
+  for( INDEX iMat=0; iMat<ctMaterials; iMat++)
+  {
+    ConversionMaterial *pcmNew = new ConversionMaterial;
+    pcmNew->cm_ulTag = iMat;
+    if( iMat < mesh.m_amMaterials.Count()) {
+      pcmNew->cm_strName = mesh.m_amMaterials[iMat].m_strName;
+      pcmNew->cm_colColor = mesh.m_amMaterials[iMat].m_colColor;
+    } else {
+      pcmNew->cm_strName = "Default";
+      pcmNew->cm_colColor = C_GRAY;
+    }
+    acmMaterials.Add( pcmNew);
+  }
+  acmMaterials.Lock();
+  for( INDEX iTriangle=0; iTriangle<ctTriangles; iTriangle++)
+  {
+    const CObject3DMesh::Triangle &t = mesh.m_atTriangles[iTriangle];
+    ConversionTriangle &ctTriangle = actTriangles[iTriangle];
+    for( INDEX i=0; i<3; i++) {
+      const INDEX iFrom = bFlipped ? 2-i : i;
+      if( t.t_iVtx[iFrom]<0 || t.t_iVtx[iFrom]>=ctVertices) {
+        acmMaterials.Unlock();
+        ThrowF_t("Triangle %d uses vertex %d of %d.", iTriangle, t.t_iVtx[iFrom], ctVertices);
+      }
+      ctTriangle.ct_iVtx[i] = t.t_iVtx[iFrom];
+      ctTriangle.ct_iTVtx[i] = Clamp( t.t_iTVtx[iFrom], (INDEX)0, Max( ctTextureVertices-1, (INDEX)0));
+    }
+    ctTriangle.ct_iMaterial = Clamp( t.t_iMaterial, (INDEX)0, ctMaterials-1);
+    INDEX *piNewTriangle = new INDEX(1);
+    *piNewTriangle = iTriangle;
+    acmMaterials[ ctTriangle.ct_iMaterial].ms_Polygons.Add( piNewTriangle);
+  }
+  acmMaterials.Unlock();
 }
 
 void CObject3D::LoadAny3DFormat_t(
@@ -211,196 +277,50 @@ void CObject3D::LoadAny3DFormat_t(
   const FLOATmatrix3D &mTransform,
   enum LoadType ltLoadType/*= LT_NORMAL*/)
 {
-#if USE_E3D
-  BOOL bWasOn = _bBatchLoading;
+  if( _pfnRead3DMesh_t == NULL) {
+    ThrowF_t("Unable to load 3D object %s: this program reads no 3D files.", (const char *)fnmFileName);
+  }
+  // the file's bytes, wherever in the content it is
+  CTFileStream strm;
+  strm.Open_t( fnmFileName);
+  const SLONG slSize = strm.GetStreamSize();
+  CStaticArray<UBYTE> aubData;
+  aubData.New( Max( slSize, (SLONG)1));
+  strm.Read_t( &aubData[0], slSize);
+  strm.Close();
+  CObject3DMesh mesh;
+  CTString strExt = fnmFileName.FileExt();
+  for( char *pch = (char *)(const char *)strExt; *pch != 0; pch++) *pch = (char)tolower((unsigned char)*pch);
   try {
-    if (!_bBatchLoading) {
-      BatchLoading_t(TRUE);
-    }
-    // call file load with file's full path name
-    CTString strFile = _fnmApplicationPath+fnmFileName;
-    char acFile[MAX_PATH];
-    wsprintf(acFile,"%s",strFile);
-    e3_LoadFile(_hwnd, acFile);
-    _pe3Scene=e3_GetScene(_hwnd);    
-    // if scene is successefuly loaded
-    if(_pe3Scene != NULL)
+    _pfnRead3DMesh_t( &aubData[0], slSize, strExt, mesh);
+    switch( ltLoadType)
     {
-      _pe3Object = _pe3Scene->GetObject3d( 0);
-      // use different methods to convert into Object3D
-      switch( ltLoadType)
+    case LT_NORMAL:
+      FillConversionArrays_t( mesh, mTransform);
+      ConvertArraysToO3D();
+      break;
+    case LT_OPENED:
+      FillConversionArrays_t( mesh, mTransform);
+      RemapVertices(TRUE);
+      ConvertArraysToO3D();
+      break;
+    case LT_UNWRAPPED: {
+      FLOATmatrix3D mOne;
+      mOne.Diagonal(1.0f);
+      FillConversionArrays_t( mesh, mOne);
+      if( avTextureVertices.Count() == 0)
       {
-      case LT_NORMAL:
-        FillConversionArrays_t(mTransform);
-        ConvertArraysToO3D();
-        break;
-      case LT_OPENED:
-        FillConversionArrays_t(mTransform);
-        RemapVertices(TRUE);
-        ConvertArraysToO3D();
-        break;
-      case LT_UNWRAPPED:
-        FLOATmatrix3D mOne;
-        mOne.Diagonal(1.0f);
-        FillConversionArrays_t(mOne);
-        if( avTextureVertices.Count() == 0)
-        {
-    		  ThrowF_t("Unable to import mapping from 3D object because it doesn't contain mapping coordinates.");
-        }
-
-        RemapVertices(FALSE);
-        ConvertArraysToO3D();
-        break;
+        ThrowF_t("Unable to import mapping from 3D object because it doesn't contain mapping coordinates.");
       }
-      ClearConversionArrays();
-    }
-    else 
-    {
-		  ThrowF_t("Unable to load 3D object: %s", (const char *)fnmFileName);
-    }
-  
-    if (!bWasOn) {
-      BatchLoading_t(FALSE);
+      RemapVertices(FALSE);
+      ConvertArraysToO3D();
+      break; }
     }
   } catch (const char *) {
-    if (!bWasOn) {
-      BatchLoading_t(FALSE);
-    }
+    ClearConversionArrays();
     throw;
   }
-#endif
-}
-
-
-/*
- * Converts data from Exploration3D format into arrays used for conversion to O3D
- */
-void FillConversionArrays_t(const FLOATmatrix3D &mTransform)
-{
-#if USE_E3D
-  // all polygons must be triangles
-  if(_pe3Object->_facecount != 0)
-  {
-    throw("Error: Not all polygons are triangles!");
-  }
-
-  // check if we need flipping (if matrix is flipping, polygons need to be flipped)
-  const FLOATmatrix3D &m = mTransform;
-  FLOAT fDet = 
-    m(1,1)*(m(2,2)*m(3,3)-m(2,3)*m(3,2))+
-    m(1,2)*(m(2,3)*m(3,1)-m(2,1)*m(3,3))+
-    m(1,3)*(m(2,1)*m(3,2)-m(2,2)*m(3,1));
-  FLOAT bFlipped = fDet<0;
-
-  // ------------  Convert object vertices (coordinates)
-  INDEX ctVertices = _pe3Object->pointcount;
-  avVertices.New(ctVertices);
-  // copy vertices
-  for( INDEX iVtx=0; iVtx<ctVertices; iVtx++)
-  {
-    avVertices[iVtx] = ((FLOAT3D &)_pe3Object->points[iVtx])*mTransform;
-    avVertices[iVtx](1) = -avVertices[iVtx](1);
-    avVertices[iVtx](3) = -avVertices[iVtx](3);
-  }
-
-  // ------------ Convert object's mapping vertices (texture vertices)
-  INDEX ctTextureVertices = _pe3Object->txtcount;
-  avTextureVertices.New(ctTextureVertices);
-  // copy texture vertices
-  for( INDEX iTVtx=0; iTVtx<ctTextureVertices; iTVtx++)
-  {
-    avTextureVertices[iTVtx] = (FLOAT2D &)_pe3Object->txtpoints[iTVtx];
-  }
-  
-  // ------------ Organize triangles as list of surfaces
-  // allocate triangles
-  INDEX ctTriangles = _pe3Object->facecount;
-  actTriangles.New(ctTriangles);
-
-  acmMaterials.Lock();
-  
-  // sort triangles per surfaces
-  for( INDEX iTriangle=0; iTriangle<ctTriangles; iTriangle++)
-  {
-    ConversionTriangle &ctTriangle = actTriangles[iTriangle];
-    e3_TFACE *pe3Triangle = _pe3Object->GetFace( iTriangle);
-    // copy vertex indices
-    if (bFlipped) {
-      ctTriangle.ct_iVtx[0] = pe3Triangle->v[2];
-      ctTriangle.ct_iVtx[1] = pe3Triangle->v[1];
-      ctTriangle.ct_iVtx[2] = pe3Triangle->v[0];
-    } else {
-      ctTriangle.ct_iVtx[0] = pe3Triangle->v[0];
-      ctTriangle.ct_iVtx[1] = pe3Triangle->v[1];
-      ctTriangle.ct_iVtx[2] = pe3Triangle->v[2];
-    }
-    // copy texture vertex indices
-    if (bFlipped) {
-      ctTriangle.ct_iTVtx[0] = pe3Triangle->t[2];
-      ctTriangle.ct_iTVtx[1] = pe3Triangle->t[1];
-      ctTriangle.ct_iTVtx[2] = pe3Triangle->t[0];
-    } else {
-      ctTriangle.ct_iTVtx[0] = pe3Triangle->t[0];
-      ctTriangle.ct_iTVtx[1] = pe3Triangle->t[1];
-      ctTriangle.ct_iTVtx[2] = pe3Triangle->t[2];
-    }
-
-    // obtain material
-    e3_MATERIAL *pe3Mat = pe3Triangle->material;
-    BOOL bNewMaterial = TRUE;
-    // attach triangle into one material
-    for( INDEX iMat=0; iMat<acmMaterials.Count(); iMat++)
-    {
-      // if this material already exist in array of materu
-      if( acmMaterials[ iMat].cm_ulTag == (ULONG) pe3Mat)
-      {
-        // set index of surface
-        ctTriangle.ct_iMaterial = iMat;
-        // add triangle into surface list of triangles
-        INDEX *piNewTriangle = new INDEX(1);
-        *piNewTriangle = iTriangle;
-        acmMaterials[ iMat].ms_Polygons.Add( piNewTriangle);
-        bNewMaterial = FALSE;
-        continue;
-      }
-    }
-    // if material hasn't been added yet
-    if( bNewMaterial)
-    {
-      // add new material
-      ConversionMaterial *pcmNew = new ConversionMaterial;
-      acmMaterials.Unlock();
-      acmMaterials.Add( pcmNew);
-      acmMaterials.Lock();
-      // set polygon's material index 
-      INDEX iNewMaterial = acmMaterials.Count()-1;
-      ctTriangle.ct_iMaterial = iNewMaterial;
-      // add triangle into new surface's list of triangles
-      INDEX *piNewTriangle = new INDEX(1);
-      *piNewTriangle = iTriangle;
-      acmMaterials[ iNewMaterial].ms_Polygons.Add( piNewTriangle);
-      
-      // remember recognition tag (ptr)
-      pcmNew->cm_ulTag = (ULONG) pe3Mat;
-
-      // ---------- Set material's name
-      // if not default material
-      if( pe3Mat != NULL && pe3Mat->name != NULL)
-      {
-        acmMaterials[iNewMaterial].cm_strName = CTString(pe3Mat->name);
-        // get color
-        COLOR colColor = CLR_CLRF( pe3Mat->GetDiffuse().rgb());
-        acmMaterials[iNewMaterial].cm_colColor = colColor;
-      }
-      else
-      {
-        acmMaterials[iNewMaterial].cm_strName = "Default";
-        acmMaterials[iNewMaterial].cm_colColor = C_GRAY;
-      }
-    }
-  }
-  acmMaterials.Unlock();
-#endif
+  ClearConversionArrays();
 }
 
 void ClearConversionArrays( void)

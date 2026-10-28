@@ -77,8 +77,13 @@ an editor sees the base game and the mods a level uses in the game's load order:
 once, checks it and quits. File dialogs browse the game's content (every folder and
 archive of the load order as one tree) and return game-relative paths. Each editor's Content dialog reorders and turns off the
 game's content, saved where the game's own content menu saves it. Preferences go to
-`editors.toml` in the config directory. Ported so far: `RCon <host> <port>
-[password]`, the dedicated server's remote console.
+`editors.toml` in the config directory. What an editor writes goes into the last
+`--folder` (the mod being edited), and is read from there first. Ported so far:
+
+- `Modeler`: models (`.mdl`) from scripts (`.scr`) and their frames (LightWave
+  `.lwo`, Wavefront `.obj`, 3D Studio `.3ds`); `--create <file>` makes a model as
+  File/New does.
+- `RCon <host> <port> [password]`, the dedicated server's remote console.
 
 ## Layout
 

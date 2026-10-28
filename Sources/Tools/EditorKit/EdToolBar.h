@@ -13,6 +13,9 @@
 wxAuiToolBar *EdLoadToolBar(wxWindow *pwndParent, const char *strName,
   const std::function<wxControl *(wxAuiToolBar *, const char *strId)> &fnControl = nullptr);
 
+// a PNG of the embedded resources ("memory:<editor>/<file>.png")
+wxBitmap EdLoadBitmap(const wxString &strPath);
+
 // Tools show MFC's checked state: every tool can be checked, and one whose update
 // handler never checks it is unchecked again after a click (call from the click).
 void EdToolClicked(wxAuiToolBar *ptb, int iId);

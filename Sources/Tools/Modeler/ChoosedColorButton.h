@@ -13,46 +13,15 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-// ChoosedColorButton.h : header file
-//
-
 #ifndef CHOOSED_COLOR_BUTTON_H
 #define CHOOSED_COLOR_BUTTON_H 1
 
-/////////////////////////////////////////////////////////////////////////////
-// CChoosedColorButton window
-
-class CChoosedColorButton : public CButton
+// the colour chosen in the palette; a click toggles the colouring mode
+class CChoosedColorButton : public CEdOwnerDrawButton
 {
-// Construction
 public:
-	CChoosedColorButton();
-
-// Attributes
-public:
-
-// Operations
-public:
-
-// Overrides
-	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CChoosedColorButton)
-	public:
-	virtual void DrawItem(LPDRAWITEMSTRUCT lpDrawItemStruct);
-	//}}AFX_VIRTUAL
-
-// Implementation
-public:
-	virtual ~CChoosedColorButton();
-
-	// Generated message map functions
-protected:
-	//{{AFX_MSG(CChoosedColorButton)
-	afx_msg void OnLButtonDown(UINT nFlags, CPoint point);
-	//}}AFX_MSG
-
-	DECLARE_MESSAGE_MAP()
+  void DrawItem(wxDC &dc, const wxRect &rc) override;
+	void OnLButtonDown(UINT nFlags, wxPoint point) override;
 };
 
-/////////////////////////////////////////////////////////////////////////////
 #endif // CHOOSED_COLOR_BUTTON_H

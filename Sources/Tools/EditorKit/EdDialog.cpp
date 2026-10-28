@@ -1,7 +1,9 @@
 #include "EdDialog.h"
+#include "EdOwnerDraw.h"
 #include <wx/xrc/xmlres.h>
 #include <wx/spinctrl.h>
 #include <wx/slider.h>
+#include <wx/xml/xml.h>
 
 wxWindow *CEdDataExchange::Control(const char *strName)
 {
@@ -105,6 +107,11 @@ void EdDDX_CBIndex(CEdDataExchange *pDX, const char *strId, INDEX &i)
   if (pic == NULL) return;
   if (pDX->m_bSaveAndValidate) i = pic->GetSelection(); else pic->SetSelection(i);
 }
+void EdDDX_Control(CEdDataExchange *pDX, const char *strId, CEdOwnerDrawButton &button)
+{
+  if (!button.IsAttached() && !button.Attach(pDX->m_pDlgWnd, strId)) pDX->Control(strId);
+}
+
 void EdDDX_Slider(CEdDataExchange *pDX, const char *strId, INDEX &i)
 {
   wxSlider *psl = wxDynamicCast(pDX->Control(strId), wxSlider);
@@ -143,6 +150,13 @@ void CEdDialog::OnButton(wxCommandEvent &ev)
 {
   if (EdHandle(ev)) return;
   if (ev.GetId() == wxID_OK) OnOK(); else OnCancel();
+}
+
+bool CEdDialog::Create(wxWindow *pwndParent)
+{
+  if (!LoadTemplate(pwndParent)) return false;
+  TransferDataToWindow();
+  return true;
 }
 
 void CEdDialog::OnOK(void)
@@ -200,6 +214,12 @@ bool CEdPropertyPage::LoadTemplate(wxWindow *pwndParent)
     return false;
   }
   SetName(ed_strTemplate);
+  // the template's caption names its tab
+  if (const wxXmlNode *pnode = wxXmlResource::Get()->GetResourceNode(ed_strTemplate)) {
+    for (const wxXmlNode *p = pnode->GetChildren(); p != NULL; p = p->GetNext()) {
+      if (p->GetName() == "title") SetLabel(p->GetNodeContent());
+    }
+  }
   EdBindCommands(this);
   CEdDataExchange dx(this, false);
   DoDataExchange(&dx);

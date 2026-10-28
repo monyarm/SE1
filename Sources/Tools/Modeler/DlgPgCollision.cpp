@@ -16,23 +16,13 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgPgCollision.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgCollision property page
-
-IMPLEMENT_DYNCREATE(CDlgPgCollision, CPropertyPage)
-
-CDlgPgCollision::CDlgPgCollision() : CPropertyPage(CDlgPgCollision::IDD)
+CDlgPgCollision::CDlgPgCollision() : CEdPropertyPage("IDD_INFO_COLLISION")
 {
-	//{{AFX_DATA_INIT(CDlgPgCollision)
 	m_fWidth = 0.0f;
 	m_fHeight = 0.0f;
 	m_fLenght = 0.0f;
@@ -43,7 +33,6 @@ CDlgPgCollision::CDlgPgCollision() : CPropertyPage(CDlgPgCollision::IDD)
 	m_strCollisionBoxName = _T("");
 	m_strCollisionBoxIndex = _T("");
 	m_bCollideAsBox = FALSE;
-	//}}AFX_DATA_INIT
 
   theApp.m_pPgInfoCollision = this;
 }
@@ -87,12 +76,12 @@ void CDlgPgCollision::DoDataExchange(CDataExchange* pDX)
     m_strCollisionBoxName = achrString;
 
     // enable all controls
-    GetDlgItem( IDC_STATIC_WIDTH)->EnableWindow( TRUE);
-    GetDlgItem( IDC_EDIT_WIDTH)->EnableWindow( TRUE);
-    GetDlgItem( IDC_STATIC_HEIGHT)->EnableWindow( TRUE);
-    GetDlgItem( IDC_EDIT_HEIGHT)->EnableWindow( TRUE);
-    GetDlgItem( IDC_STATIC_LENGHT)->EnableWindow( TRUE);
-    GetDlgItem( IDC_EDIT_LENGHT)->EnableWindow( TRUE);
+    GetDlgItem( IDC_STATIC_WIDTH)->Enable( TRUE);
+    GetDlgItem( IDC_EDIT_WIDTH)->Enable( TRUE);
+    GetDlgItem( IDC_STATIC_HEIGHT)->Enable( TRUE);
+    GetDlgItem( IDC_EDIT_HEIGHT)->Enable( TRUE);
+    GetDlgItem( IDC_STATIC_LENGHT)->Enable( TRUE);
+    GetDlgItem( IDC_EDIT_LENGHT)->Enable( TRUE);
 
     m_bCollideAsBox = pDoc->m_emEditModel.edm_md.md_bCollideAsCube;
     // if we are colliding using sphere approximation
@@ -103,8 +92,8 @@ void CDlgPgCollision::DoDataExchange(CDataExchange* pDX)
         m_EqualityRadio = 0;
         if( !m_bCollideAsBox)
         {
-          GetDlgItem( IDC_STATIC_HEIGHT)->EnableWindow( FALSE);
-          GetDlgItem( IDC_EDIT_HEIGHT)->EnableWindow( FALSE);
+          GetDlgItem( IDC_STATIC_HEIGHT)->Enable( FALSE);
+          GetDlgItem( IDC_EDIT_HEIGHT)->Enable( FALSE);
           m_fHeight = m_fWidth;
         }
         break;
@@ -114,8 +103,8 @@ void CDlgPgCollision::DoDataExchange(CDataExchange* pDX)
         m_EqualityRadio = 1;
         if( !m_bCollideAsBox)
         {
-          GetDlgItem( IDC_STATIC_LENGHT)->EnableWindow( FALSE);
-          GetDlgItem( IDC_EDIT_LENGHT)->EnableWindow( FALSE);
+          GetDlgItem( IDC_STATIC_LENGHT)->Enable( FALSE);
+          GetDlgItem( IDC_EDIT_LENGHT)->Enable( FALSE);
           m_fLenght = m_fWidth;
         }
         break;
@@ -125,8 +114,8 @@ void CDlgPgCollision::DoDataExchange(CDataExchange* pDX)
         m_EqualityRadio = 2;
         if( !m_bCollideAsBox)
         {
-          GetDlgItem( IDC_STATIC_LENGHT)->EnableWindow( FALSE);
-          GetDlgItem( IDC_EDIT_LENGHT)->EnableWindow( FALSE);
+          GetDlgItem( IDC_STATIC_LENGHT)->Enable( FALSE);
+          GetDlgItem( IDC_EDIT_LENGHT)->Enable( FALSE);
           m_fLenght = m_fHeight;
         }
         break;
@@ -139,9 +128,6 @@ void CDlgPgCollision::DoDataExchange(CDataExchange* pDX)
     // mark that the values have been updated to reflect the state of the view
     m_udAllValues.MarkUpdated();
   }
-    
-  CPropertyPage::DoDataExchange(pDX);
-	//{{AFX_DATA_MAP(CDlgPgCollision)
 	DDX_SkyFloat(pDX, IDC_EDIT_WIDTH, m_fWidth);
 	DDX_SkyFloat(pDX, IDC_EDIT_HEIGHT, m_fHeight);
 	DDX_SkyFloat(pDX, IDC_EDIT_LENGHT, m_fLenght);
@@ -152,7 +138,6 @@ void CDlgPgCollision::DoDataExchange(CDataExchange* pDX)
 	DDX_Text(pDX, IDC_COLLISION_BOX_NAME, m_strCollisionBoxName);
 	DDX_Text(pDX, IDC_COLLISION_BOX_INDEX, m_strCollisionBoxIndex);
 	DDX_Check(pDX, IDC_COLLIDE_AS_BOX, m_bCollideAsBox);
-	//}}AFX_DATA_MAP
 
   // if transfering data from dialog to document
   if( pDX->m_bSaveAndValidate)
@@ -167,24 +152,24 @@ void CDlgPgCollision::DoDataExchange(CDataExchange* pDX)
         {
           iEqualityType = HEIGHT_EQ_WIDTH;
           CString strWidth;
-          GetDlgItem( IDC_EDIT_WIDTH)->GetWindowText(strWidth);
-          GetDlgItem( IDC_EDIT_HEIGHT)->SetWindowText(strWidth);
+          strWidth = EdCT( dynamic_cast<wxTextEntry *>( GetDlgItem( IDC_EDIT_WIDTH))->GetValue());
+          dynamic_cast<wxTextEntry *>( GetDlgItem( IDC_EDIT_HEIGHT))->ChangeValue( EdWx( strWidth));
           break;
         }
         case 1:
         {
           iEqualityType = LENGTH_EQ_WIDTH;
           CString strWidth;
-          GetDlgItem( IDC_EDIT_WIDTH)->GetWindowText(strWidth);
-          GetDlgItem( IDC_EDIT_LENGHT)->SetWindowText( strWidth );
+          strWidth = EdCT( dynamic_cast<wxTextEntry *>( GetDlgItem( IDC_EDIT_WIDTH))->GetValue());
+          dynamic_cast<wxTextEntry *>( GetDlgItem( IDC_EDIT_LENGHT))->ChangeValue( EdWx( strWidth));
           break;
         }
         case 2:
         {
           iEqualityType = LENGTH_EQ_HEIGHT;
           CString strHeight;
-          GetDlgItem( IDC_EDIT_HEIGHT)->GetWindowText(strHeight);
-          GetDlgItem( IDC_EDIT_LENGHT)->SetWindowText( strHeight);
+          strHeight = EdCT( dynamic_cast<wxTextEntry *>( GetDlgItem( IDC_EDIT_HEIGHT))->GetValue());
+          dynamic_cast<wxTextEntry *>( GetDlgItem( IDC_EDIT_LENGHT))->ChangeValue( EdWx( strHeight));
           break;
         }
         default:
@@ -224,26 +209,24 @@ void CDlgPgCollision::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgPgCollision, CPropertyPage)
-	//{{AFX_MSG_MAP(CDlgPgCollision)
-	ON_EN_CHANGE(IDC_EDIT_WIDTH, OnChangeEditWidth)
-	ON_EN_CHANGE(IDC_EDIT_HEIGHT, OnChangeEditHeight)
-	ON_EN_CHANGE(IDC_EDIT_LENGHT, OnChangeEditLenght)
-	ON_EN_CHANGE(IDC_EDIT_XCENTER, OnChangeEditXCenter)
-	ON_EN_CHANGE(IDC_EDIT_YDOWN, OnChangeEditYDown)
-	ON_EN_CHANGE(IDC_EDIT_ZCENTER, OnChangeEditZCenter)
-	ON_BN_CLICKED(IDC_H_EQ_W, OnHEqW)
-	ON_BN_CLICKED(IDC_L_EQ_W, OnLEqW)
-	ON_BN_CLICKED(IDC_L_EQ_H, OnLEqH)
-	ON_BN_CLICKED(IDC_ADD_COLLISION_BOX, OnAddCollisionBox)
-	ON_EN_CHANGE(IDC_COLLISION_BOX_NAME, OnChangeCollisionBoxName)
-	ON_BN_CLICKED(IDC_NEXT_COLLISION_BOX, OnNextCollisionBox)
-	ON_BN_CLICKED(IDC_PREVIOUS_COLLISION_BOX, OnPreviousCollisionBox)
-	ON_BN_CLICKED(IDC_REMOVE_COLLISION_BOX, OnRemoveCollisionBox)
-	ON_BN_CLICKED(IDC_COLLIDE_AS_BOX, OnCollideAsBox)
-	ON_BN_CLICKED(IDC_ALLIGN_TO_SIZE, OnAllignToSize)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgPgCollision)
+	ED_TEXT_CHANGE(IDC_EDIT_WIDTH, OnChangeEditWidth)
+	ED_TEXT_CHANGE(IDC_EDIT_HEIGHT, OnChangeEditHeight)
+	ED_TEXT_CHANGE(IDC_EDIT_LENGHT, OnChangeEditLenght)
+	ED_TEXT_CHANGE(IDC_EDIT_XCENTER, OnChangeEditXCenter)
+	ED_TEXT_CHANGE(IDC_EDIT_YDOWN, OnChangeEditYDown)
+	ED_TEXT_CHANGE(IDC_EDIT_ZCENTER, OnChangeEditZCenter)
+	ED_COMMAND(IDC_H_EQ_W, OnHEqW)
+	ED_COMMAND(IDC_L_EQ_W, OnLEqW)
+	ED_COMMAND(IDC_L_EQ_H, OnLEqH)
+	ED_COMMAND(IDC_ADD_COLLISION_BOX, OnAddCollisionBox)
+	ED_TEXT_CHANGE(IDC_COLLISION_BOX_NAME, OnChangeCollisionBoxName)
+	ED_COMMAND(IDC_NEXT_COLLISION_BOX, OnNextCollisionBox)
+	ED_COMMAND(IDC_PREVIOUS_COLLISION_BOX, OnPreviousCollisionBox)
+	ED_COMMAND(IDC_REMOVE_COLLISION_BOX, OnRemoveCollisionBox)
+	ED_COMMAND(IDC_COLLIDE_AS_BOX, OnCollideAsBox)
+	ED_COMMAND(IDC_ALLIGN_TO_SIZE, OnAllignToSize)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgCollision message handlers

@@ -16,33 +16,23 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // PaletteDialog.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CPaletteDialog dialog
 
 
 CPaletteDialog::CPaletteDialog(CWnd* pParent /*=NULL*/)
-	: CDialog(CPaletteDialog::IDD, pParent)
+	: CEdDialog("IDD_COLORS_PALETTE", pParent)
 {
-	//{{AFX_DATA_INIT(CPaletteDialog)
 	m_ColorName = _T("");
 	m_ModeString = _T("");
-	//}}AFX_DATA_INIT
   m_LastViewUpdated = NULL;
 }
 
 void CPaletteDialog::DoDataExchange(CDataExchange* pDX)
 {
-	CDialog::DoDataExchange(pDX);
-  
   CModelerView *pModelerView = CModelerView::GetActiveView();
   if( !pDX->m_bSaveAndValidate)
   {
@@ -64,8 +54,6 @@ void CPaletteDialog::DoDataExchange(CDataExchange* pDX)
       m_ColorName = "";
     }
   }
-
-	//{{AFX_DATA_MAP(CPaletteDialog)
 	DDX_Control(pDX, IDC_CURRENT_COLOR, m_ChoosedColorButton);
 	DDX_Control(pDX, IDC_PICK_COLOR, m_PickColor);
 	DDX_Control(pDX, IDC_COLOR_PALETTE_BUTTON9, m_ColorPaletteButton9);
@@ -103,36 +91,29 @@ void CPaletteDialog::DoDataExchange(CDataExchange* pDX)
 	DDX_Text(pDX, IDC_EDIT_COLOR_NAME, m_ColorName);
 	DDV_MaxChars(pDX, m_ColorName, 32);
 	DDX_Text(pDX, IDC_MODE, m_ModeString);
-	//}}AFX_DATA_MAP
 
   if( pDX->m_bSaveAndValidate)
   {
     if( pModelerView != NULL)
     {
       pModelerView->m_ModelObject.SetColorName( pModelerView->m_iChoosedColor, 
-                                                CTString(CStringA(m_ColorName)));
+                                                m_ColorName);
       pModelerView->GetDocument()->SetModifiedFlag();
     }
   }
 }
 
-BEGIN_MESSAGE_MAP(CPaletteDialog, CDialog)
-	//{{AFX_MSG_MAP(CPaletteDialog)
-	ON_EN_CHANGE(IDC_EDIT_COLOR_NAME, OnChangeEditColorName)
-	//}}AFX_MSG_MAP
-  ON_COMMAND_RANGE(IDC_COLOR_PALETTE_BUTTON_BASE, IDC_COLOR_PALETTE_BUTTON_END, OnColorPalleteButton)
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CPaletteDialog)
+	ED_TEXT_CHANGE(IDC_EDIT_COLOR_NAME, OnChangeEditColorName)
+  // ED_WM ON_COMMAND_RANGE(IDC_COLOR_PALETTE_BUTTON_BASE, IDC_COLOR_PALETTE_BUTTON_END, OnColorPalleteButton)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CPaletteDialog message handlers
 
 BOOL CPaletteDialog::OnInitDialog() 
 {
-	CDialog::OnInitDialog();
-	
-  HICON hIcon = AfxGetApp()->LoadIcon(IDI_PICK);
-  ASSERT( hIcon != NULL);
-  m_PickColor.SetIcon( hIcon);
+  m_PickColor.SetIcon( EdLoadBitmap( "memory:Modeler/IDI_PICK.png"));
 	
 	return TRUE;  // return TRUE unless you set the focus to a control
 	              // EXCEPTION: OCX Property Pages should return FALSE
@@ -140,7 +121,6 @@ BOOL CPaletteDialog::OnInitDialog()
 
 void CPaletteDialog::OnColorPalleteButton(UINT nID)
 {
-  INDEX m_iChoosedColor = nID - IDC_COLOR_PALETTE_BUTTON_BASE;
 }
 
 BOOL CPaletteDialog::OnIdle(LONG lCount)

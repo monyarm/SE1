@@ -23,7 +23,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "ChoosedColorButton.h"
 #include "PaletteButton.h"
 
-class CPaletteDialog : public CDialog
+class CPaletteDialog : public CEdDialog
 {
 // Construction
 public:
@@ -31,8 +31,6 @@ public:
   BOOL OnIdle(LONG lCount);
 	CPaletteDialog(CWnd* pParent = NULL);   // standard constructor
 // Dialog Data
-	//{{AFX_DATA(CPaletteDialog)
-	enum { IDD = IDD_COLORS_PALETTE };
 	CChoosedColorButton	m_ChoosedColorButton;
 	CButton	m_PickColor;
 	CPaletteButton	m_ColorPaletteButton9;
@@ -69,29 +67,24 @@ public:
 	CPaletteButton	m_ColorPaletteButton1;
 	CString	m_ColorName;
 	CString	m_ModeString;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CPaletteDialog)
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 
 	// Generated message map functions
-	//{{AFX_MSG(CPaletteDialog)
 	virtual BOOL OnInitDialog();
-	afx_msg void OnChangeEditColorName();
-	//}}AFX_MSG
+	void OnChangeEditColorName();
 
-  afx_msg void OnColorPalleteButton(UINT nID);
-  afx_msg void OnUpdateColorPalleteButton(CCmdUI* pCmdUI);
+  void OnColorPalleteButton(UINT nID);
+  void OnUpdateColorPalleteButton(EdCmdUI* pCmdUI);
   
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
 
 #endif // COLORS_PALLETE_DIALOG_H

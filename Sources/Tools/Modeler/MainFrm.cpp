@@ -13,1077 +13,612 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-// MainFrm.cpp : implementation of the CMainFrame class
-//
-
-#include "stdafx.h"
+#include "StdH.h"
 #include <Engine/Templates/Stock_CTextureData.h>
-
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
+#include <wx/progdlg.h>
 
 ENGINE_API extern INDEX snd_iFormat;
+BOOL _bApplicationActive = TRUE;
 
+ED_BEGIN_COMMANDS(CMainFrame)
+	ED_COMMAND(ID_VIEW_ANIMCONTROL, OnViewAnimControl)
+	ED_UPDATE(ID_VIEW_ANIMCONTROL, OnUpdateViewAnimControl)
+	ED_UPDATE(ID_VIEW_INFO, OnUpdateShowInfo)
+	ED_COMMAND(ID_VIEW_INFO, OnViewInfo)
+	ED_COMMAND(ID_VIEW_COLOR_PALETTE, OnViewColorPalette)
+	ED_UPDATE(ID_VIEW_COLOR_PALETTE, OnUpdateViewColorPalette)
+	ED_COMMAND(ID_FILE_CREATE_TEXTURE, OnFileCreateTexture)
+	ED_COMMAND(ID_VIEW_TEXTURECONTROL, OnViewTexturecontrol)
+	ED_UPDATE(ID_VIEW_TEXTURECONTROL, OnUpdateViewTexturecontrol)
+	ED_COMMAND(ID_VIEW_MIPLIGHTCONTROL, OnViewMiplightcontrol)
+	ED_UPDATE(ID_VIEW_MIPLIGHTCONTROL, OnUpdateViewMiplightcontrol)
+	ED_COMMAND(ID_VIEW_SCRIPTCONTROL, OnViewScriptcontrol)
+	ED_UPDATE(ID_VIEW_SCRIPTCONTROL, OnUpdateViewScriptcontrol)
+	ED_COMMAND(ID_VIEW_RENDERCONTROL, OnViewRendercontrol)
+	ED_UPDATE(ID_VIEW_RENDERCONTROL, OnUpdateViewRendercontrol)
+	ED_COMMAND(ID_VIEW_STAINSCONTROL, OnViewStainscontrol)
+	ED_UPDATE(ID_VIEW_STAINSCONTROL, OnUpdateViewStainscontrol)
+	ED_COMMAND(ID_STAINS_ADD, OnStainsAdd)
+	ED_COMMAND(ID_STAINS_REMOVE, OnStainsRemove)
+	ED_COMMAND(ID_VIEW_PATCHES_PALETTE, OnViewPatchesPalette)
+	ED_UPDATE(ID_STAINS_REMOVE, OnUpdateStainsRemove)
+	ED_COMMAND(ID_VIEW_ROTATE, OnViewRotate)
+	ED_UPDATE(ID_VIEW_ROTATE, OnUpdateViewRotate)
+	ED_COMMAND(ID_TOGGLE_ALL_BARS, OnToggleAllBars)
+	ED_COMMAND(ID_VIEW_MAPPING, OnViewMapping)
+	ED_UPDATE(ID_VIEW_MAPPING, OnUpdateViewMapping)
+	ED_COMMAND(ID_EDIT_SPECULAR, OnEditSpecular)
+	ED_COMMAND(ID_CREATE_REFLECTION_TEXTURE, OnCreateReflectionTexture)
+	ED_COMMAND(ID_VIEW_FXCONTROL, OnViewFxcontrol)
+	ED_UPDATE(ID_VIEW_FXCONTROL, OnUpdateViewFxcontrol)
+	ED_COMMAND(ID_WINDOW_TOGGLEMAX, OnWindowTogglemax)
+	ED_COMMAND(ID_TESSELLATE_LESS, OnTessellateLess)
+	ED_COMMAND(ID_TESSELLATE_MORE, OnTessellateMore)
+	ED_COMMAND(ID_FILE_SAVE, OnFileSave)
+	ED_UPDATE(ID_FILE_SAVE, OnUpdateHasDocument)
+	ED_COMMAND(ID_FILE_SAVE_AS, OnFileSaveAs)
+	ED_UPDATE(ID_FILE_SAVE_AS, OnUpdateHasDocument)
+	ED_COMMAND(ID_FILE_CLOSE, OnFileClose)
+	ED_COMMAND(ID_WINDOW_CLOSE, OnFileClose)
+	ED_UPDATE(ID_FILE_CLOSE, OnUpdateHasDocument)
+	ED_COMMAND(ID_APP_EXIT, OnAppExit)
+	ED_COMMAND(ID_NEXT_PANE, OnNextPane)
+	ED_COMMAND(ID_PREV_PANE, OnPrevPane)
+ED_END_COMMANDS()
 
-/////////////////////////////////////////////////////////////////////////////
-// CMainFrame
-
-extern UINT APIENTRY ModelerFileRequesterHook( HWND hdlg, UINT uiMsg, WPARAM wParam,	LPARAM lParam);
-
-IMPLEMENT_DYNAMIC(CMainFrame, CMDIFrameWnd)
-
-BEGIN_MESSAGE_MAP(CMainFrame, CMDIFrameWnd)
-	//{{AFX_MSG_MAP(CMainFrame)
-	ON_WM_CREATE()
-	ON_WM_CLOSE()
-	ON_COMMAND(ID_VIEW_ANIMCONTROL, OnViewAnimControl)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_ANIMCONTROL, OnUpdateViewAnimControl)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_INFO, OnUpdateShowInfo)
-	ON_COMMAND(ID_VIEW_INFO, OnViewInfo)
-	ON_COMMAND(ID_VIEW_COLOR_PALETTE, OnViewColorPalette)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_COLOR_PALETTE, OnUpdateViewColorPalette)
-	ON_COMMAND(ID_FILE_CREATE_TEXTURE, OnFileCreateTexture)
-	ON_COMMAND(ID_VIEW_TEXTURECONTROL, OnViewTexturecontrol)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_TEXTURECONTROL, OnUpdateViewTexturecontrol)
-	ON_COMMAND(ID_VIEW_MIPLIGHTCONTROL, OnViewMiplightcontrol)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_MIPLIGHTCONTROL, OnUpdateViewMiplightcontrol)
-	ON_COMMAND(ID_VIEW_SCRIPTCONTROL, OnViewScriptcontrol)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_SCRIPTCONTROL, OnUpdateViewScriptcontrol)
-	ON_COMMAND(ID_VIEW_RENDERCONTROL, OnViewRendercontrol)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_RENDERCONTROL, OnUpdateViewRendercontrol)
-	ON_WM_CANCELMODE()
-	ON_WM_INITMENU()
-	ON_COMMAND(ID_VIEW_STAINSCONTROL, OnViewStainscontrol)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_STAINSCONTROL, OnUpdateViewStainscontrol)
-	ON_COMMAND(ID_STAINS_ADD, OnStainsAdd)
-	ON_COMMAND(ID_STAINS_REMOVE, OnStainsRemove)
-	ON_COMMAND(ID_VIEW_PATCHES_PALETTE, OnViewPatchesPalette)
-	ON_UPDATE_COMMAND_UI(ID_STAINS_REMOVE, OnUpdateStainsRemove)
-	ON_COMMAND(ID_VIEW_ROTATE, OnViewRotate)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_ROTATE, OnUpdateViewRotate)
-	ON_COMMAND(ID_TOGGLE_ALL_BARS, OnToggleAllBars)
-	ON_COMMAND(ID_VIEW_MAPPING, OnViewMapping)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_MAPPING, OnUpdateViewMapping)
-	ON_WM_ACTIVATEAPP()
-	ON_COMMAND(ID_EDIT_SPECULAR, OnEditSpecular)
-	ON_COMMAND(ID_CREATE_REFLECTION_TEXTURE, OnCreateReflectionTexture)
-	ON_COMMAND(ID_HELP_FINDER, OnHelpFinder)
-	ON_COMMAND(ID_VIEW_FXCONTROL, OnViewFxcontrol)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_FXCONTROL, OnUpdateViewFxcontrol)
-	ON_COMMAND(ID_WINDOW_TOGGLEMAX, OnWindowTogglemax)
-	ON_COMMAND(ID_TESSELLATE_LESS, OnTessellateLess)
-	ON_COMMAND(ID_TESSELLATE_MORE, OnTessellateMore)
-	//}}AFX_MSG_MAP
-
-  // Global help commands - modified to use html-help
-	//ON_COMMAND(ID_HELP_FINDER, CMDIFrameWnd::OnHelpFinder)
-	ON_COMMAND(ID_DEFAULT_HELP, OnHelpFinder)
-	ON_COMMAND(ID_HELP, OnHelpFinder)
-	ON_COMMAND(ID_CONTEXT_HELP, CMDIFrameWnd::OnContextHelp)
-END_MESSAGE_MAP()
-
-static UINT indicators[] =
+// the engine's progress reports while a model is made from its script
+static void SetProgressMessage( char *strMessage)
 {
-	ID_SEPARATOR,           // status line indicator
-	ID_SEPARATOR,
-	ID_INDICATOR_CAPS,
-	ID_INDICATOR_NUM,
-	ID_INDICATOR_SCRL,
-};
-
-/////////////////////////////////////////////////////////////////////////////
-// sets message for modeler's "new progress dialog"
-void SetProgressMessage( char *strMessage)
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
+  if( pMainFrame->m_pProgress != NULL) pMainFrame->m_pProgress->Update( 0, EdWx(strMessage));
+}
+static void SetProgressRange( INDEX iProgresSteps)
 {
-	CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-  pMainFrame->m_NewProgress.m_strNewMessage = CTString( strMessage);
-  pMainFrame->m_NewProgress.UpdateData( FALSE);
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
+  pMainFrame->m_ctProgressSteps = Max( iProgresSteps, (INDEX)1);
+  if( pMainFrame->m_pProgress != NULL) pMainFrame->m_pProgress->SetRange( pMainFrame->m_ctProgressSteps);
+}
+static void SetProgressState( INDEX iCurrentStep)
+{
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
+  if( pMainFrame->m_pProgress != NULL) {
+    pMainFrame->m_pProgress->Update( Clamp( iCurrentStep, (INDEX)0, pMainFrame->m_ctProgressSteps));
+  }
 }
 
-// sets range of modeler's "new progress dialog"
-void SetProgressRange( INDEX iProgresSteps)
+void CMainFrame::StartProgress( const char *strTitle)
 {
-	CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-  pMainFrame->m_NewProgress.m_NewProgressLine.SetRange( 0, (short)iProgresSteps);
+  EndProgress();
+  m_ctProgressSteps = 1;
+  if( !theApp.ed_bSelfTest) {
+    m_pProgress = new wxProgressDialog( EdWx(strTitle), " ", 1, this, wxPD_APP_MODAL|wxPD_AUTO_HIDE);
+  }
 }
 
-// sets current modeler's "new progress dialog" state
-void SetProgressState( INDEX iCurrentStep)
+void CMainFrame::EndProgress(void)
 {
-	CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-  pMainFrame->m_NewProgress.m_NewProgressLine.SetPos( iCurrentStep);
+  if( m_pProgress != NULL) {
+    m_pProgress->Destroy();
+    m_pProgress = NULL;
+  }
 }
-/////////////////////////////////////////////////////////////////////////////
-// CMainFrame construction/destruction
+
+// a toolbar of Modeler.xrc as a pane: top row, or where its row says
+static void AddBar( wxAuiManager &mgr, wxAuiToolBar *ptb, const char *strName, int iRow, int iDirection = wxAUI_DOCK_TOP)
+{
+  if( ptb == NULL) return;
+  mgr.AddPane( ptb, wxAuiPaneInfo().Name( strName).Caption( strName).ToolbarPane().Direction( iDirection).Row( iRow));
+}
 
 CMainFrame::CMainFrame()
+  : wxFrame( NULL, wxID_ANY, "Modeler", wxDefaultPosition, wxSize( 1280, 900))
 {
   m_pInfoFrame = NULL;
+  m_ctrlZSpeed = m_ctrlZLoop = NULL;
+  m_AnimComboBox = NULL;
+  m_SkinComboBox = NULL;
+  m_StainsComboBox = NULL;
   m_dlgPaletteDialog = NULL;
   m_dlgPatchesPalette = NULL;
   ProgresRoutines.SetProgressMessage = SetProgressMessage;
   ProgresRoutines.SetProgressRange = SetProgressRange;
   ProgresRoutines.SetProgressState = SetProgressState;
+
+  m_mgr.SetManagedWindow( this);
+  m_pNotebook = new wxAuiNotebook( this, wxID_ANY, wxDefaultPosition, wxDefaultSize,
+    wxAUI_NB_DEFAULT_STYLE|wxAUI_NB_CLOSE_ON_ACTIVE_TAB);
+  m_mgr.AddPane( m_pNotebook, wxAuiPaneInfo().Name( "documents").CenterPane());
+
+  // the toolbars; the animation, texture and stains bars hold edit and combo boxes
+  m_wndToolBar = EdLoadToolBar( this, "IDR_MAINFRAME");
+  m_AnimToolBar = EdLoadToolBar( this, "IDR_ANIMCONTROL", [this]( wxAuiToolBar *ptb, const char *strId) -> wxControl * {
+    if( strcmp( strId, "ID_Z_SPEED") == 0) {
+      return m_ctrlZSpeed = new wxTextCtrl( ptb, EdCommandId( strId), "0", wxDefaultPosition, ptb->FromDIP( wxSize( 40, -1)));
+    }
+    if( strcmp( strId, "ID_Z_LOOP_TIMES") == 0) {
+      return m_ctrlZLoop = new wxTextCtrl( ptb, EdCommandId( strId), "4", wxDefaultPosition, ptb->FromDIP( wxSize( 25, -1)));
+    }
+    if( strcmp( strId, "ID_ANIM_CHOOSE") == 0) return m_AnimComboBox = new CAnimComboBox( ptb, EdCommandId( strId));
+    return NULL;
+  });
+  m_TextureToolBar = EdLoadToolBar( this, "IDR_TEXTURECONTROL", [this]( wxAuiToolBar *ptb, const char *strId) -> wxControl * {
+    if( strcmp( strId, "ID_TEXTURE_CHOOSE") == 0) return m_SkinComboBox = new CTextureComboBox( ptb, EdCommandId( strId));
+    return NULL;
+  });
+  m_StainsToolBar = EdLoadToolBar( this, "IDR_STAINSCONTROL", [this]( wxAuiToolBar *ptb, const char *strId) -> wxControl * {
+    if( strcmp( strId, "ID_STAINS_CHOOSE") == 0) return m_StainsComboBox = new CStainsComboBox( ptb, EdCommandId( strId));
+    return NULL;
+  });
+  m_FXToolBar = EdLoadToolBar( this, "IDR_FX_CONTROL");
+  m_ScriptToolBar = EdLoadToolBar( this, "IDR_SCRIPTCONTROL");
+  m_MipAndLightToolBar = EdLoadToolBar( this, "IDR_MIPANDLIGHT");
+  m_RenderControlBar = EdLoadToolBar( this, "IDR_RENDERCONTROL");
+  m_RotateToolBar = EdLoadToolBar( this, "IDR_ROTATE");
+  m_MappingToolBar = EdLoadToolBar( this, "IDR_MAPPING");
+  // the layout the MFC frame docked them in
+  AddBar( m_mgr, m_wndToolBar, "Main", 0);
+  AddBar( m_mgr, m_AnimToolBar, "Animation", 0);
+  AddBar( m_mgr, m_FXToolBar, "FX", 0);
+  AddBar( m_mgr, m_TextureToolBar, "Texture", 0);
+  AddBar( m_mgr, m_ScriptToolBar, "Script", 1);
+  AddBar( m_mgr, m_MipAndLightToolBar, "Mip and light", 1);
+  AddBar( m_mgr, m_RotateToolBar, "Rotation", 1);
+  AddBar( m_mgr, m_MappingToolBar, "Mapping", 1);
+  AddBar( m_mgr, m_StainsToolBar, "Stains", 1);
+  if( m_RenderControlBar != NULL) {
+    m_mgr.AddPane( m_RenderControlBar, wxAuiPaneInfo().Name( "Render").Caption( "Render").ToolbarPane().Left());
+  }
+
+  m_wndStatusBar = CreateStatusBar( 2);
+  const int aiWidths[] = { -1, FromDIP( 160)};
+  m_wndStatusBar->SetStatusWidths( 2, aiWidths);
+
+  m_pmbNone = wxXmlResource::Get()->LoadMenuBar( "IDR_MAINFRAME");
+  m_pmbModel = wxXmlResource::Get()->LoadMenuBar( "IDR_MDLDOCTYPE");
+  m_pmbScript = wxXmlResource::Get()->LoadMenuBar( "IDR_SCRIPTDOCTYPE");
+  UpdateMenuAndShortcuts();
+
+  // the saved layout of the bars
+  const std::string strLayout = EdPrefsGetString( "Bar layout");
+  m_mgr.Update();
+  if( !strLayout.empty()) m_mgr.LoadPerspective( strLayout.c_str());
+
+  // every command, wherever it came from, goes the MFC route
+  Bind( wxEVT_MENU, &CMainFrame::OnRoute, this);
+  Bind( wxEVT_TOOL, &CMainFrame::OnRoute, this);
+  Bind( wxEVT_TEXT, &CMainFrame::OnRoute, this);
+  Bind( wxEVT_CHOICE, &CMainFrame::OnRoute, this);
+  Bind( wxEVT_UPDATE_UI, &CMainFrame::OnRoute, this);
+  Bind( wxEVT_CLOSE_WINDOW, &CMainFrame::OnClose, this);
+  Bind( wxEVT_ACTIVATE_APP, [this]( wxActivateEvent &ev) {
+    _bApplicationActive = ev.GetActive();
+    if( !ev.GetActive()) DisableSound();
+    ev.Skip();
+  });
+  // Q toggles the info sheet, unless a script is being typed
+  Bind( wxEVT_CHAR_HOOK, [this]( wxKeyEvent &ev) {
+    if( (ev.GetKeyCode() == 'Q' || ev.GetKeyCode() == 'q') && !ev.HasAnyModifiers()
+     && dynamic_cast<CScriptView *>( GetActivePage()) == NULL
+     && dynamic_cast<wxTextEntry *>( wxWindow::FindFocus()) == NULL) {
+      ToggleInfoWindow();
+      return;
+    }
+    ev.Skip();
+  });
+  m_pNotebook->Bind( wxEVT_AUINOTEBOOK_PAGE_CHANGED, [this]( wxAuiNotebookEvent &ev) {
+    UpdateMenuAndShortcuts();
+    theApp.m_chGlobal.MarkChanged();
+    ev.Skip();
+  });
+  m_pNotebook->Bind( wxEVT_AUINOTEBOOK_PAGE_CLOSE, [this]( wxAuiNotebookEvent &ev) {
+    // the app closes the document (asking to save it), and its pages with it
+    ev.Veto();
+    wxWindow *pwnd = m_pNotebook->GetPage( ev.GetSelection());
+    for( CModelerDoc *pDoc : theApp.m_apmdDocuments) {
+      for( wxWindow *pwndView : pDoc->ed_apwndViews) if( pwndView == pwnd) { CallAfter( [pDoc]() { theApp.CloseDocument( pDoc); }); return; }
+    }
+    for( CScriptDoc *pDoc : theApp.m_apsdScripts) {
+      if( pDoc->m_pView == pwnd) { CallAfter( [pDoc]() { theApp.CloseDocument( pDoc); }); return; }
+    }
+  });
 }
 
 CMainFrame::~CMainFrame()
 {
-  // if exists, destroy palette dialog
-  if( m_dlgPaletteDialog != NULL)
-    delete( m_dlgPaletteDialog);
-	if(	m_dlgPatchesPalette != NULL)
-    delete m_dlgPatchesPalette;
+  m_mgr.UnInit();
+  // the menu bars not in use
+  if( GetMenuBar() != m_pmbNone) delete m_pmbNone;
+  if( GetMenuBar() != m_pmbModel) delete m_pmbModel;
+  if( GetMenuBar() != m_pmbScript) delete m_pmbScript;
 }
 
-int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
+void CMainFrame::OnRoute( wxEvent &ev)
 {
-	const int nDropHeight = 100;
-
-  // set same styles for use with all toolbars
-  DWORD dwToolBarStyles = WS_CHILD | WS_VISIBLE | CBRS_SIZE_DYNAMIC |
-			CBRS_TOP | CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_GRIPPER;
-  CRect rectDummy(0,0,0,0);
-
-	if (CMDIFrameWnd::OnCreate(lpCreateStruct) == -1)
-		return -1;
-	
-  if( (!m_wndToolBar.CreateEx(this, TBSTYLE_FLAT, dwToolBarStyles, rectDummy, IDW_TOOLBAR_MAIN)) ||
-		  (!m_wndToolBar.LoadToolBar(IDR_MAINFRAME)) )
-	{
-		TRACE0("Failed to create toolbar\n");
-		return -1;      // fail to create main tool bar
-	}
-
-	if( (!m_wndStatusBar.Create(this, WS_CHILD|WS_VISIBLE|CBRS_BOTTOM, IDW_STATUS_BAR)) ||
-  		!m_wndStatusBar.SetIndicators(indicators, sizeof(indicators)/sizeof(UINT)) )
-	{
-		TRACE0("Failed to create status bar\n");
-		return -1;      // fail to create
-	}
-
-  if( (!m_AnimToolBar.CreateEx(this, TBSTYLE_FLAT, dwToolBarStyles, rectDummy, IDW_TOOLBAR_ANIMATION)) ||
-		  (!m_AnimToolBar.LoadToolBar(IDR_ANIMCONTROL)) )
-	{
-		TRACE0("Failed to create animation toolbar\n");
-		return -1;      // fail to create animation tool bar
-	}
-	
-  if( (!m_TextureToolBar.CreateEx(this, TBSTYLE_FLAT, dwToolBarStyles, rectDummy, IDW_TOOLBAR_TEXTURE)) ||
-		  (!m_TextureToolBar.LoadToolBar(IDR_TEXTURECONTROL)) )
-	{
-		TRACE0("Failed to create texture toolbar\n");
-		return -1;      // fail to create texture tool bar
-	}
-
-  if( (!m_FXToolBar.CreateEx(this, TBSTYLE_FLAT, dwToolBarStyles, rectDummy, IDW_TOOLBAR_FX)) ||
-		  (!m_FXToolBar.LoadToolBar(IDR_FX_CONTROL)) )
-	{
-		TRACE0("Failed to create FX toolbar\n");
-		return -1;      // fail to create fx tool bar
-	}
-
-  if( (!m_StainsToolBar.CreateEx(this, TBSTYLE_FLAT, dwToolBarStyles, rectDummy, IDW_TOOLBAR_STAINS)) ||
-		  (!m_StainsToolBar.LoadToolBar(IDR_STAINSCONTROL)) )
-	{
-		TRACE0("Failed to create stains toolbar\n");
-		return -1;      // fail to create stains tool bar
-	}
-
-  if( (!m_ScriptToolBar.CreateEx(this, TBSTYLE_FLAT, dwToolBarStyles, rectDummy, IDW_TOOLBAR_SCRIPT)) ||
-		  (!m_ScriptToolBar.LoadToolBar(IDR_SCRIPTCONTROL)) )
-	{
-		TRACE0("Failed to create script toolbar\n");
-		return -1;      // fail to create script tool bar
-	}
-
-  if( (!m_MipAndLightToolBar.CreateEx(this, TBSTYLE_FLAT, dwToolBarStyles, rectDummy, IDW_TOOLBAR_MIP_AND_LIGHT)) ||
-		  (!m_MipAndLightToolBar.LoadToolBar(IDR_MIPANDLIGHT)) )
-	{
-		TRACE0("Failed to create mip and light toolbar\n");
-		return -1;      // fail to create mip and light tool bar
-	}
-
-  if( (!m_RenderControlBar.CreateEx(this, TBSTYLE_FLAT, dwToolBarStyles, rectDummy, IDW_TOOLBAR_RENDER)) ||
-		  (!m_RenderControlBar.LoadToolBar(IDR_RENDERCONTROL)) )
-	{
-		TRACE0("Failed to create render control toolbar\n");
-		return -1;      // fail to create render control tool bar
-	}
-  static UINT aidRenderControlBar[15] =
-  {
-    ID_REND_BBOX_FRAME,
-    ID_REND_BBOX_ALL,
-    ID_REND_WIRE_ONOFF,
-    ID_REND_HIDDEN_LINES,
-    ID_REND_FLOOR,
-    ID_REND_NO_TEXTURE,
-    ID_REND_WHITE_TEXTURE,
-    ID_REND_SURFACE_COLORS,
-    ID_REND_ON_COLORS,
-    ID_REND_OFF_COLORS,
-    ID_REND_USE_TEXTURE,
-    ID_SHADOW_WORSE,
-    ID_SHADOW_BETTER,
-    ID_TOGGLE_MEASURE_VTX,
-    ID_VIEW_AXIS,
-  };
-  m_RenderControlBar.SetButtons( aidRenderControlBar, 15);
-
-  if( (!m_RotateToolBar.CreateEx(this, TBSTYLE_FLAT, dwToolBarStyles, rectDummy, IDW_TOOLBAR_ROTATION)) ||
-		  (!m_RotateToolBar.LoadToolBar(IDR_ROTATE)) )
-	{
-		TRACE0("Failed to create rotate surface control toolbar\n");
-		return -1;      // fail to create rotate control tool bar
-	}
-  
-  if( (!m_MappingToolBar.CreateEx(this, TBSTYLE_FLAT, dwToolBarStyles, rectDummy, IDW_TOOLBAR_MAPPING)) ||
-		  (!m_MappingToolBar.LoadToolBar(IDR_MAPPING)) )
-	{
-		TRACE0("Failed to create mapping control toolbar\n");
-		return -1;      // fail to create mapping control tool bar
-	}
-  
-  // Set z-speed edit ctrl
-  m_AnimToolBar.SetButtonInfo(0, ID_Z_SPEED, TBBS_SEPARATOR, 40);
-  CRect rectEditSpeed;
-	m_AnimToolBar.GetItemRect(0, &rectEditSpeed);
-  rectEditSpeed.top = 2;
-  rectEditSpeed.right -= 2;
-  rectEditSpeed.bottom = rectEditSpeed.top + 18;
-  if (!m_ctrlZSpeed.Create( WS_VISIBLE|WS_BORDER,
-    rectEditSpeed, &m_AnimToolBar, ID_Z_SPEED) )
-	{
-		TRACE0("Failed to create model speed edit control\n");
-		return FALSE;
-	}
-  m_ctrlZSpeed.SetWindowText(L"0");
-  
-  // Set z-loop edit ctrl
-  m_AnimToolBar.SetButtonInfo(1, ID_Z_LOOP_TIMES, TBBS_SEPARATOR, 25);
-  CRect rectEditLoop;
-	m_AnimToolBar.GetItemRect(1, &rectEditLoop);
-  rectEditLoop.top = 2;
-  rectEditLoop.bottom = rectEditLoop.top + 18;
-  if (!m_ctrlZLoop.Create( WS_VISIBLE|WS_BORDER,
-    rectEditLoop, &m_AnimToolBar, ID_Z_LOOP_TIMES) )
-	{
-		TRACE0("Failed to create model loop edit control\n");
-		return FALSE;
-	}
-  m_ctrlZLoop.SetWindowText(L"4");
-
-  m_AnimToolBar.SetButtonInfo(6, ID_ANIM_CHOOSE, TBBS_SEPARATOR, 150);
-  m_TextureToolBar.SetButtonInfo(2, ID_TEXTURE_CHOOSE, TBBS_SEPARATOR, 150);
-  m_StainsToolBar.SetButtonInfo(3, ID_STAINS_CHOOSE, TBBS_SEPARATOR, 150);
-
-  CRect rect;
-	m_AnimToolBar.GetItemRect(6, &rect);
-	rect.top = 2;
-	rect.bottom = rect.top + nDropHeight;
-  if (!m_AnimComboBox.Create(
-			CBS_DROPDOWNLIST|WS_VISIBLE|WS_TABSTOP|WS_VSCROLL,
-			rect, &m_AnimToolBar, ID_ANIM_CHOOSE))
-	{
-		TRACE0("Failed to create animation combo-box\n");
-		return FALSE;
-	}
-	
-  m_TextureToolBar.GetItemRect(2, &rect);
-	rect.top = 2;
-	rect.bottom = rect.top + nDropHeight;
-  if (!m_SkinComboBox.Create(
-			CBS_DROPDOWNLIST|WS_VISIBLE|WS_TABSTOP|WS_VSCROLL,
-			rect, &m_TextureToolBar, ID_TEXTURE_CHOOSE))
-	{
-		TRACE0("Failed to create texture combo-box\n");
-		return FALSE;
-	}
-
-  m_StainsToolBar.GetItemRect(3, &rect);
-	rect.top = 2;
-	rect.bottom = rect.top + nDropHeight;
-  if (!m_StainsComboBox.Create(
-			CBS_DROPDOWNLIST|WS_VISIBLE|WS_TABSTOP|WS_VSCROLL,
-			rect, &m_StainsToolBar, ID_STAINS_CHOOSE))
-	{
-		TRACE0("Failed to create stains combo-box\n");
-		return FALSE;
-	}
-
-  m_AnimComboBox.AddString( L"None available");
-  m_AnimComboBox.SetCurSel( 0);
-	
-  m_SkinComboBox.AddString( L"None available");
-  m_SkinComboBox.SetCurSel( 0);
-	
-  m_StainsComboBox.AddString( L"None available");
-  m_StainsComboBox.SetCurSel( 0);
-	
-  //  Create a font for the comboboxes
-	LOGFONT logFont;
-	memset(&logFont, 0, sizeof(logFont));
-
-	if (!::GetSystemMetrics(SM_DBCSENABLED))
-	{
-		logFont.lfHeight = -11;
-		logFont.lfWeight = FW_REGULAR;
-		logFont.lfPitchAndFamily = FF_ROMAN;
-    logFont.lfOrientation = 10;
-    logFont.lfQuality = PROOF_QUALITY;
-    logFont.lfItalic = TRUE;
-		
-    CString strDefaultFont;
-		strDefaultFont.LoadString(IDS_DEFAULT_ARIAL);
-		lstrcpy(logFont.lfFaceName, strDefaultFont);
-    
-    if( !m_Font.CreateFontIndirect(&logFont))
-			TRACE0("Could Not create font for combo\n");
-		else
-    {
-      m_ctrlZSpeed.SetFont(&m_Font);
-      m_ctrlZLoop.SetFont(&m_Font);
-      m_AnimComboBox.SetFont(&m_Font);
-      m_SkinComboBox.SetFont(&m_Font);
-      m_StainsComboBox.SetFont(&m_Font);
-    }
-	}
-	else
-	{
-    m_Font.Attach(::GetStockObject(SYSTEM_FONT));
-    m_ctrlZSpeed.SetFont(&m_Font);
-    m_ctrlZLoop.SetFont(&m_Font);
-    m_AnimComboBox.SetFont(&m_Font);
-    m_SkinComboBox.SetFont(&m_Font);
-    m_StainsComboBox.SetFont(&m_Font);
-	}
-
-  // create pane for closest surface
-  UINT nID;
-  UINT nStyle;
-  int cxWidth;
-  m_wndStatusBar.GetPaneInfo( CLOSEST_SURFACE_PANE, nID, nStyle, cxWidth);
-  cxWidth = 160;
-  m_wndStatusBar.SetPaneInfo( CLOSEST_SURFACE_PANE, nID, nStyle, cxWidth);
-
-	EnableDocking(CBRS_ALIGN_ANY);
-
-	m_wndToolBar.SetBarStyle(m_wndToolBar.GetBarStyle() |
-		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
-	m_wndToolBar.EnableDocking(CBRS_ALIGN_ANY);
-
-  m_AnimToolBar.SetBarStyle(m_AnimToolBar.GetBarStyle() |
-		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
-	m_AnimToolBar.EnableDocking(CBRS_ALIGN_ANY);
-
-  m_TextureToolBar.SetBarStyle(m_TextureToolBar.GetBarStyle() |
-		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
-	m_TextureToolBar.EnableDocking(CBRS_ALIGN_ANY);
-
-  m_FXToolBar.SetBarStyle(m_FXToolBar.GetBarStyle() |
-		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
-	m_FXToolBar.EnableDocking(CBRS_ALIGN_ANY);
-
-  m_StainsToolBar.SetBarStyle(m_StainsToolBar.GetBarStyle() |
-		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
-	m_StainsToolBar.EnableDocking(CBRS_ALIGN_ANY);
-
-  m_ScriptToolBar.SetBarStyle(m_ScriptToolBar.GetBarStyle() |
-		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
-	m_ScriptToolBar.EnableDocking(CBRS_ALIGN_ANY);
-
-  m_MipAndLightToolBar.SetBarStyle(m_MipAndLightToolBar.GetBarStyle() |
-		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
-	m_MipAndLightToolBar.EnableDocking(CBRS_ALIGN_ANY);
-  
-  m_RenderControlBar.SetBarStyle(m_RenderControlBar.GetBarStyle() |
-		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
-	m_RenderControlBar.EnableDocking(CBRS_ALIGN_ANY);
-  
-  m_RotateToolBar.SetBarStyle(m_RotateToolBar.GetBarStyle() |
-		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
-	m_RotateToolBar.EnableDocking(CBRS_ALIGN_ANY);
-  
-  m_MappingToolBar.SetBarStyle(m_MappingToolBar.GetBarStyle() |
-		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
-	m_MappingToolBar.EnableDocking(CBRS_ALIGN_ANY);
-  
-	RecalcLayout();
-	DockControlBar(&m_wndToolBar, AFX_IDW_DOCKBAR_TOP);
-	DockControlBarRelativeTo(&m_AnimToolBar, &m_wndToolBar, 1, 0);
-	DockControlBarRelativeTo(&m_TextureToolBar,&m_FXToolBar, 1, 0);
-	DockControlBarRelativeTo(&m_FXToolBar,&m_AnimToolBar, 1, 0);
-
-  DockControlBarRelativeTo(&m_ScriptToolBar,&m_wndToolBar, 0, 15);
-	DockControlBarRelativeTo(&m_MipAndLightToolBar,&m_ScriptToolBar, 1, 0);
-  DockControlBarRelativeTo(&m_RotateToolBar, &m_MipAndLightToolBar, 1, 0);
-  DockControlBarRelativeTo(&m_MappingToolBar, &m_RotateToolBar, 1, 0);
-	DockControlBarRelativeTo(&m_StainsToolBar,&m_MappingToolBar, 1, 0);
-	
-  DockControlBar(&m_RenderControlBar, AFX_IDW_DOCKBAR_LEFT);
-  DockControlBarRelativeTo(&m_MappingToolBar, &m_RenderControlBar, 0, 1);
-
-	LoadBarState(_T("General"));
-  return 0;
+  wxWindow *pwndPage = GetActivePage();
+  CEdCommandTarget *pView = dynamic_cast<CEdCommandTarget *>( pwndPage);
+  if( !CEdCommandTarget::EdRoute( ev, { pView, GetActiveDocument(), this, &theApp})) ev.Skip();
 }
 
-BOOL CMainFrame::PreCreateWindow(CREATESTRUCT& cs)
+void CMainFrame::OnClose( wxCloseEvent &ev)
 {
-	// TODO: Modify the Window class or styles here by modifying
-	//  the CREATESTRUCT cs
-
-	cs.style = WS_OVERLAPPED | WS_CAPTION | FWS_ADDTOTITLE
-		| WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_MAXIMIZE;
-  //cs.style |= WS_MAXIMIZE;
-  
-  return CMDIFrameWnd::PreCreateWindow(cs);
-}
-
-/////////////////////////////////////////////////////////////////////////////
-// CMainFrame diagnostics
-
-#ifdef _DEBUG
-void CMainFrame::AssertValid() const
-{
-	CMDIFrameWnd::AssertValid();
-}
-
-void CMainFrame::Dump(CDumpContext& dc) const
-{
-	CMDIFrameWnd::Dump(dc);
-}
-
-#endif //_DEBUG
-
-/////////////////////////////////////////////////////////////////////////////
-// CMainFrame message handlers
-
-void CMainFrame::OnClose() 
-{
-	SaveBarState(_T("General"));
-	CMDIFrameWnd::OnClose();
-}
-
-void CMainFrame::OnViewAnimControl()
-{
-	BOOL bVisible = ((m_AnimToolBar.GetStyle() & WS_VISIBLE) != 0);
-
-	ShowControlBar(&m_AnimToolBar, !bVisible, FALSE);
-	RecalcLayout();
-}
-
-void CMainFrame::OnUpdateViewAnimControl(CCmdUI* pCmdUI) 
-{
-	BOOL bVisible = ((m_AnimToolBar.GetStyle() & WS_VISIBLE) != 0);
-	pCmdUI->SetCheck(bVisible);
-}
-
-void CMainFrame::OnWindowTogglemax() 
-{
-	BOOL bIfMaximized;
-  CChildFrame *pActiveWnd = (CChildFrame *) MDIGetActive( &bIfMaximized);
-  if( bIfMaximized)
-  {
-    MDIRestore( pActiveWnd);
-    if( !pActiveWnd->m_bAllreadyUnmaximized)
-    {
-      pActiveWnd->MoveWindow( 0, 0, 256, 256);
-      RECT rectClient;
-      pActiveWnd->GetClientRect( &rectClient);
-      PIX pixRightWidth = 256+256-rectClient.right+4;
-      PIX pixRightHeight = 256+256-rectClient.bottom+4;
-      pActiveWnd->MoveWindow( 0, 0, pixRightWidth, pixRightHeight);
-      pActiveWnd->m_bAllreadyUnmaximized = TRUE;
-    }
+  // each document asks to be saved
+  while( !theApp.m_apmdDocuments.empty()) {
+    if( !theApp.CloseDocument( theApp.m_apmdDocuments.back()) && ev.CanVeto()) { ev.Veto(); return; }
   }
-  else
-  {
-    MDIMaximize( pActiveWnd);
+  while( !theApp.m_apsdScripts.empty()) {
+    if( !theApp.CloseDocument( theApp.m_apsdScripts.back()) && ev.CanVeto()) { ev.Veto(); return; }
   }
+  EdPrefsSetString( "Bar layout", (const char *)m_mgr.SavePerspective().utf8_str());
+  EdPrefsSave();
+  DisableSound();
+  Destroy();
+}
+
+void CMainFrame::AddDocumentPage( wxWindow *pwndView, CEdDocument *pDoc)
+{
+  m_pNotebook->AddPage( pwndView, EdWx( pDoc->GetTitle()), true);
+  UpdateMenuAndShortcuts();
+}
+
+void CMainFrame::RemoveDocumentPage( wxWindow *pwndView)
+{
+  const int iPage = m_pNotebook->GetPageIndex( pwndView);
+  if( iPage != wxNOT_FOUND) m_pNotebook->DeletePage( iPage);
+  UpdateMenuAndShortcuts();
+}
+
+void CMainFrame::ActivateView( wxWindow *pwndView)
+{
+  const int iPage = pwndView != NULL ? m_pNotebook->GetPageIndex( pwndView) : wxNOT_FOUND;
+  if( iPage != wxNOT_FOUND) m_pNotebook->SetSelection( iPage);
+  if( pwndView != NULL) pwndView->SetFocus();
+}
+
+wxWindow *CMainFrame::GetActivePage(void)
+{
+  const int iPage = m_pNotebook->GetSelection();
+  return iPage != wxNOT_FOUND ? m_pNotebook->GetPage( iPage) : NULL;
+}
+
+CModelerView *CMainFrame::GetActiveModelView(void)
+{
+  return dynamic_cast<CModelerView *>( GetActivePage());
+}
+
+CEdDocument *CMainFrame::GetActiveDocument(void)
+{
+  wxWindow *pwnd = GetActivePage();
+  if( CModelerView *pmv = dynamic_cast<CModelerView *>( pwnd)) return pmv->GetDocument();
+  if( CScriptView *psv = dynamic_cast<CScriptView *>( pwnd)) return psv->GetDocument();
+  return NULL;
+}
+
+void CMainFrame::UpdatePageTitles(void)
+{
+  for( size_t i = 0; i < m_pNotebook->GetPageCount(); i++) {
+    wxWindow *pwnd = m_pNotebook->GetPage( i);
+    CEdDocument *pDoc = NULL;
+    if( CModelerView *pmv = dynamic_cast<CModelerView *>( pwnd)) pDoc = pmv->GetDocument();
+    if( CScriptView *psv = dynamic_cast<CScriptView *>( pwnd)) pDoc = psv->GetDocument();
+    if( pDoc == NULL) continue;
+    const wxString strTitle = EdWx( pDoc->GetTitle()) + (pDoc->IsModified() ? " *" : "");
+    if( m_pNotebook->GetPageText( i) != strTitle) m_pNotebook->SetPageText( i, strTitle);
+  }
+}
+
+// the menu bar and shortcuts of the active page's kind
+void CMainFrame::UpdateMenuAndShortcuts(void)
+{
+  wxWindow *pwnd = GetActivePage();
+  wxMenuBar *pmb = m_pmbNone;
+  const char *strDoc = NULL;
+  if( dynamic_cast<CModelerView *>( pwnd) != NULL) { pmb = m_pmbModel; strDoc = "IDR_MDLDOCTYPE"; }
+  if( dynamic_cast<CScriptView *>( pwnd) != NULL) { pmb = m_pmbScript; strDoc = "IDR_SCRIPTDOCTYPE"; }
+  // SetMenuBar detaches the old one (this frame keeps all three)
+  if( pmb != NULL && GetMenuBar() != pmb) SetMenuBar( pmb);
+  if( strDoc != NULL) EdLoadAccelerators( this, { "IDR_MAINFRAME", strDoc});
+  else EdLoadAccelerators( this, "IDR_MAINFRAME");
+}
+
+void CMainFrame::SetPaneText( int iPane, const char *strText)
+{
+  if( m_wndStatusBar != NULL) m_wndStatusBar->SetStatusText( EdWx(strText), iPane);
+}
+
+BOOL CMainFrame::IsBarShown( wxWindow *pwnd)
+{
+  return pwnd != NULL && m_mgr.GetPane( pwnd).IsOk() && m_mgr.GetPane( pwnd).IsShown();
+}
+
+void CMainFrame::ShowPane( wxWindow *pwnd, BOOL bShow)
+{
+  if( pwnd == NULL || !m_mgr.GetPane( pwnd).IsOk()) return;
+  m_mgr.GetPane( pwnd).Show( bShow != FALSE);
+  m_mgr.Update();
+}
+
+void CMainFrame::ToggleBar( wxWindow *pwnd)
+{
+  ShowPane( pwnd, !IsBarShown( pwnd));
+}
+
+void CMainFrame::ToggleTool( wxWindow *pwnd, EdCmdUI *pCmdUI)
+{
+  pCmdUI->SetCheck( IsBarShown( pwnd));
+}
+
+void CMainFrame::OnViewAnimControl() { ToggleBar( m_AnimToolBar); }
+void CMainFrame::OnUpdateViewAnimControl(EdCmdUI* pCmdUI) { ToggleTool( m_AnimToolBar, pCmdUI); }
+void CMainFrame::OnViewTexturecontrol() { ToggleBar( m_TextureToolBar); }
+void CMainFrame::OnUpdateViewTexturecontrol(EdCmdUI* pCmdUI) { ToggleTool( m_TextureToolBar, pCmdUI); }
+void CMainFrame::OnViewFxcontrol() { ToggleBar( m_FXToolBar); }
+void CMainFrame::OnUpdateViewFxcontrol(EdCmdUI* pCmdUI) { ToggleTool( m_FXToolBar, pCmdUI); }
+void CMainFrame::OnViewStainscontrol() { ToggleBar( m_StainsToolBar); }
+void CMainFrame::OnUpdateViewStainscontrol(EdCmdUI* pCmdUI) { ToggleTool( m_StainsToolBar, pCmdUI); }
+void CMainFrame::OnViewMiplightcontrol() { ToggleBar( m_MipAndLightToolBar); }
+void CMainFrame::OnUpdateViewMiplightcontrol(EdCmdUI* pCmdUI) { ToggleTool( m_MipAndLightToolBar, pCmdUI); }
+void CMainFrame::OnViewScriptcontrol() { ToggleBar( m_ScriptToolBar); }
+void CMainFrame::OnUpdateViewScriptcontrol(EdCmdUI* pCmdUI) { ToggleTool( m_ScriptToolBar, pCmdUI); }
+void CMainFrame::OnViewRendercontrol() { ToggleBar( m_RenderControlBar); }
+void CMainFrame::OnUpdateViewRendercontrol(EdCmdUI* pCmdUI) { ToggleTool( m_RenderControlBar, pCmdUI); }
+void CMainFrame::OnViewRotate() { ToggleBar( m_RotateToolBar); }
+void CMainFrame::OnUpdateViewRotate(EdCmdUI* pCmdUI) { ToggleTool( m_RotateToolBar, pCmdUI); }
+void CMainFrame::OnViewMapping() { ToggleBar( m_MappingToolBar); }
+void CMainFrame::OnUpdateViewMapping(EdCmdUI* pCmdUI) { ToggleTool( m_MappingToolBar, pCmdUI); }
+
+void CMainFrame::OnToggleAllBars()
+{
+  wxWindow *apwnd[] = { m_wndToolBar, m_AnimToolBar, m_TextureToolBar, m_StainsToolBar, m_ScriptToolBar,
+    m_MipAndLightToolBar, m_RenderControlBar, m_RotateToolBar, m_MappingToolBar, m_FXToolBar};
+  for( wxWindow *pwnd : apwnd) {
+    if( pwnd != NULL && m_mgr.GetPane( pwnd).IsOk()) m_mgr.GetPane( pwnd).Show( !m_mgr.GetPane( pwnd).IsShown());
+  }
+  m_wndStatusBar->Show( !m_wndStatusBar->IsShown());
+  m_mgr.Update();
+  SendSizeEvent();
+}
+
+// one page fills the frame or the pages tile (the MDI maximize toggle)
+void CMainFrame::OnWindowTogglemax()
+{
+  ShowFullScreen( !IsFullScreen(), wxFULLSCREEN_NOBORDER|wxFULLSCREEN_NOCAPTION);
   theApp.m_chGlobal.MarkChanged();
-} 
+}
 
 void CMainFrame::HideModelessInfoSheet()
 {
-	ASSERT(m_pInfoFrame != NULL);
-  m_pInfoFrame->ShowWindow(SW_HIDE);
+  ASSERT(m_pInfoFrame != NULL);
+  ShowPane( m_pInfoFrame, FALSE);
 }
 
-void CMainFrame::OnUpdateShowInfo(CCmdUI* pCmdUI) 
+void CMainFrame::OnUpdateShowInfo(EdCmdUI* pCmdUI)
 {
   pCmdUI->Enable( TRUE);
-	pCmdUI->SetCheck(!(m_pInfoFrame == NULL || !m_pInfoFrame->IsWindowVisible()));
+  pCmdUI->SetCheck( IsBarShown( m_pInfoFrame));
 }
 
-void CMainFrame::OnViewInfo() 
+void CMainFrame::OnViewInfo()
 {
   ToggleInfoWindow();
 }
 
-void CMainFrame::OnViewColorPalette() 
+// the info sheet: a floating pane by the right edge
+void CMainFrame::ToggleInfoWindow(void)
 {
-  if( m_dlgPaletteDialog == NULL) // if doesn't exist, call create
+  if( m_pInfoFrame == NULL)
   {
-    m_dlgPaletteDialog = new CPaletteDialog();
-    ASSERT( m_dlgPaletteDialog != NULL);
-    if( !m_dlgPaletteDialog->Create(IDD_COLORS_PALETTE)) return;
-    
-    CRect rectMainFrame, rectPalPos, rectNewPos;
-    
-    m_dlgPaletteDialog->GetWindowRect( rectPalPos);
-    GetClientRect( rectMainFrame);
-    rectNewPos.left = rectMainFrame.right - rectPalPos.Width() - 3;
-    rectNewPos.right = rectNewPos.left + rectPalPos.Width();
-    if( m_pInfoFrame == NULL)
+	  m_pInfoFrame = new CDlgInfoFrame( this);
+    m_mgr.AddPane( m_pInfoFrame, wxAuiPaneInfo().Name( "info").Caption( "Tools info").Right().Float()
+      .FloatingPosition( GetScreenPosition() + wxPoint( GetSize().x - FromDIP( 420), FromDIP( TOOLS_INIT_TOP)))
+      .BestSize( m_pInfoFrame->GetBestSize()).Hide());
+  }
+  if( !IsBarShown( m_pInfoFrame))
+  {
+    ShowPane( m_pInfoFrame, TRUE);
+    m_pInfoFrame->m_pInfoSheet->SetFocus();
+    CModelerView *pModelerView = CModelerView::GetActiveView();
+    if( (pModelerView != NULL) && (pModelerView->m_bCollisionMode) )
     {
-      rectNewPos.top = TOOLS_INIT_TOP;
+      m_pInfoFrame->m_pInfoSheet->CustomSetActivePage( &m_pInfoFrame->m_pInfoSheet->m_PgInfoCollision);
     }
-    else
-    {
-      CRect rectInfo;
-      m_pInfoFrame->GetWindowRect( rectInfo);
-      rectNewPos.top = TOOLS_INIT_TOP + rectInfo.Height() + 1;
-    }
-    rectNewPos.bottom = rectNewPos.top + rectPalPos.Height();
-    m_dlgPaletteDialog->MoveWindow( rectNewPos, TRUE);
-  }
-  
- 	BOOL bVisible = ((m_dlgPaletteDialog->GetStyle() & WS_VISIBLE) != 0);
-  if( !bVisible)          // if dialog isn't visible, show it
-  {
-    m_dlgPaletteDialog->ShowWindow(SW_SHOW);
-  }
-  else                    // otherwise, hide it
-  {
-    m_dlgPaletteDialog->ShowWindow(SW_HIDE);
-  }
-}
-
-void CMainFrame::OnUpdateViewColorPalette(CCmdUI* pCmdUI) 
-{
- 	BOOL bVisible;
-  
-  if( m_dlgPaletteDialog == NULL)
-  {
-    bVisible = FALSE;
   }
   else
   {
-    bVisible = (m_dlgPaletteDialog->GetStyle() & WS_VISIBLE) != 0;
+    ShowPane( m_pInfoFrame, FALSE);
   }
-  pCmdUI->SetCheck( bVisible);	
+}
+
+// a palette: a modeless window by the right edge, under the info sheet
+template<class T> static void TogglePalette( CMainFrame *pFrame, T *&pdlg, INDEX iBelow)
+{
+  if( pdlg == NULL)
+  {
+    pdlg = new T;
+    if( !pdlg->Create( pFrame)) { delete pdlg; pdlg = NULL; return; }
+    const wxSize sz = pdlg->GetSize();
+    pdlg->Move( pFrame->GetScreenPosition() + wxPoint( pFrame->GetSize().x - sz.x - 3, pFrame->FromDIP( TOOLS_INIT_TOP) + iBelow));
+  }
+  pdlg->Show( !pdlg->IsShown());
+}
+
+void CMainFrame::OnViewColorPalette()
+{
+  const INDEX iBelow = m_pInfoFrame != NULL && IsBarShown( m_pInfoFrame) ? m_pInfoFrame->GetSize().y + 1 : 0;
+  TogglePalette( this, m_dlgPaletteDialog, iBelow);
+}
+
+void CMainFrame::OnUpdateViewColorPalette(EdCmdUI* pCmdUI)
+{
+  pCmdUI->SetCheck( m_dlgPaletteDialog != NULL && m_dlgPaletteDialog->IsShown());
+}
+
+void CMainFrame::OnViewPatchesPalette()
+{
+  INDEX iBelow = m_pInfoFrame != NULL && IsBarShown( m_pInfoFrame) ? m_pInfoFrame->GetSize().y + 1 : 0;
+  if( m_dlgPaletteDialog != NULL && m_dlgPaletteDialog->IsShown()) iBelow += m_dlgPaletteDialog->GetSize().y + 1;
+  TogglePalette( this, m_dlgPatchesPalette, iBelow);
 }
 
 BOOL CMainFrame::OnIdle(LONG lCount)
 {
-  // Call OnIdle for animation combo box
-  m_AnimComboBox.OnIdle( lCount);
-  // Call OnIdle for texture combo box
-  m_SkinComboBox.OnIdle( lCount);
-
-  // Call OnIdle for color palette dialog
-  if( m_dlgPaletteDialog != NULL)
-  {
-    m_dlgPaletteDialog->OnIdle( lCount);
-  }
-  
-  // Call OnIdle for info property sheet
-  if( m_pInfoFrame != NULL)
-  {
-    m_pInfoFrame->m_pInfoSheet->OnIdle( lCount);
-  }
-  
-  // Call OnIdle for patches dialog
-  if( m_dlgPatchesPalette != NULL)
-  {
-    m_dlgPatchesPalette->OnIdle( lCount);
-  }
-  
+  if( m_AnimComboBox != NULL) m_AnimComboBox->OnIdle( lCount);
+  if( m_SkinComboBox != NULL) m_SkinComboBox->OnIdle( lCount);
+  if( m_dlgPaletteDialog != NULL) m_dlgPaletteDialog->OnIdle( lCount);
+  if( m_pInfoFrame != NULL) m_pInfoFrame->m_pInfoSheet->OnIdle( lCount);
+  if( m_dlgPatchesPalette != NULL) m_dlgPatchesPalette->OnIdle( lCount);
+  UpdatePageTitles();
   return TRUE;
 }
 
-
-void CMainFrame::OnFileCreateTexture() 
+void CMainFrame::OnFileCreateTexture()
 {
-  CModelerView *pView = (CModelerView *) CModelerView::GetActiveView();
+  CModelerView *pView = CModelerView::GetActiveView();
   CModelerDoc *pDoc = NULL;
   if( pView != NULL)
   {
     pDoc = pView->GetDocument();
-    // setup create texture directory
-    theApp.WriteProfileString(L"Scape", CString(KEY_NAME_CREATE_TEXTURE_DIR), 
-      CString(_fnmApplicationPath+pDoc->GetModelDirectory()));
+    EdPrefsSetString( KEY_NAME_CREATE_TEXTURE_DIR, (const char *)pDoc->GetModelDirectory());
   }
-  // call create texture dialog
   CTFileName fnCreated = _EngineGUI.CreateTexture();
   if( (fnCreated != "") && pDoc != NULL)
   {
     CTextureDataInfo *pNewTDI;
     try
     {
-      pNewTDI = pDoc->m_emEditModel.AddTexture_t( fnCreated, 
-                pDoc->m_emEditModel.GetWidth(),
-                pDoc->m_emEditModel.GetHeight() );
+      pNewTDI = pDoc->m_emEditModel.AddTexture_t( fnCreated,
+                pDoc->m_emEditModel.GetWidth(), pDoc->m_emEditModel.GetHeight());
     }
-    catch( char *err_str)
+    catch( const char *err_str)
     {
-      AfxMessageBox( CString(err_str));
+      EdMessageBox( EdWx(err_str), wxOK|wxICON_ERROR);
       pNewTDI = NULL;
     }
     if( pNewTDI != NULL)
     {
       pDoc->SetModifiedFlag();
       pView->m_ptdiTextureDataInfo = pNewTDI;
-      // switch to texture mode
       pView->OnRendUseTexture();
     }
   }
 }
 
-void CMainFrame::DockControlBarRelativeTo(CToolBar* Bar,CToolBar* LeftOf, int dx, int dy)
-{
-	CRect rect;
-	DWORD dw;
-	UINT n;
-
-	// get MFC to adjust the dimensions of all docked ToolBars
-	// so that GetWindowRect will be accurate
-	RecalcLayout();
-	LeftOf->GetWindowRect(&rect);
-	rect.OffsetRect(dx, dy);
-	dw=LeftOf->GetBarStyle();
-	n = 0;
-	n = (dw&CBRS_ALIGN_TOP) ? AFX_IDW_DOCKBAR_TOP : n;
-	n = (dw&CBRS_ALIGN_BOTTOM && n==0) ? AFX_IDW_DOCKBAR_BOTTOM : n;
-	n = (dw&CBRS_ALIGN_LEFT && n==0) ? AFX_IDW_DOCKBAR_LEFT : n;
-	n = (dw&CBRS_ALIGN_RIGHT && n==0) ? AFX_IDW_DOCKBAR_RIGHT : n;
-
-	// When we take the default parameters on rect, DockControlBar will dock
-	// each Toolbar on a seperate line.  By calculating a rectangle, we in effect
-	// are simulating a Toolbar being dragged to that location and docked.
-	DockControlBar(Bar,n,&rect);
-}
-
-void CMainFrame::OnViewTexturecontrol() 
-{
-	BOOL bVisible = ((m_TextureToolBar.GetStyle() & WS_VISIBLE) != 0);
-
-	ShowControlBar(&m_TextureToolBar, !bVisible, FALSE);
-	RecalcLayout();
-}
-
-void CMainFrame::OnUpdateViewTexturecontrol(CCmdUI* pCmdUI) 
-{
-  BOOL bVisible = ((m_TextureToolBar.GetStyle() & WS_VISIBLE) != 0);
-	pCmdUI->SetCheck(bVisible);
-}
-
-void CMainFrame::OnViewFxcontrol() 
-{
-	BOOL bVisible = ((m_FXToolBar.GetStyle() & WS_VISIBLE) != 0);
-
-	ShowControlBar(&m_FXToolBar, !bVisible, FALSE);
-	RecalcLayout();
-}
-
-void CMainFrame::OnUpdateViewFxcontrol(CCmdUI* pCmdUI) 
-{
-  BOOL bVisible = ((m_FXToolBar.GetStyle() & WS_VISIBLE) != 0);
-	pCmdUI->SetCheck(bVisible);
-}
-
-void CMainFrame::OnViewStainscontrol() 
-{
-	BOOL bVisible = ((m_StainsToolBar.GetStyle() & WS_VISIBLE) != 0);
-
-	ShowControlBar(&m_StainsToolBar, !bVisible, FALSE);
-	RecalcLayout();
-}
-
-void CMainFrame::OnUpdateViewStainscontrol(CCmdUI* pCmdUI) 
-{
-  BOOL bVisible = ((m_StainsToolBar.GetStyle() & WS_VISIBLE) != 0);
-	pCmdUI->SetCheck(bVisible);
-}
-
-void CMainFrame::OnViewMiplightcontrol() 
-{
-  BOOL bVisible = ((m_MipAndLightToolBar.GetStyle() & WS_VISIBLE) != 0);
-
-	ShowControlBar(&m_MipAndLightToolBar, !bVisible, FALSE);
-	RecalcLayout();
-}
-
-void CMainFrame::OnUpdateViewMiplightcontrol(CCmdUI* pCmdUI) 
-{
-  BOOL bVisible = ((m_MipAndLightToolBar.GetStyle() & WS_VISIBLE) != 0);
-	pCmdUI->SetCheck(bVisible);
-}
-
-void CMainFrame::OnViewScriptcontrol() 
-{
-  BOOL bVisible = ((m_ScriptToolBar.GetStyle() & WS_VISIBLE) != 0);
-
-	ShowControlBar(&m_ScriptToolBar, !bVisible, FALSE);
-	RecalcLayout();
-}
-
-void CMainFrame::OnUpdateViewScriptcontrol(CCmdUI* pCmdUI) 
-{
-{
-  BOOL bVisible = ((m_ScriptToolBar.GetStyle() & WS_VISIBLE) != 0);
-	pCmdUI->SetCheck(bVisible);
-}
-}
-
-void CMainFrame::OnViewRendercontrol() 
-{
-  BOOL bVisible = ((m_RenderControlBar.GetStyle() & WS_VISIBLE) != 0);
-
-	ShowControlBar(&m_RenderControlBar, !bVisible, FALSE);
-	RecalcLayout();
-}
-
-void CMainFrame::OnUpdateViewRendercontrol(CCmdUI* pCmdUI) 
-{
-  BOOL bVisible = ((m_RenderControlBar.GetStyle() & WS_VISIBLE) != 0);
-	pCmdUI->SetCheck(bVisible);
-}
-
 static BOOL _bSoundEnabled = FALSE;
-void CMainFrame::EnableSound(void) 
+void CMainFrame::EnableSound(void)
 {
   if( _bSoundEnabled || !theApp.m_Preferences.ap_bAllowSoundLock) return;
   _bSoundEnabled = TRUE;
-  snd_iFormat = Clamp( snd_iFormat, (INDEX)CSoundLibrary::SF_NONE, (INDEX)CSoundLibrary::SF_44100_16);  
+  snd_iFormat = Clamp( snd_iFormat, (INDEX)CSoundLibrary::SF_NONE, (INDEX)CSoundLibrary::SF_44100_16);
   _pSound->SetFormat( (enum CSoundLibrary::SoundFormat)snd_iFormat);
 }
 
-void CMainFrame::DisableSound(void) 
+void CMainFrame::DisableSound(void)
 {
-  //if( !_bSoundEnabled) return;
   _bSoundEnabled = FALSE;
   _pSound->SetFormat( CSoundLibrary::SF_NONE);
 }
 
-void CMainFrame::OnCancelMode() 
+void CMainFrame::OnStainsAdd()
 {
-  DisableSound();
-  CMDIFrameWnd::OnCancelMode();
-}
-
-void CMainFrame::OnInitMenu(CMenu* pMenu) 
-{
-	CMDIFrameWnd::OnInitMenu(pMenu);
-}
-
-void CMainFrame::OnStainsAdd() 
-{
-  // call file requester for opening documents
   CDynamicArray<CTFileName> afnWorkingStains;
   _EngineGUI.FileRequester( "Choose textures to add", FILTER_TEX FILTER_END,
     "Working textures directory", "Textures\\", "", &afnWorkingStains);
-  // insert selected textures
   FOREACHINDYNAMICARRAY( afnWorkingStains, CTFileName, itStain)
   {
-    // add new working texture
     theApp.AddModelerWorkingPatch( itStain.Current());
   }
-  m_StainsComboBox.Refresh();
+  m_StainsComboBox->Refresh();
 }
 
-void CMainFrame::OnStainsRemove() 
+void CMainFrame::OnStainsRemove()
 {
   CWorkingPatch *pWP = NULL;
-  int iSelected = m_StainsComboBox.GetCurSel();
-
-  if( iSelected != CB_ERR)
+  int iSelected = m_StainsComboBox->GetSelection();
+  if( iSelected != wxNOT_FOUND)
   {
     INDEX iCt = 0;
     FOREACHINLIST( CWorkingPatch, wp_ListNode, theApp.m_WorkingPatches, it)
     {
-      if( iCt == iSelected)
-      {
-        pWP = &it.Current();
-      }
+      if( iCt == iSelected) pWP = &it.Current();
       iCt ++;
     }
   }
-  ASSERT(pWP != NULL);
-
+  if( pWP == NULL) return;
   pWP->wp_ListNode.Remove();
   _pTextureStock->Release( pWP->wp_TextureData);
   delete pWP;
-  m_StainsComboBox.Refresh();
+  m_StainsComboBox->Refresh();
 }
 
-void CMainFrame::OnUpdateStainsRemove(CCmdUI* pCmdUI) 
+void CMainFrame::OnUpdateStainsRemove(EdCmdUI* pCmdUI)
 {
   pCmdUI->Enable( !theApp.m_WorkingPatches.IsEmpty());
 }
 
-void CMainFrame::OnViewPatchesPalette() 
-{
-  if( m_dlgPatchesPalette == NULL) // if doesn't exist, call create
-  {
-    m_dlgPatchesPalette = new CPatchPalette();
-    ASSERT( m_dlgPatchesPalette != NULL);
-    if( !m_dlgPatchesPalette->Create(IDD_PATCH_PALETTE)) return;
-    
-    CRect rectMainFrame, rectPalPos, rectNewPos;
-    
-    m_dlgPatchesPalette->GetWindowRect( rectPalPos);
-    GetClientRect( rectMainFrame);
-    rectNewPos.left = rectMainFrame.right - rectPalPos.Width() - 3;
-    rectNewPos.right = rectNewPos.left + rectPalPos.Width();
-    rectNewPos.top = TOOLS_INIT_TOP;
-    if( m_pInfoFrame != NULL)
-    {
-      CRect rectInfo;
-      m_pInfoFrame->GetWindowRect( rectInfo);
-      rectNewPos.top += rectInfo.Height() + 1;
-    }
-    if( m_dlgPaletteDialog != NULL)
-    {
-      CRect rectInfo;
-      m_dlgPaletteDialog->GetWindowRect( rectInfo);
-      rectNewPos.top += rectInfo.Height() + 1;
-    }
-
-    rectNewPos.bottom = rectNewPos.top + rectPalPos.Height();
-    m_dlgPatchesPalette->MoveWindow( rectNewPos, TRUE);
-  }
-  
- 	BOOL bVisible = ((m_dlgPatchesPalette->GetStyle() & WS_VISIBLE) != 0);
-  if( !bVisible)          // if dialog isn't visible, show it
-  {
-    m_dlgPatchesPalette->ShowWindow(SW_SHOW);
-  }
-  else                    // otherwise, hide it
-  {
-    m_dlgPatchesPalette->ShowWindow(SW_HIDE);
-  }
-}
-
-void CMainFrame::OnViewRotate() 
-{
-  BOOL bVisible = ((m_RotateToolBar.GetStyle() & WS_VISIBLE) != 0);
-
-	ShowControlBar(&m_RotateToolBar, !bVisible, FALSE);
-	RecalcLayout();
-}
-
-void CMainFrame::OnUpdateViewRotate(CCmdUI* pCmdUI) 
-{
-  BOOL bVisible = ((m_RotateToolBar.GetStyle() & WS_VISIBLE) != 0);
-	pCmdUI->SetCheck(bVisible);
-}
-
-void CMainFrame::OnToggleAllBars() 
-{
-	ShowControlBar(&m_wndStatusBar, (m_wndStatusBar.GetStyle() & WS_VISIBLE) == 0, FALSE);
-	ShowControlBar(&m_wndToolBar, (m_wndToolBar.GetStyle() & WS_VISIBLE) == 0, FALSE);
-	ShowControlBar(&m_AnimToolBar, (m_AnimToolBar.GetStyle() & WS_VISIBLE) == 0, FALSE);
-	ShowControlBar(&m_TextureToolBar, (m_TextureToolBar.GetStyle() & WS_VISIBLE) == 0, FALSE);
-	ShowControlBar(&m_StainsToolBar, (m_StainsToolBar.GetStyle() & WS_VISIBLE) == 0, FALSE);
-	ShowControlBar(&m_ScriptToolBar, (m_ScriptToolBar.GetStyle() & WS_VISIBLE) == 0, FALSE);
-	ShowControlBar(&m_MipAndLightToolBar, (m_MipAndLightToolBar.GetStyle() & WS_VISIBLE) == 0, FALSE);
-	ShowControlBar(&m_RenderControlBar, (m_RenderControlBar.GetStyle() & WS_VISIBLE) == 0, FALSE);
-	ShowControlBar(&m_RotateToolBar, (m_RotateToolBar.GetStyle() & WS_VISIBLE) == 0, FALSE);
-	ShowControlBar(&m_MappingToolBar, (m_MappingToolBar.GetStyle() & WS_VISIBLE) == 0, FALSE);
-	ShowControlBar(&m_FXToolBar, (m_FXToolBar.GetStyle() & WS_VISIBLE) == 0, FALSE);
-}
-
-void CMainFrame::OnViewMapping() 
-{
-  BOOL bVisible = ((m_MappingToolBar.GetStyle() & WS_VISIBLE) != 0);
-
-	ShowControlBar(&m_MappingToolBar, !bVisible, FALSE);
-	RecalcLayout();
-}
-
-
-void CMainFrame::OnUpdateViewMapping(CCmdUI* pCmdUI) 
-{
-  BOOL bVisible = ((m_MappingToolBar.GetStyle() & WS_VISIBLE) != 0);
-	pCmdUI->SetCheck(bVisible);
-}
-
-BOOL _bApplicationActive = TRUE;
-void CMainFrame::OnActivateApp(BOOL bActive, DWORD hTask) 
-{
-  _bApplicationActive = bActive;
-	CMDIFrameWnd::OnActivateApp(bActive, hTask);
-  if (!bActive) {
-    DisableSound();
-  }
-}
-
-BOOL CMainFrame::PreTranslateMessage(MSG* pMsg) 
-{
-  BOOL bAltPressed = (GetKeyState( VK_MENU)&0x8000) != 0;
-  // alt is pressed
-  BOOL bAlt = FALSE;
-  
-  if( pMsg->message==WM_LBUTTONDOWN)
-  {
-    BOOL bHasDocument = FALSE;
-    // check for models
-    POSITION posMdl = theApp.m_pdtModelDocTemplate->GetFirstDocPosition();
-    while (posMdl!=NULL) {
-      CModelerDoc *pdocCurrent = (CModelerDoc *)theApp.m_pdtModelDocTemplate->GetNextDoc(posMdl);
-      bHasDocument = pdocCurrent!=NULL;
-    }
-    if( !bHasDocument)
-    {
-      // check for scripts
-      POSITION posScr = theApp.m_pdtScriptTemplate->GetFirstDocPosition();
-      while (posScr!=NULL) {
-        CModelerDoc *pdocCurrent = (CModelerDoc *)theApp.m_pdtScriptTemplate->GetNextDoc(posScr);
-        bHasDocument = pdocCurrent!=NULL;
-      }
-    }
-
-    BOOL bMainFrameHasFocus = (this == CWnd::GetForegroundWindow());
-    if( !bHasDocument && bMainFrameHasFocus)
-    {
-      static CTimerValue tvLast;
-      static CPoint ptLast;
-      CPoint ptNow;
-      GetCursorPos( &ptNow);
-      CTimerValue tvNow = _pTimer->GetHighPrecisionTimer();
-      FLOAT tmDelta = (tvNow-tvLast).GetSeconds();
-      if( tmDelta<0.5f && abs(ptNow.x-ptLast.x)<5 && abs(ptNow.y-ptLast.y)<5)
-      {
-        theApp.OnFileOpen();
-      }
-      tvLast=tvNow;
-      ptLast = ptNow;
-    }
-  }
-
-  // if we caught alt key message
-  if( pMsg->message==WM_SYSKEYDOWN)
-  {
-    // get key data
-    int lKeyData = pMsg->lParam;
-    // test if it is ghost Alt-F4 situation
-    if( lKeyData & (1L<<29))
-    {
-      // Alt key was really pressed
-      bAlt = TRUE;
-    }
-  }
-
-  if( (pMsg->message==WM_KEYDOWN) || bAlt)
-  {
-    int iVirtKey = (int) pMsg->wParam;
-    int lKeyData = pMsg->lParam;
-    
-    if( DYNAMIC_DOWNCAST(CScriptView, GetActiveFrame()->GetActiveView())==NULL)
-    {
-      if( (iVirtKey == 'Q') && !bAltPressed)
-      {
-        ToggleInfoWindow();
-      }
-    }
-  }
-	return CMDIFrameWnd::PreTranslateMessage(pMsg);
-}
-
-void CMainFrame::ToggleInfoWindow(void)
-{
-  if( m_pInfoFrame == NULL)
-  {
-	  // create frame for holding info sheet
-	  m_pInfoFrame = new CDlgInfoFrame;
-    // set initial size of rect window
-    CRect rectInfoWindow(0, 0, 0, 0);
-    if( !m_pInfoFrame->Create( NULL, L"Tools info",
-        MFS_SYNCACTIVE|WS_POPUP|WS_CAPTION|WS_SYSMENU, rectInfoWindow, this))
-	  {
-		  TRACE0("Failed to create Tools info window!\n");
-      return;
-	  }
-  }
-
-  if (m_pInfoFrame != NULL)
-  {
-    if (!m_pInfoFrame->IsWindowVisible())
-    {
-      m_pInfoFrame->ShowWindow(SW_SHOW);
-      m_pInfoFrame->m_pInfoSheet->SetFocus();
-      CModelerView *pModelerView = CModelerView::GetActiveView();
-      if( (pModelerView != NULL) && (pModelerView->m_bCollisionMode) )
-      {
-        m_pInfoFrame->m_pInfoSheet->CustomSetActivePage( 
-          &m_pInfoFrame->m_pInfoSheet->m_PgInfoCollision);
-      }
-    }
-    else
-    {
-      m_pInfoFrame->ShowWindow(SW_HIDE);
-    }
-  }
-} 
-
-void CMainFrame::OnEditSpecular() 
+void CMainFrame::OnEditSpecular()
 {
   CDlgCreateSpecularTexture dlgEditSpecular;
   dlgEditSpecular.DoModal();
 }
 
-void CMainFrame::OnCreateReflectionTexture() 
+void CMainFrame::OnCreateReflectionTexture()
 {
   CDlgCreateReflectionTexture dlgEditReflection;
   dlgEditReflection.DoModal();
 }
 
-
-LRESULT CMainFrame::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam) 
-{
-  if( message==WM_SYSCOMMAND)
-  {
-    switch( wParam & ~0x0F)
-    {
-    case SC_SCREENSAVE:
-    case SC_MONITORPOWER:
-      return 0;
-    }
-  }
-	
-	return CMDIFrameWnd::DefWindowProc(message, wParam, lParam);
-}
-
-void CMainFrame::OnHelpFinder() 
-{
-  HtmlHelp(NULL); // Hmmm...
-  /*HtmlHelp(NULL, 
-    _fnmApplicationPath+"Help\\ToolsHelp.chm::/SeriousModeler/Overview.htm", 
-    HH_DISPLAY_TOPIC, NULL);*/
-}
-
-void CMainFrame::OnTessellateLess() 
+static void SetTessellation( CMainFrame *pFrame, INDEX iDelta)
 {
   _pShell->SetINDEX( "gap_bForceTruform", 1); // make sure truform is enabled for all models
   INDEX iTruform = _pShell->GetINDEX( "gap_iTruformLevel");
-  iTruform = Clamp( iTruform-1L, 0L, _pGfx->gl_iMaxTessellationLevel);
+  iTruform = Clamp( iTruform+iDelta, (INDEX)0, _pGfx->gl_iMaxTessellationLevel);
   _pShell->SetINDEX( "gap_iTruformLevel", iTruform);
-  CTString strVar;
-  strVar.PrintF( "Tessellation level = %d", iTruform);
-  m_wndStatusBar.SetPaneText( STATUS_LINE_PANE, CString(strVar));
+  pFrame->SetPaneText( STATUS_LINE_PANE, CTString(0, "Tessellation level = %d", iTruform));
 }
 
-void CMainFrame::OnTessellateMore() 
+void CMainFrame::OnTessellateLess() { SetTessellation( this, -1); }
+void CMainFrame::OnTessellateMore() { SetTessellation( this, +1); }
+
+void CMainFrame::OnUpdateHasDocument(EdCmdUI* pCmdUI)
 {
-  _pShell->SetINDEX( "gap_bForceTruform", 1); // make sure truform is enabled for all models
-  INDEX iTruform = _pShell->GetINDEX( "gap_iTruformLevel");
-  iTruform = Clamp( iTruform+1L, 0L, _pGfx->gl_iMaxTessellationLevel);
-  _pShell->SetINDEX( "gap_iTruformLevel", iTruform);
-  CTString strVar;
-  strVar.PrintF( "Tessellation level = %d", iTruform);
-  m_wndStatusBar.SetPaneText( STATUS_LINE_PANE, CString(strVar));
+  pCmdUI->Enable( GetActiveDocument() != NULL);
+}
+
+void CMainFrame::OnFileSave()
+{
+  CEdDocument *pDoc = GetActiveDocument();
+  if( pDoc == NULL) return;
+  if( pDoc->GetPathName() == "") { OnFileSaveAs(); return; }
+  pDoc->DoFileSave();
+}
+
+void CMainFrame::OnFileSaveAs()
+{
+  CEdDocument *pDoc = GetActiveDocument();
+  if( pDoc == NULL) return;
+  const BOOL bScript = dynamic_cast<CScriptDoc *>( pDoc) != NULL;
+  const CTFileName fnm = _EngineGUI.FileRequester( "Save as",
+    bScript ? FILTER_SCR FILTER_END : FILTER_MDL FILTER_END, "Save model directory",
+    pDoc->GetPathName().FileDir(), pDoc->GetPathName(), NULL, FALSE);
+  if( fnm != "") pDoc->OnSaveDocument( fnm);
+}
+
+void CMainFrame::OnFileClose()
+{
+  CEdDocument *pDoc = GetActiveDocument();
+  if( pDoc != NULL) theApp.CloseDocument( pDoc);
+}
+
+void CMainFrame::OnAppExit()
+{
+  Close();
+}
+
+void CMainFrame::OnNextPane()
+{
+  if( m_pNotebook->GetPageCount() > 0) m_pNotebook->AdvanceSelection( true);
+}
+
+void CMainFrame::OnPrevPane()
+{
+  if( m_pNotebook->GetPageCount() > 0) m_pNotebook->AdvanceSelection( false);
 }

@@ -21,7 +21,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgMultiplyMapping dialog
 
-class CDlgMultiplyMapping : public CDialog
+class CDlgMultiplyMapping : public CEdDialog
 {
 // Construction
 public:
@@ -30,28 +30,21 @@ public:
     CWnd* pParent = NULL);   // standard constructor
 
 // Dialog Data
-	//{{AFX_DATA(CDlgMultiplyMapping)
-	enum { IDD = IDD_MULTIPLY_MAPPING };
 	float	m_fMultiplyXOffset;
 	float	m_fMultiplyYOffset;
 	float	m_fMultiplyZoom;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CDlgMultiplyMapping)
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 
 	// Generated message map functions
-	//{{AFX_MSG(CDlgMultiplyMapping)
 		// NOTE: the ClassWizard will add member functions here
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
 #endif // DLGMULTIPLYMAPPING_H

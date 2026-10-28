@@ -16,25 +16,17 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgMarkLinkedSurfaces.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgMarkLinkedSurfaces dialog
 
 
 CDlgMarkLinkedSurfaces::CDlgMarkLinkedSurfaces( CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgMarkLinkedSurfaces::IDD, pParent)
+	: CEdDialog("IDD_LINKED_SURFACES", pParent)
 {
-  //{{AFX_DATA_INIT(CDlgMarkLinkedSurfaces)
 		// NOTE: the ClassWizard will add member initialization here
-	//}}AFX_DATA_INIT
   m_listSurfaces.m_pdlgParentDialog = this;
 }
 
@@ -43,11 +35,7 @@ void CDlgMarkLinkedSurfaces::DoDataExchange(CDataExchange* pDX)
 {
   CModelerDoc* pDoc = theApp.GetDocument();
   if( pDoc == NULL) return;
-
-  CDialog::DoDataExchange(pDX);
-	//{{AFX_DATA_MAP(CDlgMarkLinkedSurfaces)
 	DDX_Control(pDX, IDC_SURFACE_LIST, m_listSurfaces);
-	//}}AFX_DATA_MAP
 
   // if dialog is giving data
   if( pDX->m_bSaveAndValidate != FALSE)
@@ -64,20 +52,16 @@ void CDlgMarkLinkedSurfaces::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgMarkLinkedSurfaces, CDialog)
-	//{{AFX_MSG_MAP(CDlgMarkLinkedSurfaces)
-	ON_BN_CLICKED(ID_CLEAR_SELECTION, OnClearSelection)
-	ON_BN_CLICKED(ID_SELECT_ALL, OnSelectAll)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgMarkLinkedSurfaces)
+	ED_COMMAND(ID_CLEAR_SELECTION, OnClearSelection)
+	ED_COMMAND(ID_SELECT_ALL, OnSelectAll)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgMarkLinkedSurfaces message handlers
 
 BOOL CDlgMarkLinkedSurfaces::OnInitDialog() 
 {
-	CDialog::OnInitDialog();
-  
   CModelerDoc* pDoc = theApp.GetDocument();
   // get cont of surfaces
   INDEX ctSurfaces = pDoc->GetCountOfSelectedSurfaces();

@@ -18,15 +18,15 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 #ifndef MODELERVIEW_H
 #define MODELERVIEW_H 1
-extern BOOL MyChooseColor( COLORREF &clrNewColor, CWnd &wndOwner);
+extern BOOL MyChooseColor( COLORREF &clrNewColor, wxWindow &wndOwner);
 class CMainFrame;
 
 #define STATUS_LINE_PANE 0
 // macro used for writing text into status line
 #define STATUS_LINE_MESSAGE( message) {\
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd()); \
+  CMainFrame *pMainFrame = theApp.m_pMainWnd; \
   ASSERT( pMainFrame != NULL); \
-  pMainFrame->m_wndStatusBar.SetPaneText( STATUS_LINE_PANE, message, TRUE);};
+  pMainFrame->SetPaneText( STATUS_LINE_PANE, message);};
 
 enum AxisType {
   AT_NONE = 0,
@@ -62,12 +62,12 @@ enum InputAction {
   IA_ZOOMING_MEASURE_VERTEX,
 };
 
-class CModelerView : public CView 
+// A view of a model document: the engine renders the model into it.
+class CModelerView : public CEdCanvas, public CEdCommandTarget
 {
-protected: // create from serialization only
-	CModelerView(); 
-	DECLARE_DYNCREATE(CModelerView)
-
+public:
+	CModelerView( wxWindow *pwndParent, CModelerDoc *pDoc);
+  CModelerDoc *m_pDoc;
 // Attributes
 public:
   BOOL m_bViewMeasureVertex;
@@ -159,207 +159,192 @@ public:
   void RenderAxisOfAllAttachments(CPerspectiveProjection3D &prProjection, CPlacement3D &plParent, CModelObject &mo);
   FLOAT GetModelToViewerDistance(void);
 
-// Overrides
-	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CModelerView)
-	public:
-	virtual void OnDraw(CDC* pDC);  // overridden to draw this view
-	virtual void OnInitialUpdate();
-	virtual BOOL PreTranslateMessage(MSG* pMsg);
-	protected:
-	virtual BOOL OnPreparePrinting(CPrintInfo* pInfo);
-	virtual void OnBeginPrinting(CDC* pDC, CPrintInfo* pInfo);
-	virtual void OnEndPrinting(CDC* pDC, CPrintInfo* pInfo);
-	virtual void OnActivateView(BOOL bActivate, CView* pActivateView, CView* pDeactiveView);
-	virtual void OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint);
-	//}}AFX_VIRTUAL
-
-// Implementation
-public:
+	void OnDraw(void);  // locks, renders and swaps the view
+	BOOL PreTranslateMessage(EdMsg* pMsg);
+	bool Redraw(void) override;
+	void OnInitialUpdate();
+	void OnActivateView(BOOL bActivate);
+	void OnUpdate(void);
 	virtual ~CModelerView();
-#ifdef _DEBUG
-	virtual void AssertValid() const;
-	virtual void Dump(CDumpContext& dc) const;
-#endif
-
-protected:
+  // the wx events, as the MFC handlers took them
+  void OnMouseEvent( wxMouseEvent &ev);
+  void OnKeyEvent( wxKeyEvent &ev);
+  void OnSizeEvent( wxSizeEvent &ev);
+  void OnInvalidate(void) { Refresh( false); }
+  void Invalidate( BOOL bErase = TRUE) { Refresh( false); }
 
 // Generated message map functions
 public:
-	//{{AFX_MSG(CModelerView)
-	afx_msg void OnDestroy();
-	afx_msg void OnMouseMove(UINT nFlags, CPoint point);
-	afx_msg void OnLButtonDown(UINT nFlags, CPoint point);
-	afx_msg void OnAnimPlay();
-	afx_msg void OnAnimPrevAnim();
-	afx_msg void OnAnimNextAnim();
-	afx_msg void OnAnimNextFrame();
-	afx_msg void OnAnimPrevFrame();
-	afx_msg void OnRButtonDown(UINT nFlags, CPoint point);
-	afx_msg void OnUpdateAnimPlay(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateAnimNextframe(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateAnimPrevframe(CCmdUI* pCmdUI);
-	afx_msg void OnAnimChoose();
-	afx_msg void OnAnimMipPrecize();
-	afx_msg void OnAnimMipRough();
-	afx_msg void OnUpdateAnimMipPrecize(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateAnimMipRough(CCmdUI* pCmdUI);
-	afx_msg void OnOptAutoMipModeling();
-	afx_msg void OnUpdateOptAutoMipModeling(CCmdUI* pCmdUI);
-	afx_msg void OnAnimRotation();
-	afx_msg void OnUpdateAnimRotation(CCmdUI* pCmdUI);
-	afx_msg void OnLButtonUp(UINT nFlags, CPoint point);
-	afx_msg void OnRButtonUp(UINT nFlags, CPoint point);
-	afx_msg void OnSize(UINT nType, int cx, int cy);
-	afx_msg void OnContextMenu(CWnd* pWnd, CPoint point);
-	afx_msg void OnPrefsChangeInk();
-	afx_msg void OnPrefsChangePaper();
-	afx_msg void OnFileRemoveTexture();
-	afx_msg void OnScriptOpen();
-	afx_msg void OnScriptUpdateAnimations();
-	afx_msg void OnScriptUpdateMipmodels();
-	afx_msg void OnLightOn();
-	afx_msg void OnLightColor();
-	afx_msg void OnUpdateLightOn(CCmdUI* pCmdUI);
-	afx_msg void OnRendBboxAll();
-	afx_msg void OnRendBboxFrame();
-	afx_msg void OnRendWireOnoff();
-	afx_msg void OnRendHiddenLines();
-	afx_msg void OnRendNoTexture();
-	afx_msg void OnRendOnColors();
-	afx_msg void OnRendOffColors();
-	afx_msg void OnRendSurfaceColors();
-	afx_msg void OnRendWhiteTexture();
-	afx_msg void OnRendUseTexture();
-	afx_msg void OnUpdateLightColor(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateMappingOn(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateScriptOpen(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateScriptUpdateAnimations(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateScriptUpdateMipmodels(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateAnimNextanim(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateAnimPrevanim(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateAnimChoose(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateFileRemoveTexture(CCmdUI* pCmdUI);
-	afx_msg void OnMagnifyLess();
-	afx_msg void OnMagnifyMore();
-	afx_msg void OnWindowFit();
-	afx_msg void OnWindowCenter();
-	afx_msg void OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags);
-	afx_msg void OnKeyUp(UINT nChar, UINT nRepCnt, UINT nFlags);
-	afx_msg void OnViewAllSurfaces();
-	afx_msg void OnBackgroundTexture();
-	afx_msg void OnUpdateRendHiddenLines(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateRendWireOnoff(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateRendNoTexture(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateRendWhiteTexture(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateRendSurfaceColors(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateRendOnColors(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateRendOffColors(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateRendUseTexture(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateRendBboxAll(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateRendBboxFrame(CCmdUI* pCmdUI);
-	afx_msg void OnTakeScreenShoot();
-	afx_msg void OnKillFocus(CWnd* pNewWnd);
-	afx_msg void OnBackgPicture();
-	afx_msg void OnBackgColor();
-	afx_msg void OnRendFloor();
-	afx_msg void OnUpdateRendFloor(CCmdUI* pCmdUI);
-	afx_msg void OnStainsInsert();
-	afx_msg void OnStainsDelete();
-	afx_msg void OnUpdateStainsDelete(CCmdUI* pCmdUI);
-	afx_msg void OnStainsPreviousStain();
-	afx_msg void OnStainsNextStain();
-	afx_msg void OnUpdateStainsInsert(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateStainsNextStain(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateStainsPreviousStain(CCmdUI* pCmdUI);
-	afx_msg void OnShadowWorse();
-	afx_msg void OnShadowBetter();
-	afx_msg void OnFallDown();
-	afx_msg void OnLButtonDblClk(UINT nFlags, CPoint point);
-	afx_msg void OnSaveThumbnail();
-	afx_msg void OnUpdateSaveThumbnail(CCmdUI* pCmdUI);
-	afx_msg void OnRestartAnimations();
-	afx_msg void OnFrameRate();
-	afx_msg void OnUpdateFrameRate(CCmdUI* pCmdUI);
-	afx_msg void OnHeading();
-	afx_msg void OnPitch();
-	afx_msg void OnBanking();
-	afx_msg void OnUpdateCollisionBox(CCmdUI* pCmdUI);
-	afx_msg void OnCollisionBox();
-	afx_msg void OnResetViewer();
-	afx_msg void OnUpdateResetViewer(CCmdUI* pCmdUI);
-	afx_msg void OnDollyViewer();
-	afx_msg void OnUpdateDollyViewer(CCmdUI* pCmdUI);
-	afx_msg void OnDollyLight();
-	afx_msg void OnUpdateDollyLight(CCmdUI* pCmdUI);
-	afx_msg void OnDollyLightColor();
-	afx_msg void OnUpdateDollyLightColor(CCmdUI* pCmdUI);
-	afx_msg void OnNextTexture();
-	afx_msg void OnUpdateNextTexture(CCmdUI* pCmdUI);
-	afx_msg void OnPreviousTexture();
-	afx_msg void OnUpdatePreviousTexture(CCmdUI* pCmdUI);
-	afx_msg void OnRecreateTexture();
-	afx_msg void OnUpdateRecreateTexture(CCmdUI* pCmdUI);
-	afx_msg void OnCreateMipModels();
-	afx_msg void OnPickVertex();
-	afx_msg void OnUpdatePickVertex(CCmdUI* pCmdUI);
-	afx_msg void OnDollyMipModeling();
-	afx_msg void OnUpdateDollyMipModeling(CCmdUI* pCmdUI);
-	afx_msg void OnAnimPlayOnce();
-	afx_msg void OnUpdateAnimPlayOnce(CCmdUI* pCmdUI);
-	afx_msg void OnTileTexture();
-	afx_msg void OnUpdateTileTexture(CCmdUI* pCmdUI);
-	afx_msg void OnAddReflectionTexture();
-	afx_msg void OnAddSpecular();
-	afx_msg void OnRemoveReflection();
-	afx_msg void OnUpdateRemoveReflection(CCmdUI* pCmdUI);
-	afx_msg void OnRemoveSpecular();
-	afx_msg void OnUpdateRemoveSpecular(CCmdUI* pCmdUI);
-	afx_msg void OnAddBumpTexture();
-	afx_msg void OnRemoveBumpMap();
-	afx_msg void OnUpdateRemoveBumpMap(CCmdUI* pCmdUI);
-	afx_msg void OnMappingOn();
-	afx_msg void OnSkinTexture();
-	afx_msg void OnUpdateSkinTexture(CCmdUI* pCmdUI);
-	afx_msg void OnRButtonDblClk(UINT nFlags, CPoint point);
-	afx_msg void OnSurfaceNumbers();
-	afx_msg void OnUpdateSurfaceNumbers(CCmdUI* pCmdUI);
-	afx_msg void OnExportSurfaces();
-	afx_msg void OnPreviousBcgTexture();
-	afx_msg void OnNextBcgTexture();
-	afx_msg void OnUpdatePreviousBcgTexture(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateNextBcgTexture(CCmdUI* pCmdUI);
-	afx_msg void OnWindowTogglemax();
-	afx_msg void OnExportForSkining();
-	afx_msg void OnRenderSurfacesInColors();
-	afx_msg void OnUpdateRenderSurfacesInColors(CCmdUI* pCmdUI);
-	afx_msg void OnViewAxis();
-	afx_msg void OnUpdateViewAxis(CCmdUI* pCmdUI);
-	afx_msg void OnViewInfo();
-	afx_msg void OnListAnimations();
-	afx_msg void OnUpdateListAnimations(CCmdUI* pCmdUI);
-	afx_msg void OnChangeAmbient();
-	afx_msg void OnUpdateChangeAmbient(CCmdUI* pCmdUI);
-	afx_msg void OnToggleAllSurfaces();
-	afx_msg void OnUpdateToggleAllSurfaces(CCmdUI* pCmdUI);
-	afx_msg void OnKeyA();
-	afx_msg void OnKeyT();
-	afx_msg void OnAnimFirst();
-	afx_msg void OnUpdateAnimFirst(CCmdUI* pCmdUI);
-	afx_msg void OnAnimLast();
-	afx_msg void OnUpdateAnimLast(CCmdUI* pCmdUI);
-	afx_msg void OnToggleMeasureVtx();
-	afx_msg void OnUpdateToggleMeasureVtx(CCmdUI* pCmdUI);
-	afx_msg void OnFirstFrame();
-	afx_msg void OnLastFrame();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnDestroy();
+	void OnMouseMove(UINT nFlags, CPoint point);
+	void OnLButtonDown(UINT nFlags, CPoint point);
+	void OnAnimPlay();
+	void OnAnimPrevAnim();
+	void OnAnimNextAnim();
+	void OnAnimNextFrame();
+	void OnAnimPrevFrame();
+	void OnRButtonDown(UINT nFlags, CPoint point);
+	void OnUpdateAnimPlay(EdCmdUI* pCmdUI);
+	void OnUpdateAnimNextframe(EdCmdUI* pCmdUI);
+	void OnUpdateAnimPrevframe(EdCmdUI* pCmdUI);
+	void OnAnimChoose();
+	void OnAnimMipPrecize();
+	void OnAnimMipRough();
+	void OnUpdateAnimMipPrecize(EdCmdUI* pCmdUI);
+	void OnUpdateAnimMipRough(EdCmdUI* pCmdUI);
+	void OnOptAutoMipModeling();
+	void OnUpdateOptAutoMipModeling(EdCmdUI* pCmdUI);
+	void OnAnimRotation();
+	void OnUpdateAnimRotation(EdCmdUI* pCmdUI);
+	void OnLButtonUp(UINT nFlags, CPoint point);
+	void OnRButtonUp(UINT nFlags, CPoint point);
+	void OnSize(UINT nType, int cx, int cy);
+	void OnContextMenu(CWnd* pWnd, CPoint point);
+	void OnPrefsChangeInk();
+	void OnPrefsChangePaper();
+	void OnFileRemoveTexture();
+	void OnScriptOpen();
+	void OnScriptUpdateAnimations();
+	void OnScriptUpdateMipmodels();
+	void OnLightOn();
+	void OnLightColor();
+	void OnUpdateLightOn(EdCmdUI* pCmdUI);
+	void OnRendBboxAll();
+	void OnRendBboxFrame();
+	void OnRendWireOnoff();
+	void OnRendHiddenLines();
+	void OnRendNoTexture();
+	void OnRendOnColors();
+	void OnRendOffColors();
+	void OnRendSurfaceColors();
+	void OnRendWhiteTexture();
+	void OnRendUseTexture();
+	void OnUpdateLightColor(EdCmdUI* pCmdUI);
+	void OnUpdateMappingOn(EdCmdUI* pCmdUI);
+	void OnUpdateScriptOpen(EdCmdUI* pCmdUI);
+	void OnUpdateScriptUpdateAnimations(EdCmdUI* pCmdUI);
+	void OnUpdateScriptUpdateMipmodels(EdCmdUI* pCmdUI);
+	void OnUpdateAnimNextanim(EdCmdUI* pCmdUI);
+	void OnUpdateAnimPrevanim(EdCmdUI* pCmdUI);
+	void OnUpdateAnimChoose(EdCmdUI* pCmdUI);
+	void OnUpdateFileRemoveTexture(EdCmdUI* pCmdUI);
+	void OnMagnifyLess();
+	void OnMagnifyMore();
+	void OnWindowFit();
+	void OnWindowCenter();
+	void OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags);
+	void OnKeyUp(UINT nChar, UINT nRepCnt, UINT nFlags);
+	void OnViewAllSurfaces();
+	void OnBackgroundTexture();
+	void OnUpdateRendHiddenLines(EdCmdUI* pCmdUI);
+	void OnUpdateRendWireOnoff(EdCmdUI* pCmdUI);
+	void OnUpdateRendNoTexture(EdCmdUI* pCmdUI);
+	void OnUpdateRendWhiteTexture(EdCmdUI* pCmdUI);
+	void OnUpdateRendSurfaceColors(EdCmdUI* pCmdUI);
+	void OnUpdateRendOnColors(EdCmdUI* pCmdUI);
+	void OnUpdateRendOffColors(EdCmdUI* pCmdUI);
+	void OnUpdateRendUseTexture(EdCmdUI* pCmdUI);
+	void OnUpdateRendBboxAll(EdCmdUI* pCmdUI);
+	void OnUpdateRendBboxFrame(EdCmdUI* pCmdUI);
+	void OnTakeScreenShoot();
+	void OnKillFocus(CWnd* pNewWnd);
+	void OnBackgPicture();
+	void OnBackgColor();
+	void OnRendFloor();
+	void OnUpdateRendFloor(EdCmdUI* pCmdUI);
+	void OnStainsInsert();
+	void OnStainsDelete();
+	void OnUpdateStainsDelete(EdCmdUI* pCmdUI);
+	void OnStainsPreviousStain();
+	void OnStainsNextStain();
+	void OnUpdateStainsInsert(EdCmdUI* pCmdUI);
+	void OnUpdateStainsNextStain(EdCmdUI* pCmdUI);
+	void OnUpdateStainsPreviousStain(EdCmdUI* pCmdUI);
+	void OnShadowWorse();
+	void OnShadowBetter();
+	void OnFallDown();
+	void OnLButtonDblClk(UINT nFlags, CPoint point);
+	void OnSaveThumbnail();
+	void OnUpdateSaveThumbnail(EdCmdUI* pCmdUI);
+	void OnRestartAnimations();
+	void OnFrameRate();
+	void OnUpdateFrameRate(EdCmdUI* pCmdUI);
+	void OnHeading();
+	void OnPitch();
+	void OnBanking();
+	void OnUpdateCollisionBox(EdCmdUI* pCmdUI);
+	void OnCollisionBox();
+	void OnResetViewer();
+	void OnUpdateResetViewer(EdCmdUI* pCmdUI);
+	void OnDollyViewer();
+	void OnUpdateDollyViewer(EdCmdUI* pCmdUI);
+	void OnDollyLight();
+	void OnUpdateDollyLight(EdCmdUI* pCmdUI);
+	void OnDollyLightColor();
+	void OnUpdateDollyLightColor(EdCmdUI* pCmdUI);
+	void OnNextTexture();
+	void OnUpdateNextTexture(EdCmdUI* pCmdUI);
+	void OnPreviousTexture();
+	void OnUpdatePreviousTexture(EdCmdUI* pCmdUI);
+	void OnRecreateTexture();
+	void OnUpdateRecreateTexture(EdCmdUI* pCmdUI);
+	void OnCreateMipModels();
+	void OnPickVertex();
+	void OnUpdatePickVertex(EdCmdUI* pCmdUI);
+	void OnDollyMipModeling();
+	void OnUpdateDollyMipModeling(EdCmdUI* pCmdUI);
+	void OnAnimPlayOnce();
+	void OnUpdateAnimPlayOnce(EdCmdUI* pCmdUI);
+	void OnTileTexture();
+	void OnUpdateTileTexture(EdCmdUI* pCmdUI);
+	void OnAddReflectionTexture();
+	void OnAddSpecular();
+	void OnRemoveReflection();
+	void OnUpdateRemoveReflection(EdCmdUI* pCmdUI);
+	void OnRemoveSpecular();
+	void OnUpdateRemoveSpecular(EdCmdUI* pCmdUI);
+	void OnAddBumpTexture();
+	void OnRemoveBumpMap();
+	void OnUpdateRemoveBumpMap(EdCmdUI* pCmdUI);
+	void OnMappingOn();
+	void OnSkinTexture();
+	void OnUpdateSkinTexture(EdCmdUI* pCmdUI);
+	void OnRButtonDblClk(UINT nFlags, CPoint point);
+	void OnSurfaceNumbers();
+	void OnUpdateSurfaceNumbers(EdCmdUI* pCmdUI);
+	void OnExportSurfaces();
+	void OnPreviousBcgTexture();
+	void OnNextBcgTexture();
+	void OnUpdatePreviousBcgTexture(EdCmdUI* pCmdUI);
+	void OnUpdateNextBcgTexture(EdCmdUI* pCmdUI);
+	void OnWindowTogglemax();
+	void OnExportForSkining();
+	void OnRenderSurfacesInColors();
+	void OnUpdateRenderSurfacesInColors(EdCmdUI* pCmdUI);
+	void OnViewAxis();
+	void OnUpdateViewAxis(EdCmdUI* pCmdUI);
+	void OnViewInfo();
+	void OnListAnimations();
+	void OnUpdateListAnimations(EdCmdUI* pCmdUI);
+	void OnChangeAmbient();
+	void OnUpdateChangeAmbient(EdCmdUI* pCmdUI);
+	void OnToggleAllSurfaces();
+	void OnUpdateToggleAllSurfaces(EdCmdUI* pCmdUI);
+	void OnKeyA();
+	void OnKeyT();
+	void OnAnimFirst();
+	void OnUpdateAnimFirst(EdCmdUI* pCmdUI);
+	void OnAnimLast();
+	void OnUpdateAnimLast(EdCmdUI* pCmdUI);
+	void OnToggleMeasureVtx();
+	void OnUpdateToggleMeasureVtx(EdCmdUI* pCmdUI);
+	void OnFirstFrame();
+	void OnLastFrame();
+	ED_DECLARE_COMMANDS()
 };
 
-#ifndef _DEBUG  // debug version in ModelerView.cpp
 inline CModelerDoc* CModelerView::GetDocument()
-   { return (CModelerDoc*)m_pDocument; }
-#endif
+   { return m_pDoc; }
 
 #endif // MODELERVIEW_H
 /////////////////////////////////////////////////////////////////////////////

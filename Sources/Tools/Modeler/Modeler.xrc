@@ -1,0 +1,1043 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- converted from Tools/Modeler/Modeler.rc by tools/rc2xrc.py, then edited by hand -->
+<resource xmlns="http://www.wxwidgets.org/wxxrc" version="2.5.3.0">
+  <object class="wxDialog" name="IDD_ABOUTBOX">
+    <title>About Modeler</title>
+    <size>216,87d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxStaticBitmap"><pos>108,7d</pos><bitmap stock_id="wxART_INFORMATION"/></object>
+    <object class="wxButton" name="wxID_OK"><label>OK</label><pos>177,7d</pos><size>32,14d</size><default>1</default></object>
+    <object class="wxStaticText"><label>Serious Engine</label><pos>7,9d</pos><size>58,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>Copyright © 2000 CroTeam LLC. All rights reserved.</label><pos>7,72d</pos><size>197,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>Serious Modeler</label><pos>7,18d</pos><size>60,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>For licensing Serious Engine email:</label><pos>7,42d</pos><size>115,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>licensing@croteam.com</label><pos>129,42d</pos><size>80,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>Please visit Croteam's WWW site at:</label><pos>7,51d</pos><size>121,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>www.croteam.com</label><pos>129,51d</pos><size>80,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_CHOOSEANIMATION">
+    <title>Choose animation</title>
+    <size>298,245d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxListBox" name="IDC_LIST1"><pos>7,7d</pos><size>214,228d</size></object>
+    <object class="wxButton" name="wxID_OK"><label>OK</label><pos>240,6d</pos><size>50,14d</size><default>1</default></object>
+    <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>240,23d</pos><size>50,14d</size></object>
+  </object>
+
+  <object class="wxPanel" name="IDD_INFO_GLOBAL">
+    <title>Global</title>
+    <size>222,87d</size>
+    <object class="wxStaticText" name="IDC_FLAT_T"><label>Flat:</label><pos>114,6d</pos><size>16,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_TEX_SIZE_T"><label>Texture size:</label><pos>7,6d</pos><size>43,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_TEX_SIZE"><label>Static</label><pos>50,6d</pos><size>64,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_FLAT"><label>Static</label><pos>129,6d</pos><size>23,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_WND_SIZE_T"><label>Window size:</label><pos>7,14d</pos><size>43,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_WINDOW_SIZE"><label>Static</label><pos>50,14d</pos><size>43,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_REFLECTIONS_T"><label>Reflections:</label><pos>7,34d</pos><size>43,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_REFLECTIONS"><label>Static</label><pos>50,34d</pos><size>165,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="unknown" name="IDC_SPECULAR_COLOR"><pos>117,70d</pos><size>41,14d</size></object>
+    <object class="wxStaticText" name="IDC_SPECULAR_COLOR_T"><label>Specularity</label><pos>117,61d</pos><size>41,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="unknown" name="IDC_REFLECTION_COLOR"><pos>65,70d</pos><size>41,14d</size></object>
+    <object class="wxStaticText" name="IDC_REFLECTION_COLOR_T"><label>Reflections</label><pos>65,61d</pos><size>41,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_HIGH_QUALITY_T"><label>High quality:</label><pos>161,6d</pos><size>41,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_HIGH_QUALITY"><label>Static</label><pos>202,6d</pos><size>20,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_SPECULAR_T"><label>Specularity:</label><pos>7,42d</pos><size>43,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_SPECULAR"><label>Static</label><pos>50,42d</pos><size>165,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_DIFUSE_T"><label>Difuse:</label><pos>7,26d</pos><size>43,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_DIFUSE"><label>Static</label><pos>50,26d</pos><size>165,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_MAX_SHADOW_T"><label>Max shadow:</label><pos>114,14d</pos><size>46,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_MAX_SHADOW"><label>Static</label><pos>161,14d</pos><size>43,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_BUMP_T"><label>Bump:</label><pos>7,50d</pos><size>43,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_BUMP"><label>Static</label><pos>50,50d</pos><size>165,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="unknown" name="IDC_BUMP_COLOR"><pos>169,70d</pos><size>41,14d</size></object>
+    <object class="wxStaticText" name="IDC_BUMP_COLOR_T"><label>Bump</label><pos>169,61d</pos><size>41,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="unknown" name="IDC_DIFUSE_COLOR"><pos>13,70d</pos><size>41,14d</size></object>
+    <object class="wxStaticText" name="IDC_DIFUSE_COLOR_T"><label>Difuse</label><pos>13,61d</pos><size>41,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_COLORS_PALETTE">
+    <title>Color palette</title>
+    <size>95,87d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxTextCtrl" name="IDC_EDIT_COLOR_NAME"><pos>29,73d</pos><size>58,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxButton" name="IDC_PICK_COLOR"><label>Button3</label><pos>71,46d</pos><size>17,14d</size></object>
+    <object class="unknown" name="IDC_CURRENT_COLOR"><pos>29,46d</pos><size>38,14d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON1"><pos>8,2d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON2"><pos>18,2d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON3"><pos>28,2d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON4"><pos>38,2d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON5"><pos>48,2d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON6"><pos>58,2d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON7"><pos>68,2d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON8"><pos>78,2d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON9"><pos>8,12d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON10"><pos>18,12d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON11"><pos>28,12d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON12"><pos>38,12d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON13"><pos>48,12d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON14"><pos>58,12d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON15"><pos>68,12d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON16"><pos>78,12d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON17"><pos>8,23d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON18"><pos>18,23d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON19"><pos>28,23d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON20"><pos>38,23d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON21"><pos>48,23d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON22"><pos>58,23d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON23"><pos>68,23d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON24"><pos>78,23d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON25"><pos>8,33d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON26"><pos>18,33d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON27"><pos>28,33d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON28"><pos>38,33d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON29"><pos>48,33d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON30"><pos>58,33d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON31"><pos>68,33d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_COLOR_PALETTE_BUTTON32"><pos>78,33d</pos><size>10,10d</size></object>
+    <object class="wxStaticText"><label>Name:</label><pos>7,75d</pos><size>20,9d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>Color:</label><pos>7,49d</pos><size>19,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_MODE"><label>Mode: On</label><pos>6,62d</pos><size>83,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_NEW_PROGRESS">
+    <title>Please wait</title>
+    <size>186,55d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxGauge" name="IDC_PROGRESS1"><pos>7,31d</pos><size>172,11d</size><range>100</range></object>
+    <object class="wxStaticText" name="IDC_PROGRESS_MESSAGE"><label>Calculating gouraud normals and stretching vertices ...</label><pos>7,11d</pos><size>172,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+  </object>
+
+  <object class="wxPanel" name="IDD_INFO_NONE">
+    <title>None</title>
+    <size>88,70d</size>
+    <object class="wxStaticText"><label>No info available</label><pos>18,29d</pos><size>54,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_CREATE_TEXTURE">
+    <title>Create texture</title>
+    <size>292,130d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxChoice" name="IDC_COMBO1"><pos>156,21d</pos><size>129,-1d</size></object>
+    <object class="wxChoice" name="IDC_COMBO2"><pos>156,37d</pos><size>129,-1d</size></object>
+    <object class="wxCheckBox" name="IDC_ADD_TO_MODELER_CHECK"><label>&amp;Add to modeler's list of working textures</label><pos>7,88d</pos><size>149,8d</size><style>wxALIGN_RIGHT</style></object>
+    <object class="wxButton" name="wxID_OK"><label>Create</label><pos>175,105d</pos><size>50,15d</size><default>1</default></object>
+    <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>235,106d</pos><size>50,14d</size></object>
+    <object class="wxStaticText"><label>Source picture size (pixels):</label><pos>7,52d</pos><size>88,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>Created textue size (meters):</label><pos>7,64d</pos><size>92,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>Max mip level, size in mexels (cca milimiters):</label><pos>7,24d</pos><size>139,9d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>Current model allowed texture size (meters):</label><pos>7,76d</pos><size>139,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_SOURCE_SIZE"><label>1000x1000</label><pos>156,52d</pos><size>79,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_CREATED_SIZE"><label>1000x1000</label><pos>156,64d</pos><size>79,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_ALLOWED_SIZE"><label>1000x1000</label><pos>156,76d</pos><size>79,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_CREATED_TEXTURE_NAME_T"><label>Created texture name:</label><pos>7,7d</pos><size>278,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>Max mip maps:</label><pos>7,40d</pos><size>139,9d</size><style>wxST_NO_AUTORESIZE</style></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_PLEASE_WAIT">
+    <title>Please wait</title>
+    <size>212,49d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxStaticText" name="IDC_MESSAGE_T"><label>Please wait while creating texture file :</label><pos>7,12d</pos><size>198,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_MESSAGE_ARGUMENT_T"><label>Created texture name</label><pos>7,24d</pos><size>198,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+  </object>
+
+  <object class="wxPanel" name="IDD_INFO_ANIMATION">
+    <title>Animation</title>
+    <size>221,81d</size>
+    <object class="wxStaticText" name="IDC_ANIM_FRAMES_T"><label>Frames in animation:</label><pos>7,16d</pos><size>83,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_ANIM_SPEED_T"><label>Speed (sec\frame):</label><pos>7,26d</pos><size>83,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_ANIM_NAME_T"><label>Animation name:</label><pos>7,6d</pos><size>207,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_ANIM_FRAMES"><label>Static</label><pos>90,16d</pos><size>27,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_ANIM_NAME"><label>Static</label><pos>90,6d</pos><size>124,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_ANIM_TIME_PASSED_T"><label>Time passed:</label><pos>7,46d</pos><size>83,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_ANIM_TIME_PASSED"><label>Static</label><pos>90,46d</pos><size>27,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_ANIM_CURRENT_FRAME_T"><label>Current frame:</label><pos>7,56d</pos><size>83,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_ANIM_CURRENT_FRAME"><label>Static</label><pos>90,56d</pos><size>27,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_ANIM_STATE_T2"><label>Animation state:</label><pos>7,66d</pos><size>83,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_ANIM_STATE"><label>Static</label><pos>90,66d</pos><size>27,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_ANIMATION_LENGHT_T"><label>Animation lenght (sec):</label><pos>7,36d</pos><size>83,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_ANIMATION_LENGHT"><label>Static</label><pos>90,36d</pos><size>27,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_NO_OF_ANIMATIONS_T"><label>Animations:</label><pos>129,16d</pos><size>55,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_NO_OF_FRAMES_T"><label>Total frames:</label><pos>129,26d</pos><size>55,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_NO_OF_ANIMATIONS"><label>Static</label><pos>189,16d</pos><size>24,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_NO_OF_FRAMES"><label>Static</label><pos>189,26d</pos><size>24,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_ANIM_SPEED"><pos>89,24d</pos><size>37,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_INFO_POSITION">
+    <title>Position</title>
+    <size>179,66d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxStaticText" name="IDC_STATIC_X"><label>X coord:</label><pos>7,11d</pos><size>36,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_EDIT_X"><pos>43,7d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText" name="IDC_STATIC_Y"><label>Y coord:</label><pos>7,22d</pos><size>36,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_EDIT_Y"><pos>43,19d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText" name="IDC_STATIC_Z"><label>Z coord:</label><pos>7,33d</pos><size>36,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_EDIT_Z"><pos>43,31d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText" name="IDC_STATIC_Z3"><label>Light dist:</label><pos>7,51d</pos><size>36,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_EDIT_LIGHT_DISTANCE"><pos>43,47d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText" name="IDC_STATIC_HEADING"><label>Heading:</label><pos>96,10d</pos><size>36,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_STATIC_PITCH"><label>Pitch:</label><pos>96,22d</pos><size>36,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_EDIT_HEADING"><pos>132,6d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText" name="IDC_STATIC_BANKING"><label>Banking:</label><pos>96,33d</pos><size>36,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_EDIT_BANKING"><pos>132,30d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText" name="IDC_STATIC_FOW"><label>FOV:</label><pos>96,51d</pos><size>36,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_EDIT_FOW"><pos>132,47d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxTextCtrl" name="IDC_EDIT_PITCH"><pos>132,18d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_PREFERENCES">
+    <title>Modeler preferences</title>
+    <size>269,189d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxCheckBox" name="IDC_PREFS_ALLWAYS_BCG"><label>Allways see &amp;background</label><pos>16,9d</pos><size>110,9d</size></object>
+    <object class="wxCheckBox" name="IDC_FLOOR_IS_VISIBLE_BY_DEFAULT"><label>Floor is visible by default</label><pos>16,18d</pos><size>110,8d</size></object>
+    <object class="wxCheckBox" name="IDC_PREFS_COPY"><label>&amp;Copy state of existing window</label><pos>16,27d</pos><size>110,8d</size></object>
+    <object class="wxCheckBox" name="IDC_PREFS_SET_DEFAULT_COLORS"><label>Set &amp;default colors</label><pos>16,36d</pos><size>110,8d</size></object>
+    <object class="wxCheckBox" name="IDC_PREFS_MAXIMIZE"><label>Ma&amp;ximize window on open</label><pos>16,44d</pos><size>110,10d</size></object>
+    <object class="wxCheckBox" name="IDC_PREFS_WINDOW_FIT"><label>Automatic &amp;window fit (mapping)</label><pos>16,54d</pos><size>110,10d</size></object>
+    <object class="wxCheckBox" name="IDC_PREFS_ALLWAYS_LAMP"><label>Allways see &amp;lamp</label><pos>16,64d</pos><size>110,10d</size></object>
+    <object class="wxStaticText"><label>Model view</label><pos>187,122d</pos><size>35,8d</size><style>wxST_NO_AUTORESIZE|wxST_ELLIPSIZE_END</style></object>
+    <object class="wxStaticText"><label>Default paper color:</label><pos>151,135d</pos><size>71,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="unknown" name="IDC_MODEL_PAPER"><pos>227,134d</pos><size>35,10d</size></object>
+    <object class="wxStaticText"><label>Default ink color:</label><pos>151,147d</pos><size>71,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="unknown" name="IDC_MODEL_INK"><pos>227,146d</pos><size>35,10d</size></object>
+    <object class="wxStaticText"><label>Mapping view</label><pos>46,109d</pos><size>43,8d</size><style>wxST_NO_AUTORESIZE|wxST_ELLIPSIZE_END</style></object>
+    <object class="wxStaticText"><label>Win background color</label><pos>16,122d</pos><size>80,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="unknown" name="IDC_WIN_BCG_COLOR"><pos>92,121d</pos><size>34,10d</size></object>
+    <object class="wxStaticText"><label>Paper color:</label><pos>16,135d</pos><size>80,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="unknown" name="IDC_MAPPING_PAPER"><pos>92,133d</pos><size>34,10d</size></object>
+    <object class="wxStaticText"><label>Active surface color:</label><pos>16,146d</pos><size>80,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="unknown" name="IDC_MAPPING_ACTIVE_INK"><pos>92,145d</pos><size>34,10d</size></object>
+    <object class="wxStaticText"><label>Inactive surface color:</label><pos>16,158d</pos><size>80,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="unknown" name="IDC_MAPPING_INACTIVE_INK"><pos>92,157d</pos><size>34,10d</size></object>
+    <object class="wxStaticText"><label>Current bcg texture</label><pos>151,7d</pos><size>111,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxChoice" name="IDC_COMBO_WIN_BCG_TEXTURE"><pos>151,24d</pos><size>111,-1d</size></object>
+    <object class="wxButton" name="IDC_REMOVE_WORKING_TEXTURE"><label>&amp;Remove</label><pos>218,44d</pos><size>44,12d</size></object>
+    <object class="wxButton" name="IDC_ADD_WORKING_TEXTURE"><label>Add &amp;new</label><pos>151,44d</pos><size>45,12d</size></object>
+    <object class="wxStaticText"><label>Default ambient color:</label><pos>16,85d</pos><size>74,10d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="unknown" name="IDC_DEFAULT_AMBIENT_COLOR"><pos>92,84d</pos><size>34,10d</size></object>
+    <object class="wxStaticText"><label>Default position:</label><pos>182,69d</pos><size>49,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>Heading:</label><pos>151,87d</pos><size>29,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_DEFAULT_HEADING"><pos>182,85d</pos><size>27,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText"><label>Pitch:</label><pos>214,88d</pos><size>17,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_DEFAULT_PITCH"><pos>234,85d</pos><size>27,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText"><label>Banking:</label><pos>152,105d</pos><size>27,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_DEFAULT_BANKING"><pos>182,103d</pos><size>27,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText"><label>FOV:</label><pos>215,105d</pos><size>16,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_DEFAULT_FOW"><pos>234,103d</pos><size>27,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxButton" name="wxID_OK"><label>&amp;OK</label><pos>151,167d</pos><size>50,14d</size><default>1</default></object>
+    <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>212,167d</pos><size>50,14d</size></object>
+    <object class="wxCheckBox" name="IDC_PREFS_ALLOW_SOUND_LOCK"><label>Allow sound lock</label><pos>16,73d</pos><size>110,10d</size></object>
+    <object class="wxChoice" name="IDC_API"><pos>71,168d</pos><size>71,-1d</size></object>
+    <object class="wxStaticText"><label>Display API:</label><pos>16,172d</pos><size>51,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_CHOOSE_WORKING_TEXTURE">
+    <title>Choose background texture</title>
+    <size>299,125d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxListBox" name="IDC_LIST1"><pos>7,7d</pos><size>227,111d</size></object>
+    <object class="wxButton" name="wxID_OK"><label>Choose</label><pos>242,7d</pos><size>50,14d</size></object>
+    <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>242,25d</pos><size>50,14d</size></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_PATCH_PALETTE">
+    <title>Patch palette</title>
+    <size>95,87d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxStaticText" name="IDC_PATCH_FILE_T"><label>File:</label><pos>6,47d</pos><size>83,9d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_PATCH_STRETCH_T"><label>Stretch:</label><pos>6,62d</pos><size>30,9d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_EDIT_PATCH_STRETCH"><pos>36,59d</pos><size>51,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText" name="IDC_PATCH_NAME_T"><label>Name:</label><pos>6,76d</pos><size>20,9d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_EDIT_PATCH_NAME"><pos>29,73d</pos><size>58,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON9"><pos>8,12d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON10"><pos>18,12d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON12"><pos>38,12d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON14"><pos>58,12d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON15"><pos>68,12d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON1"><pos>8,2d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON2"><pos>18,2d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON3"><pos>28,2d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON4"><pos>38,2d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON5"><pos>48,2d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON6"><pos>58,2d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON7"><pos>68,2d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON8"><pos>78,2d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON11"><pos>28,12d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON13"><pos>48,12d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON16"><pos>78,12d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON17"><pos>8,23d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON18"><pos>18,23d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON19"><pos>28,23d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON20"><pos>38,23d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON21"><pos>48,23d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON22"><pos>58,23d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON23"><pos>68,23d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON24"><pos>78,23d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON25"><pos>8,33d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON26"><pos>18,33d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON27"><pos>28,33d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON28"><pos>38,33d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON29"><pos>48,33d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON30"><pos>58,33d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON31"><pos>68,33d</pos><size>10,10d</size></object>
+    <object class="unknown" name="IDC_PATCH_BUTTON32"><pos>78,33d</pos><size>10,10d</size></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_INFO_COLLISION">
+    <title>Collision</title>
+    <size>222,81d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxStaticText"><label>Collision box name</label><pos>42,0d</pos><size>83,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_COLLISION_BOX_INDEX"><label>1.</label><pos>7,13d</pos><size>21,9d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxButton" name="IDC_PREVIOUS_COLLISION_BOX"><label>&lt;</label><pos>30,10d</pos><size>13,12d</size></object>
+    <object class="wxTextCtrl" name="IDC_COLLISION_BOX_NAME"><pos>43,10d</pos><size>83,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxButton" name="IDC_NEXT_COLLISION_BOX"><label>&gt;</label><pos>126,10d</pos><size>13,12d</size></object>
+    <object class="wxButton" name="IDC_ADD_COLLISION_BOX"><label>A&amp;dd</label><pos>151,10d</pos><size>26,12d</size></object>
+    <object class="wxButton" name="IDC_REMOVE_COLLISION_BOX"><label>&amp;Remove</label><pos>181,10d</pos><size>34,12d</size></object>
+    <object class="wxCheckBox" name="IDC_COLLIDE_AS_BOX"><label>&amp;Collide as box</label><pos>101,28d</pos><size>64,10d</size></object>
+    <object class="wxButton" name="IDC_ALLIGN_TO_SIZE"><label>&amp;Allign to size</label><pos>166,25d</pos><size>49,12d</size></object>
+    <object class="wxStaticText" name="IDC_STATIC_WIDTH"><label>Width:</label><pos>7,45d</pos><size>36,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_EDIT_WIDTH"><pos>43,41d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText" name="IDC_STATIC_HEIGHT"><label>Height:</label><pos>7,56d</pos><size>36,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_EDIT_HEIGHT"><pos>43,52d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText" name="IDC_STATIC_LENGHT"><label>Lenght:</label><pos>7,67d</pos><size>36,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_EDIT_LENGHT"><pos>43,63d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText" name="IDC_STATIC_XCENTER"><label>X center:</label><pos>96,45d</pos><size>30,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_EDIT_XCENTER"><pos>126,41d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText" name="IDC_STATIC_YDOWN"><label>Y down:</label><pos>96,56d</pos><size>30,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_EDIT_YDOWN"><pos>126,52d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText" name="IDC_STATIC_ZCENTER"><label>Z center:</label><pos>96,67d</pos><size>30,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_EDIT_ZCENTER"><pos>126,63d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxRadioButton" name="IDC_H_EQ_W"><label>H=W (&amp;1)</label><pos>170,45d</pos><size>49,8d</size><style>wxRB_GROUP</style></object>
+    <object class="wxRadioButton" name="IDC_L_EQ_W"><label>L=W (&amp;2)</label><pos>170,56d</pos><size>49,8d</size></object>
+    <object class="wxRadioButton" name="IDC_L_EQ_H"><label>L=H (&amp;3)</label><pos>170,67d</pos><size>49,8d</size></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_INFO_RENDERING">
+    <title>Rendering</title>
+    <size>222,90d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxStaticText" name="IDC_SURFACE_NAME"><label>Surface:</label><pos>8,1d</pos><size>178,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_MIP_MODEL"><label>Mip:</label><pos>192,1d</pos><size>26,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_SHADING_T"><label>Shading:</label><pos>7,17d</pos><size>31,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxChoice" name="IDC_SHADING"><pos>39,13d</pos><size>60,-1d</size></object>
+    <object class="wxStaticText" name="IDC_TRANSLUCENCY_T"><label>Translucency:</label><pos>104,17d</pos><size>47,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxChoice" name="IDC_TRANSLUCENCY"><pos>154,13d</pos><size>63,-1d</size></object>
+    <object class="wxCheckBox" name="IDC_USE_DIFUSE"><label>&amp;Difuse</label><pos>7,30d</pos><size>53,8d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style></object>
+    <object class="wxCheckBox" name="IDC_USE_REFLECTIVITY"><label>Refle&amp;ctions</label><pos>7,38d</pos><size>53,8d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style></object>
+    <object class="wxCheckBox" name="IDC_USE_SPECULAR"><label>&amp;Specularity</label><pos>7,46d</pos><size>53,8d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style></object>
+    <object class="wxCheckBox" name="IDC_USE_BUMP"><label>&amp;Bump</label><pos>7,54d</pos><size>53,8d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style></object>
+    <object class="wxCheckBox" name="IDC_DOUBLE_SIDED"><label>&amp;Double sided</label><pos>68,30d</pos><size>61,8d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style></object>
+    <object class="wxCheckBox" name="IDC_INVISIBLE"><label>&amp;Invisible</label><pos>68,38d</pos><size>62,8d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style></object>
+    <object class="wxStaticText" name="IDC_DIFFUSE_COLOR_T"><label>Diffuse</label><pos>13,64d</pos><size>41,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="unknown" name="IDC_DIFUSE_COLOR"><pos>13,73d</pos><size>41,14d</size></object>
+    <object class="wxStaticText" name="IDC_REFLECTION_COLOR_T2"><label>Reflections</label><pos>65,64d</pos><size>41,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="unknown" name="IDC_REFLECTION_COLOR"><pos>65,73d</pos><size>41,14d</size></object>
+    <object class="wxStaticText" name="IDC_SPECULAR_COLOR_T2"><label>Specularity</label><pos>117,64d</pos><size>41,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="unknown" name="IDC_SPECULAR_COLOR"><pos>117,73d</pos><size>41,14d</size></object>
+    <object class="wxStaticText" name="IDC_BUMP_COLOR_T"><label>Bump</label><pos>169,64d</pos><size>41,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="unknown" name="IDC_BUMP_COLOR"><pos>169,73d</pos><size>41,14d</size></object>
+    <object class="wxButton" name="IDC_SELECT_ALL_SURFACES"><label>Select &amp;all surfaces</label><pos>147,49d</pos><size>69,13d</size></object>
+    <object class="wxCheckBox" name="IDC_DETAIL"><label>&amp;Detai&amp;l</label><pos>68,46d</pos><size>62,8d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_MULTIPLY_MAPPING">
+    <title>Multiply mapping factors</title>
+    <size>186,94d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxButton" name="wxID_OK"><label>OK</label><pos>129,54d</pos><size>50,14d</size><default>1</default></object>
+    <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>129,73d</pos><size>50,14d</size></object>
+    <object class="wxTextCtrl" name="IDC_SURFACE_X_OFFSET"><pos>82,7d</pos><size>45,13d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText"><label>Multiply X offset by:</label><pos>7,12d</pos><size>75,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_SURFACE_Y_OFFSET"><pos>82,20d</pos><size>45,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText"><label>Multiply Y offset by:</label><pos>7,24d</pos><size>75,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_SURFACE_ZOOM"><pos>82,32d</pos><size>45,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText"><label>Multiply zoom by:</label><pos>7,36d</pos><size>75,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_LINKED_SURFACES">
+    <title>Mark linked surfaces</title>
+    <size>297,246d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="unknown" name="IDC_SURFACE_LIST"><pos>7,7d</pos><size>218,232d</size></object>
+    <object class="wxButton" name="wxID_OK"><label>OK</label><pos>239,204d</pos><size>50,14d</size><default>1</default></object>
+    <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>239,226d</pos><size>50,14d</size></object>
+    <object class="wxButton" name="ID_CLEAR_SELECTION"><label>&amp;Clear</label><pos>239,8d</pos><size>50,14d</size></object>
+    <object class="wxButton" name="ID_SELECT_ALL"><label>Select &amp;all</label><pos>239,30d</pos><size>50,14d</size></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_AUTO_MIP_MODELING">
+    <title>Auto mip modeling</title>
+    <size>271,84d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxStaticText"><label>Number of vertices to remove for another mip model:</label><pos>7,17d</pos><size>172,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_VERTICES_TO_REMOVE"><pos>179,13d</pos><size>65,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText"><label>Surface preserving factor (1-99%):</label><pos>7,35d</pos><size>172,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_SURFACE_PRESERVING_FACTOR"><pos>179,31d</pos><size>65,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText"><label>%</label><pos>250,35d</pos><size>14,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxButton" name="wxID_OK"><label>OK</label><pos>154,63d</pos><size>50,14d</size><default>1</default></object>
+    <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>214,63d</pos><size>50,14d</size></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_INFO_ATTACHING_PLACEMENT">
+    <title>Attachment</title>
+    <size>222,89d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxCheckBox" name="IDC_IS_VISIBLE"><label>&amp;Visible</label><pos>180,47d</pos><size>34,8d</size><style>wxALIGN_RIGHT</style></object>
+    <object class="wxStaticText" name="IDC_ATTACHING_PLACEMENT_INDEX_T"><label>1.</label><pos>7,6d</pos><size>21,9d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxButton" name="IDC_PREVIOUS_ATTACHING_PLACEMENT"><label>&amp;&lt;</label><pos>30,3d</pos><size>13,12d</size></object>
+    <object class="wxTextCtrl" name="IDC_ATTACHING_PLACEMENT_NAME"><pos>43,3d</pos><size>91,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxButton" name="IDC_NEXT_ATTACHING_PLACEMENT"><label>&amp;&gt;</label><pos>134,3d</pos><size>13,12d</size></object>
+    <object class="wxStaticText" name="IDC_MODEL_T"><label>Model:</label><pos>7,21d</pos><size>36,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_ATTACHING_MODEL_T"><label>Weapons\Weapon11.mdl</label><pos>43,21d</pos><size>151,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxButton" name="IDC_BROWSE_MODEL"><label>&amp;...</label><pos>198,17d</pos><size>17,12d</size></object>
+    <object class="wxStaticText" name="IDC_VERTICES_T"><label>Vertices:</label><pos>7,47d</pos><size>36,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_ATTACHING_VERTICES"><label>54, 32,123</label><pos>43,47d</pos><size>138,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_ATTACHING_PLACEMENT_X_OFFSET_T"><label>DX:</label><pos>7,61d</pos><size>14,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_ATTACHING_PLACEMENT_X_OFFSET"><pos>23,57d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText" name="IDC_ATTACHING_PLACEMENT_Y_OFFSET_T"><label>DY:</label><pos>83,61d</pos><size>14,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_ATTACHING_PLACEMENT_Y_OFFSET"><pos>102,57d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText" name="IDC_ATTACHING_PLACEMENT_Z_OFFSET_T"><label>DZ:</label><pos>159,61d</pos><size>14,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_ATTACHING_PLACEMENT_Z_OFFSET"><pos>175,57d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText" name="IDC_ATTACHING_PLACEMENT_HEADING_T"><label>H:</label><pos>7,74d</pos><size>8,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_ATTACHING_PLACEMENT_HEADING"><pos>23,70d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText" name="IDC_ATTACHING_PLACEMENT_PITCH_T"><label>P:</label><pos>83,74d</pos><size>8,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_ATTACHING_PLACEMENT_PITCH"><pos>102,70d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText" name="IDC_ATTACHING_PLACEMENT_BANKING_T"><label>B:</label><pos>159,74d</pos><size>8,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_ATTACHING_PLACEMENT_BANKING"><pos>175,70d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxButton" name="IDC_ADD_ATTACHING_PLACEMENT"><label>&amp;Add</label><pos>151,3d</pos><size>26,12d</size></object>
+    <object class="wxButton" name="IDC_REMOVE_ATTACHING_PLACEMENT"><label>&amp;Remove</label><pos>181,3d</pos><size>34,12d</size></object>
+    <object class="wxChoice" name="IDC_ATTACHMENT_MODEL_ANIMATION_COMBO"><pos>43,30d</pos><size>172,-1d</size></object>
+    <object class="wxStaticText" name="IDC_MODEL_ANIMATION_T"><label>Animation:</label><pos>7,34d</pos><size>36,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_INFO_ATTACHING_SOUND">
+    <title>Sound</title>
+    <size>222,89d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxStaticText" name="IDC_SOUND_T"><label>Sound:</label><pos>7,10d</pos><size>36,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_ATTACHING_SOUND_T"><label>Sounds\Waterfall.wav</label><pos>43,10d</pos><size>116,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxButton" name="IDC_BROWSE_SOUND"><label>&amp;...</label><pos>162,6d</pos><size>17,12d</size></object>
+    <object class="wxButton" name="IDC_ATTACHING_SOUND_NONE"><label>&amp;None</label><pos>182,6d</pos><size>34,12d</size></object>
+    <object class="wxCheckBox" name="IDC_IS_LOOPING"><label>&amp;Looping</label><pos>91,29d</pos><size>53,8d</size><style>wxALIGN_RIGHT</style></object>
+    <object class="wxCheckBox" name="IDC_IS_PLAYING"><label>&amp;Playing</label><pos>157,29d</pos><size>53,8d</size><style>wxALIGN_RIGHT</style></object>
+    <object class="wxStaticText" name="IDC_SOUND_START_DELAY_T"><label>Delay:</label><pos>7,29d</pos><size>29,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_SOUND_START_DELAY"><pos>38,25d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_NEW_TEXTURE_SIZE">
+    <title>Set new texture size for model</title>
+    <size>148,71d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxChoice" name="IDC_NEW_WIDTH"><pos>60,8d</pos><size>81,-1d</size></object>
+    <object class="wxChoice" name="IDC_NEW_HEIGHT"><pos>60,25d</pos><size>81,-1d</size></object>
+    <object class="wxButton" name="wxID_OK"><label>OK</label><pos>31,52d</pos><size>50,14d</size><default>1</default></object>
+    <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>90,52d</pos><size>50,14d</size></object>
+    <object class="wxStaticText"><label>New width:</label><pos>7,12d</pos><size>48,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>New height:</label><pos>7,29d</pos><size>48,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_NUMERIC_ALPHA">
+    <title>Numeric alpha</title>
+    <size>131,57d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxTextCtrl" name="IDC_ALPHA"><pos>65,12d</pos><size>59,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText"><label>Numeric alpha:</label><pos>12,16d</pos><size>53,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxButton" name="wxID_OK"><label>OK</label><pos>15,36d</pos><size>50,14d</size><default>1</default></object>
+    <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>74,36d</pos><size>50,14d</size></object>
+  </object>
+
+  <object class="wxPanel" name="IDD_INFO_MIP">
+    <title>Mip</title>
+    <size>222,81d</size>
+    <object class="wxStaticText" name="IDC_NO_OF_VERTICES_T"><label>Mip vertices:</label><pos>7,48d</pos><size>55,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_NO_OF_POLYGONS_T"><label>Mip polygons:</label><pos>7,56d</pos><size>55,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_NO_OF_VERTICES"><label>Static</label><pos>75,48d</pos><size>43,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_NO_OF_POLYGONS"><label>Static</label><pos>75,56d</pos><size>43,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_CURRENT_FACTOR_T"><label>Current factor:</label><pos>7,23d</pos><size>46,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_CURRENT_FACTOR"><label>Static</label><pos>75,23d</pos><size>43,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_MODEL_DISTANCE_T"><label>Distance:</label><pos>7,15d</pos><size>59,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_MODEL_DISTANCE"><label>Static</label><pos>75,15d</pos><size>43,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_NO_OF_MIP_MODELS_T"><label>Mip model:</label><pos>7,6d</pos><size>35,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_CURRENT_MIP_MODEL"><label>Static</label><pos>75,6d</pos><size>43,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_NO_OF_TRIANGLES_T"><label>Mip triangles:</label><pos>7,65d</pos><size>55,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_NO_OF_TRIANGLES"><label>Static</label><pos>75,65d</pos><size>43,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxCheckBox" name="IDC_HAS_PATCHES"><label>Has &amp;patches</label><pos>125,6d</pos><size>90,8d</size></object>
+    <object class="wxCheckBox" name="IDC_HAS_ATTACHED_MODELS"><label>Has &amp;attached models</label><pos>125,16d</pos><size>90,8d</size></object>
+    <object class="wxStaticText" name="IDC_MODEL_FACTOR_T"><label>Switch factor:</label><pos>7,31d</pos><size>59,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_MODEL_SWITCH_FACTOR"><label>Static</label><pos>75,31d</pos><size>43,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_CREATE_SPECULAR_TEXTURE">
+    <title>Create specularity texture</title>
+    <size>281,207d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxButton" name="wxID_OK"><label>Create</label><pos>163,186d</pos><size>50,14d</size><default>1</default></object>
+    <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>224,186d</pos><size>50,14d</size></object>
+    <object class="unknown" name="IDC_GRAPH_FRAME"><pos>7,63d</pos><size>65,59d</size></object>
+    <object class="unknown" name="IDC_PREVIEW_FRAME"><pos>82,63d</pos><size>124,110d</size></object>
+    <object class="wxSlider" name="IDC_SPECULAR_EXPONENT"><pos>72,28d</pos><size>155,10d</size><style>wxSL_HORIZONTAL</style><min>0</min><max>100</max></object>
+    <object class="wxStaticText"><label>Specular exponent:</label><pos>7,30d</pos><size>65,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>Specular color</label><pos>209,100d</pos><size>65,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="unknown" name="IDC_SPECULAR_COLOR"><pos>209,109d</pos><size>65,14d</size></object>
+    <object class="wxStaticText"><label>Specularity graph</label><pos>7,55d</pos><size>65,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>Preview</label><pos>81,55d</pos><size>124,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>Ambient</label><pos>211,126d</pos><size>63,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="unknown" name="IDC_AMBIENT_COLOR"><pos>211,134d</pos><size>63,14d</size></object>
+    <object class="wxStaticText"><label>Light</label><pos>211,151d</pos><size>63,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="unknown" name="IDC_LIGHT_COLOR"><pos>210,159d</pos><size>64,14d</size></object>
+    <object class="wxChoice" name="IDC_SIZE_IN_PIXELS"><pos>77,11d</pos><size>145,-1d</size></object>
+    <object class="wxStaticText"><label>Texture size (pixels):</label><pos>7,15d</pos><size>65,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_NUMERIC_EXPONENT_T"><label>Static</label><pos>229,30d</pos><size>45,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxCheckBox" name="IDC_AUTO_ROTATE"><label>&amp;Auto rotate</label><pos>211,63d</pos><size>63,10d</size></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_CREATE_REFLECTION_TEXTURE">
+    <title>Create reflection texture</title>
+    <size>296,234d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxButton" name="wxID_OK"><label>Create</label><pos>179,213d</pos><size>50,14d</size><default>1</default></object>
+    <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>239,213d</pos><size>50,14d</size></object>
+    <object class="unknown" name="IDC_FRAME_FRONT"><pos>35,143d</pos><size>40,40d</size></object>
+    <object class="unknown" name="IDC_PREVIEW_FRAME"><pos>80,38d</pos><size>129,100d</size></object>
+    <object class="wxStaticText"><label>Reflection color</label><pos>224,68d</pos><size>65,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="unknown" name="IDC_REFLECTION_COLOR"><pos>224,77d</pos><size>65,14d</size></object>
+    <object class="wxStaticText"><label>Preview</label><pos>81,30d</pos><size>124,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>Ambient</label><pos>226,95d</pos><size>63,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="unknown" name="IDC_AMBIENT_COLOR"><pos>226,103d</pos><size>63,14d</size></object>
+    <object class="wxStaticText"><label>Light</label><pos>226,120d</pos><size>63,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="unknown" name="IDC_LIGHT_COLOR"><pos>225,128d</pos><size>64,14d</size></object>
+    <object class="wxChoice" name="IDC_SIZE_IN_PIXELS"><pos>77,11d</pos><size>145,-1d</size></object>
+    <object class="wxStaticText"><label>Texture size (pixels):</label><pos>7,15d</pos><size>65,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxCheckBox" name="IDC_AUTO_ROTATE"><label>&amp;Auto rotate</label><pos>226,38d</pos><size>63,10d</size></object>
+    <object class="unknown" name="IDC_FRAME_RIGHT"><pos>79,143d</pos><size>40,40d</size></object>
+    <object class="unknown" name="IDC_FRAME_BACK"><pos>123,143d</pos><size>42,40d</size></object>
+    <object class="unknown" name="IDC_FRAME_LEFT"><pos>169,143d</pos><size>40,40d</size></object>
+    <object class="unknown" name="IDC_FRAME_DOWN"><pos>35,187d</pos><size>40,40d</size></object>
+    <object class="unknown" name="IDC_FRAME_UP"><pos>35,98d</pos><size>40,40d</size></object>
+    <object class="wxStaticText"><label>Ceiling</label><pos>7,114d</pos><size>28,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>Floor</label><pos>7,202d</pos><size>28,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>North</label><pos>7,158d</pos><size>28,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>East</label><pos>79,187d</pos><size>40,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>South</label><pos>123,187d</pos><size>40,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>West</label><pos>169,187d</pos><size>40,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_EXPORT_FOR_SKINNIG">
+    <title>Export mapping pictures for skinning</title>
+    <size>294,219d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxStaticBox"><label>What you want to see on exported picture:</label><pos>7,103d</pos><size>280,44d</size></object>
+    <object class="wxStaticBox"><label>Note for exporting surface numbers</label><pos>7,152d</pos><size>280,32d</size></object>
+    <object class="wxStaticBox"><label>Mapping picture will be saved as:</label><pos>13,13d</pos><size>268,19d</size></object>
+    <object class="wxStaticText" name="IDC_EXPORT_FILE_NAME_T"><label>bla bla bla</label><pos>19,21d</pos><size>259,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>Picture size (in pixels):</label><pos>8,49d</pos><size>74,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxChoice" name="IDC_EXPORT_PICTURE_SIZE"><pos>85,45d</pos><size>85,-1d</size></object>
+    <object class="wxStaticText"><label>Paper color:</label><pos>7,66d</pos><size>50,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="unknown" name="IDC_EXPORT_PAPER_COLOR"><pos>86,64d</pos><size>40,13d</size></object>
+    <object class="wxStaticText"><label>Wire color:</label><pos>7,81d</pos><size>50,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="unknown" name="IDC_EXPORT_WIRE_COLOR"><pos>86,79d</pos><size>40,13d</size></object>
+    <object class="wxCheckBox" name="IDC_COLORED_SURFACES"><label>&amp;Surfaces colors</label><pos>14,115d</pos><size>142,8d</size></object>
+    <object class="wxCheckBox" name="IDC_WIRE_FRAME"><label>&amp;Wire frame</label><pos>14,125d</pos><size>142,8d</size></object>
+    <object class="wxCheckBox" name="IDC_COLORED_SURFACES_WITH_NUMBERS"><label>Surface &amp;numbers</label><pos>14,135d</pos><size>142,8d</size></object>
+    <object class="wxStaticText"><label>File:</label><pos>11,162d</pos><size>14,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_SURFACE_LIST_T"><label>bla bla bla</label><pos>32,162d</pos><size>255,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>will be saved. This text file will contain surface names along with their numbers.</label><pos>11,171d</pos><size>270,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxButton" name="wxID_OK"><label>OK</label><pos>175,198d</pos><size>50,14d</size><default>1</default></object>
+    <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>237,198d</pos><size>50,14d</size></object>
+  </object>
+
+  <object class="wxMenuBar" name="IDR_MAINFRAME">
+    <object class="wxMenu"><label>&amp;File</label>
+      <object class="wxMenuItem" name="wxID_NEW"><label>&amp;New</label><accel>Ctrl+N</accel><help>Create a new document</help></object>
+      <object class="wxMenuItem" name="wxID_OPEN"><label>&amp;Open...</label><accel>Ctrl+O</accel><help>Open an existing document</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_FILE_PREFERENCES"><label>&amp;Preferences</label><accel>Ctrl+P</accel><help>Preferences</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_FILE_CREATE_TEXTURE"><label>Create &amp;Texture...</label><accel>Ctrl+Shift+T</accel><help>Create new texture</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_FILE_MRU_FILE1"><label>Recent File</label><help>Open this document</help><enabled>0</enabled></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="wxID_EXIT"><label>E&amp;xit</label><help>Quit the application; prompts to save documents</help></object>
+    </object>
+    <object class="wxMenu"><label>&amp;View</label>
+      <object class="wxMenuItem" name="ID_TOGGLE_ALL_BARS"><label>To&amp;ggle all bars</label><accel>Ctrl+G</accel><help>Toggle all tool bars (Ctrl+G)</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_VIEW_TOOLBAR"><label>&amp;Main toolbar</label><help>Show or hide the toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_STATUS_BAR"><label>&amp;Status Bar</label><help>Show or hide the status bar</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_VIEW_ANIMCONTROL"><label>&amp;Anim control</label><help>Show or hide the animation control toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_TEXTURECONTROL"><label>&amp;Texture control</label><help>Show or hide the texture control toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_FXCONTROL"><label>&amp;FX control</label><help>Show or hide the FX control toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_STAINSCONTROL"><label>Sta&amp;ins control</label><help>Show or hide the patch control toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_MIPLIGHTCONTROL"><label>Mip and &amp;light control</label><help>Show or hide the mip and light control toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_SCRIPTCONTROL"><label>Scri&amp;pt control</label><help>Show or hide the script control toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_RENDERCONTROL"><label>&amp;Render control</label><help>Show or hide render control toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_SHADINGANDSHADOWCONTROL"><label>S&amp;hading and shadow control</label><help>Show or hide rendering and shadow control toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_ROTATE"><label>Rotat&amp;e control</label><help>Show or hide rotation toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_MAPPING"><label>Mapping c&amp;ontrol</label><help>Show or hide mapping toolbar</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_VIEW_INFO"><label>&amp;Tools info</label><accel>Q</accel><help>Toggle tools info</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_COLOR_PALETTE"><label>&amp;Color palette</label><accel>Ctrl+J</accel><help>Toggle color palette</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_PATCHES_PALETTE"><label>Patches pal&amp;ette</label><accel>Ctrl+K</accel></object>
+    </object>
+    <object class="wxMenu"><label>&amp;Help</label>
+      <object class="wxMenuItem" name="ID_HELP_FINDER"><label>&amp;Help Topics</label><help>List Help topics</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="wxID_ABOUT"><label>&amp;About Serious Modeler...</label><help>Display program information, version number and copyright</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_HELP_MOUSE"><label>Mouse help</label><accel>Ctrl+M</accel></object>
+    </object>
+  </object>
+
+  <object class="wxMenuBar" name="IDR_MDLDOCTYPE">
+    <object class="wxMenu"><label>&amp;File</label>
+      <object class="wxMenuItem" name="wxID_NEW"><label>&amp;New</label><accel>Ctrl+N</accel><help>Create a new document</help></object>
+      <object class="wxMenuItem" name="wxID_OPEN"><label>&amp;Open...</label><accel>Ctrl+O</accel><help>Open an existing document</help></object>
+      <object class="wxMenuItem" name="wxID_CLOSE"><label>&amp;Close</label><help>Close the active document</help></object>
+      <object class="wxMenuItem" name="wxID_SAVE"><label>&amp;Save</label><accel>Ctrl+S</accel><help>Save the active document</help></object>
+      <object class="wxMenuItem" name="wxID_SAVEAS"><label>Save &amp;As...</label><help>Save the active document with a new name</help></object>
+      <object class="wxMenuItem" name="ID_EXPORT_FOR_SKINING"><label>Export for skinnin&amp;g</label><help>Export mapping image to be used for creating skin</help></object>
+      <object class="wxMenuItem" name="ID_TAKE_SCREEN_SHOOT"><label>Ta&amp;ke screen shoot</label><accel>Alt+S</accel><help>Take screen shoot</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_FILE_PREFERENCES"><label>&amp;Preferences</label><accel>Ctrl+P</accel><help>Preferences</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_SAVE_THUMBNAIL"><label>Save &amp;thumbnail</label><accel>Alt+T</accel><help>Save model's thumbnail (Alt+T)</help></object>
+      <object class="wxMenuItem" name="ID_FILE_CREATE_TEXTURE"><label>Create T&amp;exture...</label><accel>Ctrl+Shift+T</accel><help>Create new texture</help></object>
+      <object class="wxMenuItem" name="ID_FILE_ADD_TEXTURE"><label>Add Text&amp;ure...</label><accel>Ctrl+T</accel><help>Add working texture</help></object>
+      <object class="wxMenuItem" name="ID_FILE_REMOVE_TEXTURE"><label>&amp;Remove Texture</label><accel>Ctrl+R</accel><help>Remove texture</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_FILE_MRU_FILE1"><label>Recent File</label><help>Open this document</help><enabled>0</enabled></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="wxID_EXIT"><label>E&amp;xit</label><help>Quit the application; prompts to save documents</help></object>
+    </object>
+    <object class="wxMenu"><label>&amp;View</label>
+      <object class="wxMenuItem" name="ID_TOGGLE_ALL_BARS"><label>To&amp;ggle all bars</label><accel>Ctrl+G</accel><help>Toggle all tool bars (Ctrl+G)</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_VIEW_TOOLBAR"><label>&amp;Main toolbar</label><help>Show or hide the toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_STATUS_BAR"><label>&amp;Status Bar</label><help>Show or hide the status bar</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_VIEW_ANIMCONTROL"><label>&amp;Anim control</label><help>Show or hide the animation control toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_TEXTURECONTROL"><label>&amp;Texture control</label><help>Show or hide the texture control toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_FXCONTROL"><label>&amp;FX control</label><help>Show or hide the FX control toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_STAINSCONTROL"><label>Stai&amp;ns control</label><help>Show or hide the patch control toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_MIPLIGHTCONTROL"><label>Mip and &amp;light control</label><help>Show or hide the mip and light control toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_SCRIPTCONTROL"><label>Scri&amp;pt control</label><help>Show or hide the script control toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_RENDERCONTROL"><label>&amp;Render control</label><help>Show or hide render control toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_SHADINGANDSHADOWCONTROL"><label>S&amp;hading and shadow control</label><help>Show or hide rendering and shadow control toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_ROTATE"><label>Rotat&amp;e control</label><help>Show or hide rotation toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_MAPPING"><label>Mapping c&amp;ontrol</label><help>Show or hide mapping toolbar</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_VIEW_INFO"><label>&amp;Tools info</label><accel>Q</accel><help>Toggle tools info</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_COLOR_PALETTE"><label>&amp;Color palette</label><accel>Ctrl+J</accel><help>Toggle color palette</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_PATCHES_PALETTE"><label>Patches pal&amp;ette</label><accel>Ctrl+K</accel></object>
+    </object>
+    <object class="wxMenu"><label>&amp;Window</label>
+      <object class="wxMenuItem" name="ID_WINDOW_NEW"><label>New &amp;Window</label><help>Open another window for the active document</help></object>
+      <object class="wxMenuItem" name="ID_WINDOW_TOGGLEMAX"><label>&amp;Maximize toggle</label><accel>~</accel><help>Toggles maximization of current window</help></object>
+      <object class="wxMenuItem" name="ID_WINDOW_CASCADE"><label>&amp;Cascade</label><help>Arrange windows so they overlap</help></object>
+      <object class="wxMenuItem" name="ID_WINDOW_TILE_VERT"><label>&amp;Tile vertically</label><help>Arrange windows as non-overlapping tiles</help></object>
+      <object class="wxMenuItem" name="ID_WINDOW_TILE_HORZ"><label>Tile &amp;horizontally</label><help>Arrange windows as non-overlapping tiles</help></object>
+      <object class="wxMenuItem" name="ID_WINDOW_ARRANGE"><label>&amp;Arrange Icons</label><help>Arrange icons at the bottom of the window</help></object>
+    </object>
+    <object class="wxMenu"><label>&amp;Help</label>
+      <object class="wxMenuItem" name="ID_HELP_FINDER"><label>&amp;Help Topics</label><help>List Help topics</help></object>
+      <object class="wxMenuItem" name="wxID_ABOUT"><label>&amp;About Modeler...</label><help>Display program information, version number and copyright</help></object>
+    </object>
+  </object>
+
+  <object class="wxMenuBar" name="IDR_MODEL_VIEW_POPUP">
+    <object class="wxMenu"><label>Main</label>
+      <object class="wxMenuItem" name="ID_VIEW_INFO"><label>Toggle tools info</label><accel>Q</accel><help>Toggle tools info</help></object>
+      <object class="wxMenuItem" name="ID_MAPPING_ON"><label>Mapping view</label><accel>M</accel><help>Toggle mapping mode</help></object>
+      <object class="wxMenuItem" name="ID_SCRIPT_OPEN"><label>Open model's script</label><accel>S</accel><help>Open current model's script file (S)</help></object>
+      <object class="wxMenuItem"><label>Update model's animations</label><accel>Ctrl+Shift+A</accel></object>
+      <object class="separator"/>
+      <object class="wxMenu"><label>Rendering</label>
+        <object class="wxMenuItem" name="ID_REND_USE_TEXTURE"><label>Textured</label><accel>T</accel><help>Render textured (T)</help></object>
+        <object class="wxMenuItem" name="ID_REND_NO_TEXTURE"><label>No texture</label><accel>N</accel><help>Set no texture mode (N)</help></object>
+        <object class="wxMenuItem" name="ID_REND_WHITE_TEXTURE"><label>In white</label><accel>E</accel><help>Render in white (E)</help></object>
+        <object class="wxMenuItem" name="ID_REND_SURFACE_COLORS"><label>Surface colors</label><accel>Alt+C</accel><help>Render surface colors (Alt+C)</help></object>
+        <object class="wxMenuItem" name="ID_REND_ON_COLORS"><label>On colors</label><accel>KP_ADD</accel><help>Render on colors (Num +)</help></object>
+        <object class="wxMenuItem" name="ID_REND_OFF_COLORS"><label>Off colors</label><accel>KP_SUBTRACT</accel><help>Render off colors (Num -)</help></object>
+      </object>
+      <object class="wxMenu"><label>Wire frame</label>
+        <object class="wxMenuItem" name="ID_REND_WIRE_ONOFF"><label>Wire frame</label><accel>W</accel><help>Toggle wire frame (W)</help></object>
+        <object class="wxMenuItem" name="ID_REND_HIDDEN_LINES"><label>Hidden lines</label><accel>H</accel><help>Toggle hidden lines (H)</help></object>
+        <object class="wxMenuItem" name="ID_PREFS_CHANGE_INK"><label>Change wire color</label><help>Color of wire frame</help></object>
+      </object>
+      <object class="wxMenu"><label>Bounding box</label>
+        <object class="wxMenuItem" name="ID_REND_BBOX_FRAME"><label>Current frame</label><help>Toggle current frame bounding box</help></object>
+        <object class="wxMenuItem" name="ID_REND_BBOX_ALL"><label>All frames</label><help>Toggle all frames bounding box</help></object>
+      </object>
+      <object class="wxMenuItem" name="ID_BACKGROUND_TEXTURE"><label>Toggle background image</label><accel>Ctrl+B</accel><help>Toggle background image (Ctrl+B)</help></object>
+      <object class="wxMenuItem"><label>Change background color</label><accel>Ctrl+Shift+B</accel></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_TAKE_SCREEN_SHOOT"><label>Take screen shoot</label><accel>Alt+S</accel><help>Take screen shoot</help></object>
+    </object>
+  </object>
+
+  <object class="wxMenuBar" name="IDR_SCRIPTDOCTYPE">
+    <object class="wxMenu"><label>&amp;File</label>
+      <object class="wxMenuItem" name="wxID_NEW"><label>&amp;New</label><accel>Ctrl+N</accel><help>Create a new document</help></object>
+      <object class="wxMenuItem" name="wxID_OPEN"><label>&amp;Open...</label><accel>Ctrl+O</accel><help>Open an existing document</help></object>
+      <object class="wxMenuItem" name="wxID_CLOSE"><label>&amp;Close</label><help>Close the active document</help></object>
+      <object class="wxMenuItem" name="wxID_SAVE"><label>&amp;Save</label><accel>Ctrl+S</accel><help>Save the active document</help></object>
+      <object class="wxMenuItem" name="wxID_SAVEAS"><label>Save &amp;As...</label><help>Save the active document with a new name</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_FILE_MRU_FILE1"><label>Recent File</label><help>Open this document</help><enabled>0</enabled></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="wxID_EXIT"><label>E&amp;xit</label><help>Quit the application; prompts to save documents</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_FILE_PREFERENCES"><label>&amp;Preferences</label><accel>Ctrl+P</accel><help>Preferences</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_FILE_CREATE_TEXTURE"><label>Create T&amp;exture...</label><accel>Ctrl+Shift+T</accel><help>Create new texture</help></object>
+    </object>
+    <object class="wxMenu"><label>&amp;Edit</label>
+      <object class="wxMenuItem" name="wxID_UNDO"><label>&amp;Undo</label><accel>Ctrl+Z</accel><help>Undo the last action</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_EDIT_FIND"><label>&amp;Find</label><accel>Ctrl+F</accel><help>Find the specified text</help></object>
+      <object class="wxMenuItem" name="ID_EDIT_REPLACE"><label>&amp;Replace</label><accel>Ctrl+R</accel><help>Replace specific text with different text</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_EDIT_SELECT_ALL"><label>Select A&amp;ll</label><accel>Ctrl+A</accel><help>Select the entire document</help></object>
+      <object class="wxMenuItem" name="wxID_CUT"><label>Cu&amp;t</label><accel>Ctrl+X</accel><help>Cut the selection and put it on the Clipboard</help></object>
+      <object class="wxMenuItem" name="wxID_COPY"><label>&amp;Copy</label><accel>Ctrl+C</accel><help>Copy mapping of all surfaces (Ctrl+Shift+C)</help></object>
+      <object class="wxMenuItem" name="wxID_PASTE"><label>&amp;Paste</label><accel>Ctrl+V</accel><help>Insert Clipboard contents</help></object>
+    </object>
+    <object class="wxMenu"><label>&amp;View</label>
+      <object class="wxMenuItem" name="ID_TOGGLE_ALL_BARS"><label>To&amp;ggle all bars</label><accel>Ctrl+G</accel><help>Toggle all tool bars (Ctrl+G)</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_VIEW_TOOLBAR"><label>&amp;Main toolbar</label><help>Show or hide the toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_STATUS_BAR"><label>&amp;Status Bar</label><help>Show or hide the status bar</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_VIEW_ANIMCONTROL"><label>&amp;Anim control</label><help>Show or hide the animation control toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_TEXTURECONTROL"><label>&amp;Texture control</label><help>Show or hide the texture control toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_STAINSCONTROL"><label>Stai&amp;ns control</label><help>Show or hide the patch control toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_MIPLIGHTCONTROL"><label>Mip and &amp;light control</label><help>Show or hide the mip and light control toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_SCRIPTCONTROL"><label>Scri&amp;pt control</label><help>Show or hide the script control toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_RENDERCONTROL"><label>&amp;Render control</label><help>Show or hide render control toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_SHADINGANDSHADOWCONTROL"><label>S&amp;hading and shadow control</label><help>Show or hide rendering and shadow control toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_ROTATE"><label>Rotat&amp;e control</label><help>Show or hide rotation toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_MAPPING"><label>Mapping c&amp;ontrol</label><help>Show or hide mapping toolbar</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_VIEW_INFO"><label>&amp;Info view</label><accel>Ctrl+I</accel><help>Toggle tools info</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_COLOR_PALETTE"><label>&amp;Color palette</label><accel>Ctrl+J</accel><help>Toggle color palette</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_PATCHES_PALETTE"><label>Patches pal&amp;ette</label><accel>Ctrl+K</accel></object>
+    </object>
+    <object class="wxMenu"><label>&amp;Window</label>
+      <object class="wxMenuItem" name="ID_WINDOW_NEW"><label>New &amp;Window</label><help>Open another window for the active document</help></object>
+      <object class="wxMenuItem" name="ID_WINDOW_TOGGLEMAX"><label>&amp;Maximize toggle</label><accel>~</accel><help>Toggles maximization of current window</help></object>
+      <object class="wxMenuItem" name="ID_WINDOW_CASCADE"><label>&amp;Cascade</label><help>Arrange windows so they overlap</help></object>
+      <object class="wxMenuItem" name="ID_WINDOW_TILE_VERT"><label>&amp;Tile vertically</label><help>Arrange windows as non-overlapping tiles</help></object>
+      <object class="wxMenuItem" name="ID_WINDOW_TILE_HORZ"><label>Tile &amp;horizontally</label><help>Arrange windows as non-overlapping tiles</help></object>
+      <object class="wxMenuItem" name="ID_WINDOW_ARRANGE"><label>&amp;Arrange Icons</label><help>Arrange icons at the bottom of the window</help></object>
+    </object>
+    <object class="wxMenu"><label>&amp;Help</label>
+      <object class="wxMenuItem" name="ID_HELP_FINDER"><label>&amp;Help Topics</label><help>List Help topics</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="wxID_ABOUT"><label>&amp;About Serious Modeler...</label><help>Display program information, version number and copyright</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_HELP_MOUSE"><label>Mouse help</label><accel>Ctrl+M</accel></object>
+    </object>
+  </object>
+
+  <object class="wxMenuBar" name="IDR_MAPPING_VIEW_POPUP">
+    <object class="wxMenu"><label>Main</label>
+      <object class="wxMenuItem" name="ID_VIEW_INFO"><label>Toggle tools info</label><accel>Q</accel><help>Toggle tools info</help></object>
+      <object class="wxMenuItem" name="ID_MAPPING_ON"><label>Model view</label><accel>M</accel><help>Toggle mapping mode</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_PREV_SURFACE"><label>Previous surface</label><accel>Shift+Tab</accel><help>Previous surface (Shift+Tab)</help></object>
+      <object class="wxMenuItem" name="ID_NEXT_SURFACE"><label>Next surface</label><accel>Tab</accel><help>Next surface (Tab)/nNext surface (Tab)</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_ALL_SURFACES"><label>Toggle all surfaces</label><accel>A</accel><help>Toggle visibility of all surfaces</help></object>
+      <object class="separator"/>
+      <object class="wxMenu"><label>Zoom</label>
+        <object class="wxMenuItem" name="ID_MAGNIFY_MORE"><label>Zoom in</label><accel>Ctrl, KP_ADD</accel><help>Magnify more, zoom in</help></object>
+        <object class="wxMenuItem" name="ID_MAGNIFY_LESS"><label>Zoom out</label><accel>Ctrl, KP_SUBTRACT</accel><help>Magnify less, zoom out</help></object>
+      </object>
+      <object class="wxMenu"><label>Window</label>
+        <object class="wxMenuItem" name="ID_WINDOW_TOGGLEMAX"><label>Restore</label><help>Toggles maximization of current window</help></object>
+        <object class="wxMenuItem" name="ID_WINDOW_FIT"><label>Window fit</label><help>Fit window arround mapping area</help></object>
+        <object class="wxMenuItem" name="ID_WINDOW_CENTER"><label>Window center</label><accel>C</accel><help>Center mapping area</help></object>
+      </object>
+      <object class="wxMenu"><label>Background	(Ctrl+B)</label>
+        <object class="wxMenuItem" name="ID_BACKG_COLOR"><label>Color</label><help>Color for background</help></object>
+        <object class="wxMenuItem" name="ID_BACKG_PICTURE"><label>Picture</label><help>Picture for background (Ctrl+B)</help></object>
+      </object>
+      <object class="wxMenuItem" name="ID_BACKGROUND_TEXTURE"><label>Skin picture on/off</label><accel>B</accel><help>Toggle background image (Ctrl+B)</help></object>
+      <object class="wxMenuItem" name="ID_ANIMATE_BACKGROUND"><label>Skin animation on/off</label><accel>Alt+B</accel><help>Toggle animation of mapping texture</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_TAKE_SCREEN_SHOOT"><label>Take screen shoot</label><accel>Alt+S</accel><help>Take screen shoot</help></object>
+    </object>
+  </object>
+
+  <object class="wxMenuBar" name="IDR_COLOR_BUTTON">
+    <object class="wxMenu"><label>Main</label>
+      <object class="wxMenuItem" name="ID_COPY_COLOR"><label>Copy color</label></object>
+      <object class="wxMenuItem" name="ID_PASTE_COLOR"><label>Paste color</label></object>
+      <object class="wxMenuItem" name="ID_NUMERIC_ALPHA"><label>Numeric alpha</label></object>
+    </object>
+  </object>
+
+  <object class="wxAuiToolBar" name="IDR_MAINFRAME_TOOLBAR">
+    <style>wxAUI_TB_DEFAULT_STYLE|wxAUI_TB_HORZ_LAYOUT</style>
+    <object class="tool" name="wxID_NEW"><label>New</label><bitmap>memory:Modeler/IDR_MAINFRAME_0.png</bitmap><tooltip>New</tooltip><longhelp>Create a new document</longhelp></object>
+    <object class="tool" name="wxID_OPEN"><label>Open</label><bitmap>memory:Modeler/IDR_MAINFRAME_1.png</bitmap><tooltip>Open</tooltip><longhelp>Open an existing document</longhelp></object>
+    <object class="tool" name="wxID_SAVE"><label>Save</label><bitmap>memory:Modeler/IDR_MAINFRAME_2.png</bitmap><tooltip>Save</tooltip><longhelp>Save the active document</longhelp></object>
+    <object class="separator"/>
+    <object class="tool" name="wxID_CUT"><label>Cut</label><bitmap>memory:Modeler/IDR_MAINFRAME_3.png</bitmap><tooltip>Cut</tooltip><longhelp>Cut the selection and put it on the Clipboard</longhelp></object>
+    <object class="tool" name="wxID_COPY"><label>Copy mapping of all surfaces (Ctrl+Shift+C)</label><bitmap>memory:Modeler/IDR_MAINFRAME_4.png</bitmap><tooltip>Copy mapping of all surfaces (Ctrl+Shift+C)</tooltip><longhelp>Copy mapping of all surfaces (Ctrl+Shift+C)</longhelp></object>
+    <object class="tool" name="wxID_PASTE"><label>Paste</label><bitmap>memory:Modeler/IDR_MAINFRAME_5.png</bitmap><tooltip>Paste</tooltip><longhelp>Insert Clipboard contents</longhelp></object>
+    <object class="separator"/>
+    <object class="tool" name="wxID_ABOUT"><label>About</label><bitmap>memory:Modeler/IDR_MAINFRAME_6.png</bitmap><tooltip>About</tooltip><longhelp>Display program information, version number and copyright</longhelp></object>
+    <object class="tool" name="ID_CONTEXT_HELP"><label>Help</label><bitmap>memory:Modeler/IDR_MAINFRAME_7.png</bitmap><tooltip>Help</tooltip><longhelp>Display help for clicked on buttons, menus and windows</longhelp></object>
+  </object>
+
+  <object class="wxAuiToolBar" name="IDR_TEXTURECONTROL_TOOLBAR">
+    <style>wxAUI_TB_DEFAULT_STYLE|wxAUI_TB_HORZ_LAYOUT</style>
+    <object class="tool" name="ID_FILE_CREATE_TEXTURE"><label>Create new texture (Ctrl+Shift+T)</label><bitmap>memory:Modeler/IDR_TEXTURECONTROL_0.png</bitmap><tooltip>Create new texture (Ctrl+Shift+T)</tooltip><longhelp>Create new texture</longhelp></object>
+    <object class="tool" name="ID_RECREATE_TEXTURE"><label>Recreate texture (R)</label><bitmap>memory:Modeler/IDR_TEXTURECONTROL_1.png</bitmap><tooltip>Recreate texture (R)</tooltip><longhelp>Recreate texture (R)</longhelp></object>
+    <object class="tool" name="ID_TEXTURE_CHOOSE"><label>Select texture (T)</label><bitmap>memory:Modeler/IDR_TEXTURECONTROL_2.png</bitmap><tooltip>Select texture (T)</tooltip><longhelp>Select texture</longhelp></object>
+    <object class="separator"/>
+    <object class="tool" name="ID_FILE_ADD_TEXTURE"><label>Add texture (Ctrl+T)</label><bitmap>memory:Modeler/IDR_TEXTURECONTROL_3.png</bitmap><tooltip>Add texture (Ctrl+T)</tooltip><longhelp>Add working texture</longhelp></object>
+    <object class="tool" name="ID_FILE_REMOVE_TEXTURE"><label>Remove texture (Ctrl+R)</label><bitmap>memory:Modeler/IDR_TEXTURECONTROL_4.png</bitmap><tooltip>Remove texture (Ctrl+R)</tooltip><longhelp>Remove texture</longhelp></object>
+    <object class="separator"/>
+    <object class="tool" name="ID_PREVIOUS_TEXTURE"><label>Previous texture (PgUp)</label><bitmap>memory:Modeler/IDR_TEXTURECONTROL_5.png</bitmap><tooltip>Previous texture (PgUp)</tooltip><longhelp>Set privious texture as active</longhelp></object>
+    <object class="tool" name="ID_NEXT_TEXTURE"><label>Next texture (PgDn)</label><bitmap>memory:Modeler/IDR_TEXTURECONTROL_6.png</bitmap><tooltip>Next texture (PgDn)</tooltip><longhelp>Set next texture as active</longhelp></object>
+  </object>
+
+  <object class="wxAuiToolBar" name="IDR_SCRIPTCONTROL_TOOLBAR">
+    <style>wxAUI_TB_DEFAULT_STYLE|wxAUI_TB_HORZ_LAYOUT</style>
+    <object class="tool" name="ID_SCRIPT_OPEN"><label>Open script (S)</label><bitmap>memory:Modeler/IDR_SCRIPTCONTROL_0.png</bitmap><tooltip>Open script (S)</tooltip><longhelp>Open current model's script file (S)</longhelp></object>
+    <object class="tool" name="ID_SCRIPT_MAKE_MODEL"><label>Create model (Ctrl+Shift+S)</label><bitmap>memory:Modeler/IDR_SCRIPTCONTROL_1.png</bitmap><tooltip>Create model (Ctrl+Shift+S)</tooltip><longhelp>Save script, create and load model (Ctrl+Shift+S)</longhelp></object>
+    <object class="separator"/>
+    <object class="tool" name="ID_SCRIPT_UPDATE_ANIMATIONS"><label>Update animations (Ctrl+Shift+A)</label><bitmap>memory:Modeler/IDR_SCRIPTCONTROL_2.png</bitmap><tooltip>Update animations (Ctrl+Shift+A)</tooltip><longhelp>Update model's animations (Ctrl+Shift+A)</longhelp></object>
+    <object class="tool" name="ID_SCRIPT_UPDATE_MIPMODELS"><label>Update mip-models</label><bitmap>memory:Modeler/IDR_SCRIPTCONTROL_3.png</bitmap><tooltip>Update mip-models</tooltip><longhelp>Update model's mip-model configuration</longhelp></object>
+  </object>
+
+  <object class="wxAuiToolBar" name="IDR_MIPANDLIGHT_TOOLBAR">
+    <style>wxAUI_TB_DEFAULT_STYLE|wxAUI_TB_HORZ_LAYOUT</style>
+    <object class="tool" name="ID_OPT_AUTO_MIP_MODELING"><label>Toggle auto mip modeling (O)</label><bitmap>memory:Modeler/IDR_MIPANDLIGHT_0.png</bitmap><tooltip>Toggle auto mip modeling (O)</tooltip><longhelp>Toggle auto mip modeling (O)</longhelp></object>
+    <object class="tool" name="ID_ANIM_MIP_PRECIZE"><label>More precize mip model (Ctrl+Dn or ,)</label><bitmap>memory:Modeler/IDR_MIPANDLIGHT_1.png</bitmap><tooltip>More precize mip model (Ctrl+Dn or ,)</tooltip><longhelp>Previous (more precize) mip model</longhelp></object>
+    <object class="tool" name="ID_ANIM_MIP_ROUGH"><label>Rougher mip model (Ctrl+Up or .)</label><bitmap>memory:Modeler/IDR_MIPANDLIGHT_2.png</bitmap><tooltip>Rougher mip model (Ctrl+Up or .)</tooltip><longhelp>Next (more rough) mip model</longhelp></object>
+    <object class="tool" name="ID_CREATE_MIP_MODELS"><label>Create mip models (I)</label><bitmap>memory:Modeler/IDR_MIPANDLIGHT_3.png</bitmap><tooltip>Create mip models (I)</tooltip><longhelp>Create mip models (I)</longhelp></object>
+    <object class="separator"/>
+    <object class="tool" name="ID_COLLISION_BOX"><label>Collision mode (C)</label><bitmap>memory:Modeler/IDR_MIPANDLIGHT_4.png</bitmap><tooltip>Collision mode (C)</tooltip><longhelp>Toggle collision mode (C)</longhelp></object>
+    <object class="separator"/>
+    <object class="tool" name="ID_CHANGE_AMBIENT"><label>Ambient color (A)</label><bitmap>memory:Modeler/IDR_MIPANDLIGHT_5.png</bitmap><tooltip>Ambient color (A)</tooltip><longhelp>Change ambient color (A)</longhelp></object>
+    <object class="tool" name="ID_LIGHT_ON"><label>Toggle light source (Ctrl+L)</label><bitmap>memory:Modeler/IDR_MIPANDLIGHT_6.png</bitmap><tooltip>Toggle light source (Ctrl+L)</tooltip><longhelp>Toggle light source (Ctrl+L)</longhelp></object>
+    <object class="tool" name="ID_LIGHT_COLOR"><label>Change light color (L)</label><bitmap>memory:Modeler/IDR_MIPANDLIGHT_7.png</bitmap><tooltip>Change light color (L)</tooltip><longhelp>Change light color (L)</longhelp></object>
+    <object class="separator"/>
+    <object class="tool" name="ID_MAPPING_ON"><label>Toggle mapping mode (M)</label><bitmap>memory:Modeler/IDR_MIPANDLIGHT_8.png</bitmap><tooltip>Toggle mapping mode (M)</tooltip><longhelp>Toggle mapping mode</longhelp></object>
+  </object>
+
+  <object class="wxAuiToolBar" name="IDR_RENDERCONTROL_TOOLBAR">
+    <style>wxAUI_TB_DEFAULT_STYLE|wxAUI_TB_HORZ_LAYOUT</style>
+    <object class="tool" name="ID_REND_BBOX_FRAME"><label>Toggle current frame bounding box</label><bitmap>memory:Modeler/IDR_RENDERCONTROL_0.png</bitmap><tooltip>Toggle current frame bounding box</tooltip><longhelp>Toggle current frame bounding box</longhelp></object>
+    <object class="tool" name="ID_REND_BBOX_ALL"><label>Toggle all frames bounding box</label><bitmap>memory:Modeler/IDR_RENDERCONTROL_1.png</bitmap><tooltip>Toggle all frames bounding box</tooltip><longhelp>Toggle all frames bounding box</longhelp></object>
+    <object class="tool" name="ID_REND_WIRE_ONOFF"><label>Toggle wire frame (W)</label><bitmap>memory:Modeler/IDR_RENDERCONTROL_2.png</bitmap><tooltip>Toggle wire frame (W)</tooltip><longhelp>Toggle wire frame (W)</longhelp></object>
+    <object class="tool" name="ID_REND_HIDDEN_LINES"><label>Toggle hidden lines (H)</label><bitmap>memory:Modeler/IDR_RENDERCONTROL_3.png</bitmap><tooltip>Toggle hidden lines (H)</tooltip><longhelp>Toggle hidden lines (H)</longhelp></object>
+    <object class="tool" name="ID_REND_FLOOR"><label>Toggle floor on/off (F)</label><bitmap>memory:Modeler/IDR_RENDERCONTROL_4.png</bitmap><tooltip>Toggle floor on/off (F)</tooltip><longhelp>Toggle floor on/off (F)</longhelp></object>
+    <object class="tool" name="ID_REND_NO_TEXTURE"><label>Set no texture mode (N)</label><bitmap>memory:Modeler/IDR_RENDERCONTROL_5.png</bitmap><tooltip>Set no texture mode (N)</tooltip><longhelp>Set no texture mode (N)</longhelp></object>
+    <object class="tool" name="ID_REND_WHITE_TEXTURE"><label>Render in white (E)</label><bitmap>memory:Modeler/IDR_RENDERCONTROL_6.png</bitmap><tooltip>Render in white (E)</tooltip><longhelp>Render in white (E)</longhelp></object>
+    <object class="tool" name="ID_REND_SURFACE_COLORS"><label>Render surface colors (Alt+C)</label><bitmap>memory:Modeler/IDR_RENDERCONTROL_7.png</bitmap><tooltip>Render surface colors (Alt+C)</tooltip><longhelp>Render surface colors (Alt+C)</longhelp></object>
+    <object class="tool" name="ID_REND_ON_COLORS"><label>Render on colors (Num +)</label><bitmap>memory:Modeler/IDR_RENDERCONTROL_8.png</bitmap><tooltip>Render on colors (Num +)</tooltip><longhelp>Render on colors (Num +)</longhelp></object>
+    <object class="tool" name="ID_REND_OFF_COLORS"><label>Render off colors (Num -)</label><bitmap>memory:Modeler/IDR_RENDERCONTROL_9.png</bitmap><tooltip>Render off colors (Num -)</tooltip><longhelp>Render off colors (Num -)</longhelp></object>
+    <object class="tool" name="ID_REND_USE_TEXTURE"><label>Render textured (T)</label><bitmap>memory:Modeler/IDR_RENDERCONTROL_10.png</bitmap><tooltip>Render textured (T)</tooltip><longhelp>Render textured (T)</longhelp></object>
+    <object class="tool" name="ID_SHADOW_WORSE"><label>Decrease level of shadow quality (Ctrl+PgDn)</label><bitmap>memory:Modeler/IDR_RENDERCONTROL_11.png</bitmap><tooltip>Decrease level of shadow quality (Ctrl+PgDn)</tooltip><longhelp>Decrease level of shadow quality (Ctrl+PgDn)</longhelp></object>
+    <object class="tool" name="ID_SHADOW_BETTER"><label>Increase level of shadow quality (Ctrl+PgUp)</label><bitmap>memory:Modeler/IDR_RENDERCONTROL_12.png</bitmap><tooltip>Increase level of shadow quality (Ctrl+PgUp)</tooltip><longhelp>Increase level of shadow quality (Ctrl+PgUp)</longhelp></object>
+    <object class="tool" name="ID_TOGGLE_MEASURE_VTX"><label>Toggle measure vertex (Ctrl+Q)</label><bitmap>memory:Modeler/IDR_RENDERCONTROL_13.png</bitmap><tooltip>Toggle measure vertex (Ctrl+Q)</tooltip><longhelp>Toggle measure vertex (Ctrl+Q)</longhelp></object>
+    <object class="tool" name="ID_VIEW_AXIS"><label>Toggle axis rendering (X)</label><bitmap>memory:Modeler/IDR_RENDERCONTROL_14.png</bitmap><tooltip>Toggle axis rendering (X)</tooltip><longhelp>Toggle axis rendering (X)</longhelp></object>
+    <object class="tool" name="ID_BUTTON33145"><label>ID_BUTTON33145</label><bitmap>memory:Modeler/IDR_RENDERCONTROL_15.png</bitmap></object>
+    <object class="tool" name="ID_BUTTON33146"><label>ID_BUTTON33146</label><bitmap>memory:Modeler/IDR_RENDERCONTROL_16.png</bitmap></object>
+  </object>
+
+  <object class="wxAuiToolBar" name="IDR_ANIMCONTROL_TOOLBAR">
+    <style>wxAUI_TB_DEFAULT_STYLE|wxAUI_TB_HORZ_LAYOUT</style>
+    <object class="tool" name="ID_Z_SPEED"><label>Set speed of translation of model along z-axis</label><bitmap>memory:Modeler/IDR_ANIMCONTROL_0.png</bitmap><tooltip>Set speed of translation of model along z-axis</tooltip><longhelp>Set speed of translation of model along z-axis</longhelp></object>
+    <object class="tool" name="ID_Z_LOOP_TIMES"><label>ID_Z_LOOP_TIMES</label><bitmap>memory:Modeler/IDR_ANIMCONTROL_1.png</bitmap><longhelp>How many times will model play the animation before looping</longhelp></object>
+    <object class="tool" name="ID_ANIM_PLAY"><label>Play/Stop looping (Return)</label><bitmap>memory:Modeler/IDR_ANIMCONTROL_2.png</bitmap><tooltip>Play/Stop looping (Return)</tooltip><longhelp>Play/Stop animation looping (Return)</longhelp></object>
+    <object class="tool" name="ID_ANIM_PLAY_ONCE"><label>Play anim once (Shif+Return)</label><bitmap>memory:Modeler/IDR_ANIMCONTROL_3.png</bitmap><tooltip>Play anim once (Shif+Return)</tooltip><longhelp>Play animation once (Shift+Return)</longhelp></object>
+    <object class="tool" name="ID_RESTART_ANIMATIONS"><label>Synchronize model and texture animation (V)</label><bitmap>memory:Modeler/IDR_ANIMCONTROL_4.png</bitmap><tooltip>Synchronize model and texture animation (V)</tooltip><longhelp>Synchronize model and texture animation (V)</longhelp></object>
+    <object class="tool" name="ID_FRAME_RATE"><label>Show/hide frame rate (Alt + R)</label><bitmap>memory:Modeler/IDR_ANIMCONTROL_5.png</bitmap><tooltip>Show/hide frame rate (Alt + R)</tooltip><longhelp>Show/hide frame rate (Alt + R)</longhelp></object>
+    <object class="separator"/>
+    <object class="tool" name="ID_ANIM_CHOOSE"><label>Choose anim (A)</label><bitmap>memory:Modeler/IDR_ANIMCONTROL_6.png</bitmap><tooltip>Choose anim (A)</tooltip><longhelp>Choose animaton (A)</longhelp></object>
+    <object class="separator"/>
+    <object class="tool" name="ID_ANIM_PREVANIM"><label>Previous animation (Up)</label><bitmap>memory:Modeler/IDR_ANIMCONTROL_7.png</bitmap><tooltip>Previous animation (Up)</tooltip><longhelp>Previous animation</longhelp></object>
+    <object class="tool" name="ID_ANIM_NEXTANIM"><label>Next animation (Dn)</label><bitmap>memory:Modeler/IDR_ANIMCONTROL_8.png</bitmap><tooltip>Next animation (Dn)</tooltip><longhelp>Next animation</longhelp></object>
+    <object class="separator"/>
+    <object class="tool" name="ID_ANIM_PREVFRAME"><label>Previous frame (Lt)</label><bitmap>memory:Modeler/IDR_ANIMCONTROL_9.png</bitmap><tooltip>Previous frame (Lt)</tooltip><longhelp>Previous frame</longhelp></object>
+    <object class="tool" name="ID_ANIM_NEXTFRAME"><label>Next frame (Rt)</label><bitmap>memory:Modeler/IDR_ANIMCONTROL_10.png</bitmap><tooltip>Next frame (Rt)</tooltip><longhelp>Next frame</longhelp></object>
+  </object>
+
+  <object class="wxAuiToolBar" name="IDR_STAINSCONTROL_TOOLBAR">
+    <style>wxAUI_TB_DEFAULT_STYLE|wxAUI_TB_HORZ_LAYOUT</style>
+    <object class="tool" name="ID_STAINS_ADD"><label>Add working patch (Ctrl+Ins)</label><bitmap>memory:Modeler/IDR_STAINSCONTROL_0.png</bitmap><tooltip>Add working patch (Ctrl+Ins)</tooltip><longhelp>Add working patch (Ctrl+Ins)</longhelp></object>
+    <object class="tool" name="ID_STAINS_REMOVE"><label>Remove working patch (Ctrl+Del)</label><bitmap>memory:Modeler/IDR_STAINSCONTROL_1.png</bitmap><tooltip>Remove working patch (Ctrl+Del)</tooltip><longhelp>Remove current working patch (Ctrl+Del)</longhelp></object>
+    <object class="separator"/>
+    <object class="tool" name="ID_STAINS_CHOOSE"><label>Choose working patch</label><bitmap>memory:Modeler/IDR_STAINSCONTROL_2.png</bitmap><tooltip>Choose working patch</tooltip></object>
+    <object class="separator"/>
+    <object class="tool" name="ID_STAINS_INSERT"><label>Insert current working patch (Ins)</label><bitmap>memory:Modeler/IDR_STAINSCONTROL_3.png</bitmap><tooltip>Insert current working patch (Ins)</tooltip><longhelp>Insert current working patch (Ins)</longhelp></object>
+    <object class="tool" name="ID_STAINS_DELETE"><label>Delete current patch (Del)</label><bitmap>memory:Modeler/IDR_STAINSCONTROL_4.png</bitmap><tooltip>Delete current patch (Del)</tooltip><longhelp>Delete current patch (Del)</longhelp></object>
+    <object class="separator"/>
+    <object class="tool" name="ID_STAINS_PREVIOUS_STAIN"><label>Previous patch (Ctrl+Left)</label><bitmap>memory:Modeler/IDR_STAINSCONTROL_5.png</bitmap><tooltip>Previous patch (Ctrl+Left)</tooltip><longhelp>Previous patch (Ctrl+Left)</longhelp></object>
+    <object class="tool" name="ID_STAINS_NEXT_STAIN"><label>Next patch (Ctrl+Right)</label><bitmap>memory:Modeler/IDR_STAINSCONTROL_6.png</bitmap><tooltip>Next patch (Ctrl+Right)</tooltip><longhelp>Next patch (Ctrl+Right)</longhelp></object>
+  </object>
+
+  <object class="wxAuiToolBar" name="IDR_ROTATE_TOOLBAR">
+    <style>wxAUI_TB_DEFAULT_STYLE|wxAUI_TB_HORZ_LAYOUT</style>
+    <object class="tool" name="ID_HEADING"><label>Heading (F5)</label><bitmap>memory:Modeler/IDR_ROTATE_0.png</bitmap><tooltip>Heading (F5)</tooltip><longhelp>Rotate heading for +90 (F5)</longhelp></object>
+    <object class="tool" name="ID_PITCH"><label>Pitch (F6)</label><bitmap>memory:Modeler/IDR_ROTATE_1.png</bitmap><tooltip>Pitch (F6)</tooltip><longhelp>Rotate pitch for +90 (F6)</longhelp></object>
+    <object class="tool" name="ID_BANKING"><label>Banking (F7)</label><bitmap>memory:Modeler/IDR_ROTATE_2.png</bitmap><tooltip>Banking (F7)</tooltip><longhelp>Rotate banking for +90 (F7)</longhelp></object>
+    <object class="tool" name="ID_ANIM_ROTATION"><label>Auto rotation (U)</label><bitmap>memory:Modeler/IDR_ROTATE_3.png</bitmap><tooltip>Auto rotation (U)</tooltip><longhelp>Toggle auto rotatation (U)</longhelp></object>
+    <object class="separator"/>
+    <object class="tool" name="ID_RESET_VIEWER"><label>Reset position (BackSpace)</label><bitmap>memory:Modeler/IDR_ROTATE_4.png</bitmap><tooltip>Reset position (BackSpace)</tooltip><longhelp>Reset position (BackSpace)</longhelp></object>
+    <object class="separator"/>
+    <object class="tool" name="ID_DOLLY_VIEWER"><label>Toggle dolly viewer mode</label><bitmap>memory:Modeler/IDR_ROTATE_5.png</bitmap><tooltip>Toggle dolly viewer mode</tooltip><longhelp>Toggle dolly viewer mode</longhelp></object>
+    <object class="tool" name="ID_DOLLY_LIGHT"><label>Toggle dolly light mode</label><bitmap>memory:Modeler/IDR_ROTATE_6.png</bitmap><tooltip>Toggle dolly light mode</tooltip><longhelp>Toggle dolly light mode</longhelp></object>
+    <object class="tool" name="ID_DOLLY_LIGHT_COLOR"><label>Toggle dolly light color</label><bitmap>memory:Modeler/IDR_ROTATE_7.png</bitmap><tooltip>Toggle dolly light color</tooltip><longhelp>Toggle dolly light color</longhelp></object>
+    <object class="tool" name="ID_DOLLY_MIP_MODELING"><label>Toggle dolly model mode</label><bitmap>memory:Modeler/IDR_ROTATE_8.png</bitmap><tooltip>Toggle dolly model mode</tooltip><longhelp>Toggle dolly model mode</longhelp></object>
+  </object>
+
+  <object class="wxAuiToolBar" name="IDR_MAPPING_TOOLBAR">
+    <style>wxAUI_TB_DEFAULT_STYLE|wxAUI_TB_HORZ_LAYOUT</style>
+    <object class="tool" name="ID_TOGGLE_ALL_SURFACES"><label>Toggle all surfaces on/off (A)</label><bitmap>memory:Modeler/IDR_MAPPING_0.png</bitmap><tooltip>Toggle all surfaces on/off (A)</tooltip><longhelp>Toggle all surfaces on/off (A)</longhelp></object>
+    <object class="tool" name="ID_LINK_SURFACES"><label>Link surfaces (Z)</label><bitmap>memory:Modeler/IDR_MAPPING_1.png</bitmap><tooltip>Link surfaces (Z)</tooltip><longhelp>Link surfaces (Z)</longhelp></object>
+    <object class="tool" name="ID_SURFACE_NUMBERS"><label>Show/hide surface numbers</label><bitmap>memory:Modeler/IDR_MAPPING_2.png</bitmap><tooltip>Show/hide surface numbers</tooltip><longhelp>Show/hide surface numbers</longhelp></object>
+    <object class="tool" name="ID_RENDER_SURFACES_IN_COLORS"><label>Render surfaces in colors</label><bitmap>memory:Modeler/IDR_MAPPING_3.png</bitmap><tooltip>Render surfaces in colors</tooltip><longhelp>Render surfaces in colors</longhelp></object>
+    <object class="tool" name="ID_EXPORT_SURFACES"><label>Export surfaces with their numbers</label><bitmap>memory:Modeler/IDR_MAPPING_4.png</bitmap><tooltip>Export surfaces with their numbers</tooltip><longhelp>Export surfaces with their numbers</longhelp></object>
+    <object class="tool" name="ID_EXPORT_FOR_SKINING"><label>Export mapping image</label><bitmap>memory:Modeler/IDR_MAPPING_5.png</bitmap><tooltip>Export mapping image</tooltip><longhelp>Export mapping image to be used for creating skin</longhelp></object>
+    <object class="separator"/>
+    <object class="tool" name="ID_TILE_TEXTURE"><label>Toggle texture tiling (T)</label><bitmap>memory:Modeler/IDR_MAPPING_6.png</bitmap><tooltip>Toggle texture tiling (T)</tooltip><longhelp>Toggle texture tiling (T)</longhelp></object>
+  </object>
+
+  <object class="wxAuiToolBar" name="IDR_FX_CONTROL_TOOLBAR">
+    <style>wxAUI_TB_DEFAULT_STYLE|wxAUI_TB_HORZ_LAYOUT</style>
+    <object class="tool" name="ID_CREATE_REFLECTION_TEXTURE"><label>Create reflection texture (F9)</label><bitmap>memory:Modeler/IDR_FX_CONTROL_0.png</bitmap><tooltip>Create reflection texture (F9)</tooltip><longhelp>Create reflection texture (F9)</longhelp></object>
+    <object class="separator"/>
+    <object class="tool" name="ID_ADD_REFLECTION_TEXTURE"><label>Browse reflection texture (F2)</label><bitmap>memory:Modeler/IDR_FX_CONTROL_1.png</bitmap><tooltip>Browse reflection texture (F2)</tooltip><longhelp>Browse reflection texture (F2)</longhelp></object>
+    <object class="tool" name="ID_REMOVE_REFLECTION"><label>Remove reflection texture (Shift+F2)</label><bitmap>memory:Modeler/IDR_FX_CONTROL_2.png</bitmap><tooltip>Remove reflection texture (Shift+F2)</tooltip><longhelp>Remove reflection texture (Shift+F2)</longhelp></object>
+    <object class="separator"/>
+    <object class="tool" name="ID_EDIT_SPECULAR"><label>Create specular texture (F10)</label><bitmap>memory:Modeler/IDR_FX_CONTROL_3.png</bitmap><tooltip>Create specular texture (F10)</tooltip><longhelp>Create specular texture (F10)</longhelp></object>
+    <object class="tool" name="ID_ADD_SPECULAR"><label>Browse specular texture (F3)</label><bitmap>memory:Modeler/IDR_FX_CONTROL_4.png</bitmap><tooltip>Browse specular texture (F3)</tooltip><longhelp>Browse specular texture (F3)</longhelp></object>
+    <object class="tool" name="ID_REMOVE_SPECULAR"><label>Remove specular texture (Shift+F3)</label><bitmap>memory:Modeler/IDR_FX_CONTROL_5.png</bitmap><tooltip>Remove specular texture (Shift+F3)</tooltip><longhelp>Remove specular texture (Shift+F3)</longhelp></object>
+    <object class="separator"/>
+    <object class="tool" name="ID_ADD_BUMP_TEXTURE"><label>Browse bump bexture (F4)</label><bitmap>memory:Modeler/IDR_FX_CONTROL_6.png</bitmap><tooltip>Browse bump bexture (F4)</tooltip><longhelp>Browse bump bexture (F4)</longhelp></object>
+    <object class="tool" name="ID_REMOVE_BUMP_MAP"><label>Remove bump texture (Shift+F4)</label><bitmap>memory:Modeler/IDR_FX_CONTROL_7.png</bitmap><tooltip>Remove bump texture (Shift+F4)</tooltip><longhelp>Remove bump texture (Shift+F4)</longhelp></object>
+    <object class="separator"/>
+    <object class="tool" name="ID_TESSELLATE_MORE"><label>Tesselate more (+)</label><bitmap>memory:Modeler/IDR_FX_CONTROL_8.png</bitmap><tooltip>Tesselate more (+)</tooltip><longhelp>Tesselate more (+)</longhelp></object>
+    <object class="tool" name="ID_TESSELLATE_LESS"><label>Tesselate less (-)</label><bitmap>memory:Modeler/IDR_FX_CONTROL_9.png</bitmap><tooltip>Tesselate less (-)</tooltip><longhelp>Tesselate less (-)</longhelp></object>
+  </object>
+
+  <object class="se1Accelerators" name="IDR_MAINFRAME_ACCEL">
+    <accel key="-">ID_TESSELLATE_LESS</accel>
+    <accel key="=">ID_TESSELLATE_MORE</accel>
+    <accel key="Ctrl+G">ID_TOGGLE_ALL_BARS</accel>
+    <accel key="Ctrl+M">ID_VIEW_HELP_MOUSE</accel>
+    <accel key="Ctrl+N">wxID_NEW</accel>
+    <accel key="Ctrl+O">wxID_OPEN</accel>
+    <accel key="Ctrl+P">ID_FILE_PREFERENCES</accel>
+    <accel key="Alt+Q">ID_WINDOW_CLOSE</accel>
+    <accel key="Ctrl+S">wxID_SAVE</accel>
+    <accel key="Ctrl+Shift+T">ID_FILE_CREATE_TEXTURE</accel>
+    <accel key="Ctrl+Delete">ID_STAINS_REMOVE</accel>
+    <accel key="F1">ID_HELP</accel>
+    <accel key="Shift+F1">ID_CONTEXT_HELP</accel>
+    <accel key="F10">ID_EDIT_SPECULAR</accel>
+    <accel key="F6">ID_NEXT_PANE</accel>
+    <accel key="Shift+F6">ID_PREV_PANE</accel>
+    <accel key="F9">ID_CREATE_REFLECTION_TEXTURE</accel>
+    <accel key="Ctrl+Insert">ID_STAINS_ADD</accel>
+    <accel key="Alt+`">ID_WINDOW_TOGGLEMAX</accel>
+  </object>
+
+  <object class="se1Accelerators" name="IDR_MDLDOCTYPE_ACCEL">
+    <accel key=",">ID_PICK_COLOR_MODE</accel>
+    <accel key="A">ID_KEY_A</accel>
+    <accel key="Alt+A">ID_LIST_ANIMATIONS</accel>
+    <accel key="Ctrl+Shift+A">ID_SCRIPT_UPDATE_ANIMATIONS</accel>
+    <accel key="B">ID_BACKGROUND_TEXTURE</accel>
+    <accel key="Ctrl+B">ID_SKIN_TEXTURE</accel>
+    <accel key="Alt+B">ID_ANIMATE_BACKGROUND</accel>
+    <accel key="Ctrl+Shift+B">ID_PREFS_CHANGE_PAPER</accel>
+    <accel key="C">ID_WINDOW_CENTER</accel>
+    <accel key="C">ID_COLLISION_BOX</accel>
+    <accel key="Alt+C">ID_REND_SURFACE_COLORS</accel>
+    <accel key="E">ID_REND_WHITE_TEXTURE</accel>
+    <accel key="F">ID_REND_FLOOR</accel>
+    <accel key="H">ID_REND_HIDDEN_LINES</accel>
+    <accel key="I">ID_CREATE_MIP_MODELS</accel>
+    <accel key="Ctrl+I">ID_VIEW_INFO</accel>
+    <accel key="Ctrl+J">ID_VIEW_COLOR_PALETTE</accel>
+    <accel key="Ctrl+K">ID_VIEW_PATCHES_PALETTE</accel>
+    <accel key="L">ID_LIGHT_COLOR</accel>
+    <accel key="Ctrl+L">ID_LIGHT_ON</accel>
+    <accel key="M">ID_MAPPING_ON</accel>
+    <accel key="N">ID_REND_NO_TEXTURE</accel>
+    <accel key="Ctrl+Shift+N">ID_NEW_TEXTURE_SIZE</accel>
+    <accel key="O">ID_OPT_AUTO_MIP_MODELING</accel>
+    <accel key="Ctrl+Q">ID_TOGGLE_MEASURE_VTX</accel>
+    <accel key="R">ID_RECREATE_TEXTURE</accel>
+    <accel key="Ctrl+R">ID_FILE_REMOVE_TEXTURE</accel>
+    <accel key="Alt+R">ID_FRAME_RATE</accel>
+    <accel key="Ctrl+Shift+R">ID_RECREATE_TEXTURE</accel>
+    <accel key="S">ID_SCRIPT_OPEN</accel>
+    <accel key="Alt+S">ID_TAKE_SCREEN_SHOOT</accel>
+    <accel key="T">ID_KEY_T</accel>
+    <accel key="Ctrl+T">ID_FILE_ADD_TEXTURE</accel>
+    <accel key="Alt+T">ID_SAVE_THUMBNAIL</accel>
+    <accel key="U">ID_ANIM_ROTATION</accel>
+    <accel key="V">ID_PICK_VERTEX</accel>
+    <accel key="KP_ADD">ID_REND_ON_COLORS</accel>
+    <accel key="Ctrl+KP_ADD">ID_MAGNIFY_MORE</accel>
+    <accel key="Ctrl+Alt+KP_ADD">ID_MAGNIFY_MORE</accel>
+    <accel key="Back">ID_RESET_VIEWER</accel>
+    <accel key="Delete">ID_STAINS_DELETE</accel>
+    <accel key="Down">ID_ANIM_NEXTANIM</accel>
+    <accel key="Ctrl+Down">ID_ANIM_MIP_PRECIZE</accel>
+    <accel key="Shift+Down">ID_ANIM_LAST</accel>
+    <accel key="F2">ID_ADD_REFLECTION_TEXTURE</accel>
+    <accel key="Shift+F2">ID_REMOVE_REFLECTION</accel>
+    <accel key="F3">ID_ADD_SPECULAR</accel>
+    <accel key="Shift+F3">ID_REMOVE_SPECULAR</accel>
+    <accel key="F4">ID_ADD_BUMP_TEXTURE</accel>
+    <accel key="Shift+F4">ID_REMOVE_BUMP_MAP</accel>
+    <accel key="F5">ID_HEADING</accel>
+    <accel key="F6">ID_PITCH</accel>
+    <accel key="F7">ID_BANKING</accel>
+    <accel key="Insert">ID_STAINS_INSERT</accel>
+    <accel key="Left">ID_ANIM_PREVFRAME</accel>
+    <accel key="Ctrl+Left">ID_STAINS_PREVIOUS_STAIN</accel>
+    <accel key="Shift+Left">ID_FIRST_FRAME</accel>
+    <accel key="PgDn">ID_NEXT_TEXTURE</accel>
+    <accel key="Ctrl+PgDn">ID_NEXT_BCG_TEXTURE</accel>
+    <accel key="PgUp">ID_PREVIOUS_TEXTURE</accel>
+    <accel key="Ctrl+PgUp">ID_PREVIOUS_BCG_TEXTURE</accel>
+    <accel key="Enter">ID_ANIM_PLAY</accel>
+    <accel key="Shift+Enter">ID_ANIM_PLAY_ONCE</accel>
+    <accel key="Right">ID_ANIM_NEXTFRAME</accel>
+    <accel key="Ctrl+Right">ID_STAINS_NEXT_STAIN</accel>
+    <accel key="Shift+Right">ID_LAST_FRAME</accel>
+    <accel key="KP_SUBTRACT">ID_REND_OFF_COLORS</accel>
+    <accel key="Ctrl+KP_SUBTRACT">ID_MAGNIFY_LESS</accel>
+    <accel key="Ctrl+Alt+KP_SUBTRACT">ID_MAGNIFY_LESS</accel>
+    <accel key="Tab">ID_NEXT_SURFACE</accel>
+    <accel key="Shift+Tab">ID_PREV_SURFACE</accel>
+    <accel key="Up">ID_ANIM_PREVANIM</accel>
+    <accel key="Ctrl+Up">ID_ANIM_MIP_ROUGH</accel>
+    <accel key="Shift+Up">ID_ANIM_FIRST</accel>
+    <accel key="W">ID_REND_WIRE_ONOFF</accel>
+    <accel key="X">ID_VIEW_AXIS</accel>
+    <accel key="Z">ID_LINK_SURFACES</accel>
+    <accel key="[">ID_ANIM_MIP_ROUGH</accel>
+    <accel key="]">ID_ANIM_MIP_PRECIZE</accel>
+  </object>
+
+  <object class="se1Accelerators" name="IDR_SCRIPTDOCTYPE_ACCEL">
+    <accel key="Ctrl+A">ID_EDIT_SELECT_ALL</accel>
+    <accel key="Ctrl+F">ID_EDIT_FIND</accel>
+    <accel key="Ctrl+I">ID_VIEW_INFO</accel>
+    <accel key="Ctrl+R">ID_EDIT_REPLACE</accel>
+    <accel key="Ctrl+Shift+S">ID_SCRIPT_MAKE_MODEL</accel>
+  </object>
+</resource>

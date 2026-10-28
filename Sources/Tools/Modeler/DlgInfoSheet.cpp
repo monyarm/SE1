@@ -16,22 +16,13 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgInfoSheet.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 #define INFO_WIDTH 200
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgInfoSheet
-
-IMPLEMENT_DYNAMIC(CDlgInfoSheet, CPropertySheet)
-
 #define CALLACTIVEPAGE(function, parameter)         \
   if( pgActivPage == &m_PgInfoGlobal)               \
     m_PgInfoGlobal.function( parameter);            \
@@ -53,60 +44,60 @@ IMPLEMENT_DYNAMIC(CDlgInfoSheet, CPropertySheet)
     m_PgAttachingSound.function( parameter);
 
 CDlgInfoSheet::CDlgInfoSheet(CWnd* pWndParent)
-	: CPropertySheet(AFX_IDS_APP_TITLE, pWndParent)
+	: wxNotebook( pWndParent, wxID_ANY)
 {
   m_LastViewUpdated = NULL;
   m_InfoMode = -1;
-
-  // Add all pages so frame could get bounding sizes of all of them
-  AddPage( &m_PgInfoNone);
-	AddPage( &m_PgInfoGlobal);
-	AddPage( &m_PgInfoMip);
-	AddPage( &m_PgInfoRendering);
-	AddPage( &m_PgInfoPos);
-	AddPage( &m_PgInfoAnim);
-	AddPage( &m_PgInfoCollision);
-	AddPage( &m_PgAttachingPlacement);
-	AddPage( &m_PgAttachingSound);
-  SetActivePage(0);
-}
-
-CDlgInfoSheet::CDlgInfoSheet(UINT nIDCaption, CWnd* pParentWnd, UINT iSelectPage)
-	:CPropertySheet(nIDCaption, pParentWnd, iSelectPage)
-{
-}
-
-CDlgInfoSheet::CDlgInfoSheet(LPCTSTR pszCaption, CWnd* pParentWnd, UINT iSelectPage)
-	:CPropertySheet(pszCaption, pParentWnd, iSelectPage)
-{
+  // every page made once, shown as the mode wants
+  CEdPropertyPage *appg[] = { &m_PgInfoNone, &m_PgInfoGlobal, &m_PgInfoMip, &m_PgInfoRendering, &m_PgInfoPos,
+    &m_PgInfoAnim, &m_PgInfoCollision, &m_PgAttachingPlacement, &m_PgAttachingSound};
+  for( CEdPropertyPage *ppg : appg) {
+    ppg->LoadTemplate( this);
+    ppg->Hide();
+  }
+  SetPages( { &m_PgInfoNone}, 0);
+  Bind( wxEVT_NOTEBOOK_PAGE_CHANGED, [this]( wxBookCtrlEvent &ev) {
+    if( GetActivePage() != NULL) {
+      GetActivePage()->OnSetActive();
+      GetActivePage()->UpdateData( FALSE);
+    }
+    ev.Skip();
+  });
+  Bind( wxEVT_CHAR_HOOK, [this]( wxKeyEvent &ev) {
+    EdMsg msg = EdMessageOf( ev);
+    msg.message = WM_KEYDOWN;
+    if( !PreTranslateMessage( &msg)) ev.Skip();
+  });
 }
 
 CDlgInfoSheet::~CDlgInfoSheet()
 {
+  // the pages are members: out of the notebook before they go
+  while( GetPageCount() > 0) RemovePage( 0);
 }
 
+ED_BEGIN_COMMANDS(CDlgInfoSheet)
+ED_END_COMMANDS()
 
-BEGIN_MESSAGE_MAP(CDlgInfoSheet, CPropertySheet)
-	//{{AFX_MSG_MAP(CDlgInfoSheet)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
-
-/////////////////////////////////////////////////////////////////////////////
-// CDlgInfoSheet message handlers
-
-void CDlgInfoSheet::PostNcDestroy() 
+CEdPropertyPage *CDlgInfoSheet::GetActivePage(void)
 {
-	CPropertySheet::PostNcDestroy();
-	delete this;
+  const int iPage = GetSelection();
+  return iPage != wxNOT_FOUND ? (CEdPropertyPage *)GetPage( iPage) : NULL;
 }
 
-void CDlgInfoSheet::DoDataExchange(CDataExchange* pDX) 
+void CDlgInfoSheet::SetPages( std::initializer_list<CEdPropertyPage *> appg, INDEX iSelect)
 {
-  CPropertyPage *pgActivPage = GetActivePage();
+  wxWindow *pwndFocus = wxWindow::FindFocus();
+  while( GetPageCount() > 0) RemovePage( 0);
+  for( CEdPropertyPage *ppg : appg) AddPage( ppg, ppg->GetLabel());
+  SetSelection( iSelect < (INDEX)GetPageCount() ? iSelect : 0);
+  if( pwndFocus != NULL) pwndFocus->SetFocus();
+}
 
-  CALLACTIVEPAGE(UpdateData, pDX->m_bSaveAndValidate);
-
-	CPropertySheet::DoDataExchange(pDX);
+BOOL CDlgInfoSheet::UpdateData( BOOL bSave)
+{
+  CEdPropertyPage *ppg = GetActivePage();
+  return ppg != NULL ? ppg->UpdateData( bSave) : TRUE;
 }
 
 static INDEX iLastNormalPage = 2;
@@ -114,98 +105,64 @@ static INDEX iLastMappingPage = 2;
 
 BOOL CDlgInfoSheet::OnIdle(LONG lCount)
 {
-  CModelerDoc* pDoc = theApp.GetDocument();
   CModelerView *pAnyView = CModelerView::GetActiveMappingNormalView();
-  CModelerView *pModelerView = CModelerView::GetActiveView();
   CModelerView *pModelerMappingView = CModelerView::GetActiveMappingView();
   INDEX ctPages = GetPageCount();
-  
-  if( m_InfoMode == IM_NORMAL) iLastNormalPage = GetPageIndex(GetActivePage());
-  if( m_InfoMode == IM_MAPPING) iLastMappingPage = GetPageIndex(GetActivePage());
-
-  // If no view found and info mode is not IM_NONE
+  if( m_InfoMode == IM_NORMAL) iLastNormalPage = GetSelection();
+  if( m_InfoMode == IM_MAPPING) iLastMappingPage = GetSelection();
+  // no view: the empty page
   if( pAnyView == NULL)
   {
     if( m_InfoMode != IM_NONE)
     {
-      HWND hwndActive = ::GetActiveWindow();
       m_InfoMode = IM_NONE;
       m_LastViewUpdated = NULL;
-      
-      for( INDEX iPage=0; iPage<ctPages; iPage++) RemovePage( 0);
-      AddPage(&m_PgInfoNone);
-      SetActivePage( 0);
-      ::SetActiveWindow( hwndActive);
+      SetPages( { &m_PgInfoNone}, 0);
     }
     return TRUE;
   }
+  // a mapping view: its pages
   else if( pModelerMappingView != NULL)
   {
-    if( (m_InfoMode != IM_MAPPING) ||
-        (ctPages != 3) )
+    if( (m_InfoMode != IM_MAPPING) || (ctPages != 3) )
     {
-      HWND hwndActive = ::GetActiveWindow();
       m_InfoMode = IM_MAPPING;
-      for( INDEX iPage=0; iPage<ctPages; iPage++) RemovePage( 0);
-      AddPage(&m_PgInfoGlobal);
-      AddPage(&m_PgInfoMip);
-  	  AddPage(&m_PgInfoRendering);
-
-      ctPages = GetPageCount();
-      if( iLastMappingPage<ctPages) SetActivePage( iLastMappingPage);
-      else                          SetActivePage( 0);
-      ::SetActiveWindow( hwndActive);
+      SetPages( { &m_PgInfoGlobal, &m_PgInfoMip, &m_PgInfoRendering}, iLastMappingPage);
     }
   }
+  // a model view: all of them
   else if( m_InfoMode != IM_NORMAL)
   {
-    HWND hwndActive = ::GetActiveWindow();
     m_InfoMode = IM_NORMAL;
-    for( INDEX iPage=0; iPage<ctPages; iPage++) RemovePage( 0);
-  	AddPage(&m_PgInfoGlobal);
-  	AddPage(&m_PgInfoMip);
-  	AddPage(&m_PgInfoRendering);
-    AddPage(&m_PgInfoPos);
-    AddPage(&m_PgInfoCollision);
-    AddPage(&m_PgAttachingPlacement);
-    AddPage(&m_PgAttachingSound);
-    AddPage(&m_PgInfoAnim);
-    ctPages = GetPageCount();
-    if( iLastNormalPage<ctPages) SetActivePage( iLastNormalPage);
-    else                         SetActivePage( 0);
-    ::SetActiveWindow( hwndActive);
+    SetPages( { &m_PgInfoGlobal, &m_PgInfoMip, &m_PgInfoRendering, &m_PgInfoPos, &m_PgInfoCollision,
+      &m_PgAttachingPlacement, &m_PgAttachingSound, &m_PgInfoAnim}, iLastNormalPage);
   }
-  
+  // the page shows the view's data anew when it changed
   BOOL bRefresh = FALSE;
   if( GetActivePage() == &m_PgInfoAnim) bRefresh = TRUE;
   if(m_LastViewUpdated != pAnyView) bRefresh = TRUE;
   m_LastViewUpdated = pAnyView;
   if(!theApp.m_chGlobal.IsUpToDate( m_Updateable)) bRefresh = TRUE;
   if(!pAnyView->m_ModelObject.IsUpToDate( m_Updateable)) bRefresh = TRUE;
-
   if( bRefresh)
   {
     UpdateData( FALSE);
     m_Updateable.MarkUpdated();
   }
-
-  CPropertyPage *pgActivPage = GetActivePage();
+  CEdPropertyPage *pgActivPage = GetActivePage();
   CALLACTIVEPAGE(OnIdle, lCount);
   return TRUE;
 }
 
 BOOL CDlgInfoSheet::PreTranslateMessage(MSG* pMsg) 
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-  BOOL bAlt = (GetKeyState( VK_MENU)&0x8000) != 0;
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
+  BOOL bAlt = (EdGetKeyState( VK_MENU)&0x8000) != 0;
 	if(pMsg->message==WM_KEYDOWN)
   {
     // if any of string edit controls has input
-    BOOL bEditingString = 
-      (::IsWindow(m_PgAttachingPlacement.m_hWnd)&&
-      m_PgAttachingPlacement.GetDlgItem( IDC_ATTACHING_PLACEMENT_NAME) == CWnd::GetFocus()) ||
-      (::IsWindow(m_PgInfoCollision.m_hWnd)&&
-      m_PgInfoCollision.GetDlgItem( IDC_COLLISION_BOX_NAME) == CWnd::GetFocus());
+    // keys typed into a text box are its own
+    BOOL bEditingString = dynamic_cast<wxTextEntry *>( wxWindow::FindFocus()) != NULL;
       
     if( (pMsg->wParam==VK_SPACE) && !bEditingString)
     {
@@ -262,19 +219,12 @@ BOOL CDlgInfoSheet::PreTranslateMessage(MSG* pMsg)
       return TRUE;
     }
   }
-	return CPropertySheet::PreTranslateMessage(pMsg);
+	return FALSE;
 }
 
-void CDlgInfoSheet::CustomSetActivePage( CPropertyPage *pppToActivate)
+void CDlgInfoSheet::CustomSetActivePage( CEdPropertyPage *pppToActivate)
 {
   if( GetActivePage() == pppToActivate) return;
-  INDEX ctPages = GetPageCount();
-  for( INDEX iPage=0; iPage < ctPages; iPage++)
-  {
-    if( pppToActivate == GetPage( iPage))
-    {
-      CPropertySheet::SetActivePage( iPage);
-      return;
-    }
-  }
+  const int iPage = FindPage( pppToActivate);
+  if( iPage != wxNOT_FOUND) SetSelection( iPage);
 }

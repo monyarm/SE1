@@ -21,7 +21,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgInfoPgNone dialog
 
-class CDlgInfoPgNone : public CPropertyPage
+class CDlgInfoPgNone : public CEdPropertyPage
 {
 // Construction
 public:
@@ -29,26 +29,19 @@ public:
   BOOL OnIdle(LONG lCount);
 
 // Dialog Data
-	//{{AFX_DATA(CDlgInfoPgNone)
-	enum { IDD = IDD_INFO_NONE };
 		// NOTE: the ClassWizard will add data members here
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CDlgInfoPgNone)
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 
 	// Generated message map functions
-	//{{AFX_MSG(CDlgInfoPgNone)
 		// NOTE: the ClassWizard will add member functions here
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
 #endif // DLGINFOPGNONE

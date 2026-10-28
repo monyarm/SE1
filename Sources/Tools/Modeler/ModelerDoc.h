@@ -17,12 +17,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 //
 /////////////////////////////////////////////////////////////////////////////
 
-class CModelerDoc : public CDocument
+class CModelerDoc : public CEdDocument
 {
-protected: // create from serialization only
+public:
 	CModelerDoc();
-	DECLARE_DYNCREATE(CModelerDoc)
-
 // Attributes
 public:
   CSoundObject m_soSoundObject;
@@ -37,7 +35,7 @@ public:
 	CEditModel m_emEditModel;
 
   // overridden from mfc to discard rendering precalculations
-  void SetModifiedFlag( BOOL bModified = TRUE );
+  void SetModifiedFlag( BOOL bModified = TRUE ) override;
 
   void ClearSurfaceSelection(void);
   void SelectAllSurfaces(void);
@@ -60,35 +58,22 @@ public:
   // ARGH!! To be able to see right open doc messages
   BOOL m_bDocLoadedOk;
 
-// Overrides
-	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CModelerDoc)
-	public:
-	virtual void Serialize(CArchive& ar);
-	virtual BOOL OnOpenDocument(LPCTSTR lpszPathName);
-	virtual BOOL OnSaveDocument(LPCTSTR lpszPathName);
-	//}}AFX_VIRTUAL
-
-// Implementation
-public:
+	BOOL OnOpenDocument(const CTFileName &fnModelFile) override;
+	BOOL OnSaveDocument(const CTFileName &fnModelFile) override;
 	virtual ~CModelerDoc();
-#ifdef _DEBUG
-	virtual void AssertValid() const;
-	virtual void Dump(CDumpContext& dc) const;
-#endif
+	// this document's first model view, or NULL
+	class CModelerView *GetFirstView(void);
 
 protected:
 
 // Generated message map functions
 public:
-	//{{AFX_MSG(CModelerDoc)
-	afx_msg void OnFileAddTexture();
-	afx_msg void OnUpdateFileAddTexture(CCmdUI* pCmdUI);
-	afx_msg void OnNextSurface();
-	afx_msg void OnPrevSurface();
-	afx_msg void OnLinkSurfaces();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnFileAddTexture();
+	void OnUpdateFileAddTexture(EdCmdUI* pCmdUI);
+	void OnNextSurface();
+	void OnPrevSurface();
+	void OnLinkSurfaces();
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////

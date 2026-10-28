@@ -25,10 +25,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgInfoAttachingPlacement dialog
 
-class CDlgPgInfoAttachingPlacement : public CPropertyPage
+class CDlgPgInfoAttachingPlacement : public CEdPropertyPage
 {
-	DECLARE_DYNCREATE(CDlgPgInfoAttachingPlacement)
-
 // Construction
 public:
 	CUpdateable m_udAllValues;
@@ -44,8 +42,6 @@ public:
   BOOL OnIdle(LONG lCount);
 
 // Dialog Data
-	//{{AFX_DATA(CDlgPgInfoAttachingPlacement)
-	enum { IDD = IDD_INFO_ATTACHING_PLACEMENT };
 	CComboBox	m_comboAttachmentModelAnimation;
 	float	m_fBanking;
 	float	m_fHeading; 
@@ -58,40 +54,33 @@ public:
 	CString	m_strAttachingVertices;
 	CString	m_strPlacementIndex;
 	BOOL	m_bIsVisible;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generate virtual function overrides
-	//{{AFX_VIRTUAL(CDlgPgInfoAttachingPlacement)
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 	// Generated message map functions
-	//{{AFX_MSG(CDlgPgInfoAttachingPlacement)
-	afx_msg void OnAddAttachingPlacement();
-	afx_msg void OnChangeAttachingPlacementBanking();
-	afx_msg void OnChangeAttachingPlacementHeading();
-	afx_msg void OnChangeAttachingPlacementName();
-	afx_msg void OnChangeAttachingPlacementPitch();
-	afx_msg void OnChangeAttachingPlacementXOffset();
-	afx_msg void OnChangeAttachingPlacementYOffset();
-	afx_msg void OnChangeAttachingPlacementZOffset();
-	afx_msg void OnBrowseModel();
-	afx_msg void OnNextAttachingPlacement();
-	afx_msg void OnPreviousAttachingPlacement();
-	afx_msg void OnRemoveAttachingPlacement();
-	afx_msg void OnIsVisible();
-	afx_msg void OnSelchangeAttachmentModelAnimationCombo();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnAddAttachingPlacement();
+	void OnChangeAttachingPlacementBanking();
+	void OnChangeAttachingPlacementHeading();
+	void OnChangeAttachingPlacementName();
+	void OnChangeAttachingPlacementPitch();
+	void OnChangeAttachingPlacementXOffset();
+	void OnChangeAttachingPlacementYOffset();
+	void OnChangeAttachingPlacementZOffset();
+	void OnBrowseModel();
+	void OnNextAttachingPlacement();
+	void OnPreviousAttachingPlacement();
+	void OnRemoveAttachingPlacement();
+	void OnIsVisible();
+	void OnSelchangeAttachmentModelAnimationCombo();
+	ED_DECLARE_COMMANDS()
 
 };
-
-//{{AFX_INSERT_LOCATION}}
 // Microsoft Developer Studio will insert additional declarations immediately before the previous line.
 
 #endif // !defined(AFX_DLGPGINFOATTACHINGPLACEMENT_H__01700903_25FE_11D2_8361_004095812ACC__INCLUDED_)

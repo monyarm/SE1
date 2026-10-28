@@ -16,27 +16,19 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // PatchPalette.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CPatchPalette dialog
 
 
 CPatchPalette::CPatchPalette(CWnd* pParent /*=NULL*/)
-	: CDialog(CPatchPalette::IDD, pParent)
+	: CEdDialog("IDD_PATCH_PALETTE", pParent)
 {
-  //{{AFX_DATA_INIT(CPatchPalette)
 	m_PatchName = _T("");
 	m_fStretch = 0.0f;
 	m_strPatchFile = _T("");
-	//}}AFX_DATA_INIT
 	m_LastViewUpdated = NULL;
 }
 
@@ -54,20 +46,17 @@ void CPatchPalette::DoDataExchange(CDataExchange* pDX)
     if( !pDX->m_bSaveAndValidate && 
         (pDoc->m_emEditModel.CountPatches() != 0) )
     {
-	    GetDlgItem( IDC_EDIT_PATCH_NAME)->EnableWindow( TRUE);
-	    GetDlgItem( IDC_EDIT_PATCH_STRETCH)->EnableWindow( TRUE);
-	    GetDlgItem( IDC_PATCH_FILE_T)->EnableWindow( TRUE);
-	    GetDlgItem( IDC_PATCH_NAME_T)->EnableWindow( TRUE);
-	    GetDlgItem( IDC_PATCH_STRETCH_T)->EnableWindow( TRUE);
+	    GetDlgItem( IDC_EDIT_PATCH_NAME)->Enable( TRUE);
+	    GetDlgItem( IDC_EDIT_PATCH_STRETCH)->Enable( TRUE);
+	    GetDlgItem( IDC_PATCH_FILE_T)->Enable( TRUE);
+	    GetDlgItem( IDC_PATCH_NAME_T)->Enable( TRUE);
+	    GetDlgItem( IDC_PATCH_STRETCH_T)->Enable( TRUE);
       CModelPatch &mp = pDoc->m_emEditModel.edm_md.md_mpPatches[ pModelerView->m_iActivePatchBitIndex];
       m_strPatchFile = mp.mp_toTexture.GetName().FileName();      
       m_PatchName = mp.mp_strName;
       m_fStretch = mp.mp_fStretch;
     }
   }
-  
-  CDialog::DoDataExchange(pDX);
-	//{{AFX_DATA_MAP(CPatchPalette)
 	DDX_Control(pDX, IDC_PATCH_BUTTON9, m_PatchButton9);
 	DDX_Control(pDX, IDC_PATCH_BUTTON8, m_PatchButton8);
 	DDX_Control(pDX, IDC_PATCH_BUTTON7, m_PatchButton7);
@@ -103,7 +92,6 @@ void CPatchPalette::DoDataExchange(CDataExchange* pDX)
 	DDX_Text(pDX, IDC_EDIT_PATCH_NAME, m_PatchName);
 	DDX_SkyFloat(pDX, IDC_EDIT_PATCH_STRETCH, m_fStretch);
 	DDX_Text(pDX, IDC_PATCH_FILE_T, m_strPatchFile);
-	//}}AFX_DATA_MAP
   if( (pDX->m_bSaveAndValidate) && ( pModelerView != NULL) )
   {
     CModelerDoc* pDoc = (CModelerDoc *) pModelerView->GetDocument();
@@ -119,26 +107,19 @@ void CPatchPalette::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CPatchPalette, CDialog)
-	//{{AFX_MSG_MAP(CPatchPalette)
-	ON_EN_CHANGE(IDC_EDIT_PATCH_NAME, OnChangeEditPatchName)
-	ON_EN_CHANGE(IDC_EDIT_PATCH_STRETCH, OnChangeEditPatchStretch)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CPatchPalette)
+	ED_TEXT_CHANGE(IDC_EDIT_PATCH_NAME, OnChangeEditPatchName)
+	ED_TEXT_CHANGE(IDC_EDIT_PATCH_STRETCH, OnChangeEditPatchStretch)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CPatchPalette message handlers
 
 BOOL CPatchPalette::OnInitDialog() 
 {
-	CDialog::OnInitDialog();
-	
-  m_PatchExistIcon = AfxGetApp()->LoadIcon(IDI_PATCH_EXIST);
-  m_PatchActiveIcon = AfxGetApp()->LoadIcon(IDI_PATCH_ACTIVE);
-  m_PatchInactiveIcon = AfxGetApp()->LoadIcon(IDI_PATCH_INACTIVE);
-  ASSERT( m_PatchExistIcon != NULL);
-  ASSERT( m_PatchActiveIcon != NULL);
-  ASSERT( m_PatchInactiveIcon != NULL);
+  m_PatchExistIcon = EdLoadBitmap( "memory:Modeler/IDI_PATCH_EXIST.png");
+  m_PatchActiveIcon = EdLoadBitmap( "memory:Modeler/IDI_PATCH_ACTIVE.png");
+  m_PatchInactiveIcon = EdLoadBitmap( "memory:Modeler/IDI_PATCH_INACTIVE.png");
   
 	return TRUE;
 }
@@ -155,11 +136,11 @@ BOOL CPatchPalette::OnIdle(LONG lCount)
     if( pModelerView == NULL)
     {
       m_LastViewUpdated = NULL;
-	    GetDlgItem( IDC_EDIT_PATCH_NAME)->EnableWindow( FALSE);
-	    GetDlgItem( IDC_EDIT_PATCH_STRETCH)->EnableWindow( FALSE);
-	    GetDlgItem( IDC_PATCH_NAME_T)->EnableWindow( FALSE);
-	    GetDlgItem( IDC_PATCH_STRETCH_T)->EnableWindow( FALSE);
-	    GetDlgItem( IDC_PATCH_FILE_T)->EnableWindow( FALSE);
+	    GetDlgItem( IDC_EDIT_PATCH_NAME)->Enable( FALSE);
+	    GetDlgItem( IDC_EDIT_PATCH_STRETCH)->Enable( FALSE);
+	    GetDlgItem( IDC_PATCH_NAME_T)->Enable( FALSE);
+	    GetDlgItem( IDC_PATCH_STRETCH_T)->Enable( FALSE);
+	    GetDlgItem( IDC_PATCH_FILE_T)->Enable( FALSE);
     }
   }
 

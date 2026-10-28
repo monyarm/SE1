@@ -19,6 +19,27 @@ CTString EdCT(const wxString &str);
 // a message box over the active editor window (never shown in --self-test, which
 // prints it instead)
 int EdMessageBox(const wxString &strMessage, long lStyle = wxOK|wxICON_INFORMATION);
+// MessageBoxA's flags and answers, for the old call sites
+#ifndef MB_OK
+  #define MB_OK              0x00000000L
+  #define MB_OKCANCEL        0x00000001L
+  #define MB_YESNOCANCEL     0x00000003L
+  #define MB_YESNO           0x00000004L
+  #define MB_ICONHAND        0x00000010L
+  #define MB_ICONERROR       MB_ICONHAND
+  #define MB_ICONQUESTION    0x00000020L
+  #define MB_ICONEXCLAMATION 0x00000030L
+  #define MB_ICONWARNING     MB_ICONEXCLAMATION
+  #define MB_ICONINFORMATION 0x00000040L
+  #define MB_DEFBUTTON1      0x00000000L
+  #define MB_DEFBUTTON2      0x00000100L
+  #define MB_SYSTEMMODAL     0x00001000L
+  #define MB_TASKMODAL       0x00002000L
+  #define MB_TOPMOST         0x00040000L
+  #define MB_SETFOREGROUND   0x00010000L
+#endif
+// a message box with MessageBoxA's flags; returns IDOK, IDCANCEL, IDYES or IDNO
+int EdMessageBoxA(const char *strMessage, const char *strTitle, unsigned long ulFlags);
 // whether a key is held down now (the old GetKeyState(VK_...)&0x8000)
 inline bool EdKeyDown(wxKeyCode key) { return wxGetKeyState(key); }
 

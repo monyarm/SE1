@@ -23,18 +23,18 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #define IM_NORMAL  1
 #define IM_MAPPING 2
 
-class CDlgInfoSheet : public CPropertySheet
+// The info sheet: the pages for the active view's mode (none, a model, its mapping),
+// kept as they were left; a letter key opens a page.
+class CDlgInfoSheet : public wxNotebook, public CEdCommandTarget
 {
-// Construction
 public:
 	CUpdateable m_Updateable;
   CModelerView *m_LastViewUpdated;
   INDEX m_InfoMode;
 	BOOL OnIdle(LONG lCount);
-	DECLARE_DYNAMIC(CDlgInfoSheet)
 	CDlgInfoSheet(CWnd* pWndParent);
-  void CustomSetActivePage( CPropertyPage *pppToActivate);
-
+	virtual ~CDlgInfoSheet();
+  void CustomSetActivePage( CEdPropertyPage *pppToActivate);
 	CDlgInfoPgNone m_PgInfoNone;
   CDlgInfoPgRendering m_PgInfoRendering;
 	CDlgInfoPgGlobal m_PgInfoGlobal;
@@ -44,34 +44,13 @@ public:
 	CDlgPgCollision m_PgInfoCollision;
 	CDlgPgInfoAttachingPlacement m_PgAttachingPlacement;
 	CDlgPgInfoAttachingSound m_PgAttachingSound;
-	CDlgInfoSheet(UINT nIDCaption, CWnd* pParentWnd = NULL, UINT iSelectPage = 0);
-	CDlgInfoSheet(LPCTSTR pszCaption, CWnd* pParentWnd = NULL, UINT iSelectPage = 0);
-
-// Attributes
-public:
-
-// Operations
-public:
-
-// Overrides
-	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CDlgInfoSheet)
-	public:
-	virtual BOOL PreTranslateMessage(MSG* pMsg);
-	protected:
-	virtual void DoDataExchange(CDataExchange* pDX);
-	virtual void PostNcDestroy();
-	//}}AFX_VIRTUAL
-
-// Implementation
-public:
-	virtual ~CDlgInfoSheet();
-
-	// Generated message map functions
-protected:
-	//{{AFX_MSG(CDlgInfoSheet)
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+  // the page shown
+  CEdPropertyPage *GetActivePage(void);
+  // shows only these pages, then the one at iSelect
+  void SetPages( std::initializer_list<CEdPropertyPage *> appg, INDEX iSelect);
+  BOOL UpdateData( BOOL bSave = TRUE);
+	BOOL PreTranslateMessage(MSG* pMsg);
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////

@@ -21,20 +21,18 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CPatchPalette dialog
 
-class CPatchPalette : public CDialog
+class CPatchPalette : public CEdDialog
 {
 // Construction
 public:
 	CPatchPalette(CWnd* pParent = NULL);   // standard constructor
   BOOL OnIdle(LONG lCount);           
   CModelerView *m_LastViewUpdated;
-  HICON m_PatchExistIcon;
-  HICON m_PatchActiveIcon;
-  HICON m_PatchInactiveIcon;
+  wxBitmap m_PatchExistIcon;
+  wxBitmap m_PatchActiveIcon;
+  wxBitmap m_PatchInactiveIcon;
 
 // Dialog Data
-	//{{AFX_DATA(CPatchPalette)
-	enum { IDD = IDD_PATCH_PALETTE };
 	CPatchPaletteButton	m_PatchButton9;
 	CPatchPaletteButton	m_PatchButton8;
 	CPatchPaletteButton	m_PatchButton7;
@@ -70,25 +68,20 @@ public:
 	CString	m_PatchName;
 	float	m_fStretch;
 	CString	m_strPatchFile;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CPatchPalette)
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 
 	// Generated message map functions
-	//{{AFX_MSG(CPatchPalette)
 	virtual BOOL OnInitDialog();
-	afx_msg void OnChangeEditPatchName();
-	afx_msg void OnChangeEditPatchStretch();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnChangeEditPatchName();
+	void OnChangeEditPatchStretch();
+	ED_DECLARE_COMMANDS()
 };
 #endif // PATCH_PALLETE_DIALOG_H

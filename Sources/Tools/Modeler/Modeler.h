@@ -16,12 +16,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // Modeler.h : main header file for the MODELER application
 //
 
-#ifndef __AFXWIN_H__
-	#error include 'stdafx.h' before including this file for PCH
-#endif
 
-#include "resource.h"       // main symbols
-#include <windows.h>
 
 /////////////////////////////////////////////////////////////////////////////
 // CModelerApp:
@@ -83,48 +78,46 @@ public:
   void WriteToIniFile();
 };
 
-class CModelerApp : public CWinApp
+// The Modeler: documents (models and scripts) are pages of the main frame's notebook.
+class CModelerApp : public CEdApp, public CEdCommandTarget
 {
-private:
 public:
-	BOOL SubInitInstance(void);
   BOOL m_bRefreshPatchPalette;
   BOOL m_bFirstTimeStarted;
   BOOL m_OnIdlePaused;
   void CreateNewDocument( CTFileName fnRequestedFile);
+  // opens a model (.mdl) or script (.scr) as a new page; FALSE when it failed
+  BOOL OpenDocument( CTFileName fnFile);
+  // the open model document of that path, or NULL
+  class CModelerDoc *FindModelDocument( const CTFileName &fnm);
+  // a new page with a view of the document (which the app then owns)
+  class CModelerView *ShowModelDocument( class CModelerDoc *pDoc);
+  // closes the document's pages (asking to save it) and deletes it; FALSE when cancelled
+  BOOL CloseDocument( CEdDocument *pDoc, BOOL bAsk = TRUE);
+  std::vector<class CScriptDoc *> m_apsdScripts;
   BOOL AddModelerWorkingTexture( CTFileName fnTexName);
   BOOL AddModelerWorkingPatch( CTFileName fnPatchName);
   const CTextureObject *GetValidBcgTexture( CTFileName fnTexName);
   const CTFileName NextPrevBcgTexture( CTFileName fnTexName, INDEX iNextPrev);
   class CModelerView* GetActiveView(void);
   class CModelerDoc* GetDocument(void);
-
   INDEX m_iApi;
   BOOL m_bChangeDisplayModeInProgress;
-	// for lamp model
   CModelData *m_pLampModelData;
 	CModelObject *m_LampModelObject;
   CTextureData *m_ptdLamp;
-  // for collision box
   CTextureData *m_ptdCollisionBoxTexture;
 	CModelData *m_pCollisionBoxModelData;
 	CModelObject *m_pCollisionBoxModelObject;
-  // for floor
   CTextureData *m_ptdFloorTexture;
 	CModelData *m_pFloorModelData;
 	CModelObject *m_pFloorModelObject;
-  CDocTemplate *m_pdtModelDocTemplate;
-  CDocTemplate *m_pdtScriptTemplate;
-  // List head for holding working textures
+  // the open model documents
+  std::vector<class CModelerDoc *> m_apmdDocuments;
   CListHead m_WorkingTextures;
-  // List head for holding working patches
   CListHead m_WorkingPatches;
-  // Only instance of CAppPrefs holding preferences data for modeler application
   class CAppPrefs m_Preferences;
-  // Application's Croteam font data
   CFontData *m_pfntFont;
-
-  // ptrs to property pages
 	class CDlgInfoPgNone *m_pPgInfoNone;
   class CDlgInfoPgRendering *m_pPgInfoRendering;
 	class CDlgInfoPgGlobal *m_pPgInfoGlobal;
@@ -135,36 +128,37 @@ public:
 	class CDlgPgInfoAttachingPlacement *m_pPgAttachingPlacement;
 	class CDlgInfoPgSurf *m_pPgInfoSurf;
 	class CDlgInfoPgColorizingSurface *m_pPgInfoColorizingSurface;
-
-  // variables for display modes for different modes
 	CChangeable m_chPlacement;
 	CChangeable m_chGlobal;
+  // the main frame
+  class CMainFrame *m_pMainWnd = NULL;
 
   CModelerApp();
   ~CModelerApp();
 
-// Overrides
-	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CModelerApp)
-	public:
-	virtual BOOL InitInstance();
-	virtual BOOL OnIdle(LONG lCount);
-	virtual int ExitInstance();
-	virtual int Run();
-	//}}AFX_VIRTUAL
+  // CEdApp
+  const char *EdName(void) override { return "Modeler"; }
+  // --create <file>: a new model from a script or 3D object, as File/New
+  const char *const *EdValueFlags(void) override
+  {
+    static const char *const astr[] = {"--create", NULL};
+    return astr;
+  }
+  bool EdInit(void) override;
+  void EdExit(void) override;
+  int EdSelfTest(void) override;
+  // the engine's clock and the views' animation, every idle tick
+  void OnIdle(wxIdleEvent &ev);
 
-// Implementation
-
-	//{{AFX_MSG(CModelerApp)
-	afx_msg void OnAppAbout();
-	afx_msg void OnFileNew();
-	afx_msg void OnFileOpen();
-	afx_msg void OnFilePreferences();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnAppAbout();
+	void OnFileNew();
+	void OnFileOpen();
+	void OnFilePreferences();
+	ED_DECLARE_COMMANDS()
 };
 
-extern CModelerApp theApp;
+// the app (wx makes it)
+#define theApp (*(CModelerApp *)wxTheApp)
 
 BOOL GetFlagFromProfile( CTString strVarName, BOOL bDefault);
 void SetFlagToProfile( CTString strVarName, BOOL bValue);
@@ -188,7 +182,6 @@ void SetColorToProfile( CTString strVarName, COLOR colValue);
 #include "ScriptDoc.h"
 #include "ModelerView.h"
 #include "ScriptView.h"
-#include "ChildFrm.h"
 
 #include "CtrlEditBoolean.h"
 #include "LinkedSurfaceList.h"

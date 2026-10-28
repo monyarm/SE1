@@ -352,7 +352,11 @@ def dialogs(text, only):
         # group boxes first, so they lie behind the controls they frame
         objs.sort(key=lambda o: 0 if 'class="wxStaticBox"' in o else 1)
         if child:
-            xml = '  <object class="wxPanel" name="%s">\n    <size>%s,%sd</size>\n' % (name, w, h)
+            xml = '  <object class="wxPanel" name="%s">\n' % name
+            # a property page's caption is its tab's label (CEdPropertyPage reads it)
+            if cap:
+                xml += "    <title>%s</title>\n" % escape(unquote(cap.group(1)))
+            xml += "    <size>%s,%sd</size>\n" % (w, h)
         else:
             dst = ["wxDEFAULT_DIALOG_STYLE"]
             if "WS_THICKFRAME" in on:
@@ -419,6 +423,10 @@ def menus(text, only, strings):
                     txt, accel = txt.split("\t", 1)
                 x = '<object class="wxMenuItem"%s><label>%s</label>' % (name_attr(ident), label(txt))
                 if accel:
+                    # the old labels' own spellings
+                    accel = accel.strip().replace("Ctr+", "Ctrl+")
+                    accel = re.sub(r"Num\s*\+", "KP_ADD", accel)
+                    accel = re.sub(r"Num\s*-", "KP_SUBTRACT", accel)
                     x += "<accel>%s</accel>" % escape(accel)
                 hlp = strings.get(ident.strip(), "").split("\n")[0]
                 if hlp:
@@ -437,8 +445,8 @@ VK_NAMES = {
     "VK_DELETE": "Delete", "VK_INSERT": "Insert", "VK_RETURN": "Enter", "VK_ESCAPE": "Esc",
     "VK_SPACE": "Space", "VK_TAB": "Tab", "VK_BACK": "Back", "VK_HOME": "Home", "VK_END": "End",
     "VK_PRIOR": "PgUp", "VK_NEXT": "PgDn", "VK_LEFT": "Left", "VK_RIGHT": "Right", "VK_UP": "Up",
-    "VK_DOWN": "Down", "VK_ADD": "Num+", "VK_SUBTRACT": "Num-", "VK_MULTIPLY": "Num*",
-    "VK_DIVIDE": "Num/", "VK_DECIMAL": "Num.",
+    "VK_DOWN": "Down", "VK_ADD": "KP_ADD", "VK_SUBTRACT": "KP_SUBTRACT", "VK_MULTIPLY": "KP_MULTIPLY",
+    "VK_DIVIDE": "KP_DIVIDE", "VK_DECIMAL": "KP_DECIMAL",
 }
 
 
@@ -463,7 +471,7 @@ def accel_key(key, flags):
     elif re.fullmatch(r"VK_F\d+", key):
         name = key[3:]
     elif re.fullmatch(r"VK_NUMPAD\d", key):
-        name = "Num" + key[-1]
+        name = "KP_" + key[-1]
     else:
         name = key
     return "+".join(mods + [name])
@@ -520,7 +528,10 @@ def toolbars(text, only, strings, rc_dir, images):
         if images and name in bitmaps:
             bmp = os.path.join(rc_dir, bitmaps[name].replace("\\\\", "/").replace("\\", "/"))
             os.makedirs(images[0], exist_ok=True)
-            for i in range(n):
+            # every image of the strip: some code shows one a button doesn't start with
+            width = int(subprocess.run(["magick", "identify", "-format", "%w", bmp], check=True,
+                                       capture_output=True, text=True).stdout.split()[0])
+            for i in range(max(n, width // int(w))):
                 png = os.path.join(images[0], "%s_%d.png" % (name, i))
                 subprocess.run(["magick", bmp, "-crop", "%sx%s+%d+0" % (w, h, i * int(w)), "+repage",
                                 "-transparent", "rgb(192,192,192)", "PNG32:" + png], check=True)

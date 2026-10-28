@@ -13,44 +13,14 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-// StainsComboBox.h : header file
-//
 #ifndef STAINSCOMBOBOX_H
 #define STAINSCOMBOBOX_H 1
 
-/////////////////////////////////////////////////////////////////////////////
-// CStainsComboBox window
-
-class CStainsComboBox : public CComboBox
+// The stain chooser of the stains toolbar: the app's working patches.
+class CStainsComboBox : public wxChoice
 {
-// Construction
 public:
-	CStainsComboBox();
-
-// Attributes
-public:
-
-// Operations
-public:
-
-// Overrides
-	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CStainsComboBox)
-	//}}AFX_VIRTUAL
-
-// Implementation
-public:
-	virtual ~CStainsComboBox();
-  void Refresh();
-
-	// Generated message map functions
-protected:
-	//{{AFX_MSG(CStainsComboBox)
-	afx_msg void OnDropdown();
-	//}}AFX_MSG
-
-	DECLARE_MESSAGE_MAP()
+  CStainsComboBox( wxWindow *pwndParent, wxWindowID id);
+  void Refresh(void);
 };
-
-/////////////////////////////////////////////////////////////////////////////
-#endif // STAINSCOMBOBOX_H
+#endif

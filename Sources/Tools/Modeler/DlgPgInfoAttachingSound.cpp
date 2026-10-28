@@ -16,28 +16,17 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgPgInfoAttachingSound.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgInfoAttachingSound property page
-
-IMPLEMENT_DYNCREATE(CDlgPgInfoAttachingSound, CPropertyPage)
-
-CDlgPgInfoAttachingSound::CDlgPgInfoAttachingSound() : CPropertyPage(CDlgPgInfoAttachingSound::IDD)
+CDlgPgInfoAttachingSound::CDlgPgInfoAttachingSound() : CEdPropertyPage("IDD_INFO_ATTACHING_SOUND")
 {
-	//{{AFX_DATA_INIT(CDlgPgInfoAttachingSound)
 	m_strAttachedSound = _T("");
 	m_bLooping = FALSE;
 	m_bPlaying = FALSE;
 	m_fDelay = 0.0f;
-	//}}AFX_DATA_INIT
 }
 
 CDlgPgInfoAttachingSound::~CDlgPgInfoAttachingSound()
@@ -46,8 +35,6 @@ CDlgPgInfoAttachingSound::~CDlgPgInfoAttachingSound()
 
 void CDlgPgInfoAttachingSound::DoDataExchange(CDataExchange* pDX)
 {
-	CPropertyPage::DoDataExchange(pDX);
-
   CModelerView *pModelerView = CModelerView::GetActiveView();
   if(pModelerView == NULL) return;
   CModelerDoc* pDoc = pModelerView->GetDocument();  
@@ -65,13 +52,10 @@ void CDlgPgInfoAttachingSound::DoDataExchange(CDataExchange* pDX)
     // mark that the values have been updated to reflect the state of the view
     m_udAllValues.MarkUpdated();
   }
-  
-  //{{AFX_DATA_MAP(CDlgPgInfoAttachingSound)
 	DDX_Text(pDX, IDC_ATTACHING_SOUND_T, m_strAttachedSound);
 	DDX_Check(pDX, IDC_IS_LOOPING, m_bLooping);
 	DDX_Check(pDX, IDC_IS_PLAYING, m_bPlaying);
 	DDX_SkyFloat(pDX, IDC_SOUND_START_DELAY, m_fDelay);
-	//}}AFX_DATA_MAP
 
   // if transfering data from dialog to document
   if( pDX->m_bSaveAndValidate)
@@ -90,22 +74,19 @@ void CDlgPgInfoAttachingSound::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgPgInfoAttachingSound, CPropertyPage)
-	//{{AFX_MSG_MAP(CDlgPgInfoAttachingSound)
-	ON_BN_CLICKED(IDC_BROWSE_SOUND, OnBrowseSound)
-	ON_BN_CLICKED(IDC_IS_LOOPING, OnIsLooping)
-	ON_BN_CLICKED(IDC_IS_PLAYING, OnIsPlaying)
-	ON_BN_CLICKED(IDC_ATTACHING_SOUND_NONE, OnAttachingSoundNone)
-	ON_EN_CHANGE(IDC_SOUND_START_DELAY, OnChangeSoundStartDelay)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgPgInfoAttachingSound)
+	ED_COMMAND(IDC_BROWSE_SOUND, OnBrowseSound)
+	ED_COMMAND(IDC_IS_LOOPING, OnIsLooping)
+	ED_COMMAND(IDC_IS_PLAYING, OnIsPlaying)
+	ED_COMMAND(IDC_ATTACHING_SOUND_NONE, OnAttachingSoundNone)
+	ED_TEXT_CHANGE(IDC_SOUND_START_DELAY, OnChangeSoundStartDelay)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgInfoAttachingSound message handlers
 
 BOOL CDlgPgInfoAttachingSound::OnInitDialog() 
 {
-	CPropertyPage::OnInitDialog();
 	return TRUE;
 }
 

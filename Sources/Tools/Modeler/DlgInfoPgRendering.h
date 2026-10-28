@@ -21,10 +21,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgInfoPgRendering dialog
 
-class CDlgInfoPgRendering : public CPropertyPage
+class CDlgInfoPgRendering : public CEdPropertyPage
 {
-	DECLARE_DYNCREATE(CDlgInfoPgRendering)
-
 // Construction
 public:
 	CDlgInfoPgRendering();
@@ -34,8 +32,6 @@ public:
   CUpdateable m_udAllValues;
 
 // Dialog Data
-	//{{AFX_DATA(CDlgInfoPgRendering)
-	enum { IDD = IDD_INFO_RENDERING };
 	CComboBox	m_comboTranslucency;
 	CComboBox	m_comboShading;
 	CColoredButton	m_colorSpecular;
@@ -51,27 +47,22 @@ public:
 	CCtrlEditBoolean		m_IsSpecular;
 	CCtrlEditBoolean		m_IsBump;
 	CCtrlEditBoolean	  m_IsDetail;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generate virtual function overrides
-	//{{AFX_VIRTUAL(CDlgInfoPgRendering)
 	public:
 	virtual BOOL PreTranslateMessage(MSG* pMsg);
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 	// Generated message map functions
-	//{{AFX_MSG(CDlgInfoPgRendering)
-	afx_msg void OnSelchangeShading();
-	afx_msg void OnSelchangeTranslucency();
-	afx_msg void OnSelectAllSurfaces();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnSelchangeShading();
+	void OnSelchangeTranslucency();
+	void OnSelectAllSurfaces();
+	ED_DECLARE_COMMANDS()
 
 };
 #endif // DLGINFOPGRENDERING

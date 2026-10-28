@@ -16,21 +16,15 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DChooseAnim.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDChooseAnim dialog
 
 
 CDChooseAnim::CDChooseAnim(CAnimObject *pAO, CWnd* pParent /*=NULL*/)
-	: CDialog(CDChooseAnim::IDD, pParent)
+	: CEdDialog("IDD_CHOOSEANIMATION", pParent)
 {
   m_pAnimObject = pAO;
 }
@@ -38,11 +32,7 @@ CDChooseAnim::CDChooseAnim(CAnimObject *pAO, CWnd* pParent /*=NULL*/)
 
 void CDChooseAnim::DoDataExchange(CDataExchange* pDX)
 {
-	CDialog::DoDataExchange(pDX);
-
-  //{{AFX_DATA_MAP(CDChooseAnim)
   DDX_Control(pDX, IDC_LIST1, m_ListBox);
-  //}}AFX_DATA_MAP
     
   // if initializing data
   if (!pDX->m_bSaveAndValidate)
@@ -66,16 +56,14 @@ void CDChooseAnim::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDChooseAnim, CDialog)
-	//{{AFX_MSG_MAP(CDChooseAnim)
-	ON_LBN_DBLCLK(IDC_LIST1, OnDblclkList1)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDChooseAnim)
+	ED_DBLCLK(IDC_LIST1, OnDblclkList1)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDChooseAnim message handlers
 
 void CDChooseAnim::OnDblclkList1() 
 {
-	CDialog::OnOK();
+	CEdDialog::OnOK();
 }

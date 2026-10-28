@@ -70,6 +70,10 @@ public:
     BOOL bIfOpen=TRUE);
 };
 
+// copies a file of the content (the temporary texture of a dialog) to fnmTo, where
+// the engine writes, through the engine's streams
+void EdCopyContentFile_t(const CTFileName &fnmFrom, const CTFileName &fnmTo);
+
 // the one engine GUI object
 extern CEngineGUI _EngineGUI;
 

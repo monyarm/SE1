@@ -16,24 +16,14 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgInfoPgPos.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgInfoPgPos property page
-
-IMPLEMENT_DYNCREATE(CDlgInfoPgPos, CPropertyPage)
-
-CDlgInfoPgPos::CDlgInfoPgPos() : CPropertyPage(CDlgInfoPgPos::IDD)
+CDlgInfoPgPos::CDlgInfoPgPos() : CEdPropertyPage("IDD_INFO_POSITION")
 {
-	//{{AFX_DATA_INIT(CDlgInfoPgPos)
 	m_fLightDist = 0.0f;
 	m_fHeading = 0.0f;
 	m_fPitch = 0.0f;
@@ -42,7 +32,6 @@ CDlgInfoPgPos::CDlgInfoPgPos() : CPropertyPage(CDlgInfoPgPos::IDD)
 	m_fY = 0.0f;
 	m_fZ = 0.0f;
 	m_fFOW = 0.0f;
-	//}}AFX_DATA_INIT
 
   theApp.m_pPgInfoPos = this;
 }
@@ -70,9 +59,6 @@ void CDlgInfoPgPos::DoDataExchange(CDataExchange* pDX)
     // mark that the values have been updated to reflect the state of the view
     m_udAllValues.MarkUpdated();
   }
-
-  CPropertyPage::DoDataExchange(pDX);
-	//{{AFX_DATA_MAP(CDlgInfoPgPos)
 	DDX_Text(pDX, IDC_EDIT_LIGHT_DISTANCE, m_fLightDist);
 	DDV_MinMaxFloat(pDX, m_fLightDist, 0.5f, 40.f);
 	DDX_SkyFloat(pDX, IDC_EDIT_HEADING, m_fHeading);
@@ -83,7 +69,6 @@ void CDlgInfoPgPos::DoDataExchange(CDataExchange* pDX)
 	DDX_SkyFloat(pDX, IDC_EDIT_Z, m_fZ);
 	DDX_Text(pDX, IDC_EDIT_FOW, m_fFOW);
 	DDV_MinMaxFloat(pDX, m_fFOW, 1.f, 179.f);
-	//}}AFX_DATA_MAP
 
   if( pDX->m_bSaveAndValidate) {
     pModelerView->m_plModelPlacement.pl_OrientationAngle(1) = AngleDeg( (FLOAT)m_fHeading);
@@ -100,18 +85,16 @@ void CDlgInfoPgPos::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgInfoPgPos, CPropertyPage)
-	//{{AFX_MSG_MAP(CDlgInfoPgPos)
-	ON_EN_CHANGE(IDC_EDIT_HEADING, OnChangeEditHeading)
-	ON_EN_CHANGE(IDC_EDIT_BANKING, OnChangeEditBanking)
-	ON_EN_CHANGE(IDC_EDIT_PITCH, OnChangeEditPitch)
-	ON_EN_CHANGE(IDC_EDIT_X, OnChangeEditX)
-	ON_EN_CHANGE(IDC_EDIT_Y, OnChangeEditY)
-	ON_EN_CHANGE(IDC_EDIT_Z, OnChangeEditZ)
-	ON_EN_CHANGE(IDC_EDIT_LIGHT_DISTANCE, OnChangeEditLightDistance)
-	ON_EN_CHANGE(IDC_EDIT_FOW, OnChangeEditFow)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgInfoPgPos)
+	ED_TEXT_CHANGE(IDC_EDIT_HEADING, OnChangeEditHeading)
+	ED_TEXT_CHANGE(IDC_EDIT_BANKING, OnChangeEditBanking)
+	ED_TEXT_CHANGE(IDC_EDIT_PITCH, OnChangeEditPitch)
+	ED_TEXT_CHANGE(IDC_EDIT_X, OnChangeEditX)
+	ED_TEXT_CHANGE(IDC_EDIT_Y, OnChangeEditY)
+	ED_TEXT_CHANGE(IDC_EDIT_Z, OnChangeEditZ)
+	ED_TEXT_CHANGE(IDC_EDIT_LIGHT_DISTANCE, OnChangeEditLightDistance)
+	ED_TEXT_CHANGE(IDC_EDIT_FOW, OnChangeEditFow)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgInfoPgPos message handlers
@@ -128,7 +111,6 @@ BOOL CDlgInfoPgPos::OnIdle(LONG lCount)
   }
 
   // refresh info frame size
-  ((CMainFrame *)( theApp.m_pMainWnd))->m_pInfoFrame->SetSizes();
   return TRUE;   
 }
 

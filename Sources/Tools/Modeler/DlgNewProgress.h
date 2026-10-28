@@ -21,7 +21,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgNewProgress dialog
 
-class CDlgNewProgress : public CDialog
+class CDlgNewProgress : public CEdDialog
 {
 // Construction
 public:
@@ -29,27 +29,20 @@ public:
 	CDlgNewProgress(CWnd* pParent = NULL);   // standard constructor
 
 // Dialog Data
-	//{{AFX_DATA(CDlgNewProgress)
-	enum { IDD = IDD_NEW_PROGRESS };
 	CProgressCtrl	m_NewProgressLine;
 	CString	m_ProgressMessage;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CDlgNewProgress)
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 
 	// Generated message map functions
-	//{{AFX_MSG(CDlgNewProgress)
 		// NOTE: the ClassWizard will add member functions here
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
 #endif // DLGNEWPROGRESS_H

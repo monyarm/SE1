@@ -13,45 +13,15 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
+#ifndef DLGINFOFRAME_H
+#define DLGINFOFRAME_H 1
 
-// DlgInfoFrame.h : header file
-//
-
-/////////////////////////////////////////////////////////////////////////////
-// CDlgInfoFrame frame
-
-class CDlgInfoFrame : public CMiniFrameWnd
+// The panel of the "Tools info" pane: the info sheet.
+class CDlgInfoFrame : public wxPanel
 {
-// Constructor
 public:
-	CDlgInfoFrame();
-  ~CDlgInfoFrame();
-  void SetSizes();
-
-// Attributes
-public:
-  int m_PageWidth;
-  int m_PageHeight;
+	CDlgInfoFrame( wxWindow *pwndParent);
 	CDlgInfoSheet *m_pInfoSheet;
-
-// Operations
-public:
-// Overrides
-	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CDlgInfoFrame)
-	public:
-	virtual BOOL PreTranslateMessage(MSG* pMsg);
-	//}}AFX_VIRTUAL
-
-// Handlers
-protected:
-	// Generated message map functions
-	//{{AFX_MSG(CDlgInfoFrame)
-	afx_msg int OnCreate(LPCREATESTRUCT lpCreateStruct);
-	afx_msg void OnClose();
-	afx_msg void OnSize(UINT nType, int cx, int cy);
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
 };
 
-/////////////////////////////////////////////////////////////////////////////
+#endif

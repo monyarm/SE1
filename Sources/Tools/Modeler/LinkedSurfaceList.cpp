@@ -13,69 +13,32 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-// LinkedSurfaceList.cpp : implementation file
-//
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
-
-/////////////////////////////////////////////////////////////////////////////
-// CLinkedSurfaceList
-
-CLinkedSurfaceList::CLinkedSurfaceList()
+void EdDDX_Control(CEdDataExchange *pDX, const char *strId, CLinkedSurfaceList &list)
 {
+  if( list.GetHandle() == NULL) list.Attach( pDX->m_pDlgWnd, strId);
 }
 
-CLinkedSurfaceList::~CLinkedSurfaceList()
+bool CLinkedSurfaceList::Attach( wxWindow *pwndDialog, const char *strName)
 {
-}
-
-
-BEGIN_MESSAGE_MAP(CLinkedSurfaceList, CCheckListBox)
-	//{{AFX_MSG_MAP(CLinkedSurfaceList)
-	ON_WM_LBUTTONDBLCLK()
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
-
-/////////////////////////////////////////////////////////////////////////////
-// CLinkedSurfaceList message handlers
-
-void CLinkedSurfaceList::OnLButtonDblClk(UINT nFlags, CPoint point) 
-{
-  INDEX ctItems = GetCount();
-
-  CRect rectItem;
-  for( INDEX iItem=0; iItem<ctItems; iItem++)
-  {
-    GetItemRect( iItem, &rectItem);
-    if( rectItem.PtInRect( point))  SetCheck( iItem, 1);
-    else                            SetCheck( iItem, 0);
-  }
-  if( m_pdlgParentDialog != NULL) 
-  {
-    m_pdlgParentDialog->UpdateData( TRUE);
-    m_pdlgParentDialog->EndDialog( IDOK);
-  }
-
-  CCheckListBox::OnLButtonDblClk(nFlags, point);
-}
-
-BOOL CLinkedSurfaceList::PreTranslateMessage(MSG* pMsg) 
-{
-  if( (pMsg->message==WM_KEYDOWN) && (pMsg->wParam=='Z') )
-  {
-    if( m_pdlgParentDialog != NULL) 
+  if( !Create( pwndDialog, EdCommandId( strName))) return false;
+  Bind( wxEVT_LEFT_DCLICK, [this]( wxMouseEvent &ev) {
+    const int iHit = HitTest( ev.GetPosition());
+    for( unsigned iItem=0; iItem<GetCount(); iItem++) Check( iItem, (int)iItem == iHit);
+    if( m_pdlgParentDialog != NULL)
     {
-      m_pdlgParentDialog->EndDialog( IDCANCEL);
-      return FALSE;
+      m_pdlgParentDialog->UpdateData( TRUE);
+      m_pdlgParentDialog->EndDialog( IDOK);
     }
-  }
-
-	return CCheckListBox::PreTranslateMessage(pMsg);
+  });
+  Bind( wxEVT_KEY_DOWN, [this]( wxKeyEvent &ev) {
+    if( (ev.GetKeyCode() == 'Z' || ev.GetKeyCode() == 'z') && m_pdlgParentDialog != NULL) {
+      m_pdlgParentDialog->EndDialog( IDCANCEL);
+      return;
+    }
+    ev.Skip();
+  });
+  return wxXmlResource::Get()->AttachUnknownControl( strName, this, pwndDialog);
 }

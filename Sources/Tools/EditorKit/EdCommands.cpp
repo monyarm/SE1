@@ -112,19 +112,21 @@ bool CEdCommandTarget::EdRoute(wxEvent &ev, std::initializer_list<CEdCommandTarg
   return false;
 }
 
-bool EdLoadAccelerators(wxWindow *pwnd, const char *strName)
+bool EdLoadAccelerators(wxWindow *pwnd, std::initializer_list<const char *> astrNames)
 {
   // se1Accelerators objects are read here, never instantiated by XRC
   wxXmlResource *pres = wxXmlResource::Get();
-  const wxXmlNode *pnode = pres->GetResourceNode(wxString(strName) + "_ACCEL");
-  if (pnode == NULL) return false;
   std::vector<wxAcceleratorEntry> aae;
+  for (const char *strName : astrNames) {
+  const wxXmlNode *pnode = pres->GetResourceNode(wxString(strName) + "_ACCEL");
+  if (pnode == NULL) continue;
   for (const wxXmlNode *pchild = pnode->GetChildren(); pchild != NULL; pchild = pchild->GetNext()) {
     if (pchild->GetName() != "accel") continue;
     wxAcceleratorEntry ae;
     if (!ae.FromString(pchild->GetAttribute("key"))) continue;
     ae.Set(ae.GetFlags(), ae.GetKeyCode(), EdCommandId(pchild->GetNodeContent().utf8_str()));
     aae.push_back(ae);
+  }
   }
   if (aae.empty()) return false;
   pwnd->SetAcceleratorTable(wxAcceleratorTable((int)aae.size(), &aae[0]));

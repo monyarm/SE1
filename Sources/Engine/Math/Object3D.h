@@ -26,6 +26,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Math/TextureMapping.h>
 #include <Engine/Math/Projection.h>
 #include <Engine/Templates/BSP.h>
+#include <Engine/Templates/StaticStackArray.h>
 
 // a vertex in 3d object
 class CObjectVertex : public DOUBLE3D {
@@ -370,7 +371,7 @@ public:
   /* Clear all arrays. */
   void Clear(void);
 
-  /* Recognize and load any of supported 3D file formats. */
+  /* Recognize and load any of supported 3D file formats (through _pfnRead3DMesh_t). */
 	void LoadAny3DFormat_t( const CTFileName &FileName, const FLOATmatrix3D &mTransform, enum LoadType ltLoadType=LT_NORMAL); // throw (char *)
   // start/end batch loading of 3d objects
   static void BatchLoading_t(BOOL bOn);
@@ -427,6 +428,28 @@ public:
   void DebugDump(void);
 };
 
+
+// A 3D file as the engine converts it into an object: vertices in file order, texture
+// vertices, triangles (indices into both) and their materials.
+struct ENGINE_API CObject3DMesh {
+  struct Triangle {
+    INDEX t_iVtx[3];
+    INDEX t_iTVtx[3];   // -1 without mapping
+    INDEX t_iMaterial;
+  };
+  struct Material {
+    CTString m_strName;
+    COLOR m_colColor;
+  };
+  CStaticStackArray<FLOAT3D> m_avVertices;
+  CStaticStackArray<FLOAT2D> m_avTextureVertices;
+  CStaticStackArray<Triangle> m_atTriangles;
+  CStaticStackArray<Material> m_amMaterials;
+};
+// The program's reader of 3D files (the editors have one; the engine has none): the
+// file's bytes and its extension (".lwo"), into a mesh; throws char * on errors.
+ENGINE_API extern void (*_pfnRead3DMesh_t)(const UBYTE *pubData, SLONG slSize, const CTString &strExt,
+                                           CObject3DMesh &mesh);
 
 #endif  /* include-once check. */
 

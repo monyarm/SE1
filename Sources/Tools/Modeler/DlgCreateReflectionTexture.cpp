@@ -16,14 +16,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgCreateReflectionTexture.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgCreateReflectionTexture dialog
@@ -111,11 +105,9 @@ BOOL PlaneRayIntersection(
 }
 
 CDlgCreateReflectionTexture::CDlgCreateReflectionTexture(CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgCreateReflectionTexture::IDD, pParent)
+	: CEdDialog("IDD_CREATE_REFLECTION_TEXTURE", pParent)
 {
-	//{{AFX_DATA_INIT(CDlgCreateReflectionTexture)
 	m_bAutoRotate = FALSE;
-	//}}AFX_DATA_INIT
 
   m_bAutoRotate = TRUE;
   m_colorReflection.m_pwndParentDialog = this;
@@ -123,36 +115,43 @@ CDlgCreateReflectionTexture::CDlgCreateReflectionTexture(CWnd* pParent /*=NULL*/
   m_colorAmbient.m_pwndParentDialog = this;
 
   m_colorAmbient.SetColor( 0x030303FF);
-  for (INDEX iwin=0; iwin<7; iwin++) {
-    m_apdp[iwin] = NULL;
-    m_apvp[iwin] = NULL;
-  }
   
   m_bCustomWindowsCreated = FALSE;
 
   m_plPlacement.pl_OrientationAngle = ANGLE3D( 30, 0, 0);
   m_moModel.mo_Stretch = FLOAT3D( 1.0f, 1.0f, 1.0f);
 
-  // mark that timer is not yet started
-  m_iTimerID = -1;
+  m_tmPreview.SetOwner( this);
+  // the preview turns and its textures animate on the engine's clock
+  Bind( wxEVT_TIMER, [this]( wxTimerEvent &) {
+    if( !_bTimerEnabled) return;
+    TIME timeCurrentTick = _pTimer->GetRealTimeTick();
+    if( timeCurrentTick > timeLastTick )
+    {
+      _pTimer->SetCurrentTick( timeCurrentTick);
+      timeLastTick = timeCurrentTick;
+    }
+    RenderPreview();
+  });
+}
+
+CDlgCreateReflectionTexture::~CDlgCreateReflectionTexture()
+{
+  m_tmPreview.Stop();
+  _pTimer->SetCurrentTick( 0.0f);
 }
 
 
 void CDlgCreateReflectionTexture::DoDataExchange(CDataExchange* pDX)
 {
-	CDialog::DoDataExchange(pDX);
-
   if( !pDX->m_bSaveAndValidate)
   {
   }
-
-	//{{AFX_DATA_MAP(CDlgCreateReflectionTexture)
 	DDX_Control(pDX, IDC_SIZE_IN_PIXELS, m_comboSizeInPixels);
 	DDX_Control(pDX, IDC_REFLECTION_COLOR, m_colorReflection);
 	DDX_Control(pDX, IDC_LIGHT_COLOR, m_colorLight);
 	DDX_Control(pDX, IDC_AMBIENT_COLOR, m_colorAmbient);
 	DDX_Check(pDX, IDC_AUTO_ROTATE, m_bAutoRotate);
-	//}}AFX_DATA_MAP
 
   if( pDX->m_bSaveAndValidate)
   { 
@@ -162,7 +161,7 @@ void CDlgCreateReflectionTexture::DoDataExchange(CDataExchange* pDX)
       CreateReflectionTexture_t( CTString("temp\\ReflectionTemp.tex"));
       CTextureData *pTD = (CTextureData *) m_moModel.mo_toReflection.GetData();
       if( pTD != NULL) pTD->Reload();
-    } catch( char *strError) { 
+    } catch( const char *strError) { 
       WarningMessage( strError);
     }
     _bTimerEnabled = TRUE;
@@ -171,15 +170,13 @@ void CDlgCreateReflectionTexture::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgCreateReflectionTexture, CDialog)
-	//{{AFX_MSG_MAP(CDlgCreateReflectionTexture)
-	ON_WM_PAINT()
-	ON_WM_TIMER()
-	ON_WM_DESTROY()
-	ON_BN_CLICKED(IDC_AUTO_ROTATE, OnAutoRotate)
-	ON_CBN_SELCHANGE(IDC_SIZE_IN_PIXELS, OnSelchangeSizeInPixels)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgCreateReflectionTexture)
+	// ED_WM ON_WM_PAINT()
+	// ED_WM ON_WM_TIMER()
+	// ED_WM ON_WM_DESTROY()
+	ED_COMMAND(IDC_AUTO_ROTATE, OnAutoRotate)
+	ED_SELCHANGE(IDC_SIZE_IN_PIXELS, OnSelchangeSizeInPixels)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgCreateReflectionTexture message handlers
@@ -226,7 +223,7 @@ void CDlgCreateReflectionTexture::CreateReflectionTexture_t( CTFileName fnTextur
     iiF.LoadAnyGfxFormat_t(fnF);
     iiC.LoadAnyGfxFormat_t(fnC);
   }
-  catch( char *strError)
+  catch( const char *strError)
   {
     (void) strError;
     bSucesseful = FALSE;
@@ -355,7 +352,7 @@ void CDlgCreateReflectionTexture::CreateReflectionTexture_t( CTFileName fnTextur
     td.Write_t( &fsFile);
     fsFile.Close();
   }
-  catch(char *strError)
+  catch( const char *strError)
   {
     iiEnv.Detach();
     throw strError;
@@ -382,7 +379,7 @@ void CDlgCreateReflectionTexture::DrawPreview( CDrawPort *pdp)
     m_moModel.mo_toReflection.SetData_t( CTString("temp\\ReflectionTemp.tex"));
     m_moModel.mo_toSpecular.SetData_t( CTString("temp\\SpecularTemp.tex"));
   }
-  catch( char *strError)
+  catch( const char *strError)
   {
     (void) strError;
     bErrorOcured = TRUE;
@@ -434,119 +431,48 @@ void CDlgCreateReflectionTexture::DrawPreview( CDrawPort *pdp)
   }
 }
 
-void CDlgCreateReflectionTexture::PutPicture(CWnd &wnd, CTextureObject &to, INDEX iwin)
+void CDlgCreateReflectionTexture::PutPicture(CDrawPort *pdp, CTextureObject &to)
 {
-  CDrawPort *&pdp = m_apdp[iwin];
-  CViewPort *&pvp = m_apvp[iwin];
-  if (pvp==NULL) {
-    _pGfx->CreateWindowCanvas( wnd.m_hWnd, &pvp, &pdp);
+  if( to.GetData()!= NULL) {
+    PIXaabbox2D screenBox = PIXaabbox2D( PIX2D(0,0), PIX2D(pdp->GetWidth(), pdp->GetHeight()) );
+    pdp->PutTexture( &to, screenBox);
+  } else {
+    pdp->Fill( C_BLACK|CT_OPAQUE);
   }
-  if( (pdp != NULL) && (pdp->Lock()) ) {
-    if( to.GetData()!= NULL) {
-      PIXaabbox2D screenBox = PIXaabbox2D( PIX2D(0,0), PIX2D(pdp->GetWidth(), pdp->GetHeight()) );
-      pdp->PutTexture( &to, screenBox);
-    } else {
-      pdp->Fill( C_BLACK|CT_OPAQUE);
-    }
-    pdp->Unlock();
-  }
-  if (pvp!=NULL)    pvp->SwapBuffers();
 }
 
-void CDlgCreateReflectionTexture::RenderPreview(void) 
+void CDlgCreateReflectionTexture::RenderPreview(void)
 {
-  // ******** Render preview window
-  CDrawPort *&pdp = m_apdp[0];
-  CViewPort *&pvp = m_apvp[0];
-  if (pvp==NULL) _pGfx->CreateWindowCanvas( m_wndPreview.m_hWnd, &pvp, &pdp);
-  if( (pdp != NULL) && (pdp->Lock()) )
-  {
-    DrawPreview( pdp);
-    pdp->Unlock();
+  for( INDEX iwin=0; iwin<7; iwin++) {
+    if( m_apcnv[iwin] != NULL) m_apcnv[iwin]->Redraw();
   }
-  if (pvp!=NULL) pvp->SwapBuffers();
-
-  PutPicture(m_wndN, m_toN, 1);
-  PutPicture(m_wndE, m_toE, 2);
-  PutPicture(m_wndS, m_toS, 3);
-  PutPicture(m_wndW, m_toW, 4);
-  PutPicture(m_wndC, m_toC, 5);
-  PutPicture(m_wndF, m_toF, 6);
 }
 
-#define CREATE_WND( DLGID, wnd, IDW) \
-  pWnd = GetDlgItem(DLGID);\
-  pWnd->GetWindowRect(&rectWnd);\
-  ScreenToClient(&rectWnd);\
-  wnd.Create( NULL, NULL, WS_BORDER|WS_VISIBLE, rectWnd, this, IDW);
-void CDlgCreateReflectionTexture::OnPaint() 
+
+BOOL CDlgCreateReflectionTexture::OnInitDialog()
 {
-	CPaintDC dc(this); // device context for painting
-
-  if( m_iTimerID == -1)
-  {
-    m_iTimerID = (int) SetTimer( 1, 24, NULL);
+  // the preview, then the six sides: a left click picks their pictures, a right
+  // click shows one as the background
+  m_apcnv[0] = CEdCallbackCanvas::Attach( this, "IDC_PREVIEW_FRAME", [this]( CDrawPort *pdp) { DrawPreview( pdp); });
+  static const char *astrSides[6] = { "IDC_FRAME_FRONT", "IDC_FRAME_RIGHT", "IDC_FRAME_BACK", "IDC_FRAME_LEFT", "IDC_FRAME_UP", "IDC_FRAME_DOWN"};
+  CTextureObject *aptoSides[6] = { &m_toN, &m_toE, &m_toS, &m_toW, &m_toC, &m_toF};
+  for( INDEX iSide=0; iSide<6; iSide++) {
+    CTextureObject *pto = aptoSides[iSide];
+    m_apcnv[1+iSide] = CEdCallbackCanvas::Attach( this, astrSides[iSide], [this, pto]( CDrawPort *pdp) { PutPicture( pdp, *pto); });
   }
-
-  if( !m_bCustomWindowsCreated)
-  {
-    // ---------------- Create custom windows
-
-    CWnd *pWnd;
-    CRect rectWnd;
-    CREATE_WND( IDC_PREVIEW_FRAME, m_wndPreview, IDW_REFLECTION_PREVIEW);
-    CREATE_WND( IDC_FRAME_FRONT, m_wndN, IDW_FRONT);
-    CREATE_WND( IDC_FRAME_RIGHT, m_wndE, IDW_RIGHT);
-    CREATE_WND( IDC_FRAME_BACK,  m_wndS, IDW_BACK );
-    CREATE_WND( IDC_FRAME_LEFT,  m_wndW, IDW_LEFT );
-    CREATE_WND( IDC_FRAME_UP,    m_wndC, IDW_UP   );
-    CREATE_WND( IDC_FRAME_DOWN,  m_wndF, IDW_DOWN );
-
-    // mark that custom windows are created
-    m_bCustomWindowsCreated = TRUE;
+  for( INDEX iwin=0; iwin<7; iwin++) {
+    if( m_apcnv[iwin] != NULL) m_apcnv[iwin]->SetMouseHandler( [this, iwin]( wxMouseEvent &ev) { OnCanvasMouse( iwin, ev); });
   }
-  RenderPreview();
-}
-
-BOOL CDlgCreateReflectionTexture::OnInitDialog() 
-{
-	CDialog::OnInitDialog();
-	
   if(::IsWindow( m_comboSizeInPixels.m_hWnd))
   {
     m_comboSizeInPixels.SetCurSel( 6);
   }
   UpdateData( TRUE);
+  m_tmPreview.Start( 24);
 	return TRUE;
 }
 
-void CDlgCreateReflectionTexture::OnTimer(UINT_PTR nIDEvent) 
-{
-	// on our timer discard preview window
-  if( nIDEvent == 1 && _bTimerEnabled)
-  {
-    TIME timeCurrentTick = _pTimer->GetRealTimeTick();
-    if( timeCurrentTick > timeLastTick )
-    {
-      _pTimer->SetCurrentTick( timeCurrentTick);
-      timeLastTick = timeCurrentTick;
-    }
-    RenderPreview();	
-  }
 
-	CDialog::OnTimer(nIDEvent);
-}
-
-void CDlgCreateReflectionTexture::OnDestroy() 
-{
-  for (INDEX iwin=0; iwin<7; iwin++) {
-    if( m_apvp[iwin]!=NULL) _pGfx->DestroyWindowCanvas( m_apvp[iwin]);
-  }
-
-  KillTimer( m_iTimerID);
-  _pTimer->SetCurrentTick( 0.0f);
-	CDialog::OnDestroy();
-}
 
 void CDlgCreateReflectionTexture::OnAutoRotate() 
 {
@@ -594,7 +520,7 @@ void CDlgCreateReflectionTexture::AutoSetTextures( CTFileName fnFile)
     m_toC.SetData_t( CTString("Temp\\TempC.tex"));
     m_toF.SetData_t( CTString("Temp\\TempF.tex"));
   }
-  catch( char *strError)
+  catch( const char *strError)
   {
     (void) strError;
   }
@@ -602,108 +528,70 @@ void CDlgCreateReflectionTexture::AutoSetTextures( CTFileName fnFile)
 
 static BOOL bWeStartedMouseDown = FALSE;
 
-BOOL CDlgCreateReflectionTexture::PreTranslateMessage(MSG* pMsg) 
+void CDlgCreateReflectionTexture::OnCanvasMouse( INDEX iwin, wxMouseEvent &ev)
 {
-  ULONG fwKeys = pMsg->wParam;
-  PIX xPos = LOWORD(pMsg->lParam);
-  PIX yPos = HIWORD(pMsg->lParam);
-  CPoint point = CPoint(xPos, yPos);
-  CPoint pointScreen;
-  GetCursorPos( &pointScreen);
-
-  CWnd *pWndPreview = GetDlgItem(IDC_PREVIEW_FRAME);
-  CRect rectPreview;
-  pWndPreview->GetClientRect( &rectPreview);
-  pWndPreview->ClientToScreen( &rectPreview);
-
-  
-  if( rectPreview.PtInRect( pointScreen))
+  const CPoint point = ev.GetPosition();
+  // the preview: a left drag turns the object, a right drag the light
+  if( iwin == 0)
   {
-    if( (pMsg->message == WM_MOUSEMOVE) && (bWeStartedMouseDown) )
+    if( ev.Dragging() && bWeStartedMouseDown)
     {
-      if( fwKeys&MK_LBUTTON)      a3dObjectRotation = GetRotForDelta( point-ptLMBDown, FALSE);
-      else if( fwKeys&MK_RBUTTON) a3dLightRotation = GetRotForDelta( point-ptRMBDown, FALSE);
+      if( ev.LeftIsDown())       a3dObjectRotation = GetRotForDelta( point-ptLMBDown, FALSE);
+      else if( ev.RightIsDown()) a3dLightRotation = GetRotForDelta( point-ptRMBDown, FALSE);
     }
-    else if( (pMsg->message == WM_LBUTTONDOWN) || ( pMsg->message == WM_RBUTTONDOWN) )
+    else if( ev.LeftDown() || ev.RightDown())
     {
       bWeStartedMouseDown = TRUE;
       ptLMBDown = point;
       ptRMBDown = point;
     }
-    else if( (pMsg->message == WM_LBUTTONUP) && (bWeStartedMouseDown) )
+    else if( ev.LeftUp() && bWeStartedMouseDown)
     {
       a3dObjectRotation = GetRotForDelta( point-ptLMBDown, FALSE);
       bWeStartedMouseDown = FALSE;
     }
-    else if( (pMsg->message == WM_RBUTTONUP) && (bWeStartedMouseDown) )
+    else if( ev.RightUp() && bWeStartedMouseDown)
     {
       a3dLightRotation = GetRotForDelta( point-ptRMBDown, FALSE);
       bWeStartedMouseDown = FALSE;
     }
+    return;
   }
-  
-#define BROWSE_TEXTURE( ID)\
-  pWnd = GetDlgItem(ID);\
-  pWnd->GetClientRect( &rectWnd);\
-  pWnd->ClientToScreen( &rectWnd);\
-  if( rectWnd.PtInRect( pointScreen)) {\
-  fnChoosedFile = _EngineGUI.FileRequester( "Select picture", \
-    FILTER_TGA FILTER_PCX FILTER_ALL FILTER_END, "Reflection map picures directory", "Textures\\");\
-  if( fnChoosedFile != "") {\
-    AutoSetTextures(fnChoosedFile);}\
-  UpdateData( TRUE);};
-
-#define SET_BCG_TEXTURE( ID, to)\
-  pWnd = GetDlgItem(ID);\
-  pWnd->GetClientRect( &rectWnd);\
-  pWnd->ClientToScreen( &rectWnd);\
-  if( rectWnd.PtInRect( pointScreen)) {\
-  try {\
-    if( to.GetName() == m_toBackground.GetName()){\
-      m_toBackground.SetData_t( fnBCGTexture);\
-    } else { m_toBackground.SetData_t( to.GetName());};\
-  } catch( char *strError) { (void) strError;};};
-
-  if( pMsg->message == WM_LBUTTONUP)
+  CTextureObject *aptoSides[6] = { &m_toN, &m_toE, &m_toS, &m_toW, &m_toC, &m_toF};
+  CTextureObject &to = *aptoSides[iwin-1];
+  if( ev.LeftUp())
   {
-    CTFileName fnChoosedFile;
-    CWnd *pWnd;
-    CRect rectWnd;
-
-    BROWSE_TEXTURE( IDC_FRAME_FRONT);
-    BROWSE_TEXTURE( IDC_FRAME_RIGHT);
-    BROWSE_TEXTURE( IDC_FRAME_BACK);
-    BROWSE_TEXTURE( IDC_FRAME_LEFT);
-    BROWSE_TEXTURE( IDC_FRAME_UP);
-    BROWSE_TEXTURE( IDC_FRAME_DOWN);
+    // the pictures, the side's letter at the end of their names
+    CTFileName fnChoosedFile = _EngineGUI.FileRequester( "Select picture",
+      FILTER_TGA FILTER_PCX FILTER_ALL FILTER_END, "Reflection map picures directory", "Textures\\");
+    if( fnChoosedFile != "") AutoSetTextures( fnChoosedFile);
+    UpdateData( TRUE);
   }
-  
-  if( pMsg->message == WM_RBUTTONUP)
+  else if( ev.RightUp())
   {
-    CWnd *pWnd;
-    CRect rectWnd;
-    SET_BCG_TEXTURE( IDC_FRAME_FRONT, m_toN);
-    SET_BCG_TEXTURE( IDC_FRAME_RIGHT, m_toE);
-    SET_BCG_TEXTURE( IDC_FRAME_BACK,  m_toS);
-    SET_BCG_TEXTURE( IDC_FRAME_LEFT,  m_toW);
-    SET_BCG_TEXTURE( IDC_FRAME_UP,    m_toC);
-    SET_BCG_TEXTURE( IDC_FRAME_DOWN,  m_toF);
+    try {
+      if( to.GetName() == m_toBackground.GetName()) {
+        m_toBackground.SetData_t( fnBCGTexture);
+      } else {
+        m_toBackground.SetData_t( to.GetName());
+      }
+    } catch( const char *strError) { (void) strError; }
   }
-
-  return CDialog::PreTranslateMessage(pMsg);
 }
 
-void CDlgCreateReflectionTexture::OnOK() 
+void CDlgCreateReflectionTexture::OnOK()
 {
-  CTFileName fnTemp = _fnmApplicationPath+CTString("temp\\ReflectionTemp.tex");
   CTFileName fnFinal = _EngineGUI.FileRequester( "Save texture as ...",
                                                 FILTER_TEX FILTER_ALL FILTER_END,
                                                 "Reflection map textures directory",
-                                                "Textures\\");
+                                                "Textures\\", "", NULL, FALSE);
   if( fnFinal != "")
   {
-    CopyFileA( fnTemp, _fnmApplicationPath+fnFinal, FALSE);
+    try {
+      EdCopyContentFile_t( CTString("temp\\ReflectionTemp.tex"), fnFinal);
+    } catch( const char *strError) {
+      EdMessageBox( EdWx(strError), wxOK|wxICON_ERROR);
+    }
   }
-
-	CDialog::OnOK();
+	CEdDialog::OnOK();
 }

@@ -22,35 +22,28 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgMarkLinkedSurfaces dialog
 
-class CDlgMarkLinkedSurfaces : public CDialog
+class CDlgMarkLinkedSurfaces : public CEdDialog
 {
 // Construction
 public:
   CDlgMarkLinkedSurfaces( CWnd* pParent = NULL);   // standard constructor
 
 // Dialog Data
-	//{{AFX_DATA(CDlgMarkLinkedSurfaces)
-	enum { IDD = IDD_LINKED_SURFACES };
 	CLinkedSurfaceList	m_listSurfaces;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CDlgMarkLinkedSurfaces)
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 
 	// Generated message map functions
-	//{{AFX_MSG(CDlgMarkLinkedSurfaces)
 	virtual BOOL OnInitDialog();
-	afx_msg void OnClearSelection();
-	afx_msg void OnSelectAll();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnClearSelection();
+	void OnSelectAll();
+	ED_DECLARE_COMMANDS()
 };
 #endif //DLGMARKLINKEDSURFACES_H

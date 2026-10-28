@@ -4,6 +4,7 @@
 #include "EditorKit.h"
 #include <wx/glcanvas.h>
 #include <Engine/Graphics/HostSurface.h>
+#include <functional>
 
 class CEdCanvas;
 
@@ -27,8 +28,9 @@ public:
             long lStyle = 0, const wxString &strName = "EdCanvas");
   ~CEdCanvas(void);
 
-  // draws a frame now (when the engine's GL is up); false when it couldn't
-  bool Redraw(void);
+  // draws a frame now (when the engine's GL is up); false when it couldn't. A view
+  // that locks, renders and swaps itself overrides it (after EnsureCanvas).
+  virtual bool Redraw(void);
   // the drawable size in pixels
   void GetPixelSize(PIX &pixWidth, PIX &pixHeight) const;
 
@@ -48,12 +50,28 @@ protected:
   // draws the view; the drawport is locked. The default clears to black.
   virtual void Render(CDrawPort *pdp);
 
-private:
+  // the context current and the viewport made; false while not on screen
   bool EnsureCanvas(void);
+private:
   void OnPaint(wxPaintEvent &ev);
   void OnSize(wxSizeEvent &ev);
   bool ec_bTestFill = false;
   COLOR ec_colTest = 0;
+};
+
+// A canvas that draws through a function (a dialog's preview): put in an XRC
+// placeholder's place with Attach; fnMouse gets its mouse events.
+class CEdCallbackCanvas : public CEdCanvas {
+public:
+  CEdCallbackCanvas(wxWindow *pwndParent, const wxString &strName = "EdCallbackCanvas")
+    : CEdCanvas(pwndParent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_SIMPLE, strName) {}
+  std::function<void(CDrawPort *)> ecc_fnRender;
+  void SetMouseHandler(const std::function<void(wxMouseEvent &)> &fnMouse);
+  // in place of the placeholder strName of pwndDialog
+  static CEdCallbackCanvas *Attach(wxWindow *pwndDialog, const char *strName,
+                                   const std::function<void(CDrawPort *)> &fnRender);
+protected:
+  void Render(CDrawPort *pdp) override { if (ecc_fnRender) ecc_fnRender(pdp); else CEdCanvas::Render(pdp); }
 };
 
 // the GL entry points of the host's context (for the engine's GL loader)

@@ -150,6 +150,16 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   files that are then source (hand-edited, sizers where layouts should grow);
   `se1_embed()` compiles them and their images into the editor. Look controls up by
   their old `IDC_` names (`EDCTRL`). The MFC sources stay until each editor is ported.
+- Porting an MFC editor: `ED_COMMAND`/`ED_UPDATE` tables (`EdCommands.h`) replace
+  message maps and keep the MFC route (active view, document, frame, app);
+  `CEdDialog`/`CEdPropertyPage` (`EdDialog.h`) keep `DoDataExchange` and `DDX_*`;
+  `CEdCtrl` stands for the `CButton`/`CComboBox`/... members, `CEdOwnerDrawButton`
+  for owner-drawn ones; `EdGetKeyState` and `VK_*` (`EdKeys.h`) for key tests. Each
+  editor's `StdH.h` keeps its port aids (`typedef CTString CString` and the like).
+- 3D files reach the engine through `_pfnRead3DMesh_t` (`Engine/Math/Object3D.h`):
+  EditorKit's `Ed3DImport.cpp` reads LightWave itself (points in file order, as model
+  frames need) and the rest through assimp. `_fnmEditWriteDir` (the last `--folder`)
+  is where an editor's files go.
 - Never pass a `CTString` itself through `printf`-style varargs (only MSVC accepted
   it): cast to `(const char *)`. The MFC code is full of `(CTString&)` casts there.
 - `--self-test` sets `_bNoErrorDialogs`: engine errors print instead of opening a
