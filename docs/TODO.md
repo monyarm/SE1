@@ -209,10 +209,11 @@ plan. Ordered roughly by the recommended implementation sequence.
   FreeBSD, NetBSD and OpenBSD. A target is a nixpkgs cross system or a custom
   toolchain plus SDL port, so the Vita and Switch forks plug in as new targets when
   they are merged. CMake stays the build system.
-- **Remove the legacy packaging.** `.github/workflows/cibuild.yml`,
-  `build-linux*demo.sh`, `build-appimage.sh`, `run_*.sh`, `appimage/`, `flatpak/`,
-  `debian/`, `templates/` and `man/` still reference the removed `Sam*` trees and are
-  broken. Distro packaging (AppImage, flatpak) comes back later, built by Nix.
+- **Distro packaging** (AppImage, flatpak, a desktop file and icons) built from the
+  Nix package; the old upstream packaging is gone.
+- **Ogg in the smoke tests.** The engine loads libvorbisfile at runtime, and the test
+  environment has none on its library path, so every smoke run has Ogg playback off.
+  The Nix wrapper puts it on the path; the tests should run the wrapped build.
 - **Tests in CTest.** Each check (self-check flags, golden IDs, Lua lint, smoke, demo,
   save and HUD tests) becomes a labelled CTest test; the tests that need retail game
   data skip without it. `tools/check.sh` becomes a thin wrapper.
@@ -279,6 +280,7 @@ plan. Ordered roughly by the recommended implementation sequence.
   Gameplay code could use one portable implementation (e.g. a vendored correctly
   rounded libm) instead. If multiplayer ever moves off lockstep, -ffast-math could be
   reconsidered.
+
 - **Retire the file CRC check.** A joining client sends CRCs of the files the
   session uses, the entity and game modules included (`CRCT_AddFile_t`,
   `CEntityClass::AddToCRCTable`). Module binaries differ per platform and compiler,
