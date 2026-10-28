@@ -24,12 +24,13 @@ merged into one `Sources/` and deleted — do not reintroduce them.
 
 ## Build & verify (there is no unit-test framework)
 - `. tools/se1-env.sh` — machine build flags (`SE1_CMAKE_FLAGS`). On this machine
-  cmake/ninja/bison/flex/SDL2/zlib come from a `nix profile` and are **not on PATH by
-  default**; install them with `nix profile install nixpkgs#cmake nixpkgs#ninja nixpkgs#luajit …`
+  cmake/ninja/bison/flex/SDL2/zlib/libvorbis/mpg123 come from a `nix profile` and are
+  **not on PATH by default**; install them with `nix profile install nixpkgs#cmake
+  nixpkgs#ninja nixpkgs#luajit 'nixpkgs#mpg123^out,dev' …`
   (without LuaJIT the build uses the vendored PUC Lua 5.1.5).
 - **`tools/check.sh` is the gate:** configures+builds, asserts both module sets exist
   (`libEntitiesTFE.so`+`libEntitiesTSE.so`, `libGameTFE.so`+`libGameTSE.so`, `libShaders.so`;
-  the engine/exe/tools/shaders/amp11lib are built once, unsuffixed),
+  the engine/exe/tools/shaders are built once, unsuffixed),
   runs the self-check flags, then smoke-runs both games (`--no-smoke` to skip).
 - `tools/smoke.sh <tfe|tse> <SE1-binary> [libdir] [demo]` — muted run against the installed
   game (`--folder <install>`, no run dir). PASS = reaches gameplay with no `FatalError`. The optional
@@ -60,10 +61,8 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   serialized content; `check.sh` runs it against `tools/golden-ids.txt`.
 - `tools/classify-entities.py` — buckets the base-vs-TSE `.es` files (identical/additive/
   conflict) for the entity layer merge.
-- Raw CMake: `cmake -S . -B build $SE1_CMAKE_FLAGS && cmake --build build -j`. Needs
-  `-DCMAKE_POLICY_VERSION_MINIMUM=3.5` (bundled `amp11lib` uses
-  `cmake_minimum_required(VERSION 2.8)`, rejected by CMake 4) and, on Nix,
-  `-DSDL2_INCLUDE_DIR`/`-DSDL2_LIBRARY` + `-I<prefix>/include`. `-DSERIOUS_GAME=tfe|tse`
+- Raw CMake: `cmake -S . -B build $SE1_CMAKE_FLAGS && cmake --build build -j`. On Nix it
+  needs `-DSDL2_INCLUDE_DIR`/`-DSDL2_LIBRARY` + `-I<prefix>/include`. `-DSERIOUS_GAME=tfe|tse`
   only picks the exe's default profile — **one configure emits both games' modules**.
 
 ## The `SE1` binary / game model

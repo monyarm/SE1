@@ -705,6 +705,11 @@ else()
     include_directories(${VORBISFILE_INCLUDE_DIRS})
 endif()
 
+# MP3 decoding (libmpg123, LGPL-2.1, from the system)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(MPG123 REQUIRED libmpg123)
+include_directories(${MPG123_INCLUDE_DIRS})
+
 # Layered entity include roots. Every source uses ONE "Entities/..." prefix; each
 # game's targets are given its layers highest-first, so a layer's header shadows the
 # base and the base is the fallback. (Replaces the old single EntitiesMP/ symlink.)
@@ -1242,7 +1247,7 @@ if(MACOSX)
     target_link_libraries(${ENGINELIB} "-undefined dynamic_lookup")
 endif()
 add_dependencies(${ENGINELIB} ParseEntities${MP})
-target_link_libraries(${ENGINELIB} engine_safemath ${SE1_LUA_LIBS})
+target_link_libraries(${ENGINELIB} engine_safemath ${SE1_LUA_LIBS} ${MPG123_LINK_LIBRARIES})
 if(FREEBSD)
 target_link_libraries(${ENGINELIB} ${SDL2_LIBRARY})
 target_link_libraries(${ENGINELIB} ${ZLIB_LIBRARIES})
@@ -1302,33 +1307,6 @@ if(BUILD_TEXConv)
     set_target_properties(TEXConv PROPERTIES ENABLE_EXPORTS ON)
 endif()
 
-option(BUILD_AMP11LIB "Compile the AMP11LIB, too" TRUE)
-if(BUILD_AMP11LIB)
-add_definitions(-DFASTBITS)
-add_definitions(-DUNIX)
-add_definitions(-DLINUX)
-add_definitions(-DOSS)
-add_definitions(-DAMP11LIB_EXPORTS)
-
-set(AMP11LIB_SOURCE_FILES
-    amp11lib/binfile/binfarc.cpp
-    amp11lib/binfile/binfarc.h
-    amp11lib/binfile/binfile.cpp
-    amp11lib/binfile/binfile.h
-    amp11lib/binfile/binfstd.cpp
-    amp11lib/binfile/binfstd.h
-    amp11lib/binfile/ptypes.h
-    amp11lib/amp11lib.cpp
-    amp11lib/amp11lib.h
-    amp11lib/amp1dec.cpp
-    amp11lib/amp2dec.cpp
-    amp11lib/amp3dec.cpp
-    amp11lib/ampdec.cpp
-    amp11lib/ampdec.h
-    amp11lib/ampsynth.cpp)
-
-add_library(amp11lib SHARED ${AMP11LIB_SOURCE_FILES})
-endif()
 
 if(MACOSX)
     target_link_libraries(SeriousSam ${ZLIB_LIBRARIES})
@@ -1374,13 +1352,11 @@ if(LOCAL_INSTALL)
  set_target_properties(SeriousSam PROPERTIES OUTPUT_NAME "SE1")
  set_target_properties(MakeFONT PROPERTIES OUTPUT_NAME "MakeFONT")
  set_target_properties(TEXConv PROPERTIES OUTPUT_NAME "TEXConv")
- set_target_properties(amp11lib PROPERTIES OUTPUT_NAME "amp11lib${DEBUGSUFFIX}")
  set_target_properties(${SHADERSLIBSE} PROPERTIES OUTPUT_NAME "Shaders${DEBUGSUFFIX}")
 else()
  set_target_properties(SeriousSam PROPERTIES OUTPUT_NAME "SE1")
  set_target_properties(MakeFONT PROPERTIES OUTPUT_NAME "${INTERNAL_NAME}-mkfont")
  set_target_properties(TEXConv PROPERTIES OUTPUT_NAME "${INTERNAL_NAME}-texconv")
- set_target_properties(amp11lib PROPERTIES OUTPUT_NAME "amp11lib")
  set_target_properties(${SHADERSLIB} PROPERTIES OUTPUT_NAME "Shaders")
 endif()
 endif() # NOT XPLUS
@@ -1405,11 +1381,6 @@ if(DEBUG) # RAKE! Will this work with TFE?
                 RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
                 PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
     endif()
-    if(BUILD_AMP11LIB)
-        install(TARGETS amp11lib
-                LIBRARY DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin/Debug"
-                PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-    endif()
 else()
     install(TARGETS SeriousSam ${SHADERSLIB} ${SE1_MODULE_LIBS} ${ENGINELIB}
             RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
@@ -1423,11 +1394,6 @@ else()
     if(BUILD_TEXConv)
         install(TARGETS TEXConv
                 RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
-                PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-    endif()
-    if(BUILD_AMP11LIB)
-        install(TARGETS amp11lib
-                LIBRARY DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
                 PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
     endif()
 endif()
@@ -1452,11 +1418,6 @@ if(DEBUG) # RAKE! Will this work with TFE?
                 RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin"
                 PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
     endif()
-    if(BUILD_AMP11LIB)
-        install(TARGETS amp11lib
-                LIBRARY DESTINATION "${CMAKE_INSTALL_PREFIX}/Bin/Debug"
-                PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-    endif()
 else()
     install(TARGETS SeriousSam ${SHADERSLIB} ${SE1_MODULE_LIBS}
             RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/bin"
@@ -1473,11 +1434,6 @@ else()
     if(BUILD_TEXConv)
         install(TARGETS TEXConv
                 RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/bin"
-                PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-    endif()
-    if(BUILD_AMP11LIB)
-        install(TARGETS amp11lib
-                LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}/${INTERNAL_NAME}"
                 PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
     endif()
 endif()

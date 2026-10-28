@@ -31,68 +31,40 @@ static void FailFunction_t(const char *strName) {
 }
 
 
-// ------------------------------------ AMP11
+// ------------------------------------ MPEG audio (libmpg123)
+#include <mpg123.h>
 
-// amp11lib vars
-__extern BOOL _bAMP11Enabled = FALSE;
-
-static CDynamicLoader *_hAmp11lib = NULL;
-
-// amp11lib types
-typedef signed char ALsint8;
-typedef unsigned char ALuint8;
-typedef signed short ALsint16;
-typedef unsigned short ALuint16;
-typedef signed int ALsint32;
-typedef unsigned int ALuint32;
-typedef signed int ALsize;
-typedef int ALbool;
-typedef float ALfloat;
-#define ALtrue  1
-#define ALfalse 0
-typedef ALsint32 ALhandle;
-
-// define amp11lib function pointers
-#define DLLFUNCTION(dll, output, name, inputs, params, required) \
-  output (__stdcall *p##name) inputs = NULL;
-#include "al_functions.h"
-#undef DLLFUNCTION
-
-static void AMP11_SetFunctionPointers_t(void) {
-  // get amp11lib function pointers
-  const char *strName;
-
-  #if (defined PLATFORM_WIN32) && (!defined PLATFORM_64BIT)
-    #define DLLFUNCTION(dll, output, name, inputs, params, required) \
-      strName = "_" #name "@" #params;  \
-      p##name = (output (__stdcall*) inputs) _hAmp11lib->FindSymbol(strName); \
-      if(p##name == NULL) FailFunction_t(strName);
-  #else
-    #define DLLFUNCTION(dll, output, name, inputs, params, required) \
-      strName = #name;  \
-      p##name = (output (__stdcall*) inputs) _hAmp11lib->FindSymbol(strName); \
-      if(p##name == NULL) FailFunction_t(strName);
-  #endif
-
-  #include "al_functions.h"
-  #undef DLLFUNCTION
-}
-
-static void AMP11_ClearFunctionPointers(void) {
-  // clear amp11lib function pointers
-  #define DLLFUNCTION(dll, output, name, inputs, params, required) p##name = NULL;
-  #include "al_functions.h"
-  #undef DLLFUNCTION
-}
+__extern BOOL _bMPG123Enabled = FALSE;
 
 class CDecodeData_MPEG {
 public:
-  ALhandle mpeg_hMainFile; // mainfile handle if using subfile
-  ALhandle mpeg_hFile;     // file handle
-  ALhandle mpeg_hDecoder;  // the decoder handle
-  FLOAT mpeg_fSecondsLen;  // length of sound in seconds
+  FILE *mpeg_fFile;          // the stdio file the mp3 is in
+  SLONG mpeg_slOffset;       // where the mp3 starts in the file (!=0 for mp3s in a zip)
+  SLONG mpeg_slSize;         // its size in the file
+  mpg123_handle *mpeg_pmh;   // the decoder
+  FLOAT mpeg_fSecondsLen;    // length of sound in seconds
   WAVEFORMATEX mpeg_wfeFormat; // format of sound
 };
+
+// mpg123 reads the mp3 through these, as a file of its own inside the archive
+static mpg123_ssize_t mpeg_read_func(void *pvData, void *pvBuffer, size_t ctBytes)
+{
+  CDecodeData_MPEG *pmpeg = (CDecodeData_MPEG *)pvData;
+  const SLONG slLeft = pmpeg->mpeg_slOffset + pmpeg->mpeg_slSize - ftell(pmpeg->mpeg_fFile);
+  if (slLeft <= 0) return 0;
+  return fread(pvBuffer, 1, Min((SLONG)ctBytes, slLeft), pmpeg->mpeg_fFile);
+}
+
+static off_t mpeg_seek_func(void *pvData, off_t offset, int whence)
+{
+  CDecodeData_MPEG *pmpeg = (CDecodeData_MPEG *)pvData;
+  SLONG slPos = (SLONG)offset;
+  if (whence == SEEK_CUR) slPos += ftell(pmpeg->mpeg_fFile) - pmpeg->mpeg_slOffset;
+  else if (whence == SEEK_END) slPos += pmpeg->mpeg_slSize;
+  slPos = Clamp(slPos, (SLONG)0, pmpeg->mpeg_slSize);
+  if (fseek(pmpeg->mpeg_fFile, pmpeg->mpeg_slOffset + slPos, SEEK_SET) != 0) return -1;
+  return slPos;
+}
 
 
 // ------------------------------------ Ogg Vorbis
@@ -234,40 +206,16 @@ void CSoundDecoder::InitPlugins(void)
     CPrintF(TRANSV("OGG playing disabled: %s\n"), strError);
   }
 
-  try {
-    // load amp11lib
-    if (_hAmp11lib==NULL) {
-      _hAmp11lib = CDynamicLoader::GetInstance("amp11lib");
-      if( _hAmp11lib->GetError() != NULL) {
-        ThrowF_t(TRANS("Cannot load amp11lib shared library: %s"), _hAmp11lib->GetError());
-      }
-    }
-
-    // prepare function pointers
-    AMP11_SetFunctionPointers_t();
-
-    // initialize amp11lib before calling any of its functions
-    palInitLibrary();
-
-    // if all successful, enable mpx playing
-    _bAMP11Enabled = TRUE;
-    CPrintF(TRANSV("  amp11lib shared library loaded, mpx playing enabled\n"));
-
-  } catch (const char *strError) {  // !!! FIXME: should be const char* ?
-    CPrintF(TRANSV("MPX playing disabled: %s\n"), strError);
-  }
+#if MPG123_API_VERSION < 46
+  mpg123_init();   // needed before 1.27
+#endif
+  _bMPG123Enabled = TRUE;
+  CPrintF(TRANSV("  libmpg123 %d, mp3 playing enabled\n"), (int)MPG123_API_VERSION);
 }
 
 void CSoundDecoder::EndPlugins(void)
 {
-  // cleanup amp11lib when not needed anymore
-  if (_bAMP11Enabled) {
-    palEndLibrary();
-    AMP11_ClearFunctionPointers();
-    delete _hAmp11lib;
-    _hAmp11lib = NULL;
-    _bAMP11Enabled = FALSE;
-  }
+  _bMPG123Enabled = FALSE;
 
   // cleanup vorbis when not needed anymore
   if (_bOVEnabled) {
@@ -399,91 +347,90 @@ CSoundDecoder::CSoundDecoder(const CTFileName &fnm)
   // if mp3
   } else if (fnmExpanded.FileExt()==".mp3") {
 
-    if (!_bAMP11Enabled) {
+    if (!_bMPG123Enabled) {
       return;
     }
 
     sdc_pmpeg = new CDecodeData_MPEG;
-    sdc_pmpeg->mpeg_hMainFile = 0;
-    sdc_pmpeg->mpeg_hFile = 0;
-    sdc_pmpeg->mpeg_hDecoder = 0;
+    sdc_pmpeg->mpeg_fFile = NULL;
+    sdc_pmpeg->mpeg_slOffset = 0;
+    sdc_pmpeg->mpeg_slSize = 0;
+    sdc_pmpeg->mpeg_pmh = NULL;
     INDEX iZipHandle = 0;
 
     try {
       // if in zip
       if (iFileType==EFP_BASEZIP || iFileType==EFP_MODZIP) {
-        // open it
         iZipHandle = UNZIPOpen_t(fnmExpanded);
-
         CTFileName fnmZip;
         SLONG slOffset;
         SLONG slSizeCompressed;
         SLONG slSizeUncompressed;
         BOOL bCompressed;
         UNZIPGetFileInfo(iZipHandle, fnmZip, slOffset, slSizeCompressed, slSizeUncompressed, bCompressed);
-
-        // if compressed
         if (bCompressed) {
           ThrowF_t(TRANS("encoded audio in archives must not be compressed!\n"));
         }
-        // open the zip file
-        sdc_pmpeg->mpeg_hMainFile = palOpenInputFile(fnmZip);
-        // if error
-        if (sdc_pmpeg->mpeg_hMainFile==0) {
+        sdc_pmpeg->mpeg_fFile = fopen(fnmZip, "rb");
+        if (sdc_pmpeg->mpeg_fFile==NULL) {
           ThrowF_t(TRANS("cannot open archive '%s'"), (const char*)fnmZip);
         }
-        // open the subfile
-        sdc_pmpeg->mpeg_hFile = palOpenSubFile(sdc_pmpeg->mpeg_hMainFile, slOffset, slSizeUncompressed);
-        // if error
-        if (sdc_pmpeg->mpeg_hFile==0) {
-          ThrowF_t(TRANS("cannot open encoded audio file"));
-        }
+        sdc_pmpeg->mpeg_slOffset = slOffset;
+        sdc_pmpeg->mpeg_slSize = slSizeUncompressed;
 
       // if not in zip
       } else if (iFileType==EFP_FILE) {
-        // open mpx file
-        sdc_pmpeg->mpeg_hFile = palOpenInputFile(fnmExpanded);
-        // if error
-        if (sdc_pmpeg->mpeg_hFile==0) {
-          ThrowF_t(TRANS("cannot open mpx file"));
+        sdc_pmpeg->mpeg_fFile = fopen(fnmExpanded, "rb");
+        if (sdc_pmpeg->mpeg_fFile==NULL) {
+          ThrowF_t(TRANS("cannot open mp3 file"));
         }
-      // if not found
+        fseek(sdc_pmpeg->mpeg_fFile, 0, SEEK_END);
+        sdc_pmpeg->mpeg_slSize = ftell(sdc_pmpeg->mpeg_fFile);
       } else {
         ThrowF_t(TRANS("file not found"));
       }
+      fseek(sdc_pmpeg->mpeg_fFile, sdc_pmpeg->mpeg_slOffset, SEEK_SET);
 
-      // get info on the file
-      int layer, ver, freq, stereo, rate;
-      if (!palGetMPXHeader(sdc_pmpeg->mpeg_hFile, &layer, &ver, &freq, &stereo, &rate)) {
-        ThrowF_t(TRANS("not a valid mpeg audio file."));
+      // open the decoder on our reader, 16-bit samples only
+      int iErr = MPG123_OK;
+      sdc_pmpeg->mpeg_pmh = mpg123_new(NULL, &iErr);
+      if (sdc_pmpeg->mpeg_pmh==NULL) {
+        ThrowF_t(TRANS("cannot open mp3 decoder: %s"), mpg123_plain_strerror(iErr));
+      }
+      mpg123_handle *pmh = sdc_pmpeg->mpeg_pmh;
+      mpg123_format_none(pmh);
+      const long *alRates; size_t ctRates;
+      mpg123_rates(&alRates, &ctRates);
+      for (size_t i = 0; i < ctRates; i++) mpg123_format(pmh, alRates[i], MPG123_STEREO, MPG123_ENC_SIGNED_16);
+      if (mpg123_replace_reader_handle(pmh, &mpeg_read_func, &mpeg_seek_func, NULL) != MPG123_OK
+       || mpg123_open_handle(pmh, sdc_pmpeg) != MPG123_OK) {
+        ThrowF_t(TRANS("not a valid mpeg audio file: %s"), mpg123_strerror(pmh));
+      }
+      long lRate; int iChannels, iEncoding;
+      if (mpg123_getformat(pmh, &lRate, &iChannels, &iEncoding) != MPG123_OK) {
+        ThrowF_t(TRANS("not a valid mpeg audio file: %s"), mpg123_strerror(pmh));
+      }
+      // check for stereo
+      if (iChannels!=2) {
+        ThrowF_t(TRANS("not stereo"));
       }
 
-      // remember it's format
+      // remember its format
       WAVEFORMATEX form;
       form.wFormatTag=WAVE_FORMAT_PCM;
-      form.nChannels=stereo?2:1;
-      form.nSamplesPerSec=freq;
+      form.nChannels=2;
+      form.nSamplesPerSec=lRate;
       form.wBitsPerSample=16;
       form.nBlockAlign=form.nChannels*form.wBitsPerSample/8;
       form.nAvgBytesPerSec=form.nSamplesPerSec*form.nBlockAlign;
       form.cbSize=0;
-
-      // check for stereo
-      if (!stereo) {
-        ThrowF_t(TRANS("not stereo"));
-      }
-    
       sdc_pmpeg->mpeg_wfeFormat = form;
 
-      // initialize decoder
-      sdc_pmpeg->mpeg_hDecoder = palOpenDecoder(sdc_pmpeg->mpeg_hFile);
-
-      // if error
-      if (sdc_pmpeg->mpeg_hDecoder==0) {
-        ThrowF_t(TRANS("cannot open mpx decoder"));
-      }
+      mpg123_scan(pmh);   // exact length (Xing/Info frames are not always there)
+      const off_t ctSamples = mpg123_length(pmh);
+      sdc_pmpeg->mpeg_fSecondsLen = ctSamples > 0 ? (FLOAT)ctSamples/lRate : 0.0f;
     } catch (const char*strError) {
-      CPrintF(TRANSV("Cannot open mpx '%s' for streaming: %s\n"), (const char*)fnm, (const char*)strError);
+      CPrintF(TRANSV("Cannot open mp3 '%s' for streaming: %s\n"), (const char*)fnm, (const char*)strError);
       if (iZipHandle!=0) {
         UNZIPClose(iZipHandle);
       }
@@ -494,7 +441,6 @@ CSoundDecoder::CSoundDecoder(const CTFileName &fnm)
     if (iZipHandle!=0) {
       UNZIPClose(iZipHandle);
     }
-    sdc_pmpeg->mpeg_fSecondsLen = palDecGetLen(sdc_pmpeg->mpeg_hDecoder);
   }
 }
 
@@ -506,13 +452,8 @@ CSoundDecoder::~CSoundDecoder(void)
 void CSoundDecoder::Clear(void)
 {
   if (sdc_pmpeg!=NULL) {
-    if (sdc_pmpeg->mpeg_hDecoder!=0)  palClose(sdc_pmpeg->mpeg_hDecoder);
-    if (sdc_pmpeg->mpeg_hFile!=0)     palClose(sdc_pmpeg->mpeg_hFile);
-    if (sdc_pmpeg->mpeg_hMainFile!=0) palClose(sdc_pmpeg->mpeg_hMainFile);
-
-    sdc_pmpeg->mpeg_hMainFile = 0;
-    sdc_pmpeg->mpeg_hFile = 0;
-    sdc_pmpeg->mpeg_hDecoder = 0;
+    if (sdc_pmpeg->mpeg_pmh!=NULL) mpg123_delete(sdc_pmpeg->mpeg_pmh);
+    if (sdc_pmpeg->mpeg_fFile!=NULL) fclose(sdc_pmpeg->mpeg_fFile);
     delete sdc_pmpeg;
     sdc_pmpeg = NULL;
 
@@ -536,7 +477,7 @@ void CSoundDecoder::Clear(void)
 void CSoundDecoder::Reset(void)
 {
   if (sdc_pmpeg!=NULL) {
-    palDecSeekAbs(sdc_pmpeg->mpeg_hDecoder, 0.0f);
+    mpg123_seek(sdc_pmpeg->mpeg_pmh, 0, SEEK_SET);
   } else if (sdc_pogg!=NULL) {
     // so instead, we reinit
     pov_clear(sdc_pogg->ogg_vfVorbisFile);
@@ -547,7 +488,7 @@ void CSoundDecoder::Reset(void)
 
 BOOL CSoundDecoder::IsOpen(void) 
 {
-  if (sdc_pmpeg!=NULL && sdc_pmpeg->mpeg_hDecoder!=0) {
+  if (sdc_pmpeg!=NULL && sdc_pmpeg->mpeg_pmh!=NULL) {
     return TRUE;
   } else if (sdc_pogg!=NULL && sdc_pogg->ogg_vfVorbisFile!=0) {
     return TRUE;
@@ -594,9 +535,17 @@ INDEX CSoundDecoder::Decode(void *pvDestBuffer, INDEX ctBytesToDecode)
     return ctDecoded;
 
   // if mpeg
-  } else if (sdc_pmpeg!=NULL && sdc_pmpeg->mpeg_hDecoder!=0) {
+  } else if (sdc_pmpeg!=NULL && sdc_pmpeg->mpeg_pmh!=NULL) {
     // decode mpeg
-    return palRead(sdc_pmpeg->mpeg_hDecoder, pvDestBuffer, ctBytesToDecode);
+    UBYTE *pub = (UBYTE *)pvDestBuffer;
+    INDEX ctDecoded = 0;
+    while (ctDecoded<ctBytesToDecode) {
+      size_t ctDone = 0;
+      const int iRes = mpg123_read(sdc_pmpeg->mpeg_pmh, pub+ctDecoded, ctBytesToDecode-ctDecoded, &ctDone);
+      ctDecoded += (INDEX)ctDone;
+      if (iRes!=MPG123_OK || ctDone==0) break;
+    }
+    return ctDecoded;
 
   // if no decoder
   } else {
