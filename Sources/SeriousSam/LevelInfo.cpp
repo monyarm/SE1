@@ -246,11 +246,8 @@ void LoadDemosList(void)
 
   // the demos that play between intros: `auto_demos` in the game's profile
   CTString strPattern = "Demos\\auto-*.dem";
-  const char *strGame = SE_GetGameInfo().id;
-  if (strGame != NULL && strGame[0] != 0) {
-    const std::string str = SE_ConfigGetString((std::string("game.") + strGame + ".auto_demos").c_str());
-    if (!str.empty()) strPattern = str.c_str();
-  }
+  const std::string str = SE_ConfigGetGameString("auto_demos");
+  if (!str.empty()) strPattern = str.c_str();
   CDynamicStackArray<CTFileName> afnmDir;
   MakeDirList(afnmDir, CTFileName(strPattern).FileDir(), strPattern, DLI_RECURSIVE);
 

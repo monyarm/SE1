@@ -7,7 +7,8 @@
 #include <sys/stat.h>
 
 // Active profile: the single source of truth for the resolved game.
-static Se1GameInfo _se1Active = { "", "", "", "", "", "", "", "" };
+static Se1GameInfo _se1Active = { "", "", "", "", "", "", "", "", "" };
+static std::string _strInstall;
 static bool _se1Resolved = false;
 
 const Se1GameInfo &SE_GetGameInfo(void) { return _se1Active; }
@@ -34,7 +35,17 @@ void SE_SetGameInfo(const char *id, const char *moduleSuffix,
   _se1Active.introLevel = sIntro.c_str();
   _se1Active.techTestLevel = sTech.c_str();
   _se1Active.trainingLevel = sTrain.c_str();
+  SE_SetGameInstall("");
   _se1Resolved = true;
+}
+
+void SE_SetGameInstall(const char *install) {
+  _strInstall = (install != NULL) ? install : "";
+  _se1Active.install = _strInstall.c_str();
+}
+
+const char *SE_GameConfigName(void) {
+  return (_se1Active.install != NULL && _se1Active.install[0] != 0) ? _se1Active.install : _se1Active.id;
 }
 
 static bool file_exists(const char *dir, const char *name) {
@@ -55,9 +66,9 @@ static bool read_first_line(const char *dir, const char *name, char *out, size_t
 bool SE_IsGameDir(const char *dataDir) {
   if (dataDir == NULL) return false;
   if (file_exists(dataDir, "ModEXT.txt")) return true;
-  for (const std::string &id : SE_ConfigGameIds()) {
+  for (const std::string &id : SE_ConfigTypeIds()) {
     Se1GameProfile g;
-    if (SE_ConfigResolveGame(id.c_str(), g) && !g.dataTestFile.empty()
+    if (SE_ConfigResolveType(id.c_str(), g) && !g.dataTestFile.empty()
         && file_exists(dataDir, g.dataTestFile.c_str())) return true;
   }
   return false;
@@ -71,9 +82,9 @@ std::vector<std::string> SE_DetectGames(const char *dataDir) {
   char modext[64] = "";
   const bool bModExt = read_first_line(dataDir, "ModEXT.txt", modext, sizeof(modext));
   int iBest = 1;   // a score of 0 never wins
-  for (const std::string &id : SE_ConfigGameIds()) {
+  for (const std::string &id : SE_ConfigTypeIds()) {
     Se1GameProfile g;
-    if (!SE_ConfigResolveGame(id.c_str(), g)) continue;
+    if (!SE_ConfigResolveType(id.c_str(), g)) continue;
     int iScore = 0;
     if (bModExt && !g.modext.empty() && g.modext == modext) iScore += 2;
     if (!g.dataTestFile.empty() && file_exists(dataDir, g.dataTestFile.c_str())) iScore += 1;

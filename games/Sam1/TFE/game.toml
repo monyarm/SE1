@@ -1,4 +1,4 @@
-[game.tfe]
+[type.tfe]
 id = "tfe"
 name = "Serious Sam: The First Encounter"
 module_suffix = "TFE"
@@ -16,4 +16,4 @@ training_level = 'Levels\KarnakDemo.wld'
 floor_model = 'Models\Computer\Floor.mdl'
 # UI appearance: each screen uses the preset under ui/<screen>/ named after the
 # game (or after a game in `fallbacks`). Pick another with `<screen> = "<name>"`
-# here or in ~/.config/SE1/<game>.toml.
+# here, in an install's [game.<name>] or in ~/.config/SE1/<name>.toml.

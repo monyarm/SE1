@@ -35,6 +35,24 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #undef DLLFUNCTION
 
 // extensions
+// framebuffer objects (ARB core names, else EXT), for offscreen viewports
+extern void   (__stdcall *pglGenFramebuffers)(GLsizei n, GLuint *framebuffers);
+extern void   (__stdcall *pglDeleteFramebuffers)(GLsizei n, const GLuint *framebuffers);
+extern void   (__stdcall *pglBindFramebuffer)(GLenum target, GLuint framebuffer);
+extern GLenum (__stdcall *pglCheckFramebufferStatus)(GLenum target);
+extern void   (__stdcall *pglGenRenderbuffers)(GLsizei n, GLuint *renderbuffers);
+extern void   (__stdcall *pglDeleteRenderbuffers)(GLsizei n, const GLuint *renderbuffers);
+extern void   (__stdcall *pglBindRenderbuffer)(GLenum target, GLuint renderbuffer);
+extern void   (__stdcall *pglRenderbufferStorage)(GLenum target, GLenum internalformat, GLsizei width, GLsizei height);
+extern void   (__stdcall *pglFramebufferRenderbuffer)(GLenum target, GLenum attachment, GLenum renderbuffertarget, GLuint renderbuffer);
+#define SE_GL_FRAMEBUFFER          GLenum(0x8D40)
+#define SE_GL_RENDERBUFFER         GLenum(0x8D41)
+#define SE_GL_COLOR_ATTACHMENT0    GLenum(0x8CE0)
+#define SE_GL_DEPTH_ATTACHMENT     GLenum(0x8D00)
+#define SE_GL_STENCIL_ATTACHMENT   GLenum(0x8D20)
+#define SE_GL_DEPTH24_STENCIL8     GLenum(0x88F0)
+#define SE_GL_FRAMEBUFFER_COMPLETE GLenum(0x8CD5)
+
 extern void (__stdcall *pglLockArraysEXT)(GLint first, GLsizei count);
 extern void (__stdcall *pglUnlockArraysEXT)(void);
 

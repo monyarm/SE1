@@ -1,6 +1,7 @@
 /* Copyright (c) 2002-2012 Croteam Ltd. All rights reserved. */
 
 #include <Engine/Engine.h>
+#include <Engine/Graphics/HostSurface.h>
 #include "SDL.h"
 
 static void FailFunction_t(const char *strName) {
@@ -22,7 +23,7 @@ static void OGL_SetFunctionPointers_t(HINSTANCE hiOGL)
 
   #define DLLFUNCTION(dll, output, name, inputs, params, required) \
     strName = #name;  \
-    p##name = (output (__stdcall*) inputs) SDL_GL_GetProcAddress(strName); \
+    p##name = (output (__stdcall*) inputs) _pGfx->OGL_GetProcAddress(strName); \
     if( required && p##name == NULL) FailFunction_t(strName);
   #include "Engine/Graphics/gl_functions.h"
   #undef DLLFUNCTION
@@ -31,6 +32,9 @@ static void OGL_SetFunctionPointers_t(HINSTANCE hiOGL)
 BOOL CGfxLibrary::InitDriver_OGL(BOOL init3dfx)
 {
   ASSERT( gl_hiDriver==NONE);  // this is managed inside SDL, so we never load a library ourselves.
+
+  // a host application (an editor) owns the GL library and context
+  if( gl_pfnHostGetProcAddress!=NULL) return TRUE;
 
   if (SDL_GL_LoadLibrary(NULL) == -1) {
     sdlCheckError(0, "Failed to load OpenGL API");
@@ -44,17 +48,28 @@ BOOL CGfxLibrary::InitDriver_OGL(BOOL init3dfx)
 
 void CGfxLibrary::PlatformEndDriver_OGL(void)
 {
-  // shut the driver down
-  SDL_GL_MakeCurrent(NULL, NULL);
+  // shut the driver down (the host's context is the host's to delete)
   if (go_hglRC) {
+    SDL_GL_MakeCurrent(NULL, NULL);
     SDL_GL_DeleteContext(go_hglRC);
     go_hglRC = NULL;
   }
 }
 
-// creates OpenGL drawing context
+// creates OpenGL drawing context; on a host surface, adopts the host's context
 BOOL CGfxLibrary::CreateContext_OGL(HDC hdc)
 {
+  if( gl_pfnHostGetProcAddress!=NULL) {
+    CHostSurface *phs = (gl_pvpActive!=NULL && gl_pvpActive->vp_phsHost!=NULL) ? gl_pvpActive->vp_phsHost : gl_phsHostContext;
+    if( phs==NULL) return FALSE;
+    phs->MakeCurrent();
+    OGL_SetFunctionPointers_t(gl_hiDriver);
+    GLint gliDepth = 0;
+    pglGetIntegerv( GL_DEPTH_BITS, &gliDepth);
+    gl_iCurrentDepth = (gliDepth>0) ? gliDepth : 16;
+    return TRUE;
+  }
+
   SDL_Window *window = (SDL_Window *) hdc;
   if( !SetupPixelFormat_OGL( hdc, TRUE)) return FALSE;
   go_hglRC = SDL_GL_CreateContext(window);
@@ -83,7 +98,52 @@ BOOL CGfxLibrary::CreateContext_OGL(HDC hdc)
 
 void *CGfxLibrary::OGL_GetProcAddress(const char *procname)
 {
-    return(SDL_GL_GetProcAddress(procname));
+  if( gl_pfnHostGetProcAddress!=NULL) return gl_pfnHostGetProcAddress(procname);
+  return(SDL_GL_GetProcAddress(procname));
+}
+
+// makes the shared context current on the viewport's drawable and selects where it
+// draws: its offscreen framebuffer (made on first use), else the window's back buffer
+static void MakeViewportCurrent_OGL(CViewPort *pvp)
+{
+  if( pvp->vp_phsHost!=NULL) {
+    pvp->vp_phsHost->MakeCurrent();
+  } else if( pvp->vp_hWnd!=NULL && _pGfx->go_hglRC!=NULL) {
+    SDL_GL_MakeCurrent( (SDL_Window*)pvp->vp_hWnd, _pGfx->go_hglRC);
+  }
+  if( pglBindFramebuffer==NULL) return;
+  if( pvp->vp_bOffscreen && pvp->vp_ulFBO==0) {
+    const PIX pixW = pvp->vp_Raster.ra_Width, pixH = pvp->vp_Raster.ra_Height;
+    GLuint uiFBO, auiRB[2];
+    pglGenFramebuffers( 1, &uiFBO);
+    pglGenRenderbuffers( 2, auiRB);
+    pglBindFramebuffer( SE_GL_FRAMEBUFFER, uiFBO);
+    pglBindRenderbuffer( SE_GL_RENDERBUFFER, auiRB[0]);
+    pglRenderbufferStorage( SE_GL_RENDERBUFFER, GL_RGBA8, pixW, pixH);
+    pglFramebufferRenderbuffer( SE_GL_FRAMEBUFFER, SE_GL_COLOR_ATTACHMENT0, SE_GL_RENDERBUFFER, auiRB[0]);
+    pglBindRenderbuffer( SE_GL_RENDERBUFFER, auiRB[1]);
+    pglRenderbufferStorage( SE_GL_RENDERBUFFER, SE_GL_DEPTH24_STENCIL8, pixW, pixH);
+    pglFramebufferRenderbuffer( SE_GL_FRAMEBUFFER, SE_GL_DEPTH_ATTACHMENT,   SE_GL_RENDERBUFFER, auiRB[1]);
+    pglFramebufferRenderbuffer( SE_GL_FRAMEBUFFER, SE_GL_STENCIL_ATTACHMENT, SE_GL_RENDERBUFFER, auiRB[1]);
+    if( pglCheckFramebufferStatus( SE_GL_FRAMEBUFFER)!=SE_GL_FRAMEBUFFER_COMPLETE) {
+      CPrintF( TRANS("Offscreen framebuffer %dx%d is incomplete.\n"), pixW, pixH);
+    }
+    pvp->vp_ulFBO = uiFBO;  pvp->vp_ulColorRB = auiRB[0];  pvp->vp_ulDepthRB = auiRB[1];
+  }
+  pglBindFramebuffer( SE_GL_FRAMEBUFFER, pvp->vp_bOffscreen ? pvp->vp_ulFBO : 0);
+}
+
+// frees an offscreen viewport's framebuffer
+void CGfxLibrary::DeleteOffscreen_OGL(CViewPort *pvp)
+{
+  if( pvp->vp_ulFBO==0 || pglDeleteFramebuffers==NULL) return;
+  MakeViewportCurrent_OGL(pvp);
+  pglBindFramebuffer( SE_GL_FRAMEBUFFER, 0);
+  GLuint uiFBO = pvp->vp_ulFBO, auiRB[2] = { pvp->vp_ulColorRB, pvp->vp_ulDepthRB };
+  pglDeleteFramebuffers( 1, &uiFBO);
+  pglDeleteRenderbuffers( 2, auiRB);
+  pvp->vp_ulFBO = pvp->vp_ulColorRB = pvp->vp_ulDepthRB = 0;
+  if( gl_pvpActive==pvp) gl_pvpActive = NULL;
 }
 
 // prepares pixel format for OpenGL context
@@ -128,9 +188,10 @@ BOOL CGfxLibrary::SetCurrentViewport_OGL(CViewPort *pvp)
     pvp->CloseCanvas();
     pvp->OpenCanvas();
     // init now
-    if( !CreateContext_OGL((HDC) pvp->vp_hWnd)) return FALSE;
     gl_pvpActive = pvp; // remember as current viewport (must do that BEFORE InitContext)
+    if( !CreateContext_OGL((HDC) pvp->vp_hWnd)) { gl_pvpActive = NULL; return FALSE; }
     InitContext_OGL();
+    MakeViewportCurrent_OGL(pvp);
     gl_ulFlags |=  GLF_HASACCELERATION;  // !!! FIXME: might be a lie, though...
     pvp->vp_ctDisplayChanges = gl_ctDriverChanges;
     return TRUE;
@@ -146,6 +207,9 @@ BOOL CGfxLibrary::SetCurrentViewport_OGL(CViewPort *pvp)
     // set it
     pvp->vp_ctDisplayChanges = gl_ctDriverChanges;
   }
+
+  // every viewport shares the one context: point it at this one's drawable
+  MakeViewportCurrent_OGL(pvp);
 
   // remember as current window
   gl_pvpActive = pvp;

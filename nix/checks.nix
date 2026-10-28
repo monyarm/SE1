@@ -86,6 +86,7 @@ in
       "selfcheck.sh --game tse --list-content"
       "selfcheck.sh --dump-config"
       "selfcheck.sh --lua-selftest"
+      "startup.sh"
       "dump-config-bogus.sh"
       "ui-presets.sh"
     ];

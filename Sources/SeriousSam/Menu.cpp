@@ -5427,7 +5427,7 @@ static void ContentMoveDn(void) { ContentMoveFocused(+1); }
 
 static void ContentApply(void)
 {
-  if (!SE_VfsSaveOrder(SE_GetGameInfo().id)) {
+  if (!SE_VfsSaveOrder(SE_GameConfigName())) {
     CPrintF(TRANS("Cannot save the content order.\n"));
     return;
   }

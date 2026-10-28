@@ -90,6 +90,15 @@ __extern BOOL  glbUsingVARs = FALSE;   // vertex_array_range
 #undef DLLFUNCTION
 
 // extensions
+void   (__stdcall *pglGenFramebuffers)(GLsizei n, GLuint *framebuffers) = NULL;
+void   (__stdcall *pglDeleteFramebuffers)(GLsizei n, const GLuint *framebuffers) = NULL;
+void   (__stdcall *pglBindFramebuffer)(GLenum target, GLuint framebuffer) = NULL;
+GLenum (__stdcall *pglCheckFramebufferStatus)(GLenum target) = NULL;
+void   (__stdcall *pglGenRenderbuffers)(GLsizei n, GLuint *renderbuffers) = NULL;
+void   (__stdcall *pglDeleteRenderbuffers)(GLsizei n, const GLuint *renderbuffers) = NULL;
+void   (__stdcall *pglBindRenderbuffer)(GLenum target, GLuint renderbuffer) = NULL;
+void   (__stdcall *pglRenderbufferStorage)(GLenum target, GLenum internalformat, GLsizei width, GLsizei height) = NULL;
+void   (__stdcall *pglFramebufferRenderbuffer)(GLenum target, GLenum attachment, GLenum renderbuffertarget, GLuint renderbuffer) = NULL;
 void (__stdcall *pglLockArraysEXT)(GLint first, GLsizei count) = NULL;
 void (__stdcall *pglUnlockArraysEXT)(void) = NULL;
 
@@ -234,16 +243,7 @@ void CGfxLibrary::InitContext_OGL(void)
   GLfloat glfRet;
   go_strSupportedExtensions = "";
 
-  // check for WGL extensions, too
   go_strWinExtensions = "";
-#ifdef PLATFORM_WIN32
-  pwglGetExtensionsStringARB = (char* (__stdcall*)(HDC))pwglGetProcAddress("wglGetExtensionsStringARB");
-  if( pwglGetExtensionsStringARB != NULL) {
-    AddExtension_OGL( NONE, "WGL_ARB_extensions_string"); // register
-    CTempDC tdc(gl_pvpActive->vp_hWnd);
-    go_strWinExtensions = (char*)pwglGetExtensionsStringARB(tdc.hdc);
-  }
-#endif
 
   // multitexture is supported only thru GL_EXT_texture_env_combine extension
   gl_ctTextureUnits = 1;
@@ -251,9 +251,6 @@ void CGfxLibrary::InitContext_OGL(void)
   pglActiveTextureARB       = NULL;
   pglClientActiveTextureARB = NULL;
 
-#ifdef PLATFORM_WIN32
-#define  OGL_GetProcAddress pwglGetProcAddress
-#endif 
 // This renders badly on the current Intel Macs...my bug, probably.  !!! FIXME
 #if PLATFORM_MACOSX
     CPrintF("Forcibly disabled multitexturing for now on Mac OS X.");
@@ -311,6 +308,24 @@ void CGfxLibrary::InitContext_OGL(void)
     OGL_CHECKERROR;
   }
 
+  // framebuffer objects for offscreen viewports: core/ARB names, else EXT
+  #define FBOFUNC(type, name, args) \
+    pgl##name = (type (__stdcall*) args) OGL_GetProcAddress("gl" #name); \
+    if( pgl##name==NULL) pgl##name = (type (__stdcall*) args) OGL_GetProcAddress("gl" #name "EXT");
+  FBOFUNC( void,   GenFramebuffers,         (GLsizei, GLuint*));
+  FBOFUNC( void,   DeleteFramebuffers,      (GLsizei, const GLuint*));
+  FBOFUNC( void,   BindFramebuffer,         (GLenum, GLuint));
+  FBOFUNC( GLenum, CheckFramebufferStatus,  (GLenum));
+  FBOFUNC( void,   GenRenderbuffers,        (GLsizei, GLuint*));
+  FBOFUNC( void,   DeleteRenderbuffers,     (GLsizei, const GLuint*));
+  FBOFUNC( void,   BindRenderbuffer,        (GLenum, GLuint));
+  FBOFUNC( void,   RenderbufferStorage,     (GLenum, GLenum, GLsizei, GLsizei));
+  FBOFUNC( void,   FramebufferRenderbuffer, (GLenum, GLenum, GLenum, GLuint));
+  #undef FBOFUNC
+  if( pglGenFramebuffers!=NULL && pglBindFramebuffer!=NULL && pglFramebufferRenderbuffer!=NULL) {
+    AddExtension_OGL( NONE, "GL_ARB_framebuffer_object");
+  }
+
   // check support for compiled vertex arrays
   pglLockArraysEXT   = NULL;
   pglUnlockArraysEXT = NULL;
@@ -321,17 +336,6 @@ void CGfxLibrary::InitContext_OGL(void)
     ASSERT( pglLockArraysEXT!=NULL && pglUnlockArraysEXT!=NULL);
   }
 
-  // check support for swap interval
-  #ifdef PLATFORM_WIN32  // SDL handles this elsewhere.
-  pwglSwapIntervalEXT    = NULL;
-  pwglGetSwapIntervalEXT = NULL;
-  if( HasExtension( go_strExtensions, "WGL_EXT_swap_control")) {
-    AddExtension_OGL( GLF_VSYNC, "WGL_EXT_swap_control");
-    pwglSwapIntervalEXT    = (GLboolean (__stdcall*)(GLint))OGL_GetProcAddress( "wglSwapIntervalEXT");
-    pwglGetSwapIntervalEXT = (GLint     (__stdcall*)(void) )OGL_GetProcAddress( "wglGetSwapIntervalEXT");
-    ASSERT( pwglSwapIntervalEXT!=NULL && pwglGetSwapIntervalEXT!=NULL);
-  }
-  #endif
 
   // determine support for ATI Truform technology
   extern INDEX truform_iLevel;

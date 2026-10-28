@@ -613,6 +613,7 @@ static void build_state(sol::state &L)
   sol::table game = L.create_table();
   game["id"] = std::string(SE_GetGameInfo().id != NULL ? SE_GetGameInfo().id : "");
   const Se1GameInfo &gi = SE_GetGameInfo();
+  game["install"] = std::string(gi.install != NULL ? gi.install : "");
   game["name"] = std::string(gi.gameName != NULL ? gi.gameName : "");
   game["first_level"] = std::string(gi.firstLevel != NULL ? gi.firstLevel : "");
   game["intro_level"] = std::string(gi.introLevel != NULL ? gi.introLevel : "");

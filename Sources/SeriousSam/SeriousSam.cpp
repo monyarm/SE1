@@ -47,6 +47,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "Engine/Script/Se1Lua.h"
 #include "Engine/Game/Se1Vfs.h"
 #include "Engine/Game/Se1Config.h"
+#include "Engine/Game/Se1Startup.h"
 #include <cstdio>
 #include <cstring>
 
@@ -831,10 +832,7 @@ BOOL Init( HINSTANCE hInstance, int nCmdShow, CTString strCmdLine)
 
   // run the resolved game's autoexec console commands once (config-driven)
   {
-    const char *id = SE_GetGameInfo().id;
-    CTString strKey;
-    strKey.PrintF("game.%s.autoexec", (id != NULL) ? id : "");
-    CTString strAutoexec(SE_ConfigGetString((const char *) strKey).c_str());
+    CTString strAutoexec(SE_ConfigGetGameString("autoexec").c_str());
     if (strAutoexec == "") strAutoexec = SE_ConfigGetString("general.autoexec").c_str();
     if (strAutoexec != "") {
       CPrintF(TRANSV("Executing autoexec...\n"));
@@ -1778,105 +1776,22 @@ static inline void warn_profiling(void)
 #endif
 
 
-// Legacy `+option`s from the original command line that consume a following
-// value, so their value is never mistaken for a positional game token.
-static bool se1_plus_takes_arg(const char *a) {
-  static const char *withArg[] = {
-    "+level", "+game", "+cdpath", "+port", "+password",
-    "+connect", "+script", "+goto", "+logfile", "+ui_preview"
-  };
-  for (size_t k = 0; k < sizeof(withArg) / sizeof(withArg[0]); ++k) {
-    if (strcmp(a, withArg[k]) == 0) return true;
-  }
-  return false;
+// SE1's own flags that take a value, and the legacy `+option`s of the original
+// command line that do, so their value is never read as the game's name.
+static const char *const _se1ValueFlags[] = {
+  "--dedicated",
+  "+level", "+game", "+cdpath", "+port", "+password",
+  "+connect", "+script", "+goto", "+logfile", "+ui_preview",
+  NULL
+};
+
+// True when the command line names the game (a positional game or --game).
+static bool se1_names_game(int argc, char **argv) {
+  Se1StartupArgs a;
+  SE_StartupParse(argc, argv, _se1ValueFlags, a);
+  return a.game != NULL || a.type != NULL;
 }
 
-// SE1 flags that consume the next argument; its value is never a game token.
-static bool se1_flag_takes_arg(const char *a) {
-  static const char *withArg[] = { "--folder", "--gro", "--dedicated" };
-  for (size_t k = 0; k < sizeof(withArg) / sizeof(withArg[0]); ++k) {
-    if (strcmp(a, withArg[k]) == 0) return true;
-  }
-  return false;
-}
-
-// The game explicitly named on the command line, skipping flags, value-taking
-// flags/switches (and their values) and --folder's value. `--game <name>` is
-// the explicit selector and wins over a positional token (which applies only
-// when --game is absent). Returns NULL if neither was given; *folder (when
-// non-NULL) receives the --folder value, defaulting to ".".
-static const char *se1_positional_arg(int argc, char **argv, const char **folder) {
-  const char *token = NULL;      // positional game name
-  const char *gameFlag = NULL;   // --game value (explicit, takes precedence)
-  const char *dir = ".";
-  for (int j = 1; j < argc; ++j) {
-    if (strcmp(argv[j], "--folder") == 0) {
-      if (j + 1 < argc) dir = argv[++j];
-      continue;
-    }
-    if (strcmp(argv[j], "--game") == 0) {
-      // explicit selector: consume the value so it is never misread as a token
-      if (j + 1 < argc) gameFlag = argv[++j];
-      continue;
-    }
-    if (se1_flag_takes_arg(argv[j])) {
-      // consume the flag's value so it is never seen as a game token
-      if (j + 1 < argc) ++j;
-      continue;
-    }
-    if (argv[j][0] == '+') {
-      // legacy `+switch [value]`: never a game name
-      if (se1_plus_takes_arg(argv[j]) && j + 1 < argc) ++j;
-      continue;
-    }
-    if (argv[j][0] == '-' && argv[j][1] != 0) continue;
-    if (token == NULL) token = argv[j];
-  }
-  if (folder != NULL) *folder = dir;
-  return (gameFlag != NULL) ? gameFlag : token;
-}
-
-// The first --folder argument, else ".".
-static const char *se1_first_folder(int argc, char **argv) {
-  for (int j = 1; j + 1 < argc; ++j) if (strcmp(argv[j], "--folder") == 0) return argv[j + 1];
-  return ".";
-}
-
-// Builds the content VFS: a base content layer (the --folder directory, else
-// the detected install/cwd) followed by the repeatable --folder/--gro
-// overrides, in order (later wins).
-static void se1_build_vfs(int argc, char **argv, const char *defaultDir) {
-  SE_VfsClear();
-  bool anyFolder = false;
-  for (int j = 1; j < argc; ++j) {
-    if (strcmp(argv[j], "--folder") == 0 && j + 1 < argc) { anyFolder = true; ++j; }
-  }
-  // Base layer, unless an explicit --folder already names the content root.
-  if (!anyFolder) {
-    SE_VfsAddDir((defaultDir != NULL && defaultDir[0] != 0) ? defaultDir : ".");
-  }
-  for (int j = 1; j < argc; ++j) {
-    if (strcmp(argv[j], "--folder") == 0 && j + 1 < argc) {
-      SE_VfsAddDir(argv[++j]);
-    } else if (strcmp(argv[j], "--gro") == 0 && j + 1 < argc) {
-      SE_VfsAddGro(argv[++j]);
-    }
-  }
-  // the base game on top, then the player's saved order and toggles from the
-  // content menu
-  if (SE_GameInfoResolved()) {
-    Se1GameProfile g;
-    if (SE_ConfigResolveGame(SE_GetGameInfo().id, g)) SE_VfsMarkBase(g.baseGro);
-    SE_VfsApplySavedOrder(SE_GetGameInfo().id);
-  }
-}
-
-
-static void se1_apply_profile(const Se1GameProfile &g) {
-  SE_SetGameInfo(g.id.c_str(), g.moduleSuffix.c_str(), g.dataTestFile.c_str(),
-                 g.gameName.c_str(), g.firstLevel.c_str(), g.introLevel.c_str(),
-                 g.techTestLevel.c_str(), g.trainingLevel.c_str());
-}
 
 // Copies the resolved profile's startup data onto the engine/app globals so a
 // single executable runs either game without compile-time `FIRST_ENCOUNTER`
@@ -1890,31 +1805,6 @@ static void se1_apply_game_strings(void) {
   if (g.trainingLevel!= NULL && g.trainingLevel[0]!= 0) sam_strTrainingLevel= g.trainingLevel;
 }
 
-
-// Detects the installed game from the config profiles and applies it. The
-// install is the working directory, else the first --folder (the base content).
-// Returns false, after saying why on stderr, when no single profile matches:
-// guessing a game would load the wrong modules for the data.
-static bool se1_detect_profile(int argc, char **argv) {
-  const char *dir = SE_IsGameDir(".") ? "." : se1_first_folder(argc, argv);
-  const std::vector<std::string> ids = SE_DetectGames(dir);
-  Se1GameProfile g;
-  if (ids.size() == 1 && SE_ConfigResolveGame(ids[0].c_str(), g)) {
-    se1_apply_profile(g);
-    return true;
-  }
-  std::string known, matched;
-  for (const std::string &id : SE_ConfigGameIds()) known += (known.empty() ? "" : ", ") + id;
-  for (const std::string &id : ids) matched += (matched.empty() ? "" : ", ") + id;
-  if (known.empty()) {
-    fprintf(stderr, "no game profiles found (is the games/ directory missing? SE1_GAMES_DIR names it)\n");
-  } else if (ids.empty()) {
-    fprintf(stderr, "no known game installed in '%s'; pass --game <name> (one of: %s)\n", dir, known.c_str());
-  } else {
-    fprintf(stderr, "'%s' looks like more than one game (%s); pass --game <name>\n", dir, matched.c_str());
-  }
-  return false;
-}
 
 int main(int argc, char **argv)
 {
@@ -1932,34 +1822,16 @@ int main(int argc, char **argv)
   // Self-check: print the active game profile and exit.
   for (int i = 1; i < argc; ++i) {
     if (strcmp(argv[i], "--print-game-info") == 0) {
-      // As at startup: the install identifies the game, not a --folder overlay.
-      const char *token = se1_positional_arg(argc, argv, NULL);
-      SE_ConfigLoad();
-      if (token != NULL) {
-        // The token names a game defined in config (case-insensitive).
-        Se1GameProfile g;
-        if (!SE_ConfigResolveGame(token, g)) {
-          fprintf(stderr, "unknown game '%s'\n", token);
-          return 1;
-        }
-        se1_apply_profile(g);
-        printf("game=%s\nmoduleSuffix=%s\ndataTestFile=%s\n",
-               g.id.c_str(), g.moduleSuffix.c_str(), g.dataTestFile.c_str());
-        return 0;
-      }
-      if (!se1_detect_profile(argc, argv)) return 1;
+      if (!SE_StartupResolve(argc, argv, _se1ValueFlags)) return 1;
       const Se1GameInfo &g = SE_GetGameInfo();
-      printf("game=%s\nmoduleSuffix=%s\ndataTestFile=%s\n", g.id, g.moduleSuffix, g.dataTestFile);
+      printf("game=%s\ninstall=%s\nmoduleSuffix=%s\ndataTestFile=%s\n",
+             g.id, g.install, g.moduleSuffix, g.dataTestFile);
       return 0;
     }
     if (strcmp(argv[i], "--list-content") == 0) {
-      const char *dir = ".";
-      const char *token = se1_positional_arg(argc, argv, &dir);  // capture --folder for default
-      // a named game shows its saved content order too
-      SE_ConfigLoad();
-      Se1GameProfile g;
-      if (token != NULL && SE_ConfigResolveGame(token, g)) se1_apply_profile(g);
-      se1_build_vfs(argc, argv, dir);
+      // a named game shows its own folders and saved content order too
+      if (se1_names_game(argc, argv) && !SE_StartupResolve(argc, argv, _se1ValueFlags)) return 1;
+      SE_StartupBuildVfs(argc, argv, _se1ValueFlags);
       for (int k = 0; k < SE_VfsCount(); ++k) {
         if (SE_VfsIsSeparator(k)) { printf("-- %s --\n", SE_VfsEntry(k)); continue; }
         if (SE_VfsIsBase(k)) printf("[base] ");
@@ -1968,23 +1840,32 @@ int main(int argc, char **argv)
       }
       return 0;
     }
+    if (strcmp(argv[i], "--render-selftest") == 0) {
+      // Offscreen rendering and readback through the OpenGL driver; needs a display.
+      if (SDL_Init(SDL_INIT_VIDEO) == -1) {
+        fprintf(stderr, "SDL_Init(VIDEO) failed: %s\n", SDL_GetError());
+        return 1;
+      }
+      SE_InitEngine(argv0, "");
+      if (!_pGfx->ResetDisplayMode(GAT_OGL)) {
+        fprintf(stderr, "no OpenGL driver\n");
+        return 1;
+      }
+      const INDEX iRet = SE_RenderSelfTest();
+      SE_EndEngine();
+      return (int)iRet;
+    }
     if (strcmp(argv[i], "--lua-selftest") == 0) {
       // The sandbox, module loading and mod overrides, before the engine starts.
       SE_ConfigLoad();
       return SE_LuaSelfTest();
     }
     if (strcmp(argv[i], "--dump-config") == 0) {
-      // Optional positional token selects a config-defined active game.
-      const char *token = se1_positional_arg(argc, argv, NULL);
-      SE_ConfigLoad();
-      if (token != NULL) {
-        Se1GameProfile g;
-        if (!SE_ConfigResolveGame(token, g)) {
-          fprintf(stderr, "unknown game '%s'\n", token);
-          return 1;
-        }
-        se1_apply_profile(g);
-        SE_ConfigLoad();  // pick up <game>.toml for the resolved active game
+      // a named game (or --game type) dumps with its own settings merged
+      if (se1_names_game(argc, argv)) {
+        if (!SE_StartupResolve(argc, argv, _se1ValueFlags)) return 1;
+      } else {
+        SE_ConfigLoad();
       }
       printf("%s", SE_ConfigDump().c_str());
       return 0;
@@ -1992,33 +1873,11 @@ int main(int argc, char **argv)
   }
 
   // --- Startup resolution (before engine/world/entity init) ----------------
-  // Config is authoritative: a positional token names a game defined in config
-  // (case-insensitive); otherwise the installed game is detected. The resolved
-  // profile drives the module suffix (applied in Init) and the content VFS.
-  {
-    const char *folder = ".";
-    const char *token = se1_positional_arg(argc, argv, &folder);
-    SE_ConfigLoad();
-    if (token != NULL) {
-      Se1GameProfile g;
-      if (SE_ConfigResolveGame(token, g)) {
-        se1_apply_profile(g);
-      } else {
-        fprintf(stderr, "unknown game '%s'\n", token);
-        token = NULL;  // fall through to the detection path below
-      }
-    }
-    if (token == NULL) {
-      // No (or unresolvable) token: detect the installed game. Detection reads
-      // the install (the working directory), never a --folder overlay: a mod folder
-      // carries no marker to identify a game by, so asking it made a TSE install
-      // resolve as TFE. A run from outside the install (`SE1 --folder <install>`)
-      // has nothing in the working directory; then the first folder is the install.
-      if (!se1_detect_profile(argc, argv)) return 1;
-    }
-    SE_ConfigLoad();  // reload so the active game's <id>.toml is merged
-    se1_build_vfs(argc, argv, folder);
-  }
+  // Config is authoritative: a positional name is a game (an install) from the
+  // config, --game the game type; with neither the type is detected. The result
+  // drives the module suffix (applied in Init) and the content VFS.
+  if (!SE_StartupResolve(argc, argv, _se1ValueFlags)) return 1;
+  SE_StartupBuildVfs(argc, argv, _se1ValueFlags);
 
   // Apply the resolved profile's startup data before the engine boots.
   se1_apply_game_strings();

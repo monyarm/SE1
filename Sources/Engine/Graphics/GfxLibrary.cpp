@@ -36,6 +36,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Graphics/GfxProfile.h>
 #include <Engine/Graphics/Raster.h>
 #include <Engine/Graphics/ViewPort.h>
+#include <Engine/Graphics/HostSurface.h>
+#include <Engine/Graphics/ImageInfo.h>
 #include <Engine/Graphics/DrawPort.h>
 #include <Engine/Graphics/Color.h>
 #include <Engine/Graphics/Font.h>
@@ -581,19 +583,11 @@ static void GAPInfo(void)
       STUBBED("I don't think the OpenGL path sets GLF_VSYNC anywhere. Mismerge?");  // !!! FIXME  --ryan.
       CPrintF( "- Swap interval: ");
       if( _pGfx->gl_ulFlags&GLF_VSYNC) {
-        #if PLATFORM_WIN32
-        const int gliWaits = (int) pwglGetSwapIntervalEXT();
-        if( gliWaits>=0) {
-          ASSERT( gliWaits==_pGfx->gl_iSwapInterval);
-          CPrintF( "%d frame(s)\n", gliWaits);
-        } else CPrintF( "not readable\n");
-        #else
         const int gliWaits = SDL_GL_GetSwapInterval();
         if( gliWaits>=0) {
           ASSERT( gliWaits==_pGfx->gl_iSwapInterval);
           CPrintF( "%d frame(s)\n", gliWaits);
         } else CPrintF( "adaptive vsync\n");
-        #endif
       } else CPrintF( "not adjustable\n");
     }
     // report T-Buffer support
@@ -935,6 +929,8 @@ CGfxLibrary::CGfxLibrary(void)
   gl_bAllowProbing = FALSE;
 
   gl_iSwapInterval = 1234;
+  gl_phsHostContext = NULL;
+  gl_pfnHostGetProcAddress = NULL;
   gl_pixMaxTextureDimension = 8192;
   gl_ctTextureUnits = 0;
   gl_ctRealTextureUnits = 0;
@@ -1457,33 +1453,33 @@ void CGfxLibrary::UnlockDrawPort( CDrawPort *pdpToUnlock)
 /////////////////////////////////////////////////////////////////////
 // Window canvas functions
 
-/* Create a new window canvas. */
+void CGfxLibrary::SetHostGL(CHostSurface *phsContext, void *(*pfnGetProcAddress)(const char *strName))
+{
+  gl_phsHostContext = phsContext;
+  gl_pfnHostGetProcAddress = pfnGetProcAddress;
+}
+
+// the viewport and its main drawport for a canvas, or both NULL
+static void NewCanvas(CViewPort *pvp, CViewPort **ppvpNew, CDrawPort **ppdpNew)
+{
+  *ppvpNew = pvp;
+  *ppdpNew = (pvp!=NULL) ? &pvp->vp_Raster.ra_MainDrawPort : NULL;
+}
+
+/* Create a new window canvas on an SDL window. */
 void CGfxLibrary::CreateWindowCanvas(void *hWnd, CViewPort **ppvpNew, CDrawPort **ppdpNew)
 {
-  // get the dimensions from the window
-// !!! FIXME : rcg11052001 Abstract this.
-#ifdef PLATFORM_WIN32
-  RECT rectWindow;  // rectangle for the client area of the window
-  GetClientRect( (HWND)hWnd, &rectWindow);
-  const PIX pixWidth  = rectWindow.right  - rectWindow.left;
-  const PIX pixHeight = rectWindow.bottom - rectWindow.top;
-#else
   int w, h;
   SDL_GL_GetDrawableSize((SDL_Window *) hWnd, &w, &h);
-  const PIX pixWidth  = (PIX) w;
-  const PIX pixHeight = (PIX) h;
-#endif
+  NewCanvas( new CViewPort( (PIX)w, (PIX)h, (HWND)hWnd), ppvpNew, ppdpNew);
+}
 
-  *ppvpNew = NULL;
-  *ppdpNew = NULL;
-  // create a new viewport
-  if((*ppvpNew = new CViewPort( pixWidth, pixHeight, (HWND)hWnd))) {
-    // and it's drawport
-		*ppdpNew = &(*ppvpNew)->vp_Raster.ra_MainDrawPort;
-  } else {
-    delete *ppvpNew;
-    *ppvpNew = NULL;
-  }
+/* Create a new canvas on a host surface. */
+void CGfxLibrary::CreateHostCanvas(CHostSurface *phs, CViewPort **ppvpNew, CDrawPort **ppdpNew)
+{
+  PIX pixWidth, pixHeight;
+  phs->GetSize( pixWidth, pixHeight);
+  NewCanvas( new CViewPort( pixWidth, pixHeight, NULL, phs, FALSE), ppvpNew, ppdpNew);
 }
 
 /* Destroy a window canvas. */
@@ -1495,62 +1491,72 @@ void CGfxLibrary::DestroyWindowCanvas(CViewPort *pvpOld) {
 /////////////////////////////////////////////////////////////////////
 // Work canvas functions
 
-#ifdef PLATFORM_WIN32
-#define WorkCanvasCLASS "WorkCanvas Window"
-static BOOL _bClassRegistered = FALSE;
-
-/* Create a work canvas. */
+// A work canvas draws into a framebuffer object of the given size. It needs a context:
+// the host's, else that of the SDL window last drawn to, else a hidden window of its own.
 void CGfxLibrary::CreateWorkCanvas(PIX pixWidth, PIX pixHeight, CDrawPort **ppdpNew)
 {
   // must have dimensions
 	ASSERT (pixWidth>0 || pixHeight>0);
-
-  if (!_bClassRegistered) {
-    _bClassRegistered = TRUE;
-    WNDCLASSA wc;
-
-    // must have owndc for opengl and dblclks to give to parent
-    wc.style = CS_OWNDC | CS_HREDRAW | CS_VREDRAW | CS_DBLCLKS;
-    wc.lpfnWndProc = DefWindowProc;
-    wc.cbClsExtra = 0;
-    wc.cbWndExtra = 0;
-    wc.hInstance = NULL;
-    wc.hIcon = NULL;
-    wc.hCursor = LoadCursor( NULL, IDC_ARROW );
-    wc.hbrBackground = NULL;
-    wc.lpszMenuName = NULL;
-    wc.lpszClassName = WorkCanvasCLASS;
-    RegisterClassA(&wc);
-  }
-
-  // create a window
-  HWND hWnd = ::CreateWindowExA(
-	  0,
-	  WorkCanvasCLASS,
-	  "",   // title
-    WS_CLIPCHILDREN|WS_CLIPSIBLINGS|WS_POPUP,
-	  0,0,
-	  pixWidth, pixHeight,  // window size
-	  NULL,
-	  NULL,
-	  NULL, //hInstance,
-	  NULL);
-  ASSERT(hWnd != NULL);
-
   *ppdpNew = NULL;
   CViewPort *pvp;
-  CreateWindowCanvas(hWnd, &pvp, ppdpNew);
+  if( gl_pfnHostGetProcAddress!=NULL) {
+    pvp = new CViewPort( pixWidth, pixHeight, NULL, gl_phsHostContext, TRUE);
+  } else if( gl_pvpActive!=NULL && gl_pvpActive->vp_hWnd!=NULL) {
+    pvp = new CViewPort( pixWidth, pixHeight, gl_pvpActive->vp_hWnd, NULL, TRUE);
+  } else {
+    SDL_Window *pwnd = SDL_CreateWindow( "", 0, 0, 1, 1, SDL_WINDOW_OPENGL|SDL_WINDOW_HIDDEN);
+    if( pwnd==NULL) return;
+    pvp = new CViewPort( pixWidth, pixHeight, (HWND)pwnd, NULL, TRUE);
+    pvp->vp_bOwnsWindow = TRUE;
+  }
+  CViewPort *pvpNew;
+  NewCanvas( pvp, &pvpNew, ppdpNew);
 }
 
 /* Destroy a work canvas. */
 void CGfxLibrary::DestroyWorkCanvas(CDrawPort *pdpOld)
 {
   CViewPort *pvp = pdpOld->dp_Raster->ra_pvpViewPort;
-  HWND hwnd = pvp->vp_hWndParent;
+  SDL_Window *pwnd = pvp->vp_bOwnsWindow ? (SDL_Window*)pvp->vp_hWndParent : NULL;
   DestroyWindowCanvas(pvp);
-  ::DestroyWindow(hwnd);
+  if( pwnd!=NULL) SDL_DestroyWindow(pwnd);
 }
-#endif
+
+// fills a drawport with a colour and returns the colour read back from its centre
+static COLOR FillAndRead(CDrawPort *pdp, COLOR col)
+{
+  if( !pdp->Lock()) return 0;
+  pdp->Fill( col|CT_OPAQUE);
+  pdp->Unlock();
+  CImageInfo ii;
+  pdp->GrabScreen( ii);
+  const UBYTE *pub = ii.ii_Picture + ((ii.ii_Height/2)*ii.ii_Width + ii.ii_Width/2)*(ii.ii_BitsPerPixel/8);
+  const COLOR colRead = RGBToColor( pub[0], pub[1], pub[2]);
+  ii.Clear();
+  return colRead;
+}
+
+INDEX SE_RenderSelfTest(void)
+{
+  CDrawPort *pdpA = NULL, *pdpB = NULL;
+  _pGfx->CreateWorkCanvas( 64, 48, &pdpA);
+  _pGfx->CreateWorkCanvas( 32, 32, &pdpB);
+  if( pdpA==NULL || pdpB==NULL) {
+    fprintf( stderr, "render self-test: no work canvas\n");
+    return 1;
+  }
+  // alternate between them, so each lock must select its own framebuffer
+  const COLOR colA1 = FillAndRead( pdpA, C_RED);
+  const COLOR colB  = FillAndRead( pdpB, C_GREEN);
+  const COLOR colA2 = FillAndRead( pdpA, C_BLUE);
+  _pGfx->DestroyWorkCanvas( pdpB);
+  _pGfx->DestroyWorkCanvas( pdpA);
+  const BOOL bOK = (colA1&0xFFFFFF00)==(C_RED&0xFFFFFF00) && (colB&0xFFFFFF00)==(C_GREEN&0xFFFFFF00)
+                && (colA2&0xFFFFFF00)==(C_BLUE&0xFFFFFF00);
+  printf( "render self-test: %08lX %08lX %08lX %s\n", (unsigned long)colA1, (unsigned long)colB,
+          (unsigned long)colA2, bOK ? "ok" : "FAILED");
+  return bOK ? 0 : 1;
+}
 
 // optimize memory used by cached shadow maps
 
@@ -1697,22 +1703,19 @@ void CGfxLibrary::SwapBuffers(CViewPort *pvp)
     if( gl_ulFlags & GLF_VSYNC) {
       if( gl_iSwapInterval != gap_iSwapInterval) {
         gl_iSwapInterval = gap_iSwapInterval;
-#ifdef PLATFORM_WIN32
-        pwglSwapIntervalEXT( gl_iSwapInterval);
-#else
-        SDL_GL_SetSwapInterval( gl_iSwapInterval);
-#endif
+        if( pvp->vp_phsHost==NULL) SDL_GL_SetSwapInterval( gl_iSwapInterval);
       }
     }
     // swap buffers
 
-// !!! FIXME: Move this to platform-specific directories.
-#ifdef PLATFORM_WIN32
-    CTempDC tdc(pvp->vp_hWnd);
-    pwglSwapBuffers(tdc.hdc);
-#else
-    SDL_GL_SwapWindow((SDL_Window *) pvp->vp_hWnd);
-#endif
+    // an offscreen viewport is read back, never presented
+    if( pvp->vp_bOffscreen) {
+      pglFlush();
+    } else if( pvp->vp_phsHost!=NULL) {
+      pvp->vp_phsHost->Swap();
+    } else {
+      SDL_GL_SwapWindow((SDL_Window *) pvp->vp_hWnd);
+    }
 
     // force finishing of all rendering operations (if required)
     if( ogl_iFinish==3) gfxFinish();
@@ -1781,9 +1784,8 @@ void CGfxLibrary::SwapBuffers(CViewPort *pvp)
     // ... and required
     const BOOL bTableSet = GenerateGammaTable();
     if( bTableSet) {
-      if( gl_eCurrentAPI==GAT_OGL) {
-        CTempDC tdc(pvp->vp_hWnd);
-        SetDeviceGammaRamp( tdc.hdc, &_auwGammaTable[0]);
+      if( gl_eCurrentAPI==GAT_OGL && pvp->vp_hWnd!=NULL) {
+        SDL_SetWindowGammaRamp( (SDL_Window*)pvp->vp_hWnd, &_auwGammaTable[0], &_auwGammaTable[256], &_auwGammaTable[512]);
       } 
     }
   }

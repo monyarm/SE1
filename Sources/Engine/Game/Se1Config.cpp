@@ -69,7 +69,8 @@ static void merge_file(const std::string &path) {
   deep_merge(_merged, r.table());
 }
 
-// Merges user config.toml: [general] at top level, then every [game.<name>].
+// Merges user config.toml: [general] at top level, then every [game.<name>] (an
+// install, or the settings of the game type of that name).
 static void merge_user_config(const std::string &path) {
   if (!file_exists(path)) return;
   toml::parse_result r = toml::parse_file(path);
@@ -94,7 +95,7 @@ static std::string base_name(const std::string &p) {
 // Kind of shipped data toml under games/.
 enum Se1DataKind {
   SE1_DATA_NONE = 0,
-  SE1_DATA_PROFILE,   // game.toml: global [game.<name>] profiles
+  SE1_DATA_PROFILE,   // game.toml: global [type.<name>] game types
   SE1_DATA_FIXUPS,    // <GAME>/fixups.toml: per-level fixups
   SE1_DATA_MODEL,     // <GAME>/models[/<category>/...]/<Name>.toml
   SE1_DATA_UI,        // <GAME>/ui/<screen>/<Name>.toml
@@ -252,12 +253,12 @@ static std::string find_games_dir(void) {
   return "";
 }
 
-// The fallback games named by a profile's `fallbacks` list, lowercased. Purely
-// data-defined: the chain is whatever the shipped `[game.<name>]` tables declare,
+// The fallback game types named by a type's `fallbacks` list, lowercased. Purely
+// data-defined: the chain is whatever the shipped `[type.<name>]` tables declare,
 // never a game name in code.
 static std::vector<std::string> game_parents(const std::string &id) {
   Se1GameProfile g;
-  if (!SE_ConfigResolveGame(id.c_str(), g)) return {};
+  if (!SE_ConfigResolveType(id.c_str(), g)) return {};
   return g.fallbacks;
 }
 
@@ -297,14 +298,14 @@ void SE_ConfigLoad(void) {
   std::vector<std::string> files;
   if (!games.empty()) collect_data_tomls(games, 0, files);
 
-  // 1a. Every shipped profile first, so any `[game.<name>]` resolves (needed to
-  //     read `fallbacks` and to resolve an arbitrary `--game` token).
+  // 1a. Every shipped game type first, so any `[type.<name>]` resolves (needed to
+  //     read `fallbacks` and to resolve an arbitrary `--game` type).
   for (const std::string &f : files) {
     std::string owner;
     if (classify_data_path(f, owner) != SE1_DATA_PROFILE) continue;
     merge_file(f);
     toml::parse_result r = toml::parse_file(f);
-    if (const toml::table *gt = r ? r.table()["game"].as_table() : NULL) {
+    if (const toml::table *gt = r ? r.table()["type"].as_table() : NULL) {
       for (auto &&[k, v] : *gt) _gameDirs[to_lower(std::string(k.str()))] = f.substr(0, f.find_last_of('/'));
     }
   }
@@ -341,10 +342,10 @@ void SE_ConfigLoad(void) {
     else merge_file(f);
   }
 
-  // 2. + 3. User overrides for the active game.
+  // 2. + 3. User overrides for the active game (its install, else its type).
   std::string dir = config_dir();
   merge_user_config(dir + "/config.toml");
-  merge_file(dir + "/" + std::string(id ? id : "") + ".toml");
+  merge_file(dir + "/" + std::string(SE_GameConfigName()) + ".toml");
 }
 
 std::string SE_ConfigDump(void) {
@@ -400,20 +401,24 @@ std::vector<std::string> SE_ConfigDataDirs(void) {
   return dirs;
 }
 
-std::vector<std::string> SE_ConfigGameIds(void) {
+// the names of the tables under [<root>], as written
+static std::vector<std::string> table_names(const char *root) {
   std::vector<std::string> ids;
-  if (const toml::table *gt = _merged["game"].as_table()) {
+  if (const toml::table *gt = _merged[root].as_table()) {
     for (auto &&[k, v] : *gt) if (v.is_table()) ids.push_back(std::string(k.str()));
   }
   return ids;
 }
 
-bool SE_ConfigResolveGame(const char *name, Se1GameProfile &out) {
-  if (name == NULL || name[0] == 0) return false;
-  toml::node *g = _merged.get("game");
-  if (g == NULL || !g->is_table()) return false;
-  toml::table &gt = *g->as_table();
+std::vector<std::string> SE_ConfigGameIds(void) { return table_names("game"); }
+std::vector<std::string> SE_ConfigTypeIds(void) { return table_names("type"); }
 
+// [<root>.<name>], by exact name first, then case-insensitively
+static toml::table *find_named(const char *root, const char *name) {
+  if (name == NULL || name[0] == 0) return NULL;
+  toml::node *g = _merged.get(root);
+  if (g == NULL || !g->is_table()) return NULL;
+  toml::table &gt = *g->as_table();
   toml::node *n = gt.get(name);
   if (n == NULL || !n->is_table()) {
     std::string want = to_lower(name);
@@ -421,31 +426,89 @@ bool SE_ConfigResolveGame(const char *name, Se1GameProfile &out) {
       if (v.is_table() && to_lower(std::string(k.str())) == want) { n = &v; break; }
     }
   }
-  if (n == NULL || !n->is_table()) return false;
+  return (n != NULL && n->is_table()) ? n->as_table() : NULL;
+}
 
-  toml::table &t = *n->as_table();
-  out.id = t.at_path("id").value_or(std::string(name));
-  out.moduleSuffix = t.at_path("module_suffix").value_or(std::string());
-  out.dataTestFile = t.at_path("data_test_file").value_or(std::string());
-  out.modext = t.at_path("modext").value_or(std::string());
-  out.gameName = t.at_path("game_name").value_or(std::string());
-  out.firstLevel = t.at_path("first_level").value_or(std::string());
-  out.introLevel = t.at_path("intro_level").value_or(std::string());
-  out.techTestLevel = t.at_path("tech_test_level").value_or(std::string());
-  out.trainingLevel = t.at_path("training_level").value_or(std::string());
-  if (auto *arr = t.at_path("base_gro").as_array()) {
-    for (auto &&e : *arr) if (auto s = e.value<std::string>()) out.baseGro.push_back(*s);
+static void read_strings(const toml::table &t, const char *key, std::vector<std::string> &out) {
+  if (auto *arr = t.at_path(key).as_array()) {
+    for (auto &&e : *arr) if (auto s = e.value<std::string>()) out.push_back(*s);
   }
-  if (auto *arr = t.at_path("fallbacks").as_array()) {
-    for (auto &e : *arr)
-      if (auto s = e.value<std::string>()) out.fallbacks.push_back(to_lower(*s));
-  }
-  if (out.fallbacks.empty()) {   // compat: single-string `inherits` / `base`
-    std::string one = t.at_path("inherits").value_or(std::string());
-    if (one.empty()) one = t.at_path("base").value_or(std::string());
-    if (!one.empty()) out.fallbacks.push_back(to_lower(one));
-  }
+}
+
+// the type keys of `t` over `out` (keys `t` doesn't set are kept)
+static void read_type_keys(const toml::table &t, Se1GameProfile &out) {
+  out.moduleSuffix  = t.at_path("module_suffix").value_or(out.moduleSuffix);
+  out.dataTestFile  = t.at_path("data_test_file").value_or(out.dataTestFile);
+  out.modext        = t.at_path("modext").value_or(out.modext);
+  out.gameName      = t.at_path("game_name").value_or(out.gameName);
+  out.firstLevel    = t.at_path("first_level").value_or(out.firstLevel);
+  out.introLevel    = t.at_path("intro_level").value_or(out.introLevel);
+  out.techTestLevel = t.at_path("tech_test_level").value_or(out.techTestLevel);
+  out.trainingLevel = t.at_path("training_level").value_or(out.trainingLevel);
+  std::vector<std::string> gro;
+  read_strings(t, "base_gro", gro);
+  if (!gro.empty()) out.baseGro = gro;
+}
+
+bool SE_ConfigResolveType(const char *name, Se1GameProfile &out) {
+  toml::table *pt = find_named("type", name);
+  if (pt == NULL) return false;
+  toml::table &t = *pt;
+  out = Se1GameProfile();
+  out.id = to_lower(t.at_path("id").value_or(std::string(name)));
+  read_type_keys(t, out);
+  std::vector<std::string> fb;
+  read_strings(t, "fallbacks", fb);
+  for (const std::string &f : fb) out.fallbacks.push_back(to_lower(f));
   return true;
+}
+
+// `~/` at the start of a path is the home directory
+static std::string expand_home(const std::string &p) {
+  if (p.size() < 2 || p[0] != '~' || p[1] != '/') return p;
+  const char *home = getenv("HOME");
+  return (home != NULL) ? std::string(home) + p.substr(1) : p;
+}
+
+bool SE_ConfigResolveGame(const char *name, Se1GameProfile &out, const char *typeOverride,
+                          std::string *pstrError) {
+  toml::table *pi = find_named("game", name);
+  if (pi == NULL) {
+    if (pstrError != NULL) *pstrError = std::string("unknown game '") + name + "'";
+    return false;
+  }
+  toml::table &inst = *pi;
+  const std::string type = (typeOverride != NULL && typeOverride[0] != 0)
+                         ? std::string(typeOverride) : inst.at_path("type").value_or(std::string());
+  if (type.empty()) {
+    if (pstrError != NULL) *pstrError = std::string("game '") + name + "' has no `type`";
+    return false;
+  }
+  if (!SE_ConfigResolveType(type.c_str(), out)) {
+    if (pstrError != NULL) *pstrError = std::string("game '") + name + "': unknown game type '" + type + "'";
+    return false;
+  }
+  // the install may set any of its type's keys for itself
+  read_type_keys(inst, out);
+  out.install = name;
+  std::vector<std::string> v;
+  read_strings(inst, "folders", v);
+  for (const std::string &f : v) out.folders.push_back(expand_home(f));
+  v.clear();
+  read_strings(inst, "gro", v);
+  for (const std::string &f : v) out.gro.push_back(expand_home(f));
+  return true;
+}
+
+std::string SE_ConfigGetGameString(const char *key) {
+  if (key == NULL || key[0] == 0) return "";
+  const char *id = SE_GetGameInfo().id;
+  std::string str = _merged.at_path(std::string("game.") + SE_GameConfigName() + "." + key)
+                       .value_or(std::string());
+  if (str.empty() && id != NULL && id[0] != 0) {
+    str = _merged.at_path(std::string("type.") + id + "." + key).value_or(std::string());
+  }
+  return str;
 }
 
 // --- Per-level fixups -------------------------------------------------------
@@ -875,8 +938,7 @@ bool SE_ConfigGetUiDefault(const char *screen, Se1UiPreset &out) {
   if (screen == NULL || screen[0] == 0) return false;
   const char *id = SE_GetGameInfo().id;
   if (id == NULL || id[0] == 0) return false;
-  std::string want = _merged.at_path(std::string("game.") + id + "." + screen)
-                         .value_or(std::string());
+  std::string want = SE_ConfigGetGameString(screen);
   if (!want.empty()) return SE_ConfigGetUiPreset(screen, want.c_str(), out);
   // Unnamed: the preset called after the game, else after the first game up its
   // `fallbacks` chain that has one (TSE draws TFE's credits without saying so).
@@ -941,12 +1003,9 @@ void SE_ConfigListUiPresets(const char *screen, std::vector<std::string> &out) {
 void SE_ConfigGetCompModelFloor(std::string &model, std::string &texture) {
   model = "Models\\Computer\\Floor.mdl";
   texture = "Models\\Computer\\Floor.tex";
-  const char *id = SE_GetGameInfo().id;
-  if (id == NULL || id[0] == 0) return;
-  std::string base = std::string("game.") + id + ".";
-  std::string m = _merged.at_path(base + "floor_model").value_or(std::string());
+  std::string m = SE_ConfigGetGameString("floor_model");
   if (!m.empty()) model = m;
-  std::string tx = _merged.at_path(base + "floor_texture").value_or(std::string());
+  std::string tx = SE_ConfigGetGameString("floor_texture");
   if (!tx.empty()) texture = tx;
 }
 

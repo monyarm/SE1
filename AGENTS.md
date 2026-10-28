@@ -13,7 +13,7 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   Per-game code is an **overlay** under `Sources/**/Sam1/<GAME>/`
   (e.g. `Entities/Sam1/TSE/`); build = base + overlay, file-level shadowing.
 - `games/` — game data: `games/base/`, `games/Sam1/{TFE,TSE}/game.toml`
-  (`[game.tfe]` / `[game.tse]`), plus per-game `fixups.toml` and `netricsa/models/`.
+  (the game types `[type.tfe]` / `[type.tse]`), plus per-game `fixups.toml` and `netricsa/models/`.
 - `tools/` — dev harness only (`check.sh`, `smoke.sh`, `hudcmp.sh`, `run.sh`, `se1-env.sh`,
   `golden-ids.py`, `classify-entities.py`, `extract-compmodels.py`, `record-demo.sh`,
   `demo-hits.py`, `save-test.sh`, `xvfb.sh`, and the test demos in `demos/`). Engine/tool
@@ -75,17 +75,20 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   only picks the exe's default profile — **one configure emits both games' modules**.
 
 ## The `SE1` binary / game model
-- Selection: positional token or `--game <name>` → resolves a `[game.<name>]` config table
-  (case-insensitive); else detection, which scores every profile's `modext` (the
-  `ModEXT.txt` marker, `MP` for retail TSE, not our module suffix `TSE`) and
-  `data_test_file`. No match or a tie stops and asks for `--game`.
-  **No game name is special-cased in code** — `tfe`/`tse` are ordinary shipped config.
-- Content: ordered **last-wins** VFS — `--folder <dir>` (recursive, includes `*.gro`, then
-  the folder's loose files) and `--gro <file>`; default root = detected install else the
-  current directory. Archives and folders share one rank (list position), see
+- Selection (`Engine/Game/Se1Startup.h`, shared by SE1 and the tools): `--game <type>` is
+  the **game type**, a shipped `[type.<type>]` (what used to be hardcoded conditionals);
+  a positional name is a **game**, an install in the user config, `[game.<name>]`, with
+  its `type`, data `folders` (load order), `gro` archives and its own settings. With
+  neither, detection scores every type's `modext` (the `ModEXT.txt` marker, `MP` for
+  retail TSE, not our module suffix `TSE`) and `data_test_file`; no match or a tie stops
+  and asks for `--game`. **No game name is special-cased in code** — `tfe`/`tse` are
+  ordinary shipped config.
+- Content: ordered **last-wins** VFS — the game's `folders`/`gro`, then `--folder <dir>`
+  (recursive, includes `*.gro`, then the folder's loose files) and `--gro <file>`; with
+  none, the current directory. Archives and folders share one rank (list position), see
   `SE_VfsFindLoose` / `UNZIPGetFilePriority`.
 - Config: TOML at `${XDG_CONFIG_HOME:-~/.config}/SE1/` (`config.toml` with `[game.<name>]`,
-  plus `<game>.toml`); `autoexec` runs once.
+  plus `<name>.toml`, the install's name else the type's); `autoexec` runs once.
 - Lua: `Sources/Engine/Script/Se1Lua.h` (LuaJIT or PUC Lua 5.1.5, one 5.1 dialect, sol2,
   sandbox only). Scripts are found by relative path in the content VFS, then the
   game's `games/` dirs (its own, its `fallbacks`, the family folder such as `games/Sam1`,
@@ -99,7 +102,7 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   engine's own generator, so a script gives the same result on both VMs and every
   machine; gameplay data (`ammo.lua`) depends on that.
 - Scriptable self-checks (early-exit flags): `--print-game-info`, `--list-content`, `--lua-selftest`,
-  `--dump-config`.
+  `--dump-config`, `--render-selftest` (offscreen render and readback; needs a display).
 
 ## Hard constraints (violating these corrupts saved content)
 - **Entity class IDs are frozen.** Every `.es` starts with a numeric class ID; property IDs

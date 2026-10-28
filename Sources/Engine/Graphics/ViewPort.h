@@ -26,23 +26,16 @@ with this program; if not, write to the Free Software Foundation, Inc.,
  *  ViewPort
  */
 
-/* rcg !!! FIXME: This will need to go away. */
-#ifdef PLATFORM_WIN32
-class CTempDC {
-public:
-  HDC hdc;
-  HWND hwnd;
-  CTempDC(HWND hWnd);
-  ~CTempDC(void);
-};
-#endif
-
 // base abstract class for viewport
 class ENGINE_API CViewPort {
 public:
 // implementation
-  HWND vp_hWnd;                 // canvas (child) window
+  HWND vp_hWnd;                 // canvas: the SDL_Window, NULL on a host surface
   HWND vp_hWndParent;           // window of the viewport
+  class CHostSurface *vp_phsHost; // host surface drawn on instead of an SDL window, or NULL
+  BOOL vp_bOffscreen;           // renders into vp_ulFBO (a work canvas), never swapped
+  BOOL vp_bOwnsWindow;          // vp_hWndParent is a hidden window made for it
+  ULONG vp_ulFBO, vp_ulColorRB, vp_ulDepthRB; // the offscreen framebuffer, made on first use
   CRaster vp_Raster;            // the used Raster
 
   INDEX vp_ctDisplayChanges;    // number of display driver
@@ -54,6 +47,9 @@ public:
 // interface
   /* Constructor for given window. */
   CViewPort(PIX pixWidth, PIX pixHeight, HWND hWnd);
+  /* Constructor for a host surface (phs, hWnd NULL) or, with bOffscreen, a framebuffer
+     drawn with the context of the SDL window hWnd or of phs. */
+  CViewPort(PIX pixWidth, PIX pixHeight, HWND hWnd, class CHostSurface *phs, BOOL bOffscreen);
 	/* Destructor. */
   ~CViewPort(void);
 

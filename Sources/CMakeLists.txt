@@ -1123,6 +1123,7 @@ set(ENGINE_SRCS
     ${ENGINE_ENTITIES_CPP}
     Engine/Engine.cpp
     Engine/Game/Se1GameInfo.cpp
+    Engine/Game/Se1Startup.cpp
     Engine/Game/Se1Vfs.cpp
     Engine/Game/Se1Config.cpp
     Engine/Script/Se1Lua.cpp
@@ -1189,8 +1190,8 @@ set(ENGINE_SRCS
     Engine/Math/TextureMapping.cpp
     Engine/Math/Geometry.cpp
     Engine/Math/Projection.cpp
-    #Engine/Math/Object3D_IO.cpp  # Exploration 3D support.
-    #Engine/Models/EditModel.cpp
+    Engine/Math/Object3D_IO.cpp
+    Engine/Models/EditModel.cpp
     Engine/Models/Model.cpp
     Engine/Models/RenderModel_View.cpp
     Engine/Models/Normals.cpp
@@ -1463,6 +1464,8 @@ if(TARGET SeriousSam AND TARGET ${ENGINELIB})
   endforeach()
   se1_test(dump-config binary ${_se1_tests}/selfcheck.sh --dump-config)
   se1_test(lua-selftest binary ${_se1_tests}/selfcheck.sh --lua-selftest)
+  se1_test(render-selftest binary ${_se1_tests}/render-selftest.sh)
+  se1_test(startup binary ${_se1_tests}/startup.sh)
   se1_test(dump-config-bogus binary ${_se1_tests}/dump-config-bogus.sh)
   se1_test(ui-presets binary ${_se1_tests}/ui-presets.sh)
   # the data runs one at a time: each starts the game on a private X server

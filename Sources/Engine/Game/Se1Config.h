@@ -9,10 +9,17 @@
 #include <string>
 #include <vector>
 
-// A game as defined by the merged configuration. Game names are config data,
-// not code: every game lives under a `[game.<name>]` table.
+// A game as the merged configuration defines it. Names are config data, not code:
+//   - a game type is a shipped `[type.<name>]` (games/**/game.toml): what the code
+//     once had as conditionals (module suffix, markers, levels, `fallbacks`);
+//   - a game is an install, a user `[game.<name>]`: its `type`, its data `folders`
+//     (load order, base game first), its `gro` archives and its own settings, which
+//     may also set any of its type's keys.
 struct Se1GameProfile {
-  std::string id;
+  std::string id;             // the game type
+  std::string install;        // the install's name, "" for a bare type
+  std::vector<std::string> folders; // the install's content folders, in load order
+  std::vector<std::string> gro;     // the install's extra archives, in load order
   std::string moduleSuffix;
   std::string dataTestFile;
   std::string modext;         // `modext`: the ModEXT.txt marker an install of it carries
@@ -26,30 +33,42 @@ struct Se1GameProfile {
 };
 
 // Loads the merged SE1 configuration:
-//   1. every shipped games/**/game.toml profile (so any [game.<name>] exists)
+//   1. every shipped games/**/game.toml game type (so any [type.<name>] exists)
 //   2. user $XDG_CONFIG_HOME/SE1/config.toml ([general], then [game.<name>])
-//   3. user $XDG_CONFIG_HOME/SE1/<game>.toml (runtime settings)
-// Later layers win. Missing or malformed files are ignored. `<game>` is the
-// active game id from SE_GetGameInfo().
+//   3. user $XDG_CONFIG_HOME/SE1/<name>.toml (runtime settings)
+// Later layers win. Missing or malformed files are ignored. `<name>` is the
+// active install, else the active game type (SE_GameConfigName).
 ENGINE_API void SE_ConfigLoad(void);
 
 // The merged configuration rendered as TOML text.
 ENGINE_API std::string SE_ConfigDump(void);
 
-// Returns the string at a dotted key (e.g. "game.tfe.id"), or "" if absent.
+// Returns the string at a dotted key (e.g. "type.tfe.id"), or "" if absent.
 ENGINE_API std::string SE_ConfigGetString(const char *key);
 
-// Resolves a game name to its config, case-insensitively (exact key first, then
-// a case-insensitive scan of [game]). Returns false if the name is undefined.
-ENGINE_API bool SE_ConfigResolveGame(const char *name, Se1GameProfile &out);
+// A key of the active game: its install's `[game.<name>]` (or the settings table of
+// its type's name), else its `[type.<type>]`; "" if neither sets it.
+ENGINE_API std::string SE_ConfigGetGameString(const char *key);
+
+// Resolves a game type, case-insensitively (exact key first, then a scan of [type]).
+// Returns false if no type has that name.
+ENGINE_API bool SE_ConfigResolveType(const char *name, Se1GameProfile &out);
+
+// Resolves an install: its `[game.<name>]` over its `type` (or typeOverride, from
+// --game). Returns false, with the reason in *pstrError, if the name is undefined, it
+// has no type or the type is unknown.
+ENGINE_API bool SE_ConfigResolveGame(const char *name, Se1GameProfile &out,
+                                     const char *typeOverride = NULL, std::string *pstrError = NULL);
 
 // The shipped data directories of the active game, highest priority first: its
 // own (where its game.toml is), those of its `fallbacks` chain, the folders those
 // sit in below games/ (games/Sam1), then games/base.
 ENGINE_API std::vector<std::string> SE_ConfigDataDirs(void);
 
-// The names of every `[game.<name>]` in config, as written.
+// The names of every `[game.<name>]` (installs) in config, as written.
 ENGINE_API std::vector<std::string> SE_ConfigGameIds(void);
+// The names of every `[type.<name>]` (game types), as written.
+ENGINE_API std::vector<std::string> SE_ConfigTypeIds(void);
 
 // Per-level illumination/texture fixups, shipped as data under games/ (see
 // games/Sam1/TFE/fixups.toml) and driven by a generic pass in the game code.

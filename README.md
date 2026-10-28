@@ -20,11 +20,11 @@ behaviour is selected at **runtime** from a `GameInfo` profile.
   and it loads the right game, content, code modules and config. TSE is built from the
   same tree through an overlay (`Sources/Entities/Sam1/TSE/` etc.); the module suffix
   (`TFE` / `TSE`, from the profile's `module_suffix`) is applied at runtime.
-- **Runtime game selection + detection.** `--game <name>` (or a positional token) names
-  a game **defined in config**: the selection path resolves it through the
-  `[game.<name>]` table and special-cases no game name. With neither, the game is
-  detected from each profile's markers (`modext`, `data_test_file`); there is no
-  built-in game table.
+- **Runtime game selection + detection.** A positional name is a **game**, an install
+  defined in your config (`[game.<name>]`: its game type, data folders, archives and
+  settings); `--game <type>` is the **game type**, a shipped `[type.<type>]` (what used
+  to be compile-time conditionals). With neither, the type is detected from each type's
+  markers (`modext`, `data_test_file`); no game name is special-cased in code.
 - **Ordered content VFS.** `--folder <dir>` (recursive, repeatable) and `--gro <file>`
   (repeatable) build a last-wins content stack; when no `--folder`/`--gro` is given, the
   current directory is the content root. A folder serves its loose files too (ranked
@@ -42,13 +42,14 @@ is tracked in [`docs/TODO.md`](docs/TODO.md).
 ## Usage
 
 ```
-SE1 [game] [--game <name>] [--folder <dir>] [--gro <file>] [--print-game-info]
+SE1 [game] [--game <type>] [--folder <dir>] [--gro <file>] [--print-game-info]
     [--list-content] [--dump-config] [--dedicated <config>]
 ```
 
 | Flag | Meaning |
 | --- | --- |
-| `[game]` / `--game <name>` | Select a game defined in config (`--game` wins over the positional token). |
+| `[game]` | Run a game defined in your config: `[game.<name>]` (an install). |
+| `--game <type>` | The game type (`[type.<type>]`, e.g. `tfe`, `tse`); over the game's own `type`. |
 | `--folder <dir>` | Add a content root (recursive, includes `*.gro`); repeatable, later wins. |
 | `--gro <file>` | Add a single `.gro` archive; repeatable, later wins. |
 | `--print-game-info` | Print `game=`, `moduleSuffix=`, `dataTestFile=` and exit. |
@@ -56,7 +57,7 @@ SE1 [game] [--game <name>] [--folder <dir>] [--gro <file>] [--print-game-info]
 | `--dump-config` | Print the merged config as TOML and exit. |
 | `--dedicated <config>` | Run a dedicated server (no window, sound or input) from `Scripts/Dedicated/<config>/`. |
 
-Detection when no game is named: every `[game.<name>]` profile is scored against the
+Detection when neither a game nor `--game` is given: every `[type.<name>]` is scored against the
 install. `ModEXT.txt` holding the profile's `modext` scores 2 (TSE: `MP`), and its
 `data_test_file` existing scores 1 (`1_00_music.gro` for TFE, `SE1_00_Levels.gro` for
 TSE). The single best match wins. No match, or a tie, stops with a message asking for
@@ -78,8 +79,8 @@ TSE). The single best match wins. No match, or a tie, stops with a message askin
 /CMakeLists.txt
 /games/                       data + config + UI (overlay: base -> franchise -> game)
   base/game.toml              shared engine defaults
-  Sam1/TFE/game.toml          TFE profile ([game.tfe])
-  Sam1/TSE/game.toml          TSE profile ([game.tse])
+  Sam1/TFE/game.toml          TFE game type ([type.tfe])
+  Sam1/TSE/game.toml          TSE game type ([type.tse])
 /README.md  /docs
 ```
 
@@ -87,14 +88,25 @@ TSE). The single best match wins. No match, or a tie, stops with a message askin
 
 TOML at `~/.config/SE1/`, merged (later wins):
 
-1. the shipped `games/**/game.toml` profiles (the built-in `[game.tfe]` / `[game.tse]`
-   tables are just default config — the game *selection* path special-cases no game
-   name, and detection scores these profiles' markers);
-2. `config.toml` — `[general]` then the `[game.<name>]` tables;
-3. `<game>.toml` — runtime-saved settings for the active game.
+1. the shipped `games/**/game.toml` game types (`[type.tfe]` / `[type.tse]` are just
+   default config — selection special-cases no name, and detection scores their markers);
+2. `config.toml` — `[general]` then the `[game.<name>]` tables, your games:
+
+   ```toml
+   [game.mytse]
+   type = "tse"                                  # the game type
+   folders = ["~/Games/TSE", "~/Mods/MyMod"]     # content in load order, base game first
+   gro = ["~/Mods/extra.gro"]                    # extra archives after them
+   hud = "TFE"                                   # its own settings, and any of its type's keys
+   ```
+
+   `SE1 mytse` runs it; `--folder`/`--gro` add content on top. A `[game.<type>]` with no
+   `type` holds the settings of a bare `--game <type>` run;
+3. `<name>.toml` — runtime-saved settings for the active game (its install name, else
+   its type), and `<name>-content.toml` its saved content order.
 
 `autoexec` (console commands/cvars run once after load) is read from the active game's
-table, falling back to `[general]`. Command-line flags override everything.
+table, then its type's, falling back to `[general]`. Command-line flags override everything.
 
 ## Documentation
 

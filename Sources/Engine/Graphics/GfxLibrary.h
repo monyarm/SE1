@@ -123,6 +123,10 @@ public:
   INDEX gl_ctMaxStreams;              // maximum number of streams
   DWORD gl_dwVertexShader;
 
+  // a host application's GL (an editor): its offscreen surface and loader, else NULL
+  class CHostSurface *gl_phsHostContext;
+  void *(*gl_pfnHostGetProcAddress)(const char *strName);
+
   // OpenGL info
   HGLRC    go_hglRC;                  // rendering context
   CTString go_strExtensions;          // reported extensions
@@ -165,7 +169,6 @@ private:
   void StopDisplayMode(void);
 
   // OpenGL specific
-  void *OGL_GetProcAddress(const char *procname); // rcg10112001
   BOOL InitDriver_OGL( BOOL b3Dfx=FALSE);  // DLL init and function call adjustments
   void EndDriver_OGL(void);
   void PlatformEndDriver_OGL(void); // rcg10112001
@@ -233,7 +236,16 @@ public:
     return FALSE;
   };
 
+  void *OGL_GetProcAddress(const char *procname); // rcg10112001
+  void DeleteOffscreen_OGL( CViewPort *pvp);       // free an offscreen viewport's framebuffer
+
+  // Draws through a host application's GL instead of SDL windows: the host owns the one
+  // context, shared by all its surfaces; phsContext is a surface it is current on when
+  // nothing else is (for work canvases). Call before SetDisplayMode/ResetDisplayMode.
+  void SetHostGL( class CHostSurface *phsContext, void *(*pfnGetProcAddress)(const char *strName));
+
   // canvas functions
+  void CreateHostCanvas( class CHostSurface *phs, CViewPort **ppvpNew, CDrawPort **ppdpNew); // Create a canvas on a host surface
   void CreateWindowCanvas( void *hWnd, CViewPort **ppvpNew, CDrawPort **ppdpNew);   // Create a new window canvas
   void DestroyWindowCanvas( CViewPort *pvpOld);                                     // Destroy a window canvas
   void CreateWorkCanvas( PIX pixWidth, PIX pixHeight, CDrawPort **ppdpNew);         // Create a work canvas
@@ -316,6 +328,11 @@ ENGINE_API extern CTexParams _tpGlobal[GFX_MAXTEXUNITS];
 ENGINE_API extern CGfxLibrary *_pGfx;
 // forced texture upload quality (0 = default, 16 = force 16-bit, 32 = force 32-bit)
 ENGINE_API extern INDEX _iTexForcedQuality;
+
+// Renders into two work canvases in turn and reads them back: 0 if each holds its own
+// colour, else 1 after saying why. Needs the OpenGL API started (SetDisplayMode/
+// ResetDisplayMode) and, without a host GL, SDL video.
+ENGINE_API INDEX SE_RenderSelfTest(void);
 
 #endif  /* include-once check. */
 
