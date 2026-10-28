@@ -124,6 +124,13 @@ merged into one `Sources/` and deleted — do not reintroduce them.
 - **DirectX/Direct3D removed** — graphics is SDL2 + OpenGL (Vulkan is future).
 
 ## Gotchas
+- **Never leave a shell that can run forever.** To wait for a long job (`check.sh`, a
+  demo run), run the job itself in the background and wait for it to exit; don't start
+  a second shell that polls for it. If a poll loop can't be avoided, give it a hard
+  bound (`timeout 900 sh -c 'until …; do sleep 3; done'`) and never test with
+  `pgrep -f '<pattern>'` from a shell whose own command line contains that pattern: it
+  matches itself and never ends. Before finishing, list what you started
+  (`ps -u $USER -o pid,etime,args`) and kill leftovers by PID (never `pkill -f`).
 - **Never hand-edit or commit generated files** (they are gitignored and regenerate during
   the build): ECC output (`Sources/Entities*/*.h|cpp`), Bison/Flex (`**/Parser.*`,
   `**/Scanner.cpp`, `Sources/Engine/Ska/smcPars*`).
