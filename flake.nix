@@ -3,6 +3,13 @@
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
+  # the se1 Cachix cache, which CI fills: nix offers it on the first build (accept it,
+  # or add both lines to your nix.conf)
+  nixConfig = {
+    extra-substituters = [ "https://se1.cachix.org" ];
+    extra-trusted-public-keys = [ "se1.cachix.org-1:62voFUqUukx/HoAv8iNzP8INfsCMknQ+d8JTG1aJ/b0=" ];
+  };
+
   outputs =
     { self, nixpkgs }:
     let
