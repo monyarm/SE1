@@ -272,6 +272,13 @@ plan. Ordered roughly by the recommended implementation sequence.
 
 ## Network consistency
 
+- **Bit-identical floats on every platform.** Gameplay is built without -ffast-math and
+  without FMA contraction so builds agree (see `Sources/CMakeLists.txt`). libm still
+  differs: `sin`, `cos`, `pow` and friends come from glibc, the MinGW CRT or macOS's
+  libm and can differ in the last bit, which breaks lockstep co-op between them.
+  Gameplay code could use one portable implementation (e.g. a vendored correctly
+  rounded libm) instead. If multiplayer ever moves off lockstep, -ffast-math could be
+  reconsidered.
 - **Retire the file CRC check.** A joining client sends CRCs of the files the
   session uses, the entity and game modules included (`CRCT_AddFile_t`,
   `CEntityClass::AddToCRCTable`). Module binaries differ per platform and compiler,
