@@ -5,7 +5,6 @@ project(SeriousEngine)
 
 # Use system SDL2 is on by default
 option(USE_SYSTEM_SDL2 "Use systems sdl2 development files" On)
-option(USE_SYSTEM_ZLIB "Use systems zlib development files" On)
 option(USE_CCACHE "Set to ON to use ccache if present in the system" ${USE_CCACHE})
 option(USE_SYSTEM_INSTALL "Install to systems directories" Off)
 
@@ -50,14 +49,8 @@ else()
     endif()
 endif()
 
-if(USE_SYSTEM_ZLIB)
-    find_package(ZLIB REQUIRED)
-    if(ZLIB_FOUND)
-        include_directories(${ZLIB_INCLUDE_DIRS})
-    else()
-        message(FATAL_ERROR "Error! USE_SYSTEM_ZLIB is set but neccessary developer files are missing")
-    endif()
-endif()
+find_package(ZLIB REQUIRED)
+include_directories(${ZLIB_INCLUDE_DIRS})
 
 
 # Set up some sanity stuff...

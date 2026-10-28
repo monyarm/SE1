@@ -33,7 +33,6 @@ endif()
 
 # Use system SDL2 is on by default
 option(USE_SYSTEM_SDL2 "Use systems sdl2 development files" On)
-option(USE_SYSTEM_ZLIB "Use systems zlib development files" On)
 option(USE_CCACHE "Set to ON to use ccache if present in the system" ${USE_CCACHE})
 option(USE_SYSTEM_INSTALL "Install to systems directories" Off)
 
@@ -78,16 +77,8 @@ else()
     endif()
 endif()
 
-if(USE_SYSTEM_ZLIB)
-    find_package(ZLIB REQUIRED)
-    if(ZLIB_FOUND)
-        include_directories(${ZLIB_INCLUDE_DIRS})
-    else()
-        message(FATAL_ERROR "Error! USE_SYSTEM_ZLIB is set but neccessary developer files are missing")
-    endif()
-else()
-    add_definitions(-DSE1_ZLIB=1)
-endif()
+find_package(ZLIB REQUIRED)
+include_directories(${ZLIB_INCLUDE_DIRS})
 
 option(USE_ASM "Use ASM code" TRUE)
 if (USE_ASM)
@@ -1058,22 +1049,6 @@ else()
  )
 endif()
 
-set(ZLIB_SRCS "")
-if(NOT USE_SYSTEM_ZLIB)
-    set(ZLIB_SRCS
-        Engine/zlib/inflate.c
-        Engine/zlib/adler32.c
-        Engine/zlib/infblock.c
-        Engine/zlib/inffast.c
-        Engine/zlib/inftrees.c
-        Engine/zlib/trees.c
-        Engine/zlib/compress.c
-        Engine/zlib/zutil.c
-        Engine/zlib/deflate.c
-        Engine/zlib/infcodes.c
-        Engine/zlib/infutil.c
-        Engine/zlib/uncompr.c)
-endif()
 
 set(ENGINE_SAFEMATH_SRCS
     Engine/Brushes/Brush.cpp
@@ -1271,7 +1246,6 @@ set(ENGINE_SRCS
     Engine/World/WorldEditingProfile.cpp
     Engine/World/WorldIO.cpp
     ${ADDITIONAL_ENGINE_SRCS}
-    ${ZLIB_SRCS}
 )
 set(ENGINELIB "Engine${DEBUGSUFFIX}")
 add_library(${ENGINELIB} SHARED
