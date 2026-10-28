@@ -1454,7 +1454,11 @@ if(SE1_PART_EDITORS)
     Tools/EditorKit/EdContent.cpp
     Tools/EditorKit/EdPrefs.cpp
     Tools/EditorKit/EdUtil.cpp
+    Tools/EditorKit/EdTextureView.cpp
+    Tools/EditorKit/EdFileRequester.cpp
+    Tools/EditorKit/EngineGui.cpp
   )
+  se1_embed(EditorKit EngineGui "${SERIOUS_TREE_ROOT}/Sources/Tools/EditorKit/EngineGui.xrc")
   target_include_directories(EditorKit PUBLIC "${SERIOUS_TREE_ROOT}/Sources/Tools")
   target_link_libraries(EditorKit PUBLIC se1_wx ${ENGINELIB})
   target_compile_definitions(EditorKit PRIVATE "SE1_BUILD_ID=\"${SE1_BUILD_ID}\"")
@@ -1590,6 +1594,12 @@ if(TARGET SeriousSam AND TARGET ${ENGINELIB})
       se1_test(editor-${_ed} editors ${_se1_tests}/editors.sh $<TARGET_FILE:${_ed}>)
     endif()
   endforeach()
+  # EditorKit on each game's content: the file requester's tree, the texture dialogs
+  if(TARGET EdKitTest)
+    foreach(_g tfe tse)
+      se1_test(editor-EdKitTest-${_g} data ${_se1_tests}/editors.sh $<TARGET_FILE:EdKitTest> ${_g})
+    endforeach()
+  endif()
   se1_test(dump-config-bogus binary ${_se1_tests}/dump-config-bogus.sh)
   se1_test(ui-presets binary ${_se1_tests}/ui-presets.sh)
   # the data runs one at a time: each starts the game on a private X server

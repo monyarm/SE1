@@ -74,7 +74,8 @@ an editor sees the base game and the mods a level uses in the game's load order:
 ```
 
 `--open` opens a document (repeatable); `--self-test` starts, renders each GL view
-once, checks it and quits. Each editor's Content dialog reorders and turns off the
+once, checks it and quits. File dialogs browse the game's content (every folder and
+archive of the load order as one tree) and return game-relative paths. Each editor's Content dialog reorders and turns off the
 game's content, saved where the game's own content menu saves it. Preferences go to
 `editors.toml` in the config directory. Ported so far: `RCon <host> <port>
 [password]`, the dedicated server's remote console.

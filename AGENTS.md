@@ -140,8 +140,11 @@ merged into one `Sources/` and deleted — do not reintroduce them.
 - `Sources/Tools/EditorKit/` is the base every editor builds on: `CEdApp` (the startup
   shared with SE1, `--open`, `--self-test`, `--version` through `ED_IMPLEMENT_APP`),
   `CEdCanvas` (a `wxGLCanvas` the engine renders into through `CHostSurface`; all
-  canvases share one context), `EdPrefs` (`editors.toml`), the Content dialog.
-  `EdKitTest` is its own check. Include `EditorKit.h` first: wx and `wx/glcanvas.h`
+  canvases share one context), `EdPrefs` (`editors.toml`), the Content dialog, and
+  the old EngineGui DLL's dialogs (`EngineGui.h`: `CEngineGUI`, the file requester
+  over the merged content with thumbnails, the texture creation dialogs).
+  `EdKitTest` is its own check (given a game, it also checks the requester and
+  texture dialogs on that game's content). Include `EditorKit.h` first: wx and `wx/glcanvas.h`
   must come before the engine (`gl_types.h` defers to the system GL header then).
 - Dialogs come from the old `.rc` files once, through `tools/rc2xrc.py`, into `.xrc`
   files that are then source (hand-edited, sizers where layouts should grow);

@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- converted from Tools/EngineGui/Graphics.rc by tools/rc2xrc.py, then edited by hand -->
+<resource xmlns="http://www.wxwidgets.org/wxxrc" version="2.5.3.0">
+  <object class="wxDialog" name="IDD_SELECT_MODE_DIALOG">
+    <title>Select full screen mode</title>
+    <size>144,168d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxStaticBox"><label>Current settings</label><pos>7,8d</pos><size>130,34d</size></object>
+    <object class="wxStaticBox"><label>New settings</label><pos>7,49d</pos><size>130,89d</size></object>
+    <object class="wxChoice" name="IDC_API"><pos>64,62d</pos><size>53,-1d</size></object>
+    <object class="wxChoice" name="IDC_RESOLUTIONS"><pos>64,81d</pos><size>52,-1d</size></object>
+    <object class="wxRadioButton" name="IDC_COLOR_DEFAULT"><label>Default</label><pos>80,101d</pos><size>48,8d</size><style>wxRB_GROUP</style></object>
+    <object class="wxRadioButton" name="IDC_COLOR_HIGH"><label>High Color</label><pos>80,112d</pos><size>48,8d</size></object>
+    <object class="wxRadioButton" name="IDC_COLOR_TRUE"><label>True Color</label><pos>80,122d</pos><size>48,10d</size></object>
+    <object class="wxButton" name="ID_TEST_BUTTON"><label>&amp;Test</label><pos>15,116d</pos><size>40,14d</size><default>1</default></object>
+    <object class="wxButton" name="wxID_OK"><label>&amp;Apply</label><pos>7,148d</pos><size>46,14d</size></object>
+    <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>89,148d</pos><size>48,14d</size></object>
+    <object class="wxStaticText" name="IDC_CURRENT_MODE"><label>W x H x BPP</label><pos>64,30d</pos><size>66,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>Display API:</label><pos>18,65d</pos><size>44,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>Resolution:</label><pos>21,84d</pos><size>35,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>Colors:</label><pos>52,101d</pos><size>22,8d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>Display mode:</label><pos>13,30d</pos><size>45,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>Display API:</label><pos>13,19d</pos><size>44,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_CURRENT_DRIVER"><label>OpenGL</label><pos>64,19d</pos><size>66,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_CREATE_EFFECT_TEXTURE">
+    <title>Create effect texture</title>
+    <size>296,192d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxChoice" name="IDC_MEX_SIZE"><pos>224,50d</pos><size>69,-1d</size></object>
+    <object class="wxStaticText"><label>Effect texture:</label><pos>3,7d</pos><size>44,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>Effect class:</label><pos>178,66d</pos><size>115,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxChoice" name="IDC_EFFECT_CLASS"><pos>178,75d</pos><size>115,-1d</size></object>
+    <object class="wxStaticText"><label>Width:</label><pos>176,34d</pos><size>21,8d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxChoice" name="IDC_PIX_WIDTH"><pos>198,32d</pos><size>31,-1d</size></object>
+    <object class="wxStaticText"><label>Height:</label><pos>236,34d</pos><size>23,8d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxChoice" name="IDC_PIX_HEIGHT"><pos>262,32d</pos><size>31,-1d</size></object>
+    <object class="wxStaticText"><label>Size (meters):</label><pos>178,53d</pos><size>46,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="unknown" name="IDC_TEXTURE_PREVIEW_WINDOW"><pos>3,32d</pos><size>170,157d</size></object>
+    <object class="wxStaticText"><label>Base texture:</label><pos>3,18d</pos><size>48,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxButton" name="ID_BROWSE_BASE"><label>&amp;...</label><pos>273,17d</pos><size>19,12d</size></object>
+    <object class="wxCheckBox" name="IDC_CHEQUERED_ALPHA"><label>&amp;Chequered background</label><pos>183,180d</pos><size>87,10d</size></object>
+    <object class="wxStaticText"><label>Effect</label><pos>178,90d</pos><size>115,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxChoice" name="IDC_EFFECT_TYPE"><pos>178,99d</pos><size>115,-1d</size></object>
+    <object class="wxButton" name="ID_REMOVE_ALL_EFFECTS"><label>Remove &amp;FX</label><pos>182,160d</pos><size>50,14d</size></object>
+    <object class="wxButton" name="ID_CREATE"><label>C&amp;reate</label><pos>182,140d</pos><size>50,14d</size><default>1</default></object>
+    <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>239,160d</pos><size>50,14d</size></object>
+    <object class="wxStaticText" name="IDC_BASE_TEXTURE_NAME"><label>Textures\Effect\Bases\WaterBase01.tex</label><pos>49,18d</pos><size>218,10d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_CREATED_TEXTURE_NAME"><label>Textures\Effects\Water01.tex</label><pos>49,6d</pos><size>243,10d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxButton" name="ID_CREATE_AS"><label>Create &amp;As</label><pos>239,140d</pos><size>50,14d</size></object>
+    <object class="wxStaticText" name="IDC_REND_SPEED"><label>Rendering speed: 0000</label><pos>182,120d</pos><size>86,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_CREATE_ANIMATED_TEXTURE">
+    <title>Create animated texture using script</title>
+    <size>343,204d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxTextCtrl" name="IDC_EDIT_SCRIPT"><pos>178,27d</pos><size>162,138d</size><style>wxTE_MULTILINE|wxTE_PROCESS_ENTER</style></object>
+    <object class="wxButton" name="ID_REFRESH_TEXTURE"><label>Re&amp;fresh</label><pos>178,187d</pos><size>50,14d</size></object>
+    <object class="unknown" name="IDC_TEXTURE_PREVIEW_WINDOW"><pos>3,27d</pos><size>170,157d</size></object>
+    <object class="wxStaticText"><label>Texture name:</label><pos>3,4d</pos><size>46,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_SIZE_IN_PIXELS"><label>256 x 128</label><pos>58,14d</pos><size>120,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>Animation:</label><pos>180,172d</pos><size>38,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxChoice" name="IDC_TEXTURE_ANIMATIONS"><pos>220,171d</pos><size>120,-1d</size></object>
+    <object class="wxCheckBox" name="IDC_CHEQUERED_ALPHA"><label>&amp;Chequered background</label><pos>4,190d</pos><size>87,8d</size></object>
+    <object class="wxButton" name="ID_CREATE_TEXTURE"><label>C&amp;reate</label><pos>235,187d</pos><size>50,14d</size><default>1</default></object>
+    <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>290,187d</pos><size>50,14d</size></object>
+    <object class="wxStaticText"><label>Script</label><pos>246,14d</pos><size>25,9d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>Size in pixels:</label><pos>3,14d</pos><size>46,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_TEXTURE_NAME"><label>Textures\Effect\Fire\Burning.tex</label><pos>58,4d</pos><size>282,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_CREATE_NORMAL_TEXTURE">
+    <title>Create normal texture</title>
+    <size>281,180d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxStaticText" name="IDC_CREATED_TEXTURE_NAME"><label>Textures\Effects\Fire.tex</label><pos>52,5d</pos><size>226,10d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>Size in pixels:</label><pos>180,21d</pos><size>44,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>Size in meters:</label><pos>178,38d</pos><size>45,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxChoice" name="IDC_MEX_SIZE"><pos>227,36d</pos><size>51,-1d</size></object>
+    <object class="unknown" name="IDC_TEXTURE_PREVIEW_WINDOW"><pos>3,20d</pos><size>170,157d</size></object>
+    <object class="wxCheckBox" name="IDC_CHEQUERED_ALPHA"><label>Chequered &amp;background</label><pos>178,167d</pos><size>87,10d</size></object>
+    <object class="wxButton" name="ID_CREATE_TEXTURE"><label>C&amp;reate</label><pos>178,147d</pos><size>49,14d</size><default>1</default></object>
+    <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>232,147d</pos><size>46,14d</size></object>
+    <object class="wxStaticText" name="IDC_SIZE_IN_PIXELS"><label>1024 x 1024</label><pos>227,21d</pos><size>35,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>Texture name:</label><pos>3,6d</pos><size>48,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxCheckBox" name="IDC_FORCE32"><label>Preserve 32-bit &amp;quality</label><pos>178,66d</pos><size>100,10d</size></object>
+    <object class="wxCheckBox" name="IDC_CREATE_MIPMAPS"><label>&amp;Create mipmaps</label><pos>178,55d</pos><size>100,10d</size></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_CHOOSE_TEXTURE_TYPE">
+    <title>Choose texture type</title>
+    <size>97,101d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxButton" name="ID_NORMAL_TEXTURE"><label>&amp;Normal texture</label><pos>7,7d</pos><size>83,14d</size><default>1</default></object>
+    <object class="wxButton" name="ID_ANIMATED_TEXTURE"><label>&amp;Animated texture</label><pos>7,27d</pos><size>83,14d</size></object>
+    <object class="wxButton" name="ID_EFFECT_TEXTURE"><label>E&amp;ffect texture</label><pos>7,48d</pos><size>83,14d</size></object>
+    <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>24,77d</pos><size>50,13d</size></object>
+  </object>
+</resource>
