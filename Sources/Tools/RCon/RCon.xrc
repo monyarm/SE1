@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- converted from Tools/RCon/RCon.rc by tools/rc2xrc.py, then edited by hand:
+     a sizer instead of the fixed layout, so the log grows with the window -->
+<resource xmlns="http://www.wxwidgets.org/wxxrc" version="2.5.3.0">
+  <object class="wxDialog" name="IDD_RCON_DIALOG">
+    <title>RCon</title>
+    <size>320,202d</size>
+    <style>wxDEFAULT_DIALOG_STYLE|wxMINIMIZE_BOX|wxRESIZE_BORDER</style>
+    <object class="wxBoxSizer">
+      <orient>wxVERTICAL</orient>
+      <object class="sizeritem">
+        <option>1</option>
+        <flag>wxEXPAND|wxLEFT|wxRIGHT|wxTOP</flag>
+        <border>7d</border>
+        <object class="wxTextCtrl" name="IDC_LOG">
+          <style>wxTE_MULTILINE|wxTE_READONLY</style>
+        </object>
+      </object>
+      <object class="sizeritem">
+        <flag>wxEXPAND|wxALL</flag>
+        <border>7d</border>
+        <object class="wxTextCtrl" name="IDC_COMMAND">
+          <style>wxTE_PROCESS_ENTER</style>
+        </object>
+      </object>
+    </object>
+  </object>
+</resource>

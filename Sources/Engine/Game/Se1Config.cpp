@@ -34,6 +34,8 @@ static std::string config_dir(void) {
   return std::string(home) + "/.config/SE1";
 }
 
+std::string SE_ConfigDir(void) { return config_dir(); }
+
 static std::string to_lower(const std::string &s) {
   std::string r = s;
   for (char &c : r) c = (char)tolower((unsigned char)c);

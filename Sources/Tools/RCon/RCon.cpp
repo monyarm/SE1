@@ -13,104 +13,124 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-// RCon.cpp : Defines the class behaviors for the application.
-//
+// RCon: a remote console for a dedicated server. It sends the commands typed into
+// it ("rcmd <code> "<password>" <command>") and shows the log lines the server
+// sends back for its code.
+//   RCon <host> <port> [password]
 
-#include "stdafx.h"
-#include "RCon.h"
-#include "RConDlg.h"
+#include <EditorKit/EdApp.h>
+#include <Engine/Network/CommunicationInterface.h>
+#include <Engine/Network/Network.h>
+#include <Engine/Network/NetworkMessage.h>
+#include <Engine/Network/MessageDispatcher.h>
+#include <wx/xrc/xmlres.h>
+#include <wx/timer.h>
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
+extern void SE1Embed_RCon(void);
 
-/////////////////////////////////////////////////////////////////////////////
-// CRConApp
+class CRConApp : public CEdApp {
+public:
+  const char *EdName(void) override { return "RCon"; }
+  bool EdUsesGame(void) override { return false; }
+  bool EdInit(void) override;
 
-BEGIN_MESSAGE_MAP(CRConApp, CWinApp)
-	//{{AFX_MSG_MAP(CRConApp)
-		// NOTE - the ClassWizard will add and remove mapping macros here.
-		//    DO NOT EDIT what you see in these blocks of generated code!
-	//}}AFX_MSG
-	ON_COMMAND(ID_HELP, CWinApp::OnHelp)
-END_MESSAGE_MAP()
+  ULONG ra_ulHost = 0;
+  UWORD ra_uwPort = 0;
+  ULONG ra_ulCode = 0;
+  CTString ra_strPass;
+};
+ED_IMPLEMENT_APP(CRConApp, "RCon");
 
-/////////////////////////////////////////////////////////////////////////////
-// CRConApp construction
+class CRConDlg : public wxDialog {
+public:
+  CRConDlg(CRConApp &app);
+private:
+  CRConApp &rd_app;
+  wxTextCtrl *rd_pctrlLog;
+  wxTextCtrl *rd_pctrlCommand;
+  wxTimer rd_tmPoll;
+  void OnCommand(wxCommandEvent &ev);
+  void OnPoll(wxTimerEvent &ev);
+};
 
-CRConApp::CRConApp()
+bool CRConApp::EdInit(void)
 {
-	// TODO: add construction code here,
-	// Place all significant initialization in InitInstance
+  if (!EdLoadResources(SE1Embed_RCon, "RCon", "RCon.xrc")) return false;
+  const std::vector<std::string> astrArgs = EdPositionals();
+  if (astrArgs.size() < 2 && !ed_bSelfTest) {
+    EdMessageBox("usage: RCon <host> <port> [password]", wxOK|wxICON_ERROR);
+    return false;
+  }
+  CTString strHost = astrArgs.size() > 0 ? astrArgs[0].c_str() : "";
+  if (astrArgs.size() > 1) ra_uwPort = (UWORD)strtoul(astrArgs[1].c_str(), NULL, 10);
+  if (astrArgs.size() > 2) ra_strPass = astrArgs[2].c_str();
+
+  if (!ed_bSelfTest) {
+    CNetworkProvider np;
+    np.np_Description = "TCP/IP Client";
+    _pNetwork->StartProvider_t(np);
+    ra_ulHost = StringToAddress(strHost);
+  }
+  ra_ulCode = rand()*rand();
+
+  CRConDlg *pdlg = new CRConDlg(*this);
+  pdlg->Show();
+  SetTopWindow(pdlg);
+  return true;
 }
 
-/////////////////////////////////////////////////////////////////////////////
-// The one and only CRConApp object
-
-CRConApp theApp;
-
-/////////////////////////////////////////////////////////////////////////////
-// CRConApp initialization
-
-BOOL CRConApp::SubInitInstance()
+CRConDlg::CRConDlg(CRConApp &app) : rd_app(app), rd_tmPoll(this)
 {
-  // initialize engine
-  SE_InitEngine( "Serious Sam");
+  EdLoadDialog(this, NULL, "IDD_RCON_DIALOG");
+  rd_pctrlLog = EDCTRL(this, "IDC_LOG", wxTextCtrl);
+  rd_pctrlCommand = EDCTRL(this, "IDC_COMMAND", wxTextCtrl);
+  const std::vector<std::string> astrArgs = app.EdPositionals();
+  rd_pctrlLog->AppendText(wxString::Format("Serious Sam RCON v1.0\nServer: %s:%u\nReady for commands...\n",
+    astrArgs.empty() ? "" : astrArgs[0].c_str(), (unsigned)app.ra_uwPort));
+  rd_pctrlCommand->SetFocus();
 
-  CTString strCmdLine = CStringA(m_lpCmdLine);
-  char strHost[80], strPass[80];
-
-  strHost[0] = 0;
-  strPass[0] = 0;
-
-  ULONG ulPort;
-  strCmdLine.ScanF("%80s %u \"%80[^\"]\"", strHost, &ulPort, strPass); 
-  
-  
-  CNetworkProvider np;
-  np.np_Description = "TCP/IP Client";
-  _pNetwork->StartProvider_t(np);
-
-  m_ulHost = StringToAddress(strHost);
-  m_uwPort = ulPort;
-  m_ulCode = rand()*rand();
-  m_strPass = strPass;
-
-  CRConDlg dlg;
-	m_pMainWnd = &dlg;
-  dlg.m_strLog = (const char*)CTString(0, 
-    "Serious Sam RCON v1.0\r\nServer: %s:%d\r\nReady for commands...\r\n", strHost, ulPort);
-	int nResponse = dlg.DoModal();
-
-	// Since the dialog has been closed, return FALSE so that we exit the
-	//  application, rather than start the application's message pump.
-	return FALSE;
+  rd_pctrlCommand->Bind(wxEVT_TEXT_ENTER, &CRConDlg::OnCommand, this);
+  Bind(wxEVT_TIMER, &CRConDlg::OnPoll, this);
+  // Escape minimizes, as it did; closing the window quits
+  Bind(wxEVT_CHAR_HOOK, [this](wxKeyEvent &ev) {
+    if (ev.GetKeyCode() == WXK_ESCAPE) Iconize(true); else ev.Skip();
+  });
+  Bind(wxEVT_CLOSE_WINDOW, [this](wxCloseEvent &) { Destroy(); });
+  if (!app.ed_bSelfTest) rd_tmPoll.Start(10);
 }
 
-BOOL CRConApp::InitInstance()
+void CRConDlg::OnCommand(wxCommandEvent &)
 {
-  BOOL bResult;
-  CTSTREAM_BEGIN {
-    bResult = SubInitInstance();
-  } CTSTREAM_END;
+  const wxString strCommand = rd_pctrlCommand->GetValue();
+  rd_pctrlLog->AppendText(">" + strCommand + "\n");
+  rd_pctrlCommand->Clear();
 
-  return bResult;
+  CNetworkMessage nm(MSG_EXTRA);
+  nm<<CTString(0, "rcmd %u \"%s\" %s\n", rd_app.ra_ulCode, (const char *)rd_app.ra_strPass,
+               (const char *)EdCT(strCommand));
+  _pNetwork->SendBroadcast(nm, rd_app.ra_ulHost, rd_app.ra_uwPort);
+  _cmiComm.Client_Update();
 }
 
-void MinimizeApp(void)
+// the log lines the server sent back for our code
+void CRConDlg::OnPoll(wxTimerEvent &)
 {
-  theApp.m_pMainWnd->ShowWindow(SW_SHOWMINIMIZED);
-//  theApp.m_pMainWnd->ShowWindow(SW_HIDE);
-}
-
-void RestoreApp(void)
-{
-  theApp.m_pMainWnd->EnableWindow(TRUE);
-  theApp.m_pMainWnd->SetActiveWindow();
-  theApp.m_pMainWnd->ShowWindow(SW_SHOW);
-  theApp.m_pMainWnd->SetFocus();
-  theApp.m_pMainWnd->SetForegroundWindow();
+  FOREVER {
+    CNetworkMessage nmReceived;
+    _cmiComm.Client_Update();
+    ULONG ulFrom;
+    UWORD uwPort;
+    if (!_pNetwork->ReceiveBroadcast(nmReceived, ulFrom, uwPort)) break;
+    if (nmReceived.GetType() != MSG_EXTRA) continue;
+    CTString strMsg;
+    nmReceived>>strMsg;
+    if (!strMsg.RemovePrefix("log ")) continue;
+    ULONG ulCode;
+    INDEX iLine;
+    char strLine[256];
+    strLine[0] = 0;
+    strMsg.ScanF("%u %d %255[^\n]", &ulCode, &iLine, strLine);
+    if (ulCode != rd_app.ra_ulCode) continue;
+    rd_pctrlLog->AppendText(EdWx(strLine) + "\n");
+  }
 }

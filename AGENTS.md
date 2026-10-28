@@ -35,7 +35,8 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   then runs the tests with CTest (`--no-smoke` leaves out the `data` label).
 - **Tests are CTest** (`Sources/CMakeLists.txt`, scripts in `tools/tests/`), by label:
   `lint` (Lua format/lint/no-goto, UI data, no game-name checks), `source` (golden IDs),
-  `binary` (SE1's self-check flags) and `data` (smoke, demo and save runs; they skip
+  `binary` (SE1's self-check flags), `editors` (each editor's `--version` and
+  `--self-test` on a private Xvfb) and `data` (smoke, demo and save runs; they skip
   without `SE1_TFE_DATA`/`SE1_TSE_DATA`). `cd build && ctest -L lint`, `ctest -R
   demo-tse -V`. A new check is a script there plus one `se1_test(...)` line; the
   ones that need no game also go in `nix/checks.nix` (`nix flake check`).
@@ -134,6 +135,22 @@ merged into one `Sources/` and deleted — do not reintroduce them.
 ## Deprecated in this fork
 - **GameSpy/GameAgent removed** — multiplayer is **direct-IP only**.
 - **DirectX/Direct3D removed** — graphics is SDL2 + OpenGL (Vulkan is future).
+
+## Editors (wxWidgets port)
+- `Sources/Tools/EditorKit/` is the base every editor builds on: `CEdApp` (the startup
+  shared with SE1, `--open`, `--self-test`, `--version` through `ED_IMPLEMENT_APP`),
+  `CEdCanvas` (a `wxGLCanvas` the engine renders into through `CHostSurface`; all
+  canvases share one context), `EdPrefs` (`editors.toml`), the Content dialog.
+  `EdKitTest` is its own check. Include `EditorKit.h` first: wx and `wx/glcanvas.h`
+  must come before the engine (`gl_types.h` defers to the system GL header then).
+- Dialogs come from the old `.rc` files once, through `tools/rc2xrc.py`, into `.xrc`
+  files that are then source (hand-edited, sizers where layouts should grow);
+  `se1_embed()` compiles them and their images into the editor. Look controls up by
+  their old `IDC_` names (`EDCTRL`). The MFC sources stay until each editor is ported.
+- Never pass a `CTString` itself through `printf`-style varargs (only MSVC accepted
+  it): cast to `(const char *)`. The MFC code is full of `(CTString&)` casts there.
+- `--self-test` sets `_bNoErrorDialogs`: engine errors print instead of opening a
+  message box, so no test waits on a dialog.
 
 ## Gotchas
 - **Never leave a shell that can run forever.** To wait for a long job (`check.sh`, a

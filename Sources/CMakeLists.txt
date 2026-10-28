@@ -1397,8 +1397,18 @@ if(SE1_PART_EDITORS)
       target_link_libraries(se1_wx INTERFACE ${wxWidgets_LIBRARIES})
     endif()
   endif()
+  # wx's GL canvas header includes the system's GL/gl.h
+  if(TARGET se1_wx AND NOT WIN32 AND NOT APPLE)
+    find_path(SE1_GL_INCLUDE_DIR GL/gl.h)
+    if(SE1_GL_INCLUDE_DIR)
+      target_include_directories(se1_wx SYSTEM INTERFACE "${SE1_GL_INCLUDE_DIR}")
+    else()
+      message(STATUS "editors: no GL/gl.h")
+      set(_wx_no_gl TRUE)
+    endif()
+  endif()
   find_package(assimp CONFIG QUIET)
-  if(NOT TARGET se1_wx OR NOT assimp_FOUND)
+  if(NOT TARGET se1_wx OR NOT assimp_FOUND OR _wx_no_gl)
     if(SE1_EDITORS_REQUIRED)
       message(FATAL_ERROR "editors: wxWidgets 3.3 and assimp are required")
     endif()
@@ -1407,8 +1417,10 @@ if(SE1_PART_EDITORS)
   endif()
 endif()
 if(SE1_PART_EDITORS)
-  # what every editor links: the engine and its system libraries
+  # what every editor links: the engine and its system libraries; NOINSTALL keeps it
+  # out of the install
   function(se1_editor_link TARGET)
+    cmake_parse_arguments(_ed "NOINSTALL" "" "" ${ARGN})
     target_link_libraries(${TARGET} ${ENGINELIB} se1_wx ${SDL2_LIBRARY} ${ZLIB_LIBRARIES})
     add_dependencies(${TARGET} ParseEntities${MP})
     set_target_properties(${TARGET} PROPERTIES ENABLE_EXPORTS ON)
@@ -1419,7 +1431,9 @@ if(SE1_PART_EDITORS)
     if(WIN32)
       set_target_properties(${TARGET} PROPERTIES WIN32_EXECUTABLE ON)
     endif()
-    set_property(GLOBAL APPEND PROPERTY SE1_EDITOR_TARGETS ${TARGET})
+    if(NOT _ed_NOINSTALL)
+      set_property(GLOBAL APPEND PROPERTY SE1_EDITOR_TARGETS ${TARGET})
+    endif()
   endfunction()
   # embeds files (XRC dialogs, PNG icons) in TARGET: SE1Embed_<NAME>() adds each
   # to wx's memory file system as "memory:<NAME>/<file name>" (cmake/se1_embed.cmake)
@@ -1432,6 +1446,34 @@ if(SE1_PART_EDITORS)
     target_sources(${TARGET} PRIVATE "${_out}")
   endfunction()
 
+  # EditorKit (Tools/EditorKit): the application base, GL canvas, preferences and
+  # helpers every editor shares
+  add_library(EditorKit STATIC
+    Tools/EditorKit/EdApp.cpp
+    Tools/EditorKit/EdCanvas.cpp
+    Tools/EditorKit/EdContent.cpp
+    Tools/EditorKit/EdPrefs.cpp
+    Tools/EditorKit/EdUtil.cpp
+  )
+  target_include_directories(EditorKit PUBLIC "${SERIOUS_TREE_ROOT}/Sources/Tools")
+  target_link_libraries(EditorKit PUBLIC se1_wx ${ENGINELIB})
+  target_compile_definitions(EditorKit PRIVATE "SE1_BUILD_ID=\"${SE1_BUILD_ID}\"")
+  add_dependencies(EditorKit ParseEntities${MP})
+  if(WIN32)
+    # the common-controls manifest and wx's own resources
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/editors.rc" "#include \"wx/msw/wx.rc\"\n")
+    set(SE1_EDITORS_RC "${CMAKE_CURRENT_BINARY_DIR}/editors.rc")
+  endif()
+
+  # EditorKit's own check: two GL canvases, rendered and read back (not installed)
+  add_executable(EdKitTest Tools/EditorKit/EdKitTest.cpp ${SE1_EDITORS_RC})
+  target_link_libraries(EdKitTest EditorKit)
+  se1_editor_link(EdKitTest NOINSTALL)
+
+  add_executable(RCon Tools/RCon/RCon.cpp ${SE1_EDITORS_RC})
+  target_link_libraries(RCon EditorKit)
+  se1_editor_link(RCon)
+  se1_embed(RCon RCon "${SERIOUS_TREE_ROOT}/Sources/Tools/RCon/RCon.xrc")
 endif()
 
 if(MACOSX AND TARGET SeriousSam)
@@ -1512,6 +1554,7 @@ endif()
 #   lint    the shipped scripts and data, no build needed
 #   source  the generated entity tables
 #   binary  SE1's self-check flags
+#   editors each editor's --version and --self-test (on a private Xvfb)
 #   data    smoke, demo and save runs against the installed games (skipped without
 #           SE1_TFE_DATA / SE1_TSE_DATA)
 set(_se1_tests "${SERIOUS_TREE_ROOT}/tools/tests")
@@ -1541,6 +1584,12 @@ if(TARGET SeriousSam AND TARGET ${ENGINELIB})
   if(TARGET Depend)
     se1_test(depend binary ${_se1_tests}/depend.sh $<TARGET_FILE:Depend>)
   endif()
+  # each editor starts, renders its views on a private Xvfb and quits
+  foreach(_ed EdKitTest RCon)
+    if(TARGET ${_ed})
+      se1_test(editor-${_ed} editors ${_se1_tests}/editors.sh $<TARGET_FILE:${_ed}>)
+    endif()
+  endforeach()
   se1_test(dump-config-bogus binary ${_se1_tests}/dump-config-bogus.sh)
   se1_test(ui-presets binary ${_se1_tests}/ui-presets.sh)
   # the data runs one at a time: each starts the game on a private X server

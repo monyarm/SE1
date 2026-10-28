@@ -98,8 +98,8 @@ void CViewPort::Resize(void)
 
 void CViewPort::SwapBuffers(void)
 {
-  // skip if child window not present
-  if( vp_hWnd==NULL) return;
+  // skip if there is nothing to present on (an SDL window or a host surface)
+  if( vp_hWnd==NULL && vp_phsHost==NULL) return;
 
   // ask the current driver to swap buffers
   _sfStats.StartTimer(CStatForm::STI_SWAPBUFFERS);

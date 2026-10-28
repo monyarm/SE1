@@ -5,7 +5,8 @@
 SE1_XVFB_FD="$(mktemp /tmp/se1-xvfb.XXXXXX)"
 Xvfb -displayfd 3 -screen 0 1280x960x24 3>"$SE1_XVFB_FD" >/dev/null 2>&1 & SE1_XVFB_PID=$!
 trap 'kill $SE1_XVFB_PID 2>/dev/null; rm -f "$SE1_XVFB_FD"' EXIT
-for _ in 1 2 3 4 5 6 7 8 9 10; do [ -s "$SE1_XVFB_FD" ] && break; sleep 0.5; done
+# up to 15 s: it starts slowly on a loaded machine
+for _ in $(seq 30); do [ -s "$SE1_XVFB_FD" ] && break; sleep 0.5; done
 [ -s "$SE1_XVFB_FD" ] || { echo "Xvfb did not start"; exit 2; }
 export DISPLAY=":$(head -1 "$SE1_XVFB_FD")"
 unset WAYLAND_DISPLAY

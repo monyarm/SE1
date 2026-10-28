@@ -40,6 +40,10 @@ struct Se1GameProfile {
 // active install, else the active game type (SE_GameConfigName).
 ENGINE_API void SE_ConfigLoad(void);
 
+// The user config directory, $XDG_CONFIG_HOME/SE1 (default ~/.config/SE1); the
+// editors keep their preferences there too.
+ENGINE_API std::string SE_ConfigDir(void);
+
 // The merged configuration rendered as TOML text.
 ENGINE_API std::string SE_ConfigDump(void);
 

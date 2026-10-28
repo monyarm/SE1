@@ -33,8 +33,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 INDEX con_bNoWarnings = 0;
 
-// the application's main window (Engine.cpp)
+// the application's main window and _bNoErrorDialogs (Engine.cpp)
 extern HWND _hwndEngineMain;
+extern ENGINE_API BOOL _bNoErrorDialogs;
 
 
 /*
@@ -72,6 +73,11 @@ void FatalError(const char *strFormat, ...)
     _pConsole->CloseLog();
   }
 
+  if (_bNoErrorDialogs) {
+    fprintf(stderr, "FatalError: %s\n", (const char *)strBuffer);
+    _bInFatalError = FALSE;
+    exit(EXIT_FAILURE);
+  }
 #ifdef PLATFORM_WIN32
   // create message box with just OK button
   MessageBoxA(NULL, strBuffer, TRANS("Fatal Error"),
@@ -104,7 +110,9 @@ void WarningMessage(const char *strFormat, ...)
   // print it to console
   CPrintF("%s\n", (const char *) strBuffer);
   // if warnings are enabled
-  if( !con_bNoWarnings) {
+  if( _bNoErrorDialogs) {
+    fprintf(stderr, "Warning: %s\n", (const char *)strBuffer);
+  } else if( !con_bNoWarnings) {
     // create message box
     #ifdef PLATFORM_WIN32
     MessageBoxA(NULL, (const char *) strBuffer, TRANS("Warning"), MB_OK|MB_ICONEXCLAMATION|MB_SETFOREGROUND|MB_TASKMODAL);
@@ -125,6 +133,7 @@ void InfoMessage(const char *strFormat, ...)
 
   // print it to console
   CPrintF("%s\n", (const char *) strBuffer);
+  if (_bNoErrorDialogs) return;
 
   // create message box
   #ifdef PLATFORM_WIN32
@@ -146,6 +155,7 @@ BOOL YesNoMessage(const char *strFormat, ...)
 
   // print it to console
   CPrintF("%s\n", (const char *) strBuffer);
+  if (_bNoErrorDialogs) return FALSE;
 
   // create message box
   #ifdef PLATFORM_WIN32

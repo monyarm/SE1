@@ -63,6 +63,7 @@ ENGINE_API ULONG _ulEngineBuildMinor = _SE_BUILD_MINOR;
 ENGINE_API CTString _strInvokedPath = "";
 
 ENGINE_API BOOL _bDedicatedServer = FALSE;
+ENGINE_API BOOL _bNoErrorDialogs = FALSE;
 ENGINE_API BOOL _bWorldEditorApp  = FALSE;
 ENGINE_API CTString _strLogFile = "";
 ENGINE_API CTFileName _fnmModLibPath;

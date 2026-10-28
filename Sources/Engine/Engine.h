@@ -210,6 +210,9 @@ extern ENGINE_API ULONG _ulEngineBuildMinor;
 ENGINE_API extern CTString _strInvokedPath;
 
 extern ENGINE_API BOOL _bDedicatedServer;
+// FatalError, WarningMessage, InfoMessage and YesNoMessage print to stderr instead
+// of showing a message box (tests, --self-test); YesNoMessage answers no
+extern ENGINE_API BOOL _bNoErrorDialogs;
 extern ENGINE_API BOOL _bWorldEditorApp; // is this world edtior app
 extern ENGINE_API CTString _strLogFile;
 extern ENGINE_API CTFileName _fnmModLibPath;

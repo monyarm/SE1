@@ -19,6 +19,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
   #pragma once
 #endif
 
+// A program that includes the system's GL header first (the editors: wx's GL canvas)
+// keeps its definitions, which are the same values; the engine itself never does.
+#ifndef GL_VERSION_1_1
+
 /*
  *
  * Enumerations
@@ -1063,6 +1067,8 @@ typedef double		GLclampd;	/* double precision float in [0,1] */
 
 
 
+
+#endif  /* GL_VERSION_1_1 */
 
 #endif  /* include-once check. */
 

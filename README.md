@@ -63,6 +63,22 @@ install. `ModEXT.txt` holding the profile's `modext` scores 2 (TSE: `MP`), and i
 TSE). The single best match wins. No match, or a tie, stops with a message asking for
 `--game`; nothing falls back to TFE.
 
+### Editors
+
+The editors (being ported from MFC to wxWidgets 3.3) take the same game arguments, so
+an editor sees the base game and the mods a level uses in the game's load order:
+
+```
+<Editor> [game] [--game <type>] [--folder <dir>] [--gro <file>] [--open <file>]
+         [--self-test] [--version]
+```
+
+`--open` opens a document (repeatable); `--self-test` starts, renders each GL view
+once, checks it and quits. Each editor's Content dialog reorders and turns off the
+game's content, saved where the game's own content menu saves it. Preferences go to
+`editors.toml` in the config directory. Ported so far: `RCon <host> <port>
+[password]`, the dedicated server's remote console.
+
 ## Layout
 
 ```
@@ -128,8 +144,9 @@ cmake --build build -j"$(nproc)"
 tools/check.sh        # build + self-check flags
 ```
 
-The editors need wxWidgets 3.3 and assimp (`nix profile add nixpkgs#wxGTK33
-'nixpkgs#assimp^out,lib,dev'`); without them the configure skips the editors.
+The editors need wxWidgets 3.3, assimp and the GL headers (`nix profile add
+nixpkgs#wxGTK33 'nixpkgs#assimp^out,lib,dev' 'nixpkgs#libGL^out,dev'`); without them
+the configure skips the editors.
 `-DSE1_PARTS=...` limits what is built (`engine;game;exe;tools;editors`).
 
 See the [SeriousSamClassic wiki](https://github.com/tx00100xt/SeriousSamClassic/wiki)

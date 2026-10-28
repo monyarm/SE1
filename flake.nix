@@ -39,7 +39,20 @@
           ]
         else
           pkgs;
-      parts = pkgs: (fixups pkgs).callPackage ./nix/parts.nix { inherit buildId; };
+      parts =
+        pkgs:
+        {
+          withEditors ? true,
+        }:
+        (fixups pkgs).callPackage ./nix/parts.nix { inherit buildId withEditors; };
+      # the cross targets that get the editors too: wxWidgets is built for Windows
+      # (nix/wxmsw.nix) and Linux i686; the BSDs have no GTK in nixpkgs, and the
+      # exotic Linux CPUs would cross-build all of GTK
+      editorTargets = [
+        "windows"
+        "windows-xp"
+        "linux-i686"
+      ];
 
       # Cross targets, built from any of the systems above. A target is the name of a
       # nixpkgs `pkgsCross` set, a crossSystem attrset, or a function from the build
@@ -78,7 +91,7 @@
       packages = forSystems (
         pkgs:
         let
-          p = parts pkgs;
+          p = parts pkgs { };
         in
         {
           inherit (p)
@@ -87,6 +100,7 @@
             game
             exe
             tools
+            editors
             games
             se1
             ;
@@ -95,7 +109,7 @@
       );
 
       # nix flake check: the tests in tools/tests/ that need no installed game
-      checks = forSystems (pkgs: pkgs.callPackage ./nix/checks.nix { parts = parts pkgs; });
+      checks = forSystems (pkgs: pkgs.callPackage ./nix/checks.nix { parts = parts pkgs { }; });
 
       # what CI builds (nix-eval-jobs --flake .#ciJobs --force-recurse): every system's
       # package, tools and checks, and from x86_64-linux every cross target's package
@@ -112,7 +126,10 @@
 
       # legacyPackages.<build system>.cross.<target>.{se1,engine,game,exe,tools,...}
       legacyPackages = forSystems (pkgs: {
-        cross = lib.mapAttrs (_: target: parts (crossPkgs pkgs target)) crossTargets;
+        cross = lib.mapAttrs (
+          name: target:
+          parts (crossPkgs pkgs target) { withEditors = lib.elem name editorTargets; }
+        ) crossTargets;
       });
     };
 }

@@ -21,8 +21,12 @@
   luajit,
   wxwidgets_3_3,
   assimp,
+  libGL,
   callPackage,
   buildId ? "unknown",
+  # the wxWidgets editors in the package (the flake turns them off where wx isn't
+  # practical to cross-build: the BSDs and the exotic Linux CPUs)
+  withEditors ? true,
 }:
 
 let
@@ -177,7 +181,8 @@ let
     extraInputs = [
       wx
       assimp'
-    ];
+    ]
+    ++ lib.optional (!stdenv.hostPlatform.isWindows && !stdenv.hostPlatform.isDarwin) libGL;
     extraFlags = [
       "-DSE1_EDITORS_REQUIRED=ON"
       "-DwxWidgets_CONFIG_EXECUTABLE=${lib.getDev wx}/bin/wx-config"
@@ -224,6 +229,11 @@ let
             cp -L $lib/bin/*.dll $out/Bin/ 2>/dev/null || true
           done
           cp -r ${games}/share/se1/games $out/games
+        ''
+        + lib.optionalString withEditors ''
+          cp -L ${editors}/Bin/* $out/Bin/
+          cp -L ${wx}/bin/*.dll $out/Bin/
+          cp -L ${lib.getBin assimp'}/bin/*.dll $out/Bin/
         '';
         inherit meta;
       }
@@ -235,7 +245,8 @@ let
           engine
           game
           exe
-        ];
+        ]
+        ++ lib.optional withEditors editors;
         nativeBuildInputs = [ makeWrapper ];
         postBuild = ''
           # the engine loads libvorbisfile at runtime
@@ -245,6 +256,14 @@ let
             --prefix ${
               if stdenv.hostPlatform.isDarwin then "DYLD_LIBRARY_PATH" else "LD_LIBRARY_PATH"
             } : ${lib.makeLibraryPath [ libvorbis ]}
+        ''
+        + lib.optionalString withEditors ''
+          for e in $out/Bin/*; do
+            n=$(basename $e)
+            case $n in SE1|lib*|*.so*|*.dylib) continue ;; esac
+            [ -x $e ] && makeWrapper $e $out/bin/$n --set-default SE1_GAMES_DIR ${games}/share/se1/games \
+              --set-default SE1_BUILD_ID ${buildId}
+          done
         '';
         inherit meta;
       };

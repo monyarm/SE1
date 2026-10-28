@@ -61,8 +61,9 @@ config.
 | Platform | Cyrillic resources | `tx00100xt/SeriousSamClassic` | Windows-1251 ↔ UTF-8 conversion for filenames and the window title |
 | Content | Community-mod support | `tx00100xt/SeriousSamClassic` | Packaged support for Xplus and Alpha Remake |
 
-The editors (unbuilt, in `Sources/Tools/`), the build system, CI and packaging come
-from the base and aren't listed as features. [`AGENTS.md`](../AGENTS.md) covers the build path, and
+The editors (in `Sources/Tools/`, being ported from MFC to wxWidgets on
+`Tools/EditorKit`; RCon is done), the build system, CI and packaging come from the
+base and aren't listed as features. [`AGENTS.md`](../AGENTS.md) covers the build path, and
 [`TODO.md`](TODO.md) the tool and packaging work still to do.
 
 ## Removed
