@@ -18,12 +18,12 @@ are converted.
   and the like become the stock wx IDs; IDC_STATIC and -1 get no name.
 - Menus become wxMenuBar objects named by their ID; the string table's prompts
   become the items' help strings.
-- Toolbars become wxAuiToolBar objects; with --images, each button of the strip
+- Toolbars become wxAuiToolBar objects named <IDR>_TOOLBAR; with --images, each button of the strip
   bitmap is cut into <dir>/<IDR>_<n>.png (ImageMagick's `magick`, the MFC button
   face gray made transparent) and referenced as <prefix><IDR>_<n>.png. The string
   table gives the tooltips.
-- Accelerator tables become se1Accelerators objects, <accel key="Ctrl+N">ID</accel>,
-  which EditorKit reads (EdLoadAccelerators).
+- Accelerator tables become se1Accelerators objects named <IDR>_ACCEL,
+  <accel key="Ctrl+N">ID</accel>, which EditorKit reads (EdLoadAccelerators).
 """
 import os
 import subprocess
@@ -475,7 +475,7 @@ def accelerators(text, only):
         name, body = m.groups()
         if only and name not in only:
             continue
-        out = ['  <object class="se1Accelerators" name="%s">' % name]
+        out = ['  <object class="se1Accelerators" name="%s_ACCEL">' % name]
         for st in re.sub(r",\s*\n\s*", ", ", body).split("\n"):
             a = split_args(st.strip())
             if len(a) < 2:
@@ -495,7 +495,7 @@ def toolbars(text, only, strings, rc_dir, images):
         name, w, h, body = m.groups()
         if only and name not in only:
             continue
-        out = ['  <object class="wxAuiToolBar" name="%s">' % name,
+        out = ['  <object class="wxAuiToolBar" name="%s_TOOLBAR">' % name,
                "    <style>wxAUI_TB_DEFAULT_STYLE|wxAUI_TB_HORZ_LAYOUT</style>"]
         n = 0
         for st in body.split("\n"):

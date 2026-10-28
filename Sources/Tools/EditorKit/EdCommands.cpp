@@ -1,0 +1,143 @@
+#include "EdCommands.h"
+#include "EdToolBar.h"
+#include <wx/xrc/xmlres.h>
+#include <wx/xml/xml.h>
+#include <map>
+#include <string>
+
+// the stock wx IDs the XRC uses for these names (as tools/rc2xrc.py's STOCK)
+static const std::map<std::string, int> &StockIds(void)
+{
+  static const std::map<std::string, int> map = {
+    {"IDOK", wxID_OK}, {"IDCANCEL", wxID_CANCEL}, {"IDYES", wxID_YES}, {"IDNO", wxID_NO},
+    {"IDHELP", wxID_HELP}, {"IDABORT", wxID_ABORT}, {"IDRETRY", wxID_RETRY},
+    {"IDIGNORE", wxID_IGNORE}, {"IDCLOSE", wxID_CLOSE},
+    {"ID_APP_EXIT", wxID_EXIT}, {"ID_APP_ABOUT", wxID_ABOUT},
+    {"ID_FILE_NEW", wxID_NEW}, {"ID_FILE_OPEN", wxID_OPEN}, {"ID_FILE_SAVE", wxID_SAVE},
+    {"ID_FILE_SAVE_AS", wxID_SAVEAS}, {"ID_FILE_CLOSE", wxID_CLOSE},
+    {"ID_EDIT_UNDO", wxID_UNDO}, {"ID_EDIT_REDO", wxID_REDO}, {"ID_EDIT_CUT", wxID_CUT},
+    {"ID_EDIT_COPY", wxID_COPY}, {"ID_EDIT_PASTE", wxID_PASTE},
+  };
+  return map;
+}
+
+int EdCommandId(const char *strName)
+{
+  const std::map<std::string, int> &map = StockIds();
+  auto it = map.find(strName);
+  if (it != map.end()) return it->second;
+  // an XRC name that already is a stock ID
+  if (strncmp(strName, "wxID_", 5) == 0) return wxXmlResource::GetXRCID(strName);
+  return wxXmlResource::GetXRCID(strName);
+}
+
+void EdCmdUI::SetCheck(int iCheck)
+{
+  EdNoteCheckable(ecu_ev.GetId());
+  ecu_ev.Check(iCheck != 0);
+}
+
+const std::vector<EdCommandEntry> &CEdCommandTarget::EdCommands(void) const
+{
+  static const std::vector<EdCommandEntry> aec;
+  return aec;
+}
+
+static const wxEventType _aetClicks[] = {wxEVT_MENU, wxEVT_TOOL, wxEVT_BUTTON, wxEVT_CHECKBOX, wxEVT_RADIOBUTTON};
+static const wxEventType _aetControls[] = {wxEVT_TEXT, wxEVT_CHOICE, wxEVT_COMBOBOX, wxEVT_LISTBOX, wxEVT_LISTBOX_DCLICK};
+
+void CEdCommandTarget::EdBindCommands(wxWindow *pwnd)
+{
+  // Bind wants each event type's typed tag
+  auto fn = [this](wxCommandEvent &ev) { if (!EdHandle(ev)) ev.Skip(); };
+  pwnd->Bind(wxEVT_MENU, fn);
+  pwnd->Bind(wxEVT_TOOL, fn);
+  pwnd->Bind(wxEVT_BUTTON, fn);
+  pwnd->Bind(wxEVT_CHECKBOX, fn);
+  pwnd->Bind(wxEVT_RADIOBUTTON, fn);
+  pwnd->Bind(wxEVT_TEXT, fn);
+  pwnd->Bind(wxEVT_CHOICE, fn);
+  pwnd->Bind(wxEVT_COMBOBOX, fn);
+  pwnd->Bind(wxEVT_LISTBOX, fn);
+  pwnd->Bind(wxEVT_LISTBOX_DCLICK, fn);
+  pwnd->Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &ev) { if (!EdHandle(ev)) ev.Skip(); });
+}
+
+bool CEdCommandTarget::EdHandle(wxEvent &ev)
+{
+  const wxEventType et = ev.GetEventType();
+  const bool bUpdate = et == wxEVT_UPDATE_UI;
+  bool bCommand = false, bControl = false;
+  for (wxEventType e : _aetClicks) bCommand |= et == e;
+  for (wxEventType e : _aetControls) bControl |= et == e;
+  if (!bUpdate && !bCommand && !bControl) return false;
+  for (const EdCommandEntry &ece : EdCommands()) {
+    if (!ece.ece_aetControl.empty()) {
+      if (!bControl || EdCommandId(ece.ece_strId) != ev.GetId()) continue;
+      for (wxEventType e : ece.ece_aetControl) {
+        if (e == et) { ece.ece_fnCommand(this); return true; }
+      }
+      continue;
+    }
+    if (bControl) continue;
+    if (ece.ece_fnRange) {
+      if (!bCommand) continue;
+      for (int i = ece.ece_iFirst; i <= ece.ece_iLast; i++) {
+        if (EdCommandId(CTString(0, "%s%d", ece.ece_strId, i)) == ev.GetId()) {
+          ece.ece_fnRange(this, i);
+          return true;
+        }
+      }
+      continue;
+    }
+    if (EdCommandId(ece.ece_strId) != ev.GetId()) continue;
+    if (bCommand && ece.ece_fnCommand) {
+      ece.ece_fnCommand(this);
+      return true;
+    }
+    if (bUpdate && ece.ece_fnUpdate) {
+      EdCmdUI ui(static_cast<wxUpdateUIEvent &>(ev));
+      ece.ece_fnUpdate(this, &ui);
+      return true;
+    }
+  }
+  return false;
+}
+
+bool CEdCommandTarget::EdRoute(wxEvent &ev, std::initializer_list<CEdCommandTarget *> apTargets)
+{
+  for (CEdCommandTarget *pTarget : apTargets) {
+    if (pTarget != NULL && pTarget->EdHandle(ev)) return true;
+  }
+  return false;
+}
+
+bool EdLoadAccelerators(wxWindow *pwnd, const char *strName)
+{
+  // se1Accelerators objects are read here, never instantiated by XRC
+  wxXmlResource *pres = wxXmlResource::Get();
+  const wxXmlNode *pnode = pres->GetResourceNode(wxString(strName) + "_ACCEL");
+  if (pnode == NULL) return false;
+  std::vector<wxAcceleratorEntry> aae;
+  for (const wxXmlNode *pchild = pnode->GetChildren(); pchild != NULL; pchild = pchild->GetNext()) {
+    if (pchild->GetName() != "accel") continue;
+    wxAcceleratorEntry ae;
+    if (!ae.FromString(pchild->GetAttribute("key"))) continue;
+    ae.Set(ae.GetFlags(), ae.GetKeyCode(), EdCommandId(pchild->GetNodeContent().utf8_str()));
+    aae.push_back(ae);
+  }
+  if (aae.empty()) return false;
+  pwnd->SetAcceleratorTable(wxAcceleratorTable((int)aae.size(), &aae[0]));
+  return true;
+}
+
+UINT EdMouseFlags(const wxMouseState &ms)
+{
+  UINT ul = 0;
+  if (ms.LeftIsDown()) ul |= MK_LBUTTON;
+  if (ms.RightIsDown()) ul |= MK_RBUTTON;
+  if (ms.MiddleIsDown()) ul |= MK_MBUTTON;
+  if (ms.ShiftDown()) ul |= MK_SHIFT;
+  if (ms.ControlDown()) ul |= MK_CONTROL;
+  return ul;
+}

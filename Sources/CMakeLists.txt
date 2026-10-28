@@ -1451,6 +1451,9 @@ if(SE1_PART_EDITORS)
   add_library(EditorKit STATIC
     Tools/EditorKit/EdApp.cpp
     Tools/EditorKit/EdCanvas.cpp
+    Tools/EditorKit/EdCommands.cpp
+    Tools/EditorKit/EdDialog.cpp
+    Tools/EditorKit/EdToolBar.cpp
     Tools/EditorKit/EdContent.cpp
     Tools/EditorKit/EdPrefs.cpp
     Tools/EditorKit/EdUtil.cpp
