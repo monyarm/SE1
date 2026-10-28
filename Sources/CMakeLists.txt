@@ -672,6 +672,8 @@ include_directories(
     ${SERIOUS_TREE_ROOT}/Sources/External
     ${SERIOUS_TREE_ROOT}/Sources/External/libogg/include
     ${SERIOUS_TREE_ROOT}/Sources/External/sol2
+    # the model headers the entities include as <Models/...> and <ModelsMP/...>
+    ${SERIOUS_TREE_ROOT}/Sources/Entities/ModelHeaders
 )
 
 # Lua: LuaJIT when it is available for this target, else the vendored PUC Lua
@@ -801,8 +803,8 @@ endmacro()
 #  Normally we build it here, but we might need a prebuilt, native binary if
 #  we're cross-compiling the rest of the game.
 if(NOT ECC)
-    add_parser_and_scanner("Ecc/Parser" "Ecc/Scanner")
-    add_executable(ecc Ecc/Main.cpp Ecc/Parser.cpp Ecc/Parser.h Ecc/Scanner.cpp)
+    add_parser_and_scanner("Tools/Ecc/Parser" "Tools/Ecc/Scanner")
+    add_executable(ecc Tools/Ecc/Main.cpp Tools/Ecc/Parser.cpp Tools/Ecc/Parser.h Tools/Ecc/Scanner.cpp)
     set(ECC "ecc")
 endif()
 
@@ -1340,7 +1342,7 @@ if(BUILD_DEDICATED_SERVER)
 
 option(BUILD_MAKEFONT "Compile the MakeFONT, too" TRUE)
 if(BUILD_MAKEFONT)
-    add_executable(MakeFONT MakeFONT/MakeFONT.cpp)
+    add_executable(MakeFONT Tools/MakeFONT/MakeFONT.cpp)
     target_link_libraries(MakeFONT ${ENGINELIB})
     add_dependencies(MakeFONT ParseEntities${MP})
     # Make symbols in the main executable available to dynamic objects
@@ -1349,7 +1351,7 @@ endif()
 
 option(BUILD_TEXConv "Compile the TEXConv, too" TRUE)
 if(BUILD_TEXConv)
-    add_executable(TEXConv TEXConv/TEXConv.cpp)
+    add_executable(TEXConv Tools/TEXConv/TEXConv.cpp)
     target_link_libraries(TEXConv ${ENGINELIB})
     add_dependencies(TEXConv ParseEntities${MP})
     # Make symbols in the main executable available to dynamic objects

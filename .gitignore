@@ -78,14 +78,14 @@ Sources/Engine/Base/Parser.cpp
 Sources/Engine/Base/Parser.h
 Sources/Engine/Base/Parser.hpp
 Sources/Engine/Base/Scanner.cpp
-Sources/Ecc/Parser.cpp
-Sources/Ecc/Parser.h
-Sources/Ecc/Parser.hpp
-Sources/Ecc/Scanner.cpp
-Sources/SeriousSkaStudio/Parser.cpp
-Sources/SeriousSkaStudio/Parser.h
-Sources/SeriousSkaStudio/Parser.hpp
-Sources/SeriousSkaStudio/Scanner.cpp
+Sources/Tools/Ecc/Parser.cpp
+Sources/Tools/Ecc/Parser.h
+Sources/Tools/Ecc/Parser.hpp
+Sources/Tools/Ecc/Scanner.cpp
+Sources/Tools/SeriousSkaStudio/Parser.cpp
+Sources/Tools/SeriousSkaStudio/Parser.h
+Sources/Tools/SeriousSkaStudio/Parser.hpp
+Sources/Tools/SeriousSkaStudio/Scanner.cpp
 
 # vim swap files
 *.swp

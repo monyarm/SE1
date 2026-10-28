@@ -71,7 +71,9 @@ TSE). The single best match wins. No match, or a tie, stops with a message askin
     Sam1/
       TSE/                    TSE entity overlay
   Shaders/
-  Ecc/ WorldEditor/ Modeler/ SeriousSkaStudio/ TEXConv/ …   tools (top level)
+  SeriousSam/                 the SE1 executable
+  External/                   vendored libraries
+  Tools/                      Ecc, MakeFONT, TEXConv, … and the MFC editors (unbuilt)
 /CMakeLists.txt
 /games/                       data + config + UI (overlay: base -> franchise -> game)
   base/game.toml              shared engine defaults

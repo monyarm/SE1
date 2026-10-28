@@ -6,8 +6,11 @@ game profile at runtime. The upstream two trees (`SamTFE/Sources`, `SamTSE/Sourc
 merged into one `Sources/` and deleted — do not reintroduce them.
 
 ## Layout
-- `Sources/` — the single unified tree (`Engine/`, `Game/`, `Entities/`, `Shaders/`, `Ecc/`,
-  editors, tools). Per-game code is an **overlay** under `Sources/**/Sam1/<GAME>/`
+- `Sources/` — the single unified tree (`Engine/`, `Game/`, `Entities/`, `Shaders/`,
+  `SeriousSam/` (the `SE1` exe), `External/`, and `Tools/`: `Ecc`, `MakeFONT`, `TEXConv`,
+  the small utilities and the unbuilt MFC editors, kept as reference for the Qt port).
+  The model headers entities include as `<Models/...>` are in `Entities/ModelHeaders/`.
+  Per-game code is an **overlay** under `Sources/**/Sam1/<GAME>/`
   (e.g. `Entities/Sam1/TSE/`); build = base + overlay, file-level shadowing.
 - `games/` — game data: `games/base/`, `games/Sam1/{TFE,TSE}/game.toml`
   (`[game.tfe]` / `[game.tse]`), plus per-game `fixups.toml` and `netricsa/models/`.
