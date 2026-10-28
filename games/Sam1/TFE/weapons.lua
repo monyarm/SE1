@@ -1,5 +1,5 @@
 -- The First Encounter's weapon ids, keys and fallbacks (see games/Sam1/weapons.lua).
-local weapons = base_script()
+local weapons = super()
 local t = weapons.types
 
 t.laser.id = 14

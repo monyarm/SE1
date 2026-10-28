@@ -1,6 +1,6 @@
 -- The difficulty levels, for every menu that offers them (`require "difficulties"`).
 -- `level` is the engine's value (CSessionProperties::GameDifficulty, -1 to 3); a
--- game family adds or changes levels with base_script() (games/Sam1/difficulties.lua).
+-- game family adds or changes levels with super() (games/Sam1/difficulties.lua).
 -- `unlock`, when set, is a shell symbol that has to be non-zero for the level to show.
 local difficulties = {}
 

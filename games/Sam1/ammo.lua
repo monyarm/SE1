@@ -1,5 +1,5 @@
 -- The ammo types and ammo pickups of the Serious Sam games; the game's own
--- ammo.lua extends this with base_script() (games/Sam1/TSE/ammo.lua).
+-- ammo.lua extends this with super() (games/Sam1/TSE/ammo.lua).
 --
 -- Ammo types are the counters on the player:
 --   id     the type's number in the level markers' take-ammo masks (AMMO_*)

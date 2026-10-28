@@ -1,5 +1,5 @@
 -- Gameplay hooks (see Sources/Entities/Common/Hooks.h). The shipped games define
--- none; a mod returns its own, and can wrap one below with base_script():
+-- none; a mod returns its own, and can wrap one below with super():
 --   on_pickup(ctx, pickup)  pickup = { kind = "ammo"|"pack"|"weapon", key, gives }
 --                           return false to refuse, or a table of type = amount
 --   on_fire(ctx, shot)      shot = { weapon }; return false to cancel the shot, or

@@ -8,7 +8,7 @@
 // optional. They run in lockstep on every machine, so a hook only reads a snapshot of
 // the player and returns a result; the few actions it may take (give_ammo, message,
 // play_sound, give_weapon) work only during its own call. A layer replaces a hook by defining it,
-// and can call the one below through base_script(). Shipped data defines none.
+// and can call the one below through super(). Shipped data defines none.
 
 class CPlayer;
 

@@ -55,7 +55,7 @@ return {
         return string.format(tr("start training level - %s"), level_name(game.training_level))
       end,
       -- hidden in every shipped game (as in the original); a mod turns it on with
-      -- base_script(): m.items.training.visible = true
+      -- super(): m.items.training.visible = true
       visible = false,
     },
     technology_test = {

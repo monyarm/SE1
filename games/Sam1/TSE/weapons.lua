@@ -1,6 +1,6 @@
 -- The Second Encounter adds the chainsaw, flamer and sniper rifle, and has its own
 -- ids, keys and fallbacks (see games/Sam1/weapons.lua).
-local weapons = base_script()
+local weapons = super()
 local t = weapons.types
 
 t.laser.id = 12

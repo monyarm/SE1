@@ -1,5 +1,5 @@
 -- The Second Encounter adds napalm and sniper bullets (see games/Sam1/ammo.lua).
-local ammo = base_script()
+local ammo = super()
 
 ammo.types.napalm = {
   id = 4,

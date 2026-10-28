@@ -1,6 +1,6 @@
 -- Serious Sam's difficulties: the engine's, then Serious, and Mental once it is
 -- unlocked.
-local difficulties = base_script()
+local difficulties = super()
 
 difficulties.levels.hard.tip = "for experienced Serious Sam players"
 difficulties.levels.serious = { order = 50, level = 3, name = "Serious", tip = "are you serious?" }

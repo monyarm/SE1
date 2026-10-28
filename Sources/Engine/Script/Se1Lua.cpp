@@ -91,7 +91,7 @@ static bool find_script_file(const std::string &rel, std::string &code, int iBel
 }
 
 // The gameplay scripts (what the loaders SE_LuaAddGameplayLoader names read, with
-// their base_script chains and modules): each lookup and what it found. A save
+// their super chains and modules): each lookup and what it found. A save
 // keeps them, so loading it runs these copies, not whatever the files say now.
 struct ScriptCopy { std::string code; int iLayer; };
 static std::map<std::pair<std::string, int>, ScriptCopy> _mapGameplayScripts;
@@ -110,7 +110,7 @@ static bool find_script(const std::string &rel, std::string &code, int iBelow, i
   return true;
 }
 
-static int lua_base_script(lua_State *L);
+static int lua_super(lua_State *L);
 
 // Loads `rel` as a function with its own environment over the globals. Throws on
 // failure, which sol turns into a Lua error when called from a script.
@@ -131,14 +131,14 @@ static sol::protected_function load_script(const std::string &rel, int iBelow = 
   }
   sol::protected_function fn = lr;
   sol::environment env(L, sol::create, L.globals());
-  // base_script(): what the same script one layer down returns, so a game or mod
+  // super(): what the same script one layer down returns, so a game or mod
   // changes the shipped version instead of copying it
   lua_State *LS = L.lua_state();
   env.push();
   lua_pushstring(LS, rel.c_str());
   lua_pushinteger(LS, iLayer);
-  lua_pushcclosure(LS, &lua_base_script, 2);
-  lua_setfield(LS, -2, "base_script");
+  lua_pushcclosure(LS, &lua_super, 2);
+  lua_setfield(LS, -2, "super");
   lua_pop(LS, 1);
   env.set_on(fn);
   return fn;
@@ -161,7 +161,7 @@ static bool run_below(lua_State *L, const std::string &rel, int iLayer, std::str
 }
 
 // Raised only after the C++ objects are gone (see lua_require).
-static int lua_base_script(lua_State *L)
+static int lua_super(lua_State *L)
 {
   bool bOk;
   {
@@ -681,9 +681,9 @@ int SE_LuaSelfTest(void)
     SE_VfsAddDir(strDir.c_str());
     SE_LuaForgetModules();
     check("a mod folder overrides a shipped script", run("return require('scripts.selftest')") == "mod");
-    write_file(strDir + "/scripts/selftest.lua", "return base_script() .. '+mod'\n");
+    write_file(strDir + "/scripts/selftest.lua", "return super() .. '+mod'\n");
     SE_LuaForgetModules();
-    check("base_script() gives the shipped version under a mod's", run("return require('scripts.selftest')") == "shipped+mod");
+    check("super() gives the shipped version under a mod's", run("return require('scripts.selftest')") == "shipped+mod");
     write_file(strDir + "/scripts/compiled.lua", "\x1bLuaQ precompiled");
     SE_VfsClear();
     SE_VfsAddDir(strDir.c_str());
