@@ -136,7 +136,8 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   `**/Scanner.cpp`, `Sources/Engine/Ska/smcPars*`).
 - C++17 is required; `Sources/External/toml++/toml.hpp`, `Sources/External/sol2/` and
   `Sources/External/lua51/` are vendored (don't replace them; see their READMEs).
-- `Sources/External/SDL2/` is upstream SDL — never edit.
+- SDL2, zlib, libvorbis and libmpg123 come from the system, never vendored; their
+  licences and every in-repo exception are in `LICENSE.md`.
 - Git signing is configured with no key: commit with `git commit --no-gpg-sign`.
 - **A crashed or killed build leaves truncated (often zero-byte) object files** that make
   treats as up to date, so the next build links them and the modules fail to load with

@@ -326,8 +326,12 @@ relevant follow-up work (not blockers):
 
 ## Licensing
 
+- **Replace `Sources/cmake/FindSDL2.cmake`** (Kitware, BSD-3-Clause) with SDL2's own
+  CMake config (`find_package(SDL2 CONFIG)`, `SDL2::SDL2`), so the last BSD file in
+  the repository goes.
+
 - **Ask Croteam for an "or later" grant.** Their source headers say "version 2 of the
   GNU General Public License" with no "or any later version", so the engine is
   GPLv2-only and no part of it can be relicensed as GPLv3 (the "later version" text in
-  `LICENSE` is the GPL's own §9 and its "How to Apply" template, not a grant). A grant
+  `licenses/GPL-2.0.txt` is the GPL's own §9 and its "How to Apply" template, not a grant). A grant
   from Croteam would allow GPLv3 parts and GPLv3 dependencies.

@@ -32,7 +32,6 @@ endif()
 #cmake_policy(SET CMP0042 NEW)
 
 # Use system SDL2 is on by default
-option(USE_SYSTEM_SDL2 "Use systems sdl2 development files" On)
 option(USE_CCACHE "Set to ON to use ccache if present in the system" ${USE_CCACHE})
 option(USE_SYSTEM_INSTALL "Install to systems directories" Off)
 
@@ -61,21 +60,8 @@ if(USE_CCACHE)
 endif()
 
 
-# Use systemwide SDL2 or custom build
-# RAKE!: Find a way to use their custom built library if
-# they want to use that instead or if their system only
-# allows for a setup like this. Maybe use a SDL2_DIR var or
-# some thing set in the system enviroment.
-if(NOT USE_SYSTEM_SDL2)
-    include_directories(${SERIOUS_TREE_ROOT}/Sources/External/SDL2)
-else()
-    find_package(SDL2 REQUIRED)
-    if(SDL2_FOUND)
-	include_directories(${SDL2_INCLUDE_DIR})
-    else()
-        message(FATAL_ERROR "Error USE_SYSTEM_SDL2 is set but neccessary developer files are missing")
-    endif()
-endif()
+find_package(SDL2 REQUIRED)
+include_directories(${SDL2_INCLUDE_DIR})
 
 find_package(ZLIB REQUIRED)
 include_directories(${ZLIB_INCLUDE_DIRS})
@@ -661,7 +647,6 @@ endif()
 include_directories(
     .
     ${SERIOUS_TREE_ROOT}/Sources/External
-    ${SERIOUS_TREE_ROOT}/Sources/External/libogg/include
     ${SERIOUS_TREE_ROOT}/Sources/External/sol2
     # the model headers the entities include as <Models/...> and <ModelsMP/...>
     ${SERIOUS_TREE_ROOT}/Sources/Entities/ModelHeaders
@@ -714,7 +699,10 @@ else()
     # !!!Do something here!
 endif()
 else()
-    include_directories(External/libvorbis/include)
+    # the system's vorbisfile headers (the library itself is loaded at runtime)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(VORBISFILE REQUIRED vorbisfile)
+    include_directories(${VORBISFILE_INCLUDE_DIRS})
 endif()
 
 # Layered entity include roots. Every source uses ONE "Entities/..." prefix; each
@@ -1260,13 +1248,7 @@ target_link_libraries(${ENGINELIB} ${SDL2_LIBRARY})
 target_link_libraries(${ENGINELIB} ${ZLIB_LIBRARIES})
 endif()
 if(MACOSX)
-    if(USE_SYSTEM_SDL2) # use sdl2 framework on system
-      target_link_libraries(${ENGINELIB} ${SDL2_LIBRARY})
-    else() # use local libsdl2
-	  find_library(COCOA_FRAMEWORK Cocoa)
-      target_link_libraries(${ENGINELIB} "${COCOA_FRAMEWORK}")
-      target_link_libraries(${ENGINELIB} "${CMAKE_CURRENT_SOURCE_DIR}/lib/macosx/libSDL2-2.0.0.dylib")
-    endif()
+    target_link_libraries(${ENGINELIB} ${SDL2_LIBRARY})
 target_link_libraries(${ENGINELIB} ${ZLIB_LIBRARIES})
 endif()
 if(PANDORA)
@@ -1350,13 +1332,7 @@ endif()
 
 if(MACOSX)
     target_link_libraries(SeriousSam ${ZLIB_LIBRARIES})
-    if(USE_SYSTEM_SDL2) # use sdl2 framework on system
-      target_link_libraries(SeriousSam ${SDL2_LIBRARY})
-    else() # use local libsdl2
-	  find_library(COCOA_FRAMEWORK Cocoa)
-      target_link_libraries(SeriousSam "${COCOA_FRAMEWORK}")
-      target_link_libraries(SeriousSam "${CMAKE_CURRENT_SOURCE_DIR}/lib/macosx/libSDL2-2.0.0.dylib")
-    endif()
+    target_link_libraries(SeriousSam ${SDL2_LIBRARY})
     
 endif()
 

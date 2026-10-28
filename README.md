@@ -123,5 +123,5 @@ for base build details; the legacy `Sam*` packaging/CI paths are being reworked 
 ## License
 
 Serious Engine 1.10 is released under the **GNU General Public License v2.0**
-(see [`LICENSE`](LICENSE)). All work in this repository remains under that license.
+(see [`LICENSE.md`](LICENSE.md), which also lists the few files under other licences and the system libraries). All work in this repository remains under that license.
 Third-party components retain their own licenses.

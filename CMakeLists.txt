@@ -4,7 +4,6 @@ project(SeriousEngine)
 # Set @rpath for Mac OS X shared library install names.
 
 # Use system SDL2 is on by default
-option(USE_SYSTEM_SDL2 "Use systems sdl2 development files" On)
 option(USE_CCACHE "Set to ON to use ccache if present in the system" ${USE_CCACHE})
 option(USE_SYSTEM_INSTALL "Install to systems directories" Off)
 
@@ -18,7 +17,7 @@ if(NOT COMMAND add_compile_options)
 	endfunction()
 endif()
 
-set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_SOURCE_DIR}/cmake")
+set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_SOURCE_DIR}/Sources/cmake")
 include(CheckCXXCompilerFlag)
 
 # SeriousSam expects the libs to be in Debug/
@@ -33,21 +32,8 @@ if(USE_CCACHE)
 endif()
 
 
-# Use systemwide SDL2 or custom build
-# RAKE!: Find a way to use their custom built library if
-# they want to use that instead or if their system only
-# allows for a setup like this. Maybe use a SDL2_DIR var or
-# some thing set in the system enviroment.
-if(NOT USE_SYSTEM_SDL2)
-    include_directories(${CMAKE_SOURCE_DIR}/External/SDL2)
-else()
-    find_package(SDL2 REQUIRED)
-    if(SDL2_FOUND)
-	include_directories(${SDL2_INCLUDE_DIR})
-    else()
-        message(FATAL_ERROR "Error USE_SYSTEM_SDL2 is set but neccessary developer files are missing")
-    endif()
-endif()
+find_package(SDL2 REQUIRED)
+include_directories(${SDL2_INCLUDE_DIR})
 
 find_package(ZLIB REQUIRED)
 include_directories(${ZLIB_INCLUDE_DIRS})
