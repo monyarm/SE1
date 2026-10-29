@@ -1812,7 +1812,7 @@ void CSeriousSkaStudioView::OnActivateView(BOOL bActivate)
     // refresh tree view for curent view
     CSeriousSkaStudioDoc *pDoc = theApp.GetDocument();
     CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView->m_TreeCtrl;
-    HTREEITEM hRoot = m_TreeCtrl.GetRootItem();
+    HTREEITEM hRoot = m_TreeCtrl.GetFirstRootItem();
 
     if(pDoc == NULL) {
       theApp.m_dlgBarTreeView->UpdateModelInstInfo(NULL);

@@ -1459,6 +1459,7 @@ if(SE1_PART_EDITORS)
     Tools/EditorKit/EdColoredButton.cpp
     Tools/EditorKit/EdCtrlEditBoolean.cpp
     Tools/EditorKit/EdSkyFloat.cpp
+    Tools/EditorKit/EdTreeCtrl.cpp
     Tools/EditorKit/EdCtrl.cpp
     Tools/EditorKit/Ed3DImport.cpp
     Tools/EditorKit/EdContent.cpp

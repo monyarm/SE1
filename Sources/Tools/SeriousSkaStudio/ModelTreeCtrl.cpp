@@ -16,18 +16,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "StdH.h"
 #include "SeriousSkaStudio.h"
 
-namespace {
-// an item's index in theApp.aNodeInfo
-class CNodeData : public wxTreeItemData {
-public:
-  CNodeData(INDEX iNode) : nd_iNode(iNode) {}
-  INDEX nd_iNode;
-};
-}
-
 CModelTreeCtrl::CModelTreeCtrl(wxWindow *pwndParent)
-  : wxTreeCtrl(pwndParent, wxID_ANY, wxDefaultPosition, wxDefaultSize,
-               wxTR_HAS_BUTTONS|wxTR_LINES_AT_ROOT|wxTR_FULL_ROW_HIGHLIGHT|wxBORDER_SUNKEN)
+  : CEdTreeCtrl(pwndParent, wxID_ANY, wxTR_HAS_BUTTONS|wxTR_LINES_AT_ROOT|wxTR_FULL_ROW_HIGHLIGHT|wxBORDER_SUNKEN)
 {
   hLastSelected = NULL;
   Bind(wxEVT_TREE_SEL_CHANGED, &CModelTreeCtrl::OnSelChanged, this);
@@ -38,61 +28,6 @@ CModelTreeCtrl::CModelTreeCtrl(wxWindow *pwndParent)
   Bind(wxEVT_KEY_DOWN, &CModelTreeCtrl::OnKeyDown, this);
 }
 
-HTREEITEM CModelTreeCtrl::InsertItem(int iImage, HTREEITEM hParent)
-{
-  if (!hParent.IsOk()) return AddRoot("", iImage, iImage);
-  return AppendItem(hParent, "", iImage, iImage);
-}
-
-INDEX CModelTreeCtrl::GetNode(const HTREEITEM &hItem) const
-{
-  CNodeData *pnd = hItem.IsOk() ? (CNodeData *)wxTreeCtrl::GetItemData(hItem) : NULL;
-  return pnd != NULL ? pnd->nd_iNode : 0;
-}
-
-void CModelTreeCtrl::SetNode(const HTREEITEM &hItem, INDEX iNode)
-{
-  wxTreeCtrl::SetItemData(hItem, new CNodeData(iNode));
-}
-
-void CModelTreeCtrl::SetItemImages(const HTREEITEM &hItem, int iImage)
-{
-  SetItemImage(hItem, iImage, wxTreeItemIcon_Normal);
-  SetItemImage(hItem, iImage, wxTreeItemIcon_Selected);
-}
-
-HTREEITEM CModelTreeCtrl::GetParentItem(const HTREEITEM &hItem) const
-{
-  if (!hItem.IsOk()) return HTREEITEM();
-  return GetItemParent(hItem);
-}
-
-HTREEITEM CModelTreeCtrl::GetChildItem(const HTREEITEM &hItem) const
-{
-  if (!hItem.IsOk()) return HTREEITEM();
-  wxTreeItemIdValue cookie;
-  return GetFirstChild(hItem, cookie);
-}
-
-HTREEITEM CModelTreeCtrl::GetNextItem(const HTREEITEM &hItem, int iCode) const
-{
-  if (!hItem.IsOk()) return HTREEITEM();
-  switch (iCode) {
-  case TVGN_NEXTVISIBLE: return GetNextVisible(hItem);
-  case TVGN_PREVIOUSVISIBLE: return GetPrevVisible(hItem);
-  case TVGN_PARENT: return GetParentItem(hItem);
-  case TVGN_CHILD: return GetChildItem(hItem);
-  }
-  return HTREEITEM();
-}
-
-UINT CModelTreeCtrl::GetItemState(const HTREEITEM &hItem, UINT uiMask) const
-{
-  UINT uiState = 0;
-  if (hItem.IsOk() && ItemHasChildren(hItem) && IsExpanded(hItem)) uiState |= TVIS_EXPANDED;
-  return uiState & uiMask;
-}
-
 void CModelTreeCtrl::OnSelChanged(wxTreeEvent &ev)
 {
   if (m_bQuiet) return;
@@ -101,14 +36,6 @@ void CModelTreeCtrl::OnSelChanged(wxTreeEvent &ev)
     hLastSelected = hSelected;
     if (hSelected.IsOk()) theApp.m_dlgBarTreeView->SelItemChanged(hSelected);
   }
-}
-
-BOOL CModelTreeCtrl::IsOnIcon(const HTREEITEM &hItem, const wxPoint &pt)
-{
-  wxRect rcLabel;
-  if (!GetBoundingRect(hItem, rcLabel, true)) return FALSE;
-  const int iIcon = FromDIP(18);
-  return pt.x < rcLabel.x && pt.x >= rcLabel.x - iIcon;
 }
 
 // a click on a label: the item's click (a surface toggles, an animation restarts);

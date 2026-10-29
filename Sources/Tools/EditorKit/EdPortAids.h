@@ -26,6 +26,37 @@ typedef CTString CString;
 #define CStringA CTString
 typedef wxPoint CPoint;
 typedef wxWindow CWnd;
+// MFC's rectangle (right and bottom exclusive) and size, with wx's beside them
+struct CSize {
+  LONG cx = 0, cy = 0;
+  CSize(void) {}
+  CSize(LONG x, LONG y) : cx(x), cy(y) {}
+  CSize(const wxSize &sz) : cx(sz.x), cy(sz.y) {}
+  operator wxSize(void) const { return wxSize(cx, cy); }
+};
+typedef CSize SIZE;
+struct CRect {
+  LONG left = 0, top = 0, right = 0, bottom = 0;
+  CRect(void) {}
+  CRect(LONG l, LONG t, LONG r, LONG b) : left(l), top(t), right(r), bottom(b) {}
+  CRect(const wxPoint &pt, const wxSize &sz) : left(pt.x), top(pt.y), right(pt.x+sz.x), bottom(pt.y+sz.y) {}
+  CRect(const wxRect &rc) : left(rc.x), top(rc.y), right(rc.x+rc.width), bottom(rc.y+rc.height) {}
+  CRect(const RECT &rc) : left(rc.left), top(rc.top), right(rc.right), bottom(rc.bottom) {}
+  operator RECT(void) const { RECT rc; rc.left = left; rc.top = top; rc.right = right; rc.bottom = bottom; return rc; }
+  operator wxRect(void) const { return wxRect(left, top, right-left, bottom-top); }
+  LONG Width(void) const { return right-left; }
+  LONG Height(void) const { return bottom-top; }
+  CSize Size(void) const { return CSize(Width(), Height()); }
+  wxPoint TopLeft(void) const { return wxPoint(left, top); }
+  wxPoint BottomRight(void) const { return wxPoint(right, bottom); }
+  wxPoint CenterPoint(void) const { return wxPoint((left+right)/2, (top+bottom)/2); }
+  BOOL PtInRect(const wxPoint &pt) const { return pt.x >= left && pt.x < right && pt.y >= top && pt.y < bottom; }
+  BOOL IsRectEmpty(void) const { return right <= left || bottom <= top; }
+  void OffsetRect(LONG dx, LONG dy) { left += dx; right += dx; top += dy; bottom += dy; }
+  void InflateRect(LONG dx, LONG dy) { left -= dx; right += dx; top -= dy; bottom += dy; }
+  void DeflateRect(LONG dx, LONG dy) { InflateRect(-dx, -dy); }
+};
+
 // a dialog's control members (DDX_Control binds them)
 typedef CEdCtrl CButton;
 typedef CEdCtrl CComboBox;

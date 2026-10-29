@@ -272,7 +272,7 @@ void CDlgBarTreeView::DeSelectAllSurfaces(HTREEITEM hParent/*=NULL*/)
   INDEX iIcon=11;
   if(hParent==NULL)
   {
-    hParent = m_TreeCtrl.GetRootItem();
+    hParent = m_TreeCtrl.GetFirstRootItem();
     _aiSelectedMeshSurfaces.PopAll();
   }
 
@@ -1291,7 +1291,7 @@ void CDlgBarTreeView::UpdateModelInstInfo(CModelInstance *pmi)
   m_TreeCtrl.m_bQuiet = TRUE;
 //  ShowControlGroup(-1);
   HTREEITEM htSelectedItem = m_TreeCtrl.GetSelectedItem();
-  HTREEITEM hRoot = m_TreeCtrl.GetRootItem();
+  HTREEITEM hRoot = m_TreeCtrl.GetFirstRootItem();
 
   CTString strRoot;
   // if root item exists

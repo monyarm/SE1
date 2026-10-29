@@ -19,7 +19,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #ifndef SE_INCL_MODELTREECTRL_H
 #define SE_INCL_MODELTREECTRL_H
 
-#include <wx/treectrl.h>
+#include <EditorKit/EdTreeCtrl.h>
 
 struct NodeInfo
 {
@@ -29,16 +29,7 @@ struct NodeInfo
   CModelInstance *pmi;
 };
 
-typedef wxTreeItemId HTREEITEM;
-#define TVI_ROOT wxTreeItemId()
-#define TVGN_NEXTVISIBLE     0
-#define TVGN_PREVIOUSVISIBLE 1
-#define TVGN_PARENT          2
-#define TVGN_CHILD           3
-#define TVIS_EXPANDED        0x0020
-#define TVIF_STATE           0x0008
-
-class CModelTreeCtrl : public wxTreeCtrl
+class CModelTreeCtrl : public CEdTreeCtrl
 {
 public:
   CModelTreeCtrl(wxWindow *pwndParent);
@@ -46,30 +37,17 @@ public:
   // while the tree is refilled, selecting does not notify the tree bar
   BOOL m_bQuiet = FALSE;
 
-  // a new last child of hParent (the root when hParent is TVI_ROOT), with its icon
-  HTREEITEM InsertItem(int iImage, HTREEITEM hParent);
   // the item's index in theApp.aNodeInfo
-  INDEX GetNode(const HTREEITEM &hItem) const;
-  void SetNode(const HTREEITEM &hItem, INDEX iNode);
-  void SetItemImages(const HTREEITEM &hItem, int iImage);
-  using wxTreeCtrl::SetItemText;
-  void SetItemText(const HTREEITEM &hItem, const CTString &str) { wxTreeCtrl::SetItemText(hItem, EdWx(str)); }
-
-  HTREEITEM GetSelectedItem(void) const { return GetSelection(); }
-  HTREEITEM GetParentItem(const HTREEITEM &hItem) const;
-  HTREEITEM GetChildItem(const HTREEITEM &hItem) const;
-  HTREEITEM GetNextSiblingItem(const HTREEITEM &hItem) const { return GetNextSibling(hItem); }
-  HTREEITEM GetNextItem(const HTREEITEM &hItem, int iCode) const;
-  UINT GetItemState(const HTREEITEM &hItem, UINT uiMask) const;
-  void SetRedraw(BOOL bRedraw) { if (!bRedraw) Freeze(); else if (IsFrozen()) Thaw(); }
+  INDEX GetNode(const HTREEITEM &hItem) const { return (INDEX)GetData(hItem); }
+  void SetNode(const HTREEITEM &hItem, INDEX iNode) { SetData(hItem, (size_t)iNode); }
+  void SetItemImages(const HTREEITEM &hItem, int iImage) { CEdTreeCtrl::SetItemImages(hItem, iImage); }
+  HTREEITEM InsertItem(int iImage, HTREEITEM hParent) { return CEdTreeCtrl::InsertItem("", iImage, hParent); }
 
 protected:
   void OnSelChanged(wxTreeEvent &ev);
   void OnLeftDown(wxMouseEvent &ev);
   void OnRightDown(wxMouseEvent &ev);
   void OnKeyDown(wxKeyEvent &ev);
-  // whether pt is on the item's icon (MFC's TVHT_ONITEMICON) or its label
-  BOOL IsOnIcon(const HTREEITEM &hItem, const wxPoint &pt);
 };
 
 #endif  /* include-once check. */
