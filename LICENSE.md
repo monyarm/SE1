@@ -39,7 +39,7 @@ them), and a binary distribution must carry their licences.
 | libmpg123 | MP3 music and sounds | LGPL-2.1-or-later |
 | LuaJIT (when available) | the Lua VM | MIT |
 | wxWidgets 3.3 (editors only) | the editors' windows, dialogs and GL views | wxWindows Library Licence 3.1 (LGPL-2.0-or-later with an exception for binaries) |
-| assimp (editors only) | importing and exporting 3D models (LightWave, 3D Studio, OBJ) | BSD-3-Clause |
+| assimp (editors only) | importing and exporting 3D models (3D Studio, OBJ) | BSD-3-Clause |
 
 ## Contributing code
 

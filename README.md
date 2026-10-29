@@ -65,7 +65,7 @@ TSE). The single best match wins. No match, or a tie, stops with a message askin
 
 ### Editors
 
-The editors (being ported from MFC to wxWidgets 3.3) take the same game arguments, so
+The editors (WorldEditor, Modeler, SeriousSkaStudio and RCon, on wxWidgets 3.3) take the same game arguments, so
 an editor sees the base game and the mods a level uses in the game's load order:
 
 ```
@@ -100,7 +100,7 @@ game's content, saved where the game's own content menu saves it. Preferences go
   Shaders/
   SeriousSam/                 the SE1 executable
   External/                   vendored libraries
-  Tools/                      Ecc, MakeFONT, TEXConv, Depend and the editors (being ported to wxWidgets)
+  Tools/                      Ecc, MakeFONT, TEXConv, Depend and the wxWidgets editors
 /CMakeLists.txt
 /games/                       data + config + UI (overlay: base -> franchise -> game)
   base/game.toml              shared engine defaults

@@ -32,9 +32,9 @@ for both games), the legacy `Sources/EntitiesMP/` tree, and the
 
 ## 3. Tools / editors are not game-aware
 
-`WorldEditor`, `Modeler`, `SeriousSkaStudio` and `Ecc` still build per game instead of
-selecting it through the profile at runtime. The game and dedicated server were
-unified; the tools were not.
+Done: the editors and the small tools take the game as `SE1` does (the shared startup,
+`Engine/Game/Se1Startup.h`) and load its modules at runtime; `Ecc` was never
+game-specific.
 
 ## 4. Data-driven work still in code
 
@@ -104,12 +104,11 @@ back through SDL2 like every other platform, which makes the following redundant
 | Multi-monitor workaround | `Engine/Graphics/MultiMonitor.cpp` | SDL display handling |
 | `wgl` code, splash window, message boxes | `Gfx_OpenGL.cpp`, `SeriousSam/SplashScreen.cpp`, `Engine/Base/ErrorReporting.cpp` | SDL GL contexts, `SDL_ShowSimpleMessageBox` |
 | `_MSC_VER` (120 files), `PLATFORM_WIN32` (60 files) | throughout | Mostly `#pragma` warnings and MSVC inline asm. Clean up once it's decided whether MSVC stays a compiler (MinGW or clang-cl avoid most of it) |
-| `.rc`, `.rc2`, `.ico`, `.def` (62 files) | mostly the editors | Stay or go with the editors |
 
 The MFC editors (`WorldEditor`, `Modeler`, `SeriousSkaStudio`, `EngineGui`,
-`GameGUIMP`, `RCon`, `LWSkaExporter`) are Windows-only by nature and have no build
-path at all now; they are being ported to wxWidgets 3.3 (`Sources/Tools/EditorKit`
-and the CMake/Nix part `editors`). `DecodeReport` (it decoded MSVC crash reports
+`GameGUIMP`, `RCon`) are ported to wxWidgets 3.3 (`Sources/Tools/EditorKit` and the
+CMake/Nix part `editors`) and their `.rc`/`.ico` files are gone; `LWSkaExporter` was
+removed with NewTek's SDK. `DecodeReport` (it decoded MSVC crash reports
 with MSVC map files) is gone; `Depend` builds everywhere.
 
 ## Done (out of the split set)

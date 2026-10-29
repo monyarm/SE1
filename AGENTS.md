@@ -8,8 +8,9 @@ merged into one `Sources/` and deleted — do not reintroduce them.
 ## Layout
 - `Sources/` — the single unified tree (`Engine/`, `Game/`, `Entities/`, `Shaders/`,
   `SeriousSam/` (the `SE1` exe), `External/`, and `Tools/`: `Ecc`, `MakeFONT`, `TEXConv`, `Depend`,
-  and the MFC editors, being ported to wxWidgets 3.3 on `Tools/EditorKit`; CMake/Nix
-  part `editors`, skipped when wxWidgets 3.3 or assimp is missing).
+  and the editors (WorldEditor with GameGUIMP's dialogs, Modeler, SeriousSkaStudio,
+  RCon), ported from MFC to wxWidgets 3.3 on `Tools/EditorKit`; CMake/Nix part
+  `editors`, skipped when wxWidgets 3.3 or assimp is missing).
   The model headers entities include as `<Models/...>` are in `Entities/ModelHeaders/`.
   Per-game code is an **overlay** under `Sources/**/Sam1/<GAME>/`
   (e.g. `Entities/Sam1/TSE/`); build = base + overlay, file-level shadowing.
@@ -146,11 +147,14 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   `EdKitTest` is its own check (given a game, it also checks the requester and
   texture dialogs on that game's content). Include `EditorKit.h` first: wx and `wx/glcanvas.h`
   must come before the engine (`gl_types.h` defers to the system GL header then).
-- Dialogs come from the old `.rc` files once, through `tools/rc2xrc.py`, into `.xrc`
-  files that are then source (hand-edited, sizers where layouts should grow);
-  `se1_embed()` compiles them and their images into the editor. Look controls up by
-  their old `IDC_` names (`EDCTRL`). The MFC sources stay until each editor is ported.
-- Porting an MFC editor: `ED_COMMAND`/`ED_UPDATE` tables (`EdCommands.h`) replace
+- Dialogs, menus, toolbars and shortcuts are `.xrc` files, converted once from the old
+  `.rc` files (since deleted) by `tools/rc2xrc.py`, whose conventions EditorKit reads
+  (`<IDR>_TOOLBAR`, `se1Accelerators`, stock IDs); edit the XRC by hand (sizers where
+  layouts should grow). `se1_embed()` compiles them and `res/png/` into the editor.
+  Look controls up by their old `IDC_` names (`EDCTRL`); `GetDlgItem(id)` stringizes
+  its argument, so inside another macro pass `#id` to `EdGetDlgItem` (the argument
+  would expand to `resource.h`'s number first).
+- The editors' code keeps its MFC shape: `ED_COMMAND`/`ED_UPDATE` tables (`EdCommands.h`) replace
   message maps and keep the MFC route (active view, document, frame, app);
   `CEdDialog`/`CEdPropertyPage` (`EdDialog.h`) keep `DoDataExchange` and `DDX_*`;
   `CEdCtrl` stands for the `CButton`/`CComboBox`/... members, `CEdOwnerDrawButton`
@@ -171,6 +175,10 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   (a bad XRC) fail the test.
 - Plain-key shortcuts (no Ctrl/Alt, not F-keys) go on the views, the rest on the frame
   (`EdLoadAccelerators(..., EAK_COMMANDS)`), so edits and trees keep their keys.
+- Code that reads the engine's input (`_pInput`: the WorldEditor's fly mode, test
+  play) runs with `CEdEngineInput` on the window: the engine's host input mode takes
+  the window's keys and mouse, and with game messages the game's message loop pumps
+  the editor's events and reads the keys it posts (there is no SDL video in an editor).
 - An editor's own flex/bison parser takes a prefix (SkaStudio's is `ska_yy`): the
   engine's console parser is unprefixed, and the executable's `yyin` would replace it.
 

@@ -192,8 +192,6 @@ plan. Ordered roughly by the recommended implementation sequence.
 
 ## Game-aware tools
 
-- **WorldEditor / Modeler / SkaStudio / ECC should select the game via the profile**
-  (runtime `Se1GameInfo`) instead of being bound to one game tree at build time.
 - **Round-trip check for the generated data schemas in `tools/check.sh`.** The
   generators (`extract-compmodels.py`, …) and their C++ readers in
   `Sources/Engine/Game/Se1Config.cpp` are two halves of one schema with no test between
@@ -232,12 +230,10 @@ plan. Ordered roughly by the recommended implementation sequence.
 
 ## Editors in wxWidgets
 
-- **Port the editors to wxWidgets 3.3.** WorldEditor, Modeler, SeriousSkaStudio,
-  EngineGui, GameGUIMP and RCon are MFC, Windows-only and unbuilt; they move onto
-  `Sources/Tools/EditorKit` (CMake/Nix part `editors`) so they build on every platform
-  and in CI (Windows 7 and newer for the editors; the game keeps XP). Done: RCon,
-  EngineGui (in EditorKit), Modeler, SeriousSkaStudio. Left: WorldEditor and
-  GameGUIMP, then deleting the MFC leftovers (`.rc`, `res/*.bmp|ico`).
+- **WorldEditor gaps left by the port.** The recent files menu is off (MFC kept the
+  list); full screen test play runs in a wx full screen frame and has only been tried
+  on a private X server; the help pages the editors open (`DisplayHelp`) came from
+  WinHelp/HTML Help projects that are gone, so context help has nothing to show.
 - **A converter to SKA from glTF (and more).** SeriousSkaStudio works on SKA files
   that already exist (the ASCII `.am`/`.as`/`.aa` and their lists, and the binary
   files). New skinned meshes, skeletons and animations come from glTF first, through
