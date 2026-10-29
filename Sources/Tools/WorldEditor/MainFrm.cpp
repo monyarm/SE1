@@ -45,6 +45,12 @@ FLOAT _fLastTimePressureApplied=-1;
 /////////////////////////////////////////////////////////////////////////////
 // CMainFrame
 ED_BEGIN_COMMANDS(CMainFrame)
+	ED_COMMAND(ID_FILE_SAVE, OnFileSave)
+	ED_UPDATE(ID_FILE_SAVE, OnUpdateHasDocument)
+	ED_COMMAND(ID_FILE_SAVE_AS, OnFileSaveAs)
+	ED_UPDATE(ID_FILE_SAVE_AS, OnUpdateHasDocument)
+	ED_COMMAND(ID_FILE_CLOSE, OnFileClose)
+	ED_UPDATE(ID_FILE_CLOSE, OnUpdateHasDocument)
 	ED_COMMAND(ID_VIEW_PROPERTYCOMBO, OnViewPropertyCombo)
 	ED_UPDATE(ID_VIEW_PROPERTYCOMBO, OnUpdateViewPropertyCombo)
 	ED_COMMAND(ID_VIEW_BROWSEDIALOGBAR, OnViewBrowser)
@@ -1216,4 +1222,38 @@ void CMainFrame::SetStatusBarMessage( CTString strMessage, INDEX iPane, FLOAT fT
   m_wndStatusBar.SetPaneText( iPane, CString(strMessage), TRUE);
   FLOAT tmNow = _pTimer->GetHighPrecisionTimer().GetSeconds();
   theApp.m_tmStartStatusLineInfo=tmNow + fTime;
+}
+
+// what MFC's CDocument did: save (as) and close the active world
+void CMainFrame::OnFileSave()
+{
+  CChildFrame *pChild = GetActiveFrame();
+  if( pChild == NULL) return;
+  if( pChild->m_pDoc->GetPathName() == "") { OnFileSaveAs(); return; }
+  pChild->m_pDoc->DoFileSave();
+  UpdatePageTitles();
+}
+
+void CMainFrame::OnFileSaveAs()
+{
+  CChildFrame *pChild = GetActiveFrame();
+  if( pChild == NULL) return;
+  CWorldEditorDoc *pDoc = pChild->m_pDoc;
+  CTFileName fnm = _EngineGUI.FileRequester( "Save world as", FILTER_WLD FILTER_END, "Save world directory",
+    pDoc->GetPathName().FileDir(), pDoc->GetPathName(), NULL, FALSE);
+  if( fnm == "") return;
+  if( fnm.FileExt() == "") fnm += ".wld";
+  if( pDoc->OnSaveDocument( fnm)) pDoc->SetPathName( fnm);
+  UpdatePageTitles();
+}
+
+void CMainFrame::OnFileClose()
+{
+  CChildFrame *pChild = GetActiveFrame();
+  if( pChild != NULL) theApp.CloseDocument( pChild->m_pDoc);
+}
+
+void CMainFrame::OnUpdateHasDocument(EdCmdUI* pCmdUI)
+{
+  pCmdUI->Enable( GetActiveFrame() != NULL);
 }

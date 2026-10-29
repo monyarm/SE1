@@ -142,6 +142,10 @@ public:
 	void OnUpdateViewBrowser(EdCmdUI* pCmdUI);
 	void OnClose();
 	void OnViewInfowindow();
+	void OnFileSave();
+	void OnFileSaveAs();
+	void OnFileClose();
+	void OnUpdateHasDocument(EdCmdUI* pCmdUI);
 	void OnUpdateViewInfowindow(EdCmdUI* pCmdUI);
 	void OnViewCsgtools();
 	void OnUpdateViewCsgtools(EdCmdUI* pCmdUI);
