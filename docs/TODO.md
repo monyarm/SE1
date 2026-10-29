@@ -238,18 +238,18 @@ plan. Ordered roughly by the recommended implementation sequence.
   and in CI (Windows 7 and newer for the editors; the game keeps XP). Done: RCon,
   EngineGui (in EditorKit), Modeler, SeriousSkaStudio. Left: WorldEditor and
   GameGUIMP, then deleting the MFC leftovers (`.rc`, `res/*.bmp|ico`).
-- **A LightWave to SKA converter.** The `LWSkaExporter` plugin (removed with NewTek's
-  SDK, which has no licence grant) exported meshes, skeletons and animations from
-  LightWave for SeriousSkaStudio (`.am`/`.as`/`.aa`). It comes back as a standalone
-  tool on EditorKit's own LightWave reader (`Ed3DImport.cpp`), extended with weight
-  and morph maps: assimp can't serve it (its LWO reader drops weight maps, checked on
-  a file with a `WGHT` map). Skeletons and animations from scenes (`.lws`) still need
-  a plan: assimp's LWS reader has bone keys but no skinning.
-- **More 3D formats through assimp.** Model import and export (`CObject3D`) go through
-  assimp, built with only the formats the original tools read: LightWave (`.lwo`),
-  3D Studio (`.3ds`) and Wavefront `.obj`. assimp reads about 40 more (FBX, glTF,
-  Collada, Blender, ...); turn them on in `nix/assimp.nix` and the import filters, and
-  check that each one's axes, units, UVs and per-frame meshes come through right.
+- **A converter to SKA from glTF (and more).** SeriousSkaStudio works on SKA files
+  that already exist (the ASCII `.am`/`.as`/`.aa` and their lists, and the binary
+  files). New skinned meshes, skeletons and animations come from glTF first, through
+  assimp (which reads its skins and animations), then the other formats assimp reads
+  with skins (FBX, Collada). LightWave is not a source: `LWSkaExporter` (removed with
+  NewTek's SDK) does not come back, and LightWave's weight maps and scenes are not
+  read.
+- **More 3D formats through assimp.** Model import and export (`CObject3D`) read
+  LightWave objects (`.lwo`) with EditorKit's own reader, and 3D Studio (`.3ds`) and
+  Wavefront `.obj` through assimp. assimp reads about 40 more (glTF, FBX, Collada,
+  Blender, ...); turn them on in `nix/assimp.nix` and the import filters, and check
+  that each one's axes, units, UVs and per-frame meshes come through right.
 
 ## Level format
 

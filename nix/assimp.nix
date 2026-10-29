@@ -1,5 +1,6 @@
 # assimp for the editors' 3D model import and export: only the formats they read and
-# write (LightWave, 3D Studio, Wavefront OBJ), with the libraries assimp bundles, so
+# write through it (3D Studio, Wavefront OBJ; LightWave has its own reader in
+# EditorKit), with the libraries assimp bundles, so
 # one small build works on every target (nixpkgs' package unbundles them and lists
 # only Linux and darwin).
 {
@@ -25,8 +26,7 @@ assimp.overrideAttrs (old: {
   ++ lib.concatMap (f: [
     (lib.cmakeBool "ASSIMP_BUILD_${f}_IMPORTER" true)
     (lib.cmakeBool "ASSIMP_BUILD_${f}_EXPORTER" true)
-  ]) [ "OBJ" "3DS" ]
-  ++ [ (lib.cmakeBool "ASSIMP_BUILD_LWO_IMPORTER" true) ];
+  ]) [ "OBJ" "3DS" ];
   meta = old.meta // {
     platforms = lib.platforms.unix ++ lib.platforms.windows;
   };
