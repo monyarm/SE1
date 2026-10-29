@@ -1681,7 +1681,9 @@ if(TARGET SeriousSam AND TARGET ${ENGINELIB})
       se1_test(editor-Modeler-${_g} data ${_se1_tests}/modeler.sh $<TARGET_FILE:Modeler> ${_g})
     endforeach()
     # and on Croteam's tutorial model: frames, mips and DEFINE_MAPPING
-    se1_test(editor-Modeler-headman data ${_se1_tests}/headman.sh $<TARGET_FILE:Modeler>)
+    foreach(_g tfe tse)
+      se1_test(editor-Modeler-headman-${_g} data ${_se1_tests}/headman.sh $<TARGET_FILE:Modeler> ${_g})
+    endforeach()
   endif()
   # SeriousSkaStudio on TSE's SKA models: one opened, saved and parsed again
   if(TARGET SeriousSkaStudio)

@@ -593,7 +593,8 @@ void CModelerView::RenderAxis( CPerspectiveProjection3D &prProjection, CPlacemen
   DrawArrowAndTypeText( prProjection, vCenter, vRotZ, C_RED|CT_OPAQUE, "-Z");
 }
 
-CStaticStackArray<CRenderModel> _armRenderModels;
+// the Modeler's own (the engine has one of this name too)
+static CStaticStackArray<CRenderModel> _armRenderModels;
 
 void CModelerView::RenderAxisOfAllAttachments(CPerspectiveProjection3D &prProjection,
                                               CPlacement3D &plParent, CModelObject &mo)
