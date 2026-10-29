@@ -39,12 +39,13 @@ in
       ../stylua.toml
       ../.luacheckrc
       ../Sources/Entities/Common/HUD.cpp
-      (fs.fileFilter (f: lib.any f.hasExt [ "cpp" "h" "es" ]) ../Sources)
+      (fs.fileFilter (f: lib.any f.hasExt [ "c" "cpp" "h" "hpp" "inl" "y" "l" "es" ]) ../Sources)
     ]);
     scripts = [
       "lua-lint.sh"
       "ui-data.sh"
       "no-game-names.sh"
+      "include-case.sh"
     ];
     inputs = [
       stylua
