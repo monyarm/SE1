@@ -19,17 +19,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #define SE_INCL_SKASTUDIO_STDH_H
 
 #define ENGINE_INTERNAL 1
-#include <EditorKit/EdApp.h>
-#include <EditorKit/EdCanvas.h>
-#include <EditorKit/EdCommands.h>
-#include <EditorKit/EdDialog.h>
-#include <EditorKit/EdDocument.h>
-#include <EditorKit/EdToolBar.h>
-#include <EditorKit/EdKeys.h>
-#include <EditorKit/EdOwnerDraw.h>
-#include <EditorKit/EdCtrl.h>
-#include <EditorKit/EdPrefs.h>
-#include <EditorKit/EngineGui.h>
+#include <EditorKit/EdPortAids.h>
+#include <EditorKit/EdTextureView.h>
 #include <Engine/Ska/ModelInstance.h>
 #include <Engine/Ska/Mesh.h>
 #include <Engine/Ska/Skeleton.h>
@@ -37,10 +28,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Ska/StringTable.h>
 #include <Engine/Ska/Render.h>
 #include <Engine/Graphics/Shader.h>
-#include <wx/aui/aui.h>
-#include <wx/aui/auibook.h>
-#include <wx/aui/auibar.h>
-#include <wx/xrc/xmlres.h>
 #include <wx/treectrl.h>
 #include <wx/listctrl.h>
 #include <wx/simplebook.h>
@@ -52,34 +39,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <wx/statbox.h>
 #include <wx/sizer.h>
 #include <wx/datetime.h>
-#include <EditorKit/EdTextureView.h>
 #include <algorithm>
-
-// port aids: the MFC names the old code still uses
-typedef CTString CString;
-#define CStringA CTString
-typedef wxPoint CPoint;
-typedef wxWindow CWnd;
-typedef CEdCtrl CButton;
-typedef CEdCtrl CComboBox;
-typedef CEdCtrl CEdit;
-typedef CEdCtrl CListBox;
-typedef CEdCtrl CStatic;
-typedef CEdCtrl CSliderCtrl;
-typedef CEdCtrl CSpinButtonCtrl;
-typedef CEdCtrl CProgressCtrl;
-typedef EdMsg MSG;
-inline bool IsWindow(const void *hwnd) { return hwnd != NULL; }
-#define _T(x) x
-#define CB_ERR (-1)
-#define LB_ERR (-1)
-#define DDV_MaxChars(pDX, str, n) ((void)0)
-#define GetKeyState EdGetKeyState
-#define AfxMessageBox(str, flags) EdMessageBoxA((const char *)(str), NULL, (flags))
-#ifndef _WIN32
-inline char *_strlwr(char *str) { for (char *pch = str; *pch != 0; pch++) *pch = (char)tolower((unsigned char)*pch); return str; }
-typedef size_t DWORD_PTR;
-typedef size_t UINT_PTR;
-#endif
 
 #endif  /* include-once check. */
