@@ -157,8 +157,9 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   for owner-drawn ones; `EdGetKeyState` and `VK_*` (`EdKeys.h`) for key tests. Each
   editor's `StdH.h` keeps its port aids (`typedef CTString CString` and the like).
 - 3D files reach the engine through `_pfnRead3DMesh_t` (`Engine/Math/Object3D.h`):
-  EditorKit's `Ed3DImport.cpp` reads every format through assimp (corners joined into
-  points by position, the same order every frame). `_fnmEditWriteDir` (the last
+  EditorKit's `Ed3DImport.cpp` reads LightWave itself, the one LightWave reader
+  (the file's point list, which model frames and DEFINE_MAPPING need: assimp loses
+  it, and its LWO reader drops weight maps), and OBJ/3DS through assimp. `_fnmEditWriteDir` (the last
   `--folder`) is where an editor's files go; a `--self-test` saves only when that is a
   scratch folder on top of the game's (`EdSelfTestCanWrite`), never into an install.
 - Never pass a `CTString` itself through `printf`-style varargs (only MSVC accepted

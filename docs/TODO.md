@@ -238,14 +238,13 @@ plan. Ordered roughly by the recommended implementation sequence.
   and in CI (Windows 7 and newer for the editors; the game keeps XP). Done: RCon,
   EngineGui (in EditorKit), Modeler, SeriousSkaStudio. Left: WorldEditor and
   GameGUIMP, then deleting the MFC leftovers (`.rc`, `res/*.bmp|ico`).
-- **A converter to SKA.** The `LWSkaExporter` plugin (removed with NewTek's SDK,
-  which has no licence grant) exported meshes, skeletons and animations from
-  LightWave for SeriousSkaStudio (`.am`/`.as`/`.aa`). assimp cannot stand in for it on
-  LightWave files: its LWO reader drops weight maps (checked: a `WGHT` map gives no
-  bones or weights) and its LWS reader has the bone keys but no skinning. Options: a
-  converter from the formats assimp reads with skins and animation (glTF, FBX,
-  Collada; LightWave exports them), or LightWave's own weight maps read by us.
-  Undecided.
+- **A LightWave to SKA converter.** The `LWSkaExporter` plugin (removed with NewTek's
+  SDK, which has no licence grant) exported meshes, skeletons and animations from
+  LightWave for SeriousSkaStudio (`.am`/`.as`/`.aa`). It comes back as a standalone
+  tool on EditorKit's own LightWave reader (`Ed3DImport.cpp`), extended with weight
+  and morph maps: assimp can't serve it (its LWO reader drops weight maps, checked on
+  a file with a `WGHT` map). Skeletons and animations from scenes (`.lws`) still need
+  a plan: assimp's LWS reader has bone keys but no skinning.
 - **More 3D formats through assimp.** Model import and export (`CObject3D`) go through
   assimp, built with only the formats the original tools read: LightWave (`.lwo`),
   3D Studio (`.3ds`) and Wavefront `.obj`. assimp reads about 40 more (FBX, glTF,
