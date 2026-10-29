@@ -132,6 +132,11 @@ void CEdEngineInput::OnMouse(wxMouseEvent &ev)
   // for the wheel)
 }
 
+void CEdEngineInput::PostEscape(void)
+{
+  _pInput->HostKeyMessage(SDLK_ESCAPE, TRUE, FALSE);
+}
+
 void CEdEngineInput::OnChar(wxKeyEvent &ev)
 {
   const wxChar ch = ev.GetUnicodeKey();

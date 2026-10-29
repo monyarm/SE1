@@ -18,6 +18,8 @@ public:
   // play), which pumps the editor's events while it runs (EdPumpEvents)
   CEdEngineInput(wxWindow *pwnd, CViewPort *pvp, BOOL bGameMessages = FALSE);
   ~CEdEngineInput(void);
+  // posts Esc to the game's message loop (a self-test ends test play with it)
+  void PostEscape(void);
   // the window lost the focus or the capture: the owner should stop
   BOOL IsLost(void) const { return eei_bLost; }
 private:

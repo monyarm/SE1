@@ -514,6 +514,8 @@ void CChildFrame::TestGame( BOOL bFullScreen)
     // the view's (or the full screen frame's) keys and mouse are the game's
     wxWindow *pwndGame = pfrFullScreen != NULL ? (wxWindow *)pfrFullScreen->GetChildren().GetFirst()->GetData() : (wxWindow *)pPerspectiveView;
     CEdEngineInput eiGame( pwndGame, pvp, TRUE);
+    // the self-test starts the game on the world and leaves at once
+    if( theApp.ed_bSelfTest) eiGame.PostEscape();
     _pGameGUI->QuickTest( fnmWorldToPlay, pdp, pvp);
   }
   _bInOnDraw = FALSE;

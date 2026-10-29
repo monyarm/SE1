@@ -1562,12 +1562,10 @@ if(SE1_PART_EDITORS)
   se1_editor_link(SeriousSkaStudio)
   se1_embed(SeriousSkaStudio SeriousSkaStudio "${SERIOUS_TREE_ROOT}/Sources/Tools/SeriousSkaStudio/SeriousSkaStudio.xrc" ${_ska_png})
 
-  # WorldEditor (with GameGUI's dialogs): being ported, so not in the default build yet
-  # (nor in the Nix editors part, which doesn't take its sources)
-  if(EXISTS "${SERIOUS_TREE_ROOT}/Sources/Tools/WorldEditor/WorldEditor.cpp")
+  # WorldEditor (with GameGUI's dialogs built in)
   file(GLOB _we_png "${SERIOUS_TREE_ROOT}/Sources/Tools/WorldEditor/res/png/*.png"
                     "${SERIOUS_TREE_ROOT}/Sources/Tools/GameGUIMP/res/png/*.png")
-  add_executable(WorldEditor EXCLUDE_FROM_ALL
+  add_executable(WorldEditor
     Tools/WorldEditor/ActiveTextureWnd.cpp
     Tools/WorldEditor/BrowseWindow.cpp
     Tools/WorldEditor/Browser.cpp
@@ -1665,10 +1663,9 @@ if(SE1_PART_EDITORS)
   target_include_directories(WorldEditor PRIVATE "${SERIOUS_TREE_ROOT}/Sources/Tools/WorldEditor"
                                                  "${SERIOUS_TREE_ROOT}/Sources/Tools/GameGUIMP")
   target_link_libraries(WorldEditor EditorKit)
-  se1_editor_link(WorldEditor NOINSTALL)
+  se1_editor_link(WorldEditor)
   se1_embed(WorldEditor WorldEditor "${SERIOUS_TREE_ROOT}/Sources/Tools/WorldEditor/WorldEditor.xrc"
             "${SERIOUS_TREE_ROOT}/Sources/Tools/GameGUIMP/GameGUI.xrc" ${_we_png})
-  endif()
 
   add_executable(RCon Tools/RCon/RCon.cpp ${SE1_EDITORS_RC})
   target_link_libraries(RCon EditorKit)
@@ -1799,6 +1796,12 @@ if(TARGET SeriousSam AND TARGET ${ENGINELIB})
     # and on Croteam's tutorial model: frames, mips and DEFINE_MAPPING
     foreach(_g tfe tse)
       se1_test(editor-Modeler-headman-${_g} data ${_se1_tests}/headman.sh $<TARGET_FILE:Modeler> ${_g})
+    endforeach()
+  endif()
+  # the WorldEditor on each game's first level: rendered, played, saved and loaded
+  if(TARGET WorldEditor)
+    foreach(_g tfe tse)
+      se1_test(editor-WorldEditor-${_g} data ${_se1_tests}/worldeditor.sh $<TARGET_FILE:WorldEditor> ${_g})
     endforeach()
   endif()
   # SeriousSkaStudio on TSE's SKA models: one opened, saved and parsed again

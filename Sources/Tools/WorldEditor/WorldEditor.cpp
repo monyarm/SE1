@@ -612,6 +612,14 @@ int CWorldEditorApp::EdSelfTest(void)
     return 1;
   }
   INDEX iFailed = 0;
+  // --test-play: each world is played in its view (the game starts and leaves)
+  if( EdHasFlag( "--test-play")) {
+    for( CChildFrame *pChild : m_pMainWnd->GetFrames()) {
+      m_pMainWnd->ActivatePage( pChild);
+      pChild->TestGame( FALSE);
+      printf( "WorldEditor self-test: played %s\n", (const char *)pChild->m_pDoc->GetPathName());
+    }
+  }
   for( CWorldEditorDoc *pDoc : m_apDocuments) {
     CWorld &wo = pDoc->m_woWorld;
     const INDEX ctEntities = wo.wo_cenEntities.Count();

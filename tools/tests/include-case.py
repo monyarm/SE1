@@ -8,11 +8,11 @@ directory listing, so this check gives the same answer on either kind of file sy
 
     include-case.py <Sources dir>
 
-Not checked: vendored code (External/) and the MFC sources not ported yet (SKIP).
+Not checked: vendored code (External/) and the old EngineGui DLL's MFC sources (SKIP).
 """
 import os, re, sys
 
-SKIP = {"External", "Tools/EngineGui", "Tools/GameGUIMP", "Tools/WorldEditor"}
+SKIP = {"External", "Tools/EngineGui"}
 # where includes are looked up after the including file's own directory
 BASES = ["", "Tools", "Entities/ModelHeaders", "Game"]
 EXTS = (".c", ".cpp", ".h", ".hpp", ".inl", ".y", ".l", ".es")

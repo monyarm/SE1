@@ -196,6 +196,8 @@ let
       (fs.maybeMissing ../Sources/Tools/RCon)
       (fs.maybeMissing ../Sources/Tools/Modeler)
       (fs.maybeMissing ../Sources/Tools/SeriousSkaStudio)
+      (fs.maybeMissing ../Sources/Tools/WorldEditor)
+      (fs.maybeMissing ../Sources/Tools/GameGUIMP)
     ];
   };
 
