@@ -2053,30 +2053,9 @@ void CModelerView::OnContextMenu(CWnd* pWnd, CPoint point)
   }
 }
 
-// a colour dialog with the engine's palette as the custom colours; the colour is a
-// Windows COLORREF (0x00BBGGRR)
-BOOL MyChooseColor( COLORREF &clrNewColor, wxWindow &wndOwner)
-{
-  static const COLOR acolCustom[16] = {
-    C_BLACK, C_WHITE, C_dGRAY, C_GRAY, C_lGRAY, C_dRED, C_dGREEN, C_dBLUE,
-    C_dCYAN, C_dMAGENTA, C_dYELLOW, C_dORANGE, C_dBROWN, C_dPINK, C_lORANGE, C_lBROWN};
-  wxColourData cd;
-  cd.SetChooseFull( true);
-  for( INDEX i=0; i<16; i++) {
-    const COLORREF clr = CLRF_CLR( acolCustom[i]);
-    cd.SetCustomColour( i, wxColour( clr&0xFF, (clr>>8)&0xFF, (clr>>16)&0xFF));
-  }
-  cd.SetColour( wxColour( clrNewColor&0xFF, (clrNewColor>>8)&0xFF, (clrNewColor>>16)&0xFF));
-  wxColourDialog dlg( &wndOwner, &cd);
-  if( dlg.ShowModal() != wxID_OK) return FALSE;
-  const wxColour col = dlg.GetColourData().GetColour();
-  clrNewColor = col.Red() | (col.Green()<<8) | (col.Blue()<<16);
-  return TRUE;
-}
-
 void CModelerView::OnPrefsChangeInk() 
 {
-  if( MyChooseColor( m_InkColor, *GetParent()))
+  if( EdChooseColor( m_InkColor, *GetParent()))
   {
     Invalidate( FALSE);
   }
@@ -2084,7 +2063,7 @@ void CModelerView::OnPrefsChangeInk()
 
 void CModelerView::OnPrefsChangePaper() 
 {
-  if( MyChooseColor( m_PaperColor, *GetParent()))
+  if( EdChooseColor( m_PaperColor, *GetParent()))
   {
     Invalidate( FALSE);
   }
@@ -2196,7 +2175,7 @@ void CModelerView::OnLightOn()
 void CModelerView::OnLightColor() 
 {
   COLORREF TmpColor = CLRF_CLR( m_LightColor);
-  if( MyChooseColor( TmpColor, *GetParent()))
+  if( EdChooseColor( TmpColor, *GetParent()))
   {
     m_LightColor = CLR_CLRF( TmpColor);
     Invalidate( FALSE);
@@ -3825,7 +3804,7 @@ void CModelerView::OnViewInfo()
 void CModelerView::OnChangeAmbient() 
 {
   COLORREF clrfAmbient = CLRF_CLR( m_colAmbientColor);
-  if( MyChooseColor( clrfAmbient, *GetParent()))
+  if( EdChooseColor( clrfAmbient, *GetParent()))
   {
     m_colAmbientColor = CLR_CLRF( clrfAmbient);
     Invalidate( FALSE);

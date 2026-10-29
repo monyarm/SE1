@@ -1456,6 +1456,7 @@ if(SE1_PART_EDITORS)
     Tools/EditorKit/EdToolBar.cpp
     Tools/EditorKit/EdKeys.cpp
     Tools/EditorKit/EdOwnerDraw.cpp
+    Tools/EditorKit/EdColoredButton.cpp
     Tools/EditorKit/EdCtrl.cpp
     Tools/EditorKit/Ed3DImport.cpp
     Tools/EditorKit/EdContent.cpp
@@ -1486,7 +1487,6 @@ if(SE1_PART_EDITORS)
   add_executable(Modeler
     Tools/Modeler/AnimComboBox.cpp
     Tools/Modeler/ChoosedColorButton.cpp
-    Tools/Modeler/ColoredButton.cpp
     Tools/Modeler/CtrlEditBoolean.cpp
     Tools/Modeler/DlgAutoMipModeling.cpp
     Tools/Modeler/DlgChooseAnim.cpp
@@ -1504,7 +1504,6 @@ if(SE1_PART_EDITORS)
     Tools/Modeler/DlgMarkLinkedSurfaces.cpp
     Tools/Modeler/DlgMultiplyMapping.cpp
     Tools/Modeler/DlgNewProgress.cpp
-    Tools/Modeler/DlgNumericAlpha.cpp
     Tools/Modeler/DlgPgCollision.cpp
     Tools/Modeler/DlgPgInfoAttachingPlacement.cpp
     Tools/Modeler/DlgPgInfoAttachingSound.cpp
@@ -1529,6 +1528,32 @@ if(SE1_PART_EDITORS)
   target_link_libraries(Modeler EditorKit)
   se1_editor_link(Modeler)
   se1_embed(Modeler Modeler "${SERIOUS_TREE_ROOT}/Sources/Tools/Modeler/Modeler.xrc" ${_modeler_png})
+
+  # SeriousSkaStudio: SKA model instances (.smc), their meshes, skeletons and
+  # animations, converted from the ASCII files its own parser reads
+  add_parser_and_scanner("Tools/SeriousSkaStudio/Parser" "Tools/SeriousSkaStudio/Scanner")
+  file(GLOB _ska_png "${SERIOUS_TREE_ROOT}/Sources/Tools/SeriousSkaStudio/res/png/*.png")
+  add_executable(SeriousSkaStudio
+    Tools/SeriousSkaStudio/CheckBox.cpp
+    Tools/SeriousSkaStudio/ColoredButton.cpp
+    Tools/SeriousSkaStudio/DlgBarTreeView.cpp
+    Tools/SeriousSkaStudio/DlgClient.cpp
+    Tools/SeriousSkaStudio/DropDown.cpp
+    Tools/SeriousSkaStudio/MainFrm.cpp
+    Tools/SeriousSkaStudio/ModelTreeCtrl.cpp
+    Tools/SeriousSkaStudio/SeriousSkaStudio.cpp
+    Tools/SeriousSkaStudio/SeriousSkaStudioDoc.cpp
+    Tools/SeriousSkaStudio/SeriousSkaStudioView.cpp
+    Tools/SeriousSkaStudio/TexView.cpp
+    Tools/SeriousSkaStudio/TextBox.cpp
+    Tools/SeriousSkaStudio/Parser.cpp
+    Tools/SeriousSkaStudio/Parser.h
+    Tools/SeriousSkaStudio/Scanner.cpp
+    ${SE1_EDITORS_RC})
+  target_include_directories(SeriousSkaStudio PRIVATE "${SERIOUS_TREE_ROOT}/Sources/Tools/SeriousSkaStudio")
+  target_link_libraries(SeriousSkaStudio EditorKit)
+  se1_editor_link(SeriousSkaStudio)
+  se1_embed(SeriousSkaStudio SeriousSkaStudio "${SERIOUS_TREE_ROOT}/Sources/Tools/SeriousSkaStudio/SeriousSkaStudio.xrc" ${_ska_png})
 
   add_executable(RCon Tools/RCon/RCon.cpp ${SE1_EDITORS_RC})
   target_link_libraries(RCon EditorKit)
@@ -1655,6 +1680,10 @@ if(TARGET SeriousSam AND TARGET ${ENGINELIB})
     foreach(_g tfe tse)
       se1_test(editor-Modeler-${_g} data ${_se1_tests}/modeler.sh $<TARGET_FILE:Modeler> ${_g})
     endforeach()
+  endif()
+  # SeriousSkaStudio on TSE's SKA models: one opened, saved and parsed again
+  if(TARGET SeriousSkaStudio)
+    se1_test(editor-SeriousSkaStudio-tse data ${_se1_tests}/skastudio.sh $<TARGET_FILE:SeriousSkaStudio>)
   endif()
   # EditorKit on each game's content: the file requester's tree, the texture dialogs
   if(TARGET EdKitTest)

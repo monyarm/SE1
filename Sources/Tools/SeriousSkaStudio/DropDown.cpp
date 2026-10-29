@@ -16,16 +16,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DropDown.cpp : implementation file
 //
 
-#include "stdafx.h"
-#include "seriousskastudio.h"
+#include "StdH.h"
+#include "SeriousSkaStudio.h"
 #include "DropDown.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -37,8 +31,10 @@ CDropDown::CDropDown()
   m_bSetID = FALSE;
 }
 
-CDropDown::~CDropDown()
+void CDropDown::Create(wxWindow *pwndParent)
 {
+  m_hWnd = new wxChoice(pwndParent, wxID_ANY);
+  m_hWnd->Bind(wxEVT_CHOICE, [this](wxCommandEvent &ev) { OnSelendok(); });
 }
 
 void CDropDown::SetDataPtr(INDEX *pInt)
@@ -51,11 +47,6 @@ void CDropDown::RememberIDs()
   m_bSetID = TRUE;
 }
 
-BEGIN_MESSAGE_MAP(CDropDown, CComboBox)
-	//{{AFX_MSG_MAP(CDropDown)
-	ON_CONTROL_REFLECT(CBN_SELENDOK, OnSelendok)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDropDown message handlers
@@ -63,13 +54,13 @@ END_MESSAGE_MAP()
 void CDropDown::OnSelendok() 
 {
   theApp.NotificationMessage(m_strID);
-  wchar_t str[MAX_PATH];
-  GetWindowText(str,MAX_PATH);
+  CTString str = GetLBText(GetCurSel());
   CSeriousSkaStudioDoc *pDoc = theApp.GetDocument();
+  if(pDoc == NULL) return;
   // set ID of selected item
   if(m_bSetID)
   {
-    theApp.m_dlgBarTreeView.ChangeTextureOnSelectedSurfaces(m_strID,CTString(CStringA(str)));
+    theApp.m_dlgBarTreeView->ChangeTextureOnSelectedSurfaces(m_strID,str);
     pDoc->MarkAsChanged();
     return;
   }
@@ -77,6 +68,6 @@ void CDropDown::OnSelendok()
   {
     INDEX iIndex = GetCurSel();
     pDoc->MarkAsChanged();
-    theApp.m_dlgBarTreeView.ChangeTextureCoordsOnSelectedSurfaces(m_strID,iIndex);
+    theApp.m_dlgBarTreeView->ChangeTextureCoordsOnSelectedSurfaces(m_strID,iIndex);
   }
 }

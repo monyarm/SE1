@@ -1,5 +1,6 @@
+%option prefix="ska_yy"
 %{
-#include "StdAfx.h"
+#include "StdH.h"
 #include "ParsingSymbols.h"
 #include "Parser.h"
 
@@ -9,7 +10,7 @@
 #include <Engine/Templates/DynamicStackArray.cpp>
 
 extern "C" {
-  int yywrap(void)
+  int ska_yywrap(void)
   {
     // no more buffers
     return 1;
@@ -99,10 +100,9 @@ EXP_FLT (({DIGIT}+("."({DIGIT}*)?)?)("E"|"e")("+"|"-")?{DIGIT}+)
     ThrowF_t("Includes nested too deeply '%c' in line %d)", yytext[0], _yy_iLine );
   }
 
-  char strFileName[256];
-  strcpy(strFileName,(const char*)_fnmApplicationPath);
-  strcat(strFileName, yytext);
-  strFileName[strlen(strFileName)-1] = 0;
+  CTString strInclude = yytext;
+  strInclude.DeleteChar(strInclude.Length()-1);
+  CTFileName fnmFull;
 
   try
   {
@@ -110,20 +110,17 @@ EXP_FLT (({DIGIT}+("."({DIGIT}*)?)?)("E"|"e")("+"|"-")?{DIGIT}+)
     include_fnStack[include_stack_ptr] = strCurentFileName;
     include_lineStack[include_stack_ptr] = _yy_iLine;
     include_FileStack[include_stack_ptr] = yyin;
-    yyin = fopen( strFileName, "r" );
+    yyin = SkaOpenSource( strInclude, fnmFull);
     
     if(yyin == NULL) 
-      ThrowF_t("File '%s'\n Could not open '%s' (line %d)",(const char*)strCurentFileName, strFileName, _yy_iLine);
+      ThrowF_t("File '%s'\n Could not open '%s' (line %d)",(const char*)strCurentFileName, (const char*)strInclude, _yy_iLine);
 
     include_stack_ptr++;
     yy_switch_to_buffer(yy_create_buffer( yyin, YY_BUF_SIZE ));
-    strCurentFileName = (CTString)strFileName;
-    // try to remove app path from source file name
-    try { strCurentFileName.RemoveApplicationPath_t(); }
-    catch(char *){}
+    strCurentFileName = strInclude;
     _yy_iLine = 1;
   }
-  catch(char *strError)
+  catch(const char *strError)
   {
     BEGIN(INITIAL);
     ThrowF_t(strError);

@@ -27,6 +27,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #define yyparse engine_ska_yyparse
 #define yyerror engine_ska_yyerror
 #define yylex engine_ska_yylex
+#define yylval engine_ska_yylval
 #endif
 #include "ParsingSmbs.h"
 

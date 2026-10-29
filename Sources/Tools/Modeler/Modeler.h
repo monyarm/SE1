@@ -189,7 +189,7 @@ void SetColorToProfile( CTString strVarName, COLOR colValue);
 #include "TextureComboBox.h"
 #include "StainsComboBox.h"
 #include "ChoosedColorButton.h"
-#include "ColoredButton.h"
+#include <EditorKit/EdColoredButton.h>
 #include "PaletteButton.h"
 #include "PaletteDialog.h"
 #include "PatchPaletteButton.h"
@@ -212,7 +212,6 @@ void SetColorToProfile( CTString strVarName, COLOR colValue);
 #include "DlgPgInfoAttachingSound.h"
 #include "DlgInfoSheet.h"
 #include "DlgInfoFrame.h"
-#include "DlgNumericAlpha.h"
 #include "DlgCreateSpecularTexture.h"
 #include "DlgCreateReflectionTexture.h"
 #include "DlgExportForSkinning.h"

@@ -14,6 +14,16 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 // needed for parser and scanner
+// the parser's and scanner's own names (ska_yy*), apart from the engine's
+#define yyparse   ska_yyparse
+#define yylex     ska_yylex
+#define yyerror   ska_yyerror
+#define yyrestart ska_yyrestart
+#define yyin      ska_yyin
+#define yylval    ska_yylval
+#define yychar    ska_yychar
+#define yynerrs   ska_yynerrs
+#define yydebug   ska_yydebug
 extern int yylex(void);
 extern void yyerror(const char *strFormat, ...);
 extern int yyparse(void);
@@ -21,6 +31,9 @@ extern void yyrestart(FILE *f);
 extern FILE *yyin;
 
 #define YY_NEVER_INTERACTIVE 1
+// an ASCII source (game-relative) opened for the scanner; NULL when it is not a
+// file on disk. fnmFull gets its path.
+extern FILE *SkaOpenSource(const CTFileName &fnm, CTFileName &fnmFull);
 #define MAX_INCLUDE_DEPTH 32
 
 // temporary values for parsing

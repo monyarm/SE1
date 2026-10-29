@@ -211,7 +211,8 @@ int CModelerApp::EdSelfTest(void)
     const CModelData &md = pDoc->m_emEditModel.edm_md;
     printf( "Modeler self-test: %s, %d frames, %d animations\n", (const char *)pDoc->GetPathName(),
             md.md_FramesCt, md.GetAnimsCt());
-    // saved and loaded again, the model is the same
+    // saved and loaded again, the model is the same (only into a scratch --folder)
+    if( !EdSelfTestCanWrite()) continue;
     try {
       const CTFileName fnmTemp = CTString( "Temp\\ModelerSelfTest.mdl");
       pDoc->m_emEditModel.Save_t( fnmTemp);

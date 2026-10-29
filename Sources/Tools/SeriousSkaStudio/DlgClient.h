@@ -13,31 +13,23 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-#if !defined(AFX_DLGCLIENT_H__820F46A0_EEF3_408E_9EB4_BB12E4A657FB__INCLUDED_)
-#define AFX_DLGCLIENT_H__820F46A0_EEF3_408E_9EB4_BB12E4A657FB__INCLUDED_
-
-#if _MSC_VER > 1000
-#pragma once
-#endif // _MSC_VER > 1000
+// The tree bar's panels: one for each kind of item the tree can select, from the
+// IDD_* templates, and the shader panel, whose controls follow the shader.
+#ifndef SE_INCL_SKA_DLGCLIENT_H
+#define SE_INCL_SKA_DLGCLIENT_H
 
 #define FIRSTSHADEID 2020
 #define LASTSHADEID  2300
-#define CTRLHEIGTH  19
-#define CTRLCOUNT   (iCustomControlID-FIRSTSHADEID+1)
-#define YPOS  CTRLCOUNT*CTRLHEIGTH/2+YSPC+15
-#define YSPC  (2*CTRLCOUNT)
 
 #include "TextBox.h"
 #include "ColoredButton.h"
 #include "DropDown.h"
 #include "CheckBox.h"
 
-// classes for controls in shader dialog
+// the controls of a shader's parameters, in the shader panel's grid
 class CTextureControl
 {
 public:
-  CTextureControl::CTextureControl(){}
-  CTextureControl::~CTextureControl(){}
   void AddControl(CTString strLabelText, INDEX *piItemID);
   CStatic txc_Label;
   CDropDown txc_Combo;
@@ -45,8 +37,6 @@ public:
 class CTexCoordControl
 {
 public:
-  CTexCoordControl::CTexCoordControl(){}
-  CTexCoordControl::~CTexCoordControl(){}
   void AddControl(CTString strLabelText, INDEX *piItemID);
   CStatic txcc_Label;
   CDropDown txcc_Combo;
@@ -54,8 +44,6 @@ public:
 class CColorControl
 {
 public:
-  CColorControl::CColorControl(){}
-  CColorControl::~CColorControl(){}
   void AddControl(CTString strLabelText, COLOR *pcolColor);
   CStatic cc_Label;
   CColoredButton cc_Button;
@@ -63,8 +51,6 @@ public:
 class CFloatControl
 {
 public:
-  CFloatControl::CFloatControl(){}
-  CFloatControl::~CFloatControl(){}
   void AddControl(CTString strLabelText, FLOAT *pFloat);
   CStatic fc_Label;
   CTextBox fc_TextBox;
@@ -72,44 +58,35 @@ public:
 class CFlagControl
 {
 public:
-  CFlagControl::CFlagControl(){}
-  CFlagControl::~CFlagControl(){}
   void AddControl(CTString strLabelText, INDEX iFlagIndex, ULONG ulFlags);
   CCheckBox fc_CheckBox;
 };
 
-    
-class CDlgClient : public CDialog
+class CDlgClient : public CEdPropertyPage
 {
-// Construction
 public:
-	CDlgClient(CWnd* pParent = NULL);   // standard constructor
+  // strTemplate NULL: the shader panel
+  CDlgClient(const char *strTemplate) : CEdPropertyPage(strTemplate) {}
+  bool Create(wxWindow *pwndParent);
+  // the shader panel's grid of parameter controls, and its window
+  wxWindow *m_pwndShaderControls = NULL;
+  wxFlexGridSizer *m_pgsShaderControls = NULL;
+  // the shader panel's list of shaders, read when it is shown
+  void OnShowPage(void);
 
-// Implementation
-public:
-
-	// Generated message map functions
-	//{{AFX_MSG(CDlgClient)
-	afx_msg void OnCbCompresion();
-	afx_msg void OnCbSecperframe();
-	afx_msg void OnSelendokCbParentbone();
-	afx_msg void OnSelendokCbParentmodel();
-	afx_msg void OnShowWindow(BOOL bShow, UINT nStatus);
-	afx_msg void OnVScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar);
-	afx_msg void OnSelendokCbShader();
-	virtual BOOL PreTranslateMessage(MSG* pMsg);
-	afx_msg void OnBtConvert();
-	afx_msg void OnBtReloadTexture();
-	afx_msg void OnBtRecreateTexture();
-	afx_msg void OnBtBrowseTexture();
-	afx_msg void OnBtResetColision();
-	afx_msg void OnBtResetOffset();
-	afx_msg void OnBtCalcAllframesBbox();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnCbCompresion();
+	void OnCbSecperframe();
+	void OnSelendokCbParentbone();
+	void OnSelendokCbParentmodel();
+	void OnSelendokCbShader();
+	void OnBtConvert();
+	void OnBtReloadTexture();
+	void OnBtRecreateTexture();
+	void OnBtBrowseTexture();
+	void OnBtResetColision();
+	void OnBtResetOffset();
+	void OnBtCalcAllframesBbox();
+	ED_DECLARE_COMMANDS()
 };
 
-//{{AFX_INSERT_LOCATION}}
-// Microsoft Visual C++ will insert additional declarations immediately before the previous line.
-
-#endif // !defined(AFX_DLGCLIENT_H__820F46A0_EEF3_408E_9EB4_BB12E4A657FB__INCLUDED_)
+#endif  /* include-once check. */

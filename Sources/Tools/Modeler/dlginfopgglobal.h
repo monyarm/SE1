@@ -32,10 +32,10 @@ public:
   void SetViewFromGlobalPage(CModelerView* pModelerView);
 
 // Dialog Data
-	CColoredButton	m_colorDiffuse;
-	CColoredButton	m_colorBump;
-	CColoredButton	m_colorSpecular;
-	CColoredButton	m_colorReflection;
+	CEdColoredButton	m_colorDiffuse;
+	CEdColoredButton	m_colorBump;
+	CEdColoredButton	m_colorSpecular;
+	CEdColoredButton	m_colorReflection;
 	CString	m_strFlat;
 	CString	m_strTextureSize;
 	CString	m_strWndSize;

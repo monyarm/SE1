@@ -25,9 +25,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #endif // _MSC_VER > 1000
 #include "DlgClient.h"
 #include "ModelTreeCtrl.h"
-#include "Textbox.h"
-#include "SplitterFrame.h"
-#include "DlgTemplate.h"
 #include "TexView.h"
 
 #define GR_PARENT         0
@@ -40,35 +37,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #define GR_ALLFRAMES_BBOX 7
 #define GR_BONE           8
 
-class Control
+// The tree bar (a pane of the main frame): the selected model instance's name, the
+// tree of the root model instance, and under it the panel of the selected item.
+class CDlgBarTreeView : public wxPanel, public CEdCommandTarget
 {
 public:
-  Control()
-  {
-  }
-
-  FLOAT ct_fLeft; // rect
-  FLOAT ct_fRight;
-  INDEX ct_iTop;
-  INDEX ct_iBottom; 
-  INDEX ct_iID; // id of control
-  CDialog *ct_pParentDlg; // parent dlg
-};
-
-class CDlgBarTreeView : public CDlgTemplate
-{
-public:
-	CDlgBarTreeView();
-	virtual ~CDlgBarTreeView();
-
-  BOOL Create( CWnd* pParentWnd, UINT nIDTemplate, UINT nStyle, UINT nID);
-  CSize CalcDynamicLayout(int nLength, DWORD nMode);
-  CSize CalcLayout(int nLength, DWORD nMode);
-  void AddDialogControls(CDialog *pDlg);
-  void RemoveDialogControls(CDialog *pDlg);
-  void AddControlToArray(CWnd *pChild, CDialog *pDlg);
-  void RemoveControlFromArray(CWnd *pChild, CDialog *pDlg);
-  void ResizeDlgWithChildren(CDialog *pDlg,CRect rcDlg);
+  CDlgBarTreeView(wxWindow *pwndParent);
   
   NodeInfo &GetNodeInfo(HTREEITEM hItem);
   NodeInfo &GetSelectedNodeInfo();
@@ -84,7 +58,6 @@ public:
 
   void ChangeColorOnSelectedModel(COLOR colNewColor);
 
-  void VScrollControls(CDialog *pDlg);
   void UpdateModelInstInfo(CModelInstance *pmi);
   void AddSkeleton(CModelInstance &mi, HTREEITEM hParent);
   void AddMeshInstances(CModelInstance &mi,HTREEITEM hParent);
@@ -97,7 +70,7 @@ public:
   
   void ResetControls();
 
-  void SetCustomTabText(wchar_t *strText);
+  void SetCustomTabText(const char *strText);
   // select dialog to show
   void ShowControlGroup(INDEX iGroup);
 
@@ -119,8 +92,9 @@ public:
   void FillBonesToComboBox(CSkeleton *pskl,INDEX iSelectedIndex);
   void FillParentDropDown(CModelInstance *pmi);
 
-  CModelTreeCtrl  m_TreeCtrl;       // tree view control
-  CImageList      m_IconsImageList; // image lis for tree control
+  CModelTreeCtrl  &m_TreeCtrl;      // tree view control
+  // the icons of the tree (and of the log): res/png/Icons.png, 16 pixels each
+  static wxVector<wxBitmapBundle> GetIcons(void);
 
   // dialogs
   CDlgClient m_dlgParent;
@@ -132,11 +106,12 @@ public:
   CDlgClient m_dlgTexture;
   CDlgClient m_dlgListOpt;
   CDlgClient m_dlgShader;
-  CDialog    *pdlgCurrent;
+  CDlgClient *pdlgCurrent;
 
-  CTexView   m_tvTexView;
-
-  CStaticStackArray<class Control> dlg_aControls;
+  CTexView   *m_ptvTexView;
+  wxStaticText *m_plbSelectedMI;
+  wxSimplebook *m_pbkPanels;
+  wxStaticBoxSizer *m_pszPanels;
 
   // controls in parent dialog
   CTextBox m_tbOffPosX;
@@ -175,12 +150,7 @@ public:
 //  CSize m_Size;
 	// Generated message map functions
 
-protected:
-	//{{AFX_MSG(CDlgBarTreeView)
-	afx_msg void OnSelchangeModeSelectTab(NMHDR* pNMHDR, LRESULT* pResult);
-	afx_msg void OnSize(UINT nType, int cx, int cy);
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 
 };
 

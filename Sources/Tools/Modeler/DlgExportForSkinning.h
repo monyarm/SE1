@@ -34,8 +34,8 @@ public:
 	CDlgExportForSkinning(CTFileName fnExportFile, CWnd* pParent = NULL);   // standard constructor
 
 // Dialog Data
-	CColoredButton	m_ctrlWireColor;
-	CColoredButton	m_ctrlPaperColor;
+	CEdColoredButton	m_ctrlWireColor;
+	CEdColoredButton	m_ctrlPaperColor;
 	CComboBox	m_ctrlExportPictureSize;
 	BOOL	m_bColoredSurfaces;
 	BOOL	m_bSurfaceNumbers;

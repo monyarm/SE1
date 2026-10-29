@@ -11,6 +11,9 @@ public:
   CEdOwnerDrawButton(void) {}
   // in place of the placeholder strName of pwndDialog; true when done (or already)
   bool Attach(wxWindow *pwndDialog, const char *strName);
+  // or made in code, as a child of pwndParent
+  bool CreateButton(wxWindow *pwndParent, wxWindowID id = wxID_ANY, const wxSize &size = wxDefaultSize,
+                    const char *strName = "button");
   bool IsAttached(void) const { return m_hWnd != NULL; }
   // the button once attached (as the old code tested its window handle)
   wxWindow *m_hWnd = NULL;

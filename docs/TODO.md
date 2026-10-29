@@ -235,7 +235,9 @@ plan. Ordered roughly by the recommended implementation sequence.
 - **Port the editors to wxWidgets 3.3.** WorldEditor, Modeler, SeriousSkaStudio,
   EngineGui, GameGUIMP and RCon are MFC, Windows-only and unbuilt; they move onto
   `Sources/Tools/EditorKit` (CMake/Nix part `editors`) so they build on every platform
-  and in CI (Windows 7 and newer for the editors; the game keeps XP). In progress.
+  and in CI (Windows 7 and newer for the editors; the game keeps XP). Done: RCon,
+  EngineGui (in EditorKit), Modeler, SeriousSkaStudio. Left: WorldEditor and
+  GameGUIMP, then deleting the MFC leftovers (`.rc`, `res/*.bmp|ico`).
 - **A LightWave to SKA converter.** The `LWSkaExporter` plugin (removed with NewTek's
   SDK, which has no licence grant) exported meshes, skeletons and animations from
   LightWave for SeriousSkaStudio. Its export code can come back as a standalone tool:

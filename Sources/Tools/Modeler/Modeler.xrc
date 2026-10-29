@@ -440,15 +440,6 @@
     <object class="wxStaticText"><label>New height:</label><pos>7,29d</pos><size>48,8d</size><style>wxST_NO_AUTORESIZE</style></object>
   </object>
 
-  <object class="wxDialog" name="IDD_NUMERIC_ALPHA">
-    <title>Numeric alpha</title>
-    <size>131,57d</size>
-    <style>wxDEFAULT_DIALOG_STYLE</style>
-    <object class="wxTextCtrl" name="IDC_ALPHA"><pos>65,12d</pos><size>59,12d</size><style>wxTE_PROCESS_ENTER</style></object>
-    <object class="wxStaticText"><label>Numeric alpha:</label><pos>12,16d</pos><size>53,8d</size><style>wxST_NO_AUTORESIZE</style></object>
-    <object class="wxButton" name="wxID_OK"><label>OK</label><pos>15,36d</pos><size>50,14d</size><default>1</default></object>
-    <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>74,36d</pos><size>50,14d</size></object>
-  </object>
 
   <object class="wxPanel" name="IDD_INFO_MIP">
     <title>Mip</title>
@@ -771,13 +762,6 @@
     </object>
   </object>
 
-  <object class="wxMenuBar" name="IDR_COLOR_BUTTON">
-    <object class="wxMenu"><label>Main</label>
-      <object class="wxMenuItem" name="ID_COPY_COLOR"><label>Copy color</label></object>
-      <object class="wxMenuItem" name="ID_PASTE_COLOR"><label>Paste color</label></object>
-      <object class="wxMenuItem" name="ID_NUMERIC_ALPHA"><label>Numeric alpha</label></object>
-    </object>
-  </object>
 
   <object class="wxAuiToolBar" name="IDR_MAINFRAME_TOOLBAR">
     <style>wxAUI_TB_DEFAULT_STYLE|wxAUI_TB_HORZ_LAYOUT</style>

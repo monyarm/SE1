@@ -27,7 +27,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 extern CTFileName _fnmApplicationPath;
 
-YYSTYPE engine_ska_yylval;
+// the parser's value of a token (smcPars.y defines it)
+extern YYSTYPE engine_ska_yylval;
 
 #ifdef __cplusplus
 extern "C" { int engine_ska_yywrap(void); }

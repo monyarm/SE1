@@ -59,9 +59,9 @@ public:
 
 // Dialog Data
 	CComboBox	m_comboSizeInPixels;
-	CColoredButton	m_colorLight;
-	CColoredButton	m_colorAmbient;
-	CColoredButton	m_colorReflection;
+	CEdColoredButton	m_colorLight;
+	CEdColoredButton	m_colorAmbient;
+	CEdColoredButton	m_colorReflection;
 	BOOL	m_bAutoRotate;
 
 

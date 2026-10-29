@@ -14,11 +14,15 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 
-#include "StdH.h"
+#include "EdColoredButton.h"
+#include "EdCommands.h"
+#include <wx/colordlg.h>
+#include <wx/xrc/xmlres.h>
 
-COLOR _colColorClipboard = 0xFFFFFFFF;
 
-CColoredButton::CColoredButton()
+static COLOR _colColorClipboard = 0xFFFFFFFF;
+
+CEdColoredButton::CEdColoredButton()
 {
   m_colColor = 0xFFFFFFFF;
   m_colLastColor = 0x00000000;
@@ -30,20 +34,20 @@ CColoredButton::CColoredButton()
   ColorToComponents();
 }
 
-ED_BEGIN_COMMANDS(CColoredButton)
+ED_BEGIN_COMMANDS(CEdColoredButton)
 	ED_COMMAND(ID_COPY_COLOR, OnCopyColor)
 	ED_COMMAND(ID_PASTE_COLOR, OnPasteColor)
 	ED_COMMAND(ID_NUMERIC_ALPHA, OnNumericAlpha)
 ED_END_COMMANDS()
 
-void CColoredButton::SetColor(COLOR clrNew)
+void CEdColoredButton::SetColor(COLOR clrNew)
 {
   m_colColor = clrNew;
   m_bMixedColor = FALSE;
   if( IsAttached()) Refresh( false);
 }
 
-void CColoredButton::ColorToComponents(void)
+void CEdColoredButton::ColorToComponents(void)
 {
   if( m_colColor == m_colLastColor) return;
   UBYTE ubR, ubG, ubB;
@@ -71,7 +75,7 @@ static wxRect FieldRect( const wxRect &rcButton, PIX dx, PIX dy, INDEX x, INDEX 
   return rc;
 }
 
-void CColoredButton::DrawItem(wxDC &dc, const wxRect &rc)
+void CEdColoredButton::DrawItem(wxDC &dc, const wxRect &rc)
 {
   m_rectButton = rc;
   m_rectButton.y += 2;
@@ -109,21 +113,22 @@ void CColoredButton::DrawItem(wxDC &dc, const wxRect &rc)
     m_ubComponents[1][0], m_ubComponents[1][1], m_ubComponents[1][2], m_ubComponents[0][3]));
 }
 
-void CColoredButton::OnClicked()
+void CEdColoredButton::OnClicked()
 {
   if( m_iColorIndex != -1) return;
   // the colour picker; alpha stays
   COLORREF TmpColor = CLRF_CLR( m_colColor);
-  if( MyChooseColor( TmpColor, *GetParent()))
+  if( EdChooseColor( TmpColor, *GetParent()))
   {
     m_bMixedColor = FALSE;
     m_colColor = CLR_CLRF( TmpColor) | (m_colColor&0x000000FF);
     Refresh( false);
+    OnColorChange();
   }
   if( m_pwndParentDialog != NULL) m_pwndParentDialog->TransferDataFromWindow();
 }
 
-void CColoredButton::SetOverButtonInfo( wxPoint point)
+void CEdColoredButton::SetOverButtonInfo( wxPoint point)
 {
   static const struct { INDEX x, y, w, h, iColor, iComponent; } aFields[] = {
     {0, 0, 1, 1, 0, 0}, {1, 0, 1, 1, 0, 1}, {2, 0, 1, 1, 0, 2}, {3, 0, 1, 2, 0, 3},
@@ -138,7 +143,7 @@ void CColoredButton::SetOverButtonInfo( wxPoint point)
 }
 
 // a press on a component starts dragging it; the mouse's sideways moves change it
-void CColoredButton::OnLButtonDown(UINT nFlags, wxPoint point)
+void CEdColoredButton::OnLButtonDown(UINT nFlags, wxPoint point)
 {
   SetOverButtonInfo( point);
   if( m_bMixedColor) m_iColorIndex = -1;
@@ -147,13 +152,16 @@ void CColoredButton::OnLButtonDown(UINT nFlags, wxPoint point)
   if( m_bDragging) SetCursor( wxCursor( wxCURSOR_SIZEWE));
 }
 
-void CColoredButton::OnLButtonUp(UINT nFlags, wxPoint point)
+void CEdColoredButton::OnLButtonUp(UINT nFlags, wxPoint point)
 {
-  if( m_bDragging) SetCursor( wxNullCursor);
+  if( m_bDragging) {
+    SetCursor( wxNullCursor);
+    OnColorChange();
+  }
   m_bDragging = FALSE;
 }
 
-void CColoredButton::OnMouseMove(UINT nFlags, wxPoint point)
+void CEdColoredButton::OnMouseMove(UINT nFlags, wxPoint point)
 {
   if( !m_bDragging) SetOverButtonInfo( point);
   if( (m_iColorIndex != -1) && (nFlags & MK_LBUTTON) && m_bDragging)
@@ -182,7 +190,7 @@ void CColoredButton::OnMouseMove(UINT nFlags, wxPoint point)
   }
 }
 
-void CColoredButton::OnContextMenu(wxPoint point)
+void CEdColoredButton::OnContextMenu(wxPoint point)
 {
   wxMenuBar *pmb = wxXmlResource::Get()->LoadMenuBar( "IDR_COLOR_BUTTON");
   if( pmb == NULL) return;
@@ -196,20 +204,21 @@ void CColoredButton::OnContextMenu(wxPoint point)
   }
 }
 
-void CColoredButton::OnCopyColor()
+void CEdColoredButton::OnCopyColor()
 {
   _colColorClipboard = m_colColor;
 }
 
-void CColoredButton::OnPasteColor()
+void CEdColoredButton::OnPasteColor()
 {
   SetColor( _colColorClipboard);
+  OnColorChange();
   if( m_pwndParentDialog != NULL) m_pwndParentDialog->TransferDataFromWindow();
 }
 
-void CColoredButton::OnNumericAlpha()
+void CEdColoredButton::OnNumericAlpha()
 {
-  CDlgNumericAlpha dlgNumericAlpha( GetColor()&0xFF);
+  CEdDlgNumericAlpha dlgNumericAlpha( GetColor()&0xFF);
   if( dlgNumericAlpha.DoModal() == IDOK)
   {
     m_ubComponents[0][3] = dlgNumericAlpha.m_iAlpha;
@@ -217,11 +226,45 @@ void CColoredButton::OnNumericAlpha()
     m_colColor |= (dlgNumericAlpha.m_iAlpha & 0xFF);
     m_colLastColor = m_colColor;
     Refresh( false);
+    OnColorChange();
     if( m_pwndParentDialog != NULL) m_pwndParentDialog->TransferDataFromWindow();
   }
 }
 
-void CColoredButton::OnLButtonDblClk(UINT nFlags, wxPoint point)
+void CEdColoredButton::OnLButtonDblClk(UINT nFlags, wxPoint point)
 {
   OnNumericAlpha();
+}
+
+// a colour dialog with the engine's palette as the custom colours; the colour is a
+// Windows COLORREF (0x00BBGGRR)
+BOOL EdChooseColor( COLORREF &clrNewColor, wxWindow &wndOwner)
+{
+  static const COLOR acolCustom[16] = {
+    C_BLACK, C_WHITE, C_dGRAY, C_GRAY, C_lGRAY, C_dRED, C_dGREEN, C_dBLUE,
+    C_dCYAN, C_dMAGENTA, C_dYELLOW, C_dORANGE, C_dBROWN, C_dPINK, C_lORANGE, C_lBROWN};
+  wxColourData cd;
+  cd.SetChooseFull( true);
+  for( INDEX i=0; i<16; i++) {
+    const COLORREF clr = CLRF_CLR( acolCustom[i]);
+    cd.SetCustomColour( i, wxColour( clr&0xFF, (clr>>8)&0xFF, (clr>>16)&0xFF));
+  }
+  cd.SetColour( wxColour( clrNewColor&0xFF, (clrNewColor>>8)&0xFF, (clrNewColor>>16)&0xFF));
+  wxColourDialog dlg( &wndOwner, &cd);
+  if( dlg.ShowModal() != wxID_OK) return FALSE;
+  const wxColour col = dlg.GetColourData().GetColour();
+  clrNewColor = col.Red() | (col.Green()<<8) | (col.Blue()<<16);
+  return TRUE;
+}
+
+CEdDlgNumericAlpha::CEdDlgNumericAlpha(int iAlpha, wxWindow *pParent)
+  : CEdDialog("IDD_NUMERIC_ALPHA", pParent)
+{
+  m_iAlpha = iAlpha;
+}
+
+void CEdDlgNumericAlpha::DoDataExchange(CDataExchange *pDX)
+{
+  DDX_Text(pDX, IDC_ALPHA, m_iAlpha);
+  DDV_MinMaxInt(pDX, m_iAlpha, 0, 255);
 }

@@ -24,31 +24,23 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #pragma once
 #endif // _MSC_VER > 1000
 
-#include "ChildFrm.h"
 
-class CSeriousSkaStudioView : public CView
+// A document's view: the model instance rendered, the camera and light moved by
+// the mouse.
+class CSeriousSkaStudioView : public CEdCanvas, public CEdCommandTarget
 {
-protected: // create from serialization only
-	CSeriousSkaStudioView();
-	DECLARE_DYNCREATE(CSeriousSkaStudioView)
-
-// Attributes
 public:
-	CSeriousSkaStudioDoc* GetDocument();
+	CSeriousSkaStudioView(wxWindow *pwndParent, CSeriousSkaStudioDoc *pDoc);
+	CSeriousSkaStudioDoc* GetDocument() { return m_pDoc; }
+  CSeriousSkaStudioDoc *m_pDoc;
+  bool Redraw(void) override;
 
 // Operations
 public:
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CSeriousSkaStudioView)
-	public:
-	virtual void OnDraw(CDC* pDC);  // overridden to draw this view
-	virtual BOOL PreCreateWindow(CREATESTRUCT& cs);
-	virtual void OnInitialUpdate();
-	protected:
-	virtual void OnActivateView(BOOL bActivate, CView* pActivateView, CView* pDeactiveView);
-	//}}AFX_VIRTUAL
+	void OnActivateView(BOOL bActivate);
 
 // Implementation
 public:
@@ -79,100 +71,91 @@ public:
   INDEX   m_iViewSize;
   
 #ifdef _DEBUG
-	virtual void AssertValid() const;
-	virtual void Dump(CDumpContext& dc) const;
 #endif
 
 protected:
 
 // Generated message map functions
 private:
-	//{{AFX_MSG(CSeriousSkaStudioView)
-	afx_msg void OnSize(UINT nType, int cx, int cy);
-	afx_msg void OnDestroy();
-	afx_msg void OnMouseMove(UINT nFlags, CPoint point);
-	afx_msg void OnLButtonDown(UINT nFlags, CPoint point);
-	afx_msg void OnLButtonUp(UINT nFlags, CPoint point);
-	afx_msg void OnRButtonDown(UINT nFlags, CPoint point);
-	afx_msg void OnRButtonUp(UINT nFlags, CPoint point);
-	afx_msg void OnResetView();
-	afx_msg void OnShowWireframe();
-	afx_msg void OnShowSkeleton();
-	afx_msg void OnShowTexture();
-	afx_msg void OnAddMeshlod();
-	afx_msg void OnAddAnimation();
-	afx_msg void OnAddSkeletonlod();
-	afx_msg void OnDeleteselected();
-	afx_msg void OnAddAnimset();
-	afx_msg BOOL OnAddMeshlist();
-	afx_msg void OnAddSkeletonlist();
-	afx_msg void OnAddTexture();
-	afx_msg void OnAddChildModelInstance();
-	afx_msg void OnAddColisionbox();
-	afx_msg void OnAnimStop();
-	afx_msg void OnAnimSync();
-	afx_msg void OnAutoMiping();
-	afx_msg void OnUpdateAutoMiping(CCmdUI* pCmdUI);
-	afx_msg void OnShowGround();
-	afx_msg void OnUpdateShowGround(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateShowSkeleton(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateShowTexture(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateShowWireframe(CCmdUI* pCmdUI);
-	afx_msg void OnShowAnimQueue();
-	afx_msg void OnUpdateShowAnimQueue(CCmdUI* pCmdUI);
-	afx_msg void OnFileSaveModel();
-	afx_msg void OnShowNormals();
-	afx_msg void OnUpdateShowNormals(CCmdUI* pCmdUI);
-	afx_msg void OnShowLights();
-	afx_msg void OnUpdateShowLights(CCmdUI* pCmdUI);
-	afx_msg void OnChangeAmbientcolor();
-	afx_msg void OnChangeLightcolor();
-	afx_msg void OnAnimLoop();
-	afx_msg void OnUpdateAnimLoop(CCmdUI* pCmdUI);
-	afx_msg void OnAnimPause();
-	afx_msg void OnUpdateAnimPause(CCmdUI* pCmdUI);
-	afx_msg void OnShowColision();
-	afx_msg void OnUpdateShowColision(CCmdUI* pCmdUI);
-	afx_msg void OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags);
-	afx_msg void OnLButtonDblClk(UINT nFlags, CPoint point);
-	afx_msg void OnRButtonDblClk(UINT nFlags, CPoint point);
-	afx_msg void OnFileSavemiAs();
-	afx_msg void OnFileRecreatetexture();
-	afx_msg void OnUpdateFileRecreatetexture(CCmdUI* pCmdUI);
-	afx_msg void OnVkDown();
-	afx_msg void OnVkUp();
-	afx_msg void OnVkEscape();
-	afx_msg void OnCreateAddTexture();
-	afx_msg void OnAddTextureBump();
-	afx_msg void OnAddTextureReflection();
-	afx_msg void OnAddTextureSpecular();
-	afx_msg void OnShowActiveSkeleton();
-	afx_msg void OnUpdateShowActiveSkeleton(CCmdUI* pCmdUI);
-	afx_msg void OnShowAllFramesBbox();
-	afx_msg void OnUpdateShowAllFramesBbox(CCmdUI* pCmdUI);
-	afx_msg void OnModelinstanceSavewithoffset();
-	afx_msg void OnVkLeft();
-	afx_msg void OnVkRight();
-	afx_msg void OnVkLeftWithCtrl();
-	afx_msg void OnVkRightWithCtrl();
-	afx_msg void OnConvertSelected();
-	afx_msg void OnResetColisionbox();
-	afx_msg void OnAllFramesRecalc();
-	afx_msg void OnReloadTexture();
-	afx_msg void OnRecreateTexture();
-	afx_msg void OnBrowseTexture();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+  void OnMouseEvent(wxMouseEvent &ev);
+  void OnKeyEvent(wxKeyEvent &ev);
+	void OnMouseMove(UINT nFlags, CPoint point);
+	void OnLButtonDown(UINT nFlags, CPoint point);
+	void OnLButtonUp(UINT nFlags, CPoint point);
+	void OnRButtonDown(UINT nFlags, CPoint point);
+	void OnRButtonUp(UINT nFlags, CPoint point);
+	void OnResetView();
+	void OnShowWireframe();
+	void OnShowSkeleton();
+	void OnShowTexture();
+	void OnAddMeshlod();
+	void OnAddAnimation();
+	void OnAddSkeletonlod();
+	void OnDeleteselected();
+	void OnAddAnimset();
+	BOOL OnAddMeshlist();
+	void OnAddSkeletonlist();
+	void OnAddTexture();
+	void OnAddChildModelInstance();
+	void OnAddColisionbox();
+	void OnAnimStop();
+	void OnAnimSync();
+	void OnAutoMiping();
+	void OnUpdateAutoMiping(EdCmdUI* pCmdUI);
+	void OnShowGround();
+	void OnUpdateShowGround(EdCmdUI* pCmdUI);
+	void OnUpdateShowSkeleton(EdCmdUI* pCmdUI);
+	void OnUpdateShowTexture(EdCmdUI* pCmdUI);
+	void OnUpdateShowWireframe(EdCmdUI* pCmdUI);
+	void OnShowAnimQueue();
+	void OnUpdateShowAnimQueue(EdCmdUI* pCmdUI);
+	void OnFileSaveModel();
+	void OnShowNormals();
+	void OnUpdateShowNormals(EdCmdUI* pCmdUI);
+	void OnShowLights();
+	void OnUpdateShowLights(EdCmdUI* pCmdUI);
+	void OnChangeAmbientcolor();
+	void OnChangeLightcolor();
+	void OnAnimLoop();
+	void OnUpdateAnimLoop(EdCmdUI* pCmdUI);
+	void OnAnimPause();
+	void OnUpdateAnimPause(EdCmdUI* pCmdUI);
+	void OnShowColision();
+	void OnUpdateShowColision(EdCmdUI* pCmdUI);
+	void OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags);
+	void OnLButtonDblClk(UINT nFlags, CPoint point);
+	void OnRButtonDblClk(UINT nFlags, CPoint point);
+	void OnFileSavemiAs();
+	void OnFileRecreatetexture();
+	void OnUpdateFileRecreatetexture(EdCmdUI* pCmdUI);
+	void OnVkDown();
+	void OnVkUp();
+	void OnVkEscape();
+	void OnCreateAddTexture();
+	void OnAddTextureBump();
+	void OnAddTextureReflection();
+	void OnAddTextureSpecular();
+	void OnShowActiveSkeleton();
+	void OnUpdateShowActiveSkeleton(EdCmdUI* pCmdUI);
+	void OnShowAllFramesBbox();
+	void OnUpdateShowAllFramesBbox(EdCmdUI* pCmdUI);
+	void OnModelinstanceSavewithoffset();
+	void OnVkLeft();
+	void OnVkRight();
+	void OnVkLeftWithCtrl();
+	void OnVkRightWithCtrl();
+	void OnConvertSelected();
+	void OnResetColisionbox();
+	void OnAllFramesRecalc();
+	void OnReloadTexture();
+	void OnRecreateTexture();
+	void OnBrowseTexture();
+	ED_DECLARE_COMMANDS()
 };
 
-#ifndef _DEBUG  // debug version in SeriousSkaStudioView.cpp
-inline CSeriousSkaStudioDoc* CSeriousSkaStudioView::GetDocument()
-   { return (CSeriousSkaStudioDoc*)m_pDocument; }
-#endif
+
 
 /////////////////////////////////////////////////////////////////////////////
-
-//{{AFX_INSERT_LOCATION}}
 // Microsoft Visual C++ will insert additional declarations immediately before the previous line.
 
 #endif // !defined(AFX_SERIOUSSKASTUDIOVIEW_H__49B41950_735D_4A07_AAF6_29D528FBF35C__INCLUDED_)

@@ -3,6 +3,17 @@
 #include <wx/fs_mem.h>
 #include <wx/xrc/xmlres.h>
 #include <wx/timer.h>
+#include <wx/log.h>
+
+// the log of --self-test: to stderr, its errors counted as failed asserts
+class CEdSelfTestLog : public wxLogStderr {
+protected:
+  void DoLogRecord(wxLogLevel level, const wxString &msg, const wxLogRecordInfo &info) override
+  {
+    if (level <= wxLOG_Error && wxTheApp != NULL) EdApp().ed_ctAsserts++;
+    wxLogStderr::DoLogRecord(level, msg, info);
+  }
+};
 #include <wx/evtloop.h>
 #include <Engine/Game/Se1Startup.h>
 #include <Engine/Game/Se1GameInfo.h>
@@ -114,7 +125,11 @@ bool CEdApp::OnInit(void)
   char **apchArgv = &ed_apchArgv[0];
 
   ed_bSelfTest = EdHasFlag("--self-test");
-  if (ed_bSelfTest) _bNoErrorDialogs = TRUE;
+  if (ed_bSelfTest) {
+    _bNoErrorDialogs = TRUE;
+    // wx's own errors print too (a log window would wait at exit), and fail the test
+    delete wxLog::SetActiveTarget(new CEdSelfTestLog);
+  }
   SetAppName(EdName());
 
   // the engine's streams work on the thread that enabled them (CTSTREAM_BEGIN in SE1)
@@ -159,6 +174,12 @@ bool CEdApp::OnInit(void)
 
   if (ed_bSelfTest) StartSelfTest();
   return true;
+}
+
+bool CEdApp::EdSelfTestCanWrite(void) const
+{
+  const size_t ctFolders = EdFlagValues("--folder").size();
+  return ctFolders >= 2 || (ctFolders >= 1 && !EdPositionals().empty());
 }
 
 int CEdApp::OnExit(void)

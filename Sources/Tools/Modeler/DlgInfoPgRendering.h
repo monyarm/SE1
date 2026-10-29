@@ -34,10 +34,10 @@ public:
 // Dialog Data
 	CComboBox	m_comboTranslucency;
 	CComboBox	m_comboShading;
-	CColoredButton	m_colorSpecular;
-	CColoredButton	m_colorReflections;
-	CColoredButton	m_colorDiffuse;
-	CColoredButton	m_colorBump;
+	CEdColoredButton	m_colorSpecular;
+	CEdColoredButton	m_colorReflections;
+	CEdColoredButton	m_colorDiffuse;
+	CEdColoredButton	m_colorBump;
 	CString	m_strMipModel;
 	CString	m_strSurfaceName;
 	CCtrlEditBoolean		m_IsDoubleSided;

@@ -16,35 +16,51 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // TextBox.cpp : implementation file
 //
 
-#include "stdafx.h"
-#include "seriousskastudio.h"
+#include "StdH.h"
+#include "SeriousSkaStudio.h"
 #include "TextBox.h"
 #include <Engine/Templates/Stock_CMesh.h>
 #include <Engine/Templates/Stock_CSkeleton.h>
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 /////////////////////////////////////////////////////////////////////////////
 // CTextBox
 
 CTextBox::CTextBox()
 {
+  m_iCtrlID = 0;
 }
 
-CTextBox::~CTextBox()
+void CTextBox::Attach(wxWindow *pwndPanel, const char *strName, INDEX iID)
 {
+  m_hWnd = pwndPanel;
+  m_iCtrlID = iID;
+  if (m_hWnd == NULL) {
+    fprintf(stderr, "SeriousSkaStudio: no control %s\n", strName);
+    return;
+  }
+  Bind();
+}
+
+void CTextBox::Create(wxWindow *pwndParent, INDEX iID)
+{
+  m_hWnd = new wxTextCtrl(pwndParent, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxTE_PROCESS_ENTER);
+  m_iCtrlID = iID;
+  Bind();
+}
+
+// Enter applies the value
+void CTextBox::Bind(void)
+{
+  m_hWnd->Bind(wxEVT_KEY_DOWN, [this](wxKeyEvent &ev) {
+    if (ev.GetKeyCode() == WXK_RETURN || ev.GetKeyCode() == WXK_NUMPAD_ENTER) ValueChanged();
+    else ev.Skip();
+  });
+  m_hWnd->Bind(wxEVT_TEXT_ENTER, [this](wxCommandEvent &ev) { ValueChanged(); });
 }
 
 
-BEGIN_MESSAGE_MAP(CTextBox, CEdit)
-	//{{AFX_MSG_MAP(CTextBox)
-	ON_CONTROL_REFLECT(EN_CHANGE, OnChange)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+
+
 
 /////////////////////////////////////////////////////////////////////////////
 // value changed in some text box
@@ -52,23 +68,22 @@ void CTextBox::ValueChanged()
 {
   CSeriousSkaStudioDoc *pDoc = theApp.GetDocument();
 
-  wchar_t wstrText[32];
+  if(pDoc == NULL) return;
   // get value from text box
-  GetWindowText(wstrText,31);
-  CTString strText = CStringA(wstrText);
-  CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView.m_TreeCtrl;
+  CTString strText = GetWindowText();
+  CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView->m_TreeCtrl;
   // get selected item in tree view
   HTREEITEM hSelected = m_TreeCtrl.GetSelectedItem();
   if(hSelected == NULL) return;
   if(pmiSelected == NULL) return;
 
-  INDEX iSelected = m_TreeCtrl.GetItemData(hSelected);
+  INDEX iSelected = m_TreeCtrl.GetNode(hSelected);
   INDEX iParent;
   // get parent of selected item in tree view
   HTREEITEM hParent = m_TreeCtrl.GetParentItem(hSelected);
   // if no parent set iParent to = 1 
   if(hParent == NULL) iParent = -1;
-  else iParent = m_TreeCtrl.GetItemData(hParent);
+  else iParent = m_TreeCtrl.GetNode(hParent);
 
   NodeInfo &niSelected = theApp.aNodeInfo[iSelected];
 
@@ -89,7 +104,7 @@ void CTextBox::ValueChanged()
 
   FLOAT fOffset[6] = {vPos(1),vPos(2),vPos(3),aRot(1),aRot(2),aRot(3)};
 
-  INDEX ictrlID = GetDlgCtrlID();
+  INDEX ictrlID = m_iCtrlID;
   switch(ictrlID)
   {
     case IDC_TB_OFFSET_POSX:
@@ -112,21 +127,21 @@ void CTextBox::ValueChanged()
       // set offset of selected object
       pmiSelected->SetOffset(fOffset);
       // refresh all text boxes for colision 
-      theApp.m_dlgBarTreeView.SelItemChanged(hSelected);
+      theApp.m_dlgBarTreeView->SelItemChanged(hSelected);
     break;
     case IDC_TB_OFFSET_ROTP:
       fOffset[4] = atof(strText);
       // set offset of selected object
       pmiSelected->SetOffset(fOffset);
       // refresh all text boxes for colision 
-      theApp.m_dlgBarTreeView.SelItemChanged(hSelected);
+      theApp.m_dlgBarTreeView->SelItemChanged(hSelected);
     break;
     case IDC_TB_OFFSET_ROTB:
       fOffset[5] = atof(strText);
       // set offset of selected object
       pmiSelected->SetOffset(fOffset);
       // refresh all text boxes for colision 
-      theApp.m_dlgBarTreeView.SelItemChanged(hSelected);
+      theApp.m_dlgBarTreeView->SelItemChanged(hSelected);
     break;
     case IDC_EB_DISTANCE:
     {
@@ -293,14 +308,14 @@ void CTextBox::ValueChanged()
     case IDC_EB_TEXTURENAME:
     {
       TextureInstance *pti = (TextureInstance*)niSelected.ni_pPtr;
-      pti->SetName(CTString(strText));
+      pti->SetName(strText);
       // update model instance
       theApp.UpdateRootModelInstance();
     }
     break;
     case IDC_TB_MI_NAME:
     {
-      NodeInfo &ni = theApp.m_dlgBarTreeView.GetSelectedNodeInfo();
+      NodeInfo &ni = theApp.m_dlgBarTreeView->GetSelectedNodeInfo();
       CModelInstance &mi = *(CModelInstance*)ni.ni_pPtr;
       mi.SetName(strText);
       // update model instance
@@ -313,7 +328,7 @@ void CTextBox::ValueChanged()
       if((ictrlID>FIRSTSHADEID) && (ictrlID<LASTSHADEID))
       {
         // control is in shader dialog
-        theApp.m_dlgBarTreeView.ChangeFloatOnSelectedSurfaces(m_strID,atof(strText));
+        theApp.m_dlgBarTreeView->ChangeFloatOnSelectedSurfaces(m_strID,atof(strText));
       }
     }
     break;
@@ -321,32 +336,8 @@ void CTextBox::ValueChanged()
   pDoc->MarkAsChanged();
 }
 
-BOOL CTextBox::PreTranslateMessage(MSG* pMsg) 
-{
-  if((pMsg->message==WM_KEYDOWN) && ((int)pMsg->wParam==VK_RETURN))
-  {
-    ValueChanged();
-    //SetSel(0,-1);
-    return TRUE;
-  }
-	
-	return CEdit::PreTranslateMessage(pMsg);
-}
-
 void CTextBox::SetDataPtr(FLOAT *pFloat)
 {
   CTString strText = CTString(0,"%g",*pFloat);
   SetWindowText(CString(strText));
-}
-
-void CTextBox::OnChange() 
-{
-  #pragma message(">> Fix textbox editing")
-	// TODO: If this is a RICHEDIT control, the control will not
-	// send this notification unless you override the CEdit::OnInitDialog()
-	// function and call CRichEditCtrl().SetEventMask()
-	// with the ENM_CHANGE flag ORed into the mask.
-	
-	// TODO: Add your control notification handler code here
-	
 }

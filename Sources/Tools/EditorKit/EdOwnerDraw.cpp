@@ -7,7 +7,18 @@ bool CEdOwnerDrawButton::Attach(wxWindow *pwndDialog, const char *strName)
 {
   if (IsAttached()) return true;
   if (pwndDialog->FindWindow(wxString(strName) + "_container") == NULL) return false;
-  if (!wxControl::Create(pwndDialog, EdCommandId(strName), wxDefaultPosition, wxDefaultSize,
+  if (!CreateButton(pwndDialog, EdCommandId(strName), wxDefaultSize, strName)) return false;
+  // the number at the end of the name, from 1
+  const char *pch = strName + strlen(strName);
+  while (pch > strName && isdigit((unsigned char)pch[-1])) pch--;
+  if (*pch != 0) eodb_iIndex = atoi(pch) - 1;
+  return wxXmlResource::Get()->AttachUnknownControl(strName, this, pwndDialog);
+}
+
+bool CEdOwnerDrawButton::CreateButton(wxWindow *pwndParent, wxWindowID id, const wxSize &size, const char *strName)
+{
+  if (IsAttached()) return true;
+  if (!wxControl::Create(pwndParent, id, wxDefaultPosition, size,
                          wxBORDER_NONE|wxFULL_REPAINT_ON_RESIZE, wxDefaultValidator, strName)) return false;
   SetBackgroundStyle(wxBG_STYLE_PAINT);
   Bind(wxEVT_PAINT, &CEdOwnerDrawButton::OnPaint, this);
@@ -17,12 +28,8 @@ bool CEdOwnerDrawButton::Attach(wxWindow *pwndDialog, const char *strName)
   Bind(wxEVT_RIGHT_DOWN, &CEdOwnerDrawButton::OnMouse, this);
   Bind(wxEVT_MOTION, &CEdOwnerDrawButton::OnMouse, this);
   Bind(wxEVT_CONTEXT_MENU, [this](wxContextMenuEvent &ev) { OnContextMenu(ScreenToClient(ev.GetPosition())); });
-  // the number at the end of the name, from 1
-  const char *pch = strName + strlen(strName);
-  while (pch > strName && isdigit((unsigned char)pch[-1])) pch--;
-  if (*pch != 0) eodb_iIndex = atoi(pch) - 1;
   m_hWnd = this;
-  return wxXmlResource::Get()->AttachUnknownControl(strName, this, pwndDialog);
+  return true;
 }
 
 void CEdOwnerDrawButton::OnPaint(wxPaintEvent &)

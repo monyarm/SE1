@@ -257,6 +257,7 @@ void CMainFrame::OnClose( wxCloseEvent &ev)
 void CMainFrame::AddDocumentPage( wxWindow *pwndView, CEdDocument *pDoc)
 {
   m_pNotebook->AddPage( pwndView, EdWx( pDoc->GetTitle()), true);
+  if( dynamic_cast<CModelerView *>( pwndView) != NULL) EdLoadAccelerators( pwndView, { "IDR_MAINFRAME", "IDR_MDLDOCTYPE"});
   UpdateMenuAndShortcuts();
 }
 
@@ -316,8 +317,10 @@ void CMainFrame::UpdateMenuAndShortcuts(void)
   if( dynamic_cast<CScriptView *>( pwnd) != NULL) { pmb = m_pmbScript; strDoc = "IDR_SCRIPTDOCTYPE"; }
   // SetMenuBar detaches the old one (this frame keeps all three)
   if( pmb != NULL && GetMenuBar() != pmb) SetMenuBar( pmb);
-  if( strDoc != NULL) EdLoadAccelerators( this, { "IDR_MAINFRAME", strDoc});
-  else EdLoadAccelerators( this, "IDR_MAINFRAME");
+  // the frame takes the shortcuts with Ctrl or Alt (its edits keep their keys);
+  // the model views take them all
+  if( strDoc != NULL) EdLoadAccelerators( this, { "IDR_MAINFRAME", strDoc}, EAK_COMMANDS);
+  else EdLoadAccelerators( this, "IDR_MAINFRAME", EAK_COMMANDS);
 }
 
 void CMainFrame::SetPaneText( int iPane, const char *strText)

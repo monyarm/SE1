@@ -34,6 +34,9 @@ public:
   // the positionals not taken by the startup (all of them without a game)
   std::vector<std::string> EdPositionals(void) const;
   bool ed_bSelfTest = false;
+  // whether a self-test may save files: only into a --folder given on top of the game's
+  // content (the tests' scratch mod), never into the game's own folder
+  bool EdSelfTestCanWrite(void) const;
 
   // the old registry calls, on the preferences ("<section>.<key>" in editors.toml)
   INDEX GetProfileInt(const char *strSection, const char *strKey, INDEX iDefault);

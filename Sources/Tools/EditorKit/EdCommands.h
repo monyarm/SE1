@@ -82,8 +82,12 @@ public:
 // Builds an accelerator table from the se1Accelerators XRC object <name>_ACCEL
 // (tools/rc2xrc.py) and sets it on wnd; false when there is none.
 // With several names, their tables are merged (a frame's own and its document's).
-bool EdLoadAccelerators(wxWindow *pwnd, std::initializer_list<const char *> astrNames);
-inline bool EdLoadAccelerators(wxWindow *pwnd, const char *strName) { return EdLoadAccelerators(pwnd, {strName}); }
+// EAK_COMMANDS leaves out the keys that type or move (no Ctrl or Alt, not a function
+// key): a frame takes those, so its edits and lists keep their keys, and its views
+// take every key (EAK_ALL), as MFC's dialog bars kept theirs.
+enum EdAccelKeys { EAK_ALL, EAK_COMMANDS };
+bool EdLoadAccelerators(wxWindow *pwnd, std::initializer_list<const char *> astrNames, EdAccelKeys eak = EAK_ALL);
+inline bool EdLoadAccelerators(wxWindow *pwnd, const char *strName, EdAccelKeys eak = EAK_ALL) { return EdLoadAccelerators(pwnd, {strName}, eak); }
 
 // old Windows mouse flags (MK_*), from a wx mouse event
 #ifndef MK_LBUTTON

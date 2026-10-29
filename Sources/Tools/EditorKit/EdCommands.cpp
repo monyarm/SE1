@@ -112,7 +112,14 @@ bool CEdCommandTarget::EdRoute(wxEvent &ev, std::initializer_list<CEdCommandTarg
   return false;
 }
 
-bool EdLoadAccelerators(wxWindow *pwnd, std::initializer_list<const char *> astrNames)
+// a key that types into an edit or moves in a list: no Ctrl or Alt, not a function key
+static bool IsTypingKey(const wxAcceleratorEntry &ae)
+{
+  if (ae.GetFlags() & (wxACCEL_CTRL|wxACCEL_ALT|wxACCEL_RAW_CTRL)) return false;
+  return !(ae.GetKeyCode() >= WXK_F1 && ae.GetKeyCode() <= WXK_F24);
+}
+
+bool EdLoadAccelerators(wxWindow *pwnd, std::initializer_list<const char *> astrNames, EdAccelKeys eak)
 {
   // se1Accelerators objects are read here, never instantiated by XRC
   wxXmlResource *pres = wxXmlResource::Get();
@@ -125,10 +132,14 @@ bool EdLoadAccelerators(wxWindow *pwnd, std::initializer_list<const char *> astr
     wxAcceleratorEntry ae;
     if (!ae.FromString(pchild->GetAttribute("key"))) continue;
     ae.Set(ae.GetFlags(), ae.GetKeyCode(), EdCommandId(pchild->GetNodeContent().utf8_str()));
+    if (eak == EAK_COMMANDS && IsTypingKey(ae)) continue;
     aae.push_back(ae);
   }
   }
-  if (aae.empty()) return false;
+  if (aae.empty()) {
+    pwnd->SetAcceleratorTable(wxNullAcceleratorTable);
+    return false;
+  }
   pwnd->SetAcceleratorTable(wxAcceleratorTable((int)aae.size(), &aae[0]));
   return true;
 }

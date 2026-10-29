@@ -13,17 +13,14 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "SeriousSkaStudio.h"
 #include "SeriousSkaStudioDoc.h"
 #include "SeriousSkaStudioView.h"
 
 #include "MainFrm.h"
-#include "ChildFrm.h"
 #include "DlgBarTreeView.h"
-#include "SplitterFrame.h"
 #include "resource.h"
-#include <afxwin.h>
 
 #include <Engine/Ska/ModelInstance.h>
 #include <Engine/Templates/Stock_CMesh.h>
@@ -31,12 +28,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Templates/Stock_CAnimSet.h>
 #include <Engine/Templates/Stock_CTextureData.h>
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 #define MAKESPACE(x) (x>0?"%*c":""),x,' '
 
@@ -63,18 +54,18 @@ INDEX ctMeshVxAfterOpt = 0;
 
 #define LAMP_MODEL_FILENAME   "Models\\SkaStudio\\Lamp\\Lamp.smc"
 
+extern void SE1Embed_SeriousSkaStudio(void);
+ED_IMPLEMENT_APP(CSeriousSkaStudioApp, "SeriousSkaStudio");
+
 /////////////////////////////////////////////////////////////////////////////
 // CSeriousSkaStudioApp
 
-BEGIN_MESSAGE_MAP(CSeriousSkaStudioApp, CWinApp)
-	//{{AFX_MSG_MAP(CSeriousSkaStudioApp)
-	ON_COMMAND(ID_APP_ABOUT, OnAppAbout)
-	ON_COMMAND(ID_FILE_OPEN, OnFileOpen)
-	ON_COMMAND(ID_FILE_NEW, OnFileNew)
-	ON_COMMAND(ID_IMPORT_CONVERT, OnImportConvert)
-	//}}AFX_MSG_MAP
-	// Standard file based document commands
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CSeriousSkaStudioApp)
+	ED_COMMAND(ID_APP_ABOUT, OnAppAbout)
+	ED_COMMAND(ID_FILE_OPEN, OnFileOpen)
+	ED_COMMAND(ID_FILE_NEW, OnFileNew)
+	ED_COMMAND(ID_IMPORT_CONVERT, OnImportConvert)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CSeriousSkaStudioApp construction
@@ -99,145 +90,159 @@ INDEX CSeriousSkaStudioApp::GetDisableRenderRequests()
 {
   return ctNoRenderRequests;
 }
-/////////////////////////////////////////////////////////////////////////////
-// The one and only CSeriousSkaStudioApp object
-
-CSeriousSkaStudioApp theApp;
 CModelInstance *pmiSelected = NULL;
 
-BOOL CSeriousSkaStudioApp::InitInstance()
+bool CSeriousSkaStudioApp::EdInit(void)
 {
-  _CrtSetBreakAlloc(55);
-  BOOL bResult;
-  CTSTREAM_BEGIN {
-    bResult = SubInitInstance();
-  } CTSTREAM_END;
-  return bResult;
-}
-
-int CSeriousSkaStudioApp::Run()
-{
-	int iResult;
-  CTSTREAM_BEGIN {
-    iResult=CWinApp::Run();
-  } CTSTREAM_END;
-	return iResult;
-}
-
-BOOL CSeriousSkaStudioApp::SubInitInstance()
-{
-	// Standard initialization
-	// If you are not using these features and wish to reduce the size
-	//  of your final executable, you should remove from the following
-	//  the specific initialization routines you do not need.
-
-#ifdef _AFXDLL
-	Enable3dControls();			// Call this when using MFC in a shared DLL
-#else
-	Enable3dControlsStatic();	// Call this when linking to MFC statically
-#endif
-
-	// Change the registry key under which our settings are stored.
-	// TODO: You should modify this string to be something appropriate
-	// such as the name of your company or organization.
-	SetRegistryKey( L"CroTeam");
-
-	LoadStdProfileSettings(8);  // Load standard INI file options (including MRU)
-
-	// Register the application's document templates.  Document templates
-	//  serve as the connection between documents, frame windows and views.
-
-  CMultiDocTemplate* pDocTemplate;
-  m_pdtDocTemplate = pDocTemplate = new CMultiDocTemplate(
-		IDR_SERIOUTYPE,
-		RUNTIME_CLASS(CSeriousSkaStudioDoc),
-		RUNTIME_CLASS(CChildFrame), // custom MDI child frame
-		RUNTIME_CLASS(CSeriousSkaStudioView));
-	AddDocTemplate(m_pdtDocTemplate);
-
-  // initialize entire engine
-  SE_InitEngine("");
-  SE_LoadDefaultFonts();
+  if( !EdLoadResources( SE1Embed_SeriousSkaStudio, "SeriousSkaStudio", "SeriousSkaStudio.xrc")) return false;
   // remember both compressed and uncompressed rotations in animations
   RememberUnCompresedRotatations(TRUE);
 
-  // (re)set default display mode
-  _pGfx->ResetDisplayMode(GAT_OGL);
-
   CTFileName fnGroundTexture = (CTString)"Models\\Editor\\Floor.tex";
-  // CTFileName fnGroundTexture = (CTString)"ModelsSka\\Enemies\\Grunt\\SoldierAnim.tex";
-  // CTFileName fnGroundTexture = (CTString)"Models\\Enemies\\ElementalLava\\Lava04FX.tex";
   try
   {
     toGroundTexture.SetData_t(fnGroundTexture);
   }
-  catch(char *strError)
+  catch( const char *strError)
   {
-    ErrorMessage(strError);
-    return FALSE;
+    EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
   }
-  
-  // create main MDI Frame window
-	CMainFrame* pMainFrame = new CMainFrame;
-	if (!pMainFrame->LoadFrame(IDR_MAINFRAME))
-		return FALSE;
-	m_pMainWnd = pMainFrame;
 
-  // Enable drag/drop open
-	m_pMainWnd->DragAcceptFiles();
-
-	// Enable DDE Execute open
-	EnableShellOpen();
-	RegisterShellFileTypes(TRUE);
-
-	// Parse command line for standard shell commands, DDE, file open
-	CCommandLineInfo cmdInfo;
-	
-  // don't start new document automatically
-  cmdInfo.m_nShellCommand = CCommandLineInfo::FileNothing;
-
-  ParseCommandLine(cmdInfo);
-
-	// Dispatch commands specified on the command line
-	if (!ProcessShellCommand(cmdInfo))
-		return FALSE;
+  m_pMainWnd = new CMainFrame;
+  SetTopWindow(m_pMainWnd);
+  bAppInitialized = TRUE;
 
   // load startup script
   _pShell->Execute( "include \"Scripts\\SkaStudio_Startup.ini\"");
 
-  // try to load lamp model 
+  // try to load lamp model
   try
   {
-    pmiLight = ParseSmcFile_t(_fnmApplicationPath + LAMP_MODEL_FILENAME);
+    pmiLight = ParseSmcFile_t(LAMP_MODEL_FILENAME);
     pmiLight->StretchModel(FLOAT3D(.5f,.5f,.5f))  ;
   }
-  catch(char *strError) 
+  catch( const char *strError)
   {
     if(pmiLight) pmiLight->Clear();
+    pmiLight = NULL;
     ErrorMessage("%s",strError);
-    // return FALSE;
   }
 
-
-  // theApp.m_wndSpliterLogFrame.SubclassDlgItem(IDC_SPLITER_LOG_FRAME,&m_dlgErrorList);
-  // theApp.m_wndSpliterLogFrame.SetOrientation(SPF_TOP);
-  // The main window has been initialized, so show and update it.
-	pMainFrame->ShowWindow(m_nCmdShow|SW_SHOWMAXIMIZED);
-	pMainFrame->UpdateWindow();
-	return TRUE;
+  m_pMainWnd->Maximize(!ed_bSelfTest);
+  m_pMainWnd->Show();
+  Bind(wxEVT_IDLE, &CSeriousSkaStudioApp::OnIdle, this);
+  // the documents on the command line
+  for(const std::string &strFile : EdFlagValues("--open")) OpenDocument(CTString(strFile.c_str()));
+  return true;
 }
 
-BOOL CSeriousSkaStudioApp::OnIdle(LONG lCount) 
+void CSeriousSkaStudioApp::EdExit(void)
 {
-  POSITION pos = m_pdtDocTemplate->GetFirstDocPosition();
-  while (pos!=NULL)
-  {
-    CSeriousSkaStudioDoc *pmdCurrent = (CSeriousSkaStudioDoc *)m_pdtDocTemplate->GetNextDoc(pos);
-    pmdCurrent->OnIdle();
+  while(!m_apDocuments.empty()) CloseDocument(m_apDocuments.back(), FALSE);
+  if(pmiLight!=NULL) {
+    pmiLight->Clear();
+    delete pmiLight;
+    pmiLight = NULL;
   }
-  extern BOOL _bApplicationActive;
-  return CWinApp::OnIdle(lCount) || _bApplicationActive;
+  toGroundTexture.SetData(NULL);
+}
 
+// --self-test: each --open model is loaded and shown (the canvas test renders it),
+// then saved and loaded again
+int CSeriousSkaStudioApp::EdSelfTest(void)
+{
+  const size_t ctAsked = EdFlagValues("--open").size();
+  if(ctAsked != m_apDocuments.size()) {
+    fprintf(stderr, "SeriousSkaStudio self-test: %d of %d documents opened\n", (int)m_apDocuments.size(), (int)ctAsked);
+    return 1;
+  }
+  INDEX iFailed = 0;
+  for(CSeriousSkaStudioDoc *pDoc : m_apDocuments) {
+    CModelInstance *pmi = pDoc->m_ModelInstance;
+    if(pmi == NULL) { iFailed++; continue; }
+    const INDEX ctMeshes = pmi->mi_aMeshInst.Count();
+    const INDEX ctAnimSets = pmi->mi_aAnimSet.Count();
+    const INDEX ctChildren = pmi->mi_cmiChildren.Count();
+    printf("SeriousSkaStudio self-test: %s, %d meshes, %d animsets, %d children, %d tree items\n",
+           (const char *)pmi->mi_fnSourceFile, ctMeshes, ctAnimSets, ctChildren, aNodeInfo.Count());
+    // saved under another name and parsed again, it is the same model (only into a scratch --folder)
+    if(!EdSelfTestCanWrite()) continue;
+    try {
+      const CTFileName fnmTemp = CTString("Temp\\SkaStudioSelfTest.smc");
+      CTFileName fnmOld = pmi->mi_fnSourceFile;
+      pmi->mi_fnSourceFile = fnmTemp;
+      SaveSmcFile(*pmi, FALSE);
+      pmi->mi_fnSourceFile = fnmOld;
+      CModelInstance *pmiLoaded = ParseSmcFile_t(fnmTemp);
+      if(pmiLoaded->mi_aMeshInst.Count() != ctMeshes || pmiLoaded->mi_aAnimSet.Count() != ctAnimSets
+       || pmiLoaded->mi_cmiChildren.Count() != ctChildren) {
+        fprintf(stderr, "SeriousSkaStudio self-test: %s differs after saving and loading it\n", (const char *)fnmOld);
+        iFailed++;
+      }
+      pmiLoaded->Clear();
+      delete pmiLoaded;
+    } catch(const char *strError) {
+      fprintf(stderr, "SeriousSkaStudio self-test: %s\n", strError);
+      iFailed++;
+    }
+  }
+  return iFailed;
+}
+
+static BOOL _bRendering = FALSE;
+extern BOOL _bApplicationActive;
+
+// every idle tick the documents' views draw again (their animations run)
+void CSeriousSkaStudioApp::OnIdle(wxIdleEvent &ev)
+{
+  ev.Skip();
+  if(m_pMainWnd == NULL || _bRendering) return;
+  _bRendering = TRUE;
+  for(CSeriousSkaStudioDoc *pDoc : m_apDocuments) pDoc->OnIdle();
+  _bRendering = FALSE;
+  if(_bApplicationActive && !m_apDocuments.empty()) ev.RequestMore();
+}
+
+CSeriousSkaStudioView *CSeriousSkaStudioApp::ShowDocument(CSeriousSkaStudioDoc *pDoc, CModelInstance *pmi)
+{
+  m_apDocuments.push_back(pDoc);
+  CTString strFileName = pmi->mi_fnSourceFile.FileName() + pmi->mi_fnSourceFile.FileExt();
+  pDoc->SetPathName(pmi->mi_fnSourceFile);
+  pDoc->SetTitle(strFileName);
+  pDoc->m_ModelInstance = pmi;
+  pDoc->SetModifiedFlag(FALSE);
+  CSeriousSkaStudioView *pView = new CSeriousSkaStudioView(m_pMainWnd->m_pNotebook, pDoc);
+  m_pMainWnd->AddDocumentPage(pView, pDoc);
+  return pView;
+}
+
+BOOL CSeriousSkaStudioApp::CloseDocument(CSeriousSkaStudioDoc *pDoc, BOOL bAsk)
+{
+  if(bAsk && !pDoc->BeforeDocumentClose()) return FALSE;
+  pDoc->m_bModelInstanceChanged = FALSE;
+  std::vector<wxWindow *> apwndViews = pDoc->ed_apwndViews;
+  for(wxWindow *pwnd : apwndViews) m_pMainWnd->RemoveDocumentPage(pwnd);
+  m_apDocuments.erase(std::remove(m_apDocuments.begin(), m_apDocuments.end(), pDoc), m_apDocuments.end());
+  pDoc->OnCloseDocument();
+  delete pDoc;
+  // the tree shows the active document's model again
+  if(m_pMainWnd!=NULL) ReloadRootModelInstance();
+  return TRUE;
+}
+
+BOOL CSeriousSkaStudioApp::OpenDocument(const CTFileName &fnSmc)
+{
+  CModelInstance *pmi = OnOpenExistingInstance(fnSmc);
+  if(pmi == NULL)
+  {
+    // if faile to open smc
+    ErrorMessage("Failed to open model instance '%s'",(const char*)fnSmc);
+    return FALSE;
+  }
+  ShowDocument(new CSeriousSkaStudioDoc, pmi);
+  // fill tree view with new model insntance
+  ReloadRootModelInstance();
+  return TRUE;
 }
 
 void CSeriousSkaStudioApp::OnFileNew()
@@ -246,45 +251,11 @@ void CSeriousSkaStudioApp::OnFileNew()
   CModelInstance *pmi = OnAddNewModelInstance();
   if(pmi == NULL)
   {
-    //delete pDocument;
-    theApp.ErrorMessage("Failed to create model instance");
+    ErrorMessage("Failed to create model instance");
     return;
   }
-
-  CDocument* pDocument = m_pdtDocTemplate->CreateNewDocument();
-  if (pDocument == NULL)
-	{
-		TRACE0("CDocTemplate::CreateNewDocument returned NULL.\n");
-		AfxMessageBox(AFX_IDP_FAILED_TO_CREATE_DOC);
-		return;
-	}
-	ASSERT_VALID(pDocument);
-  // View creation
-	CFrameWnd* pFrame = m_pdtDocTemplate->CreateNewFrame(pDocument, NULL);
-	if (pFrame == NULL)
-	{
-		AfxMessageBox(AFX_IDP_FAILED_TO_CREATE_DOC);
-		delete pDocument;       // explicit delete on error
-		return;
-	}
-	ASSERT_VALID(pFrame);
-
-  // add file to mru
-  CTString strFileName = pmi->mi_fnSourceFile.FileName() + pmi->mi_fnSourceFile.FileExt();
-  CString strOpenPath;
-  strOpenPath = theApp.GetProfileString(L"SeriousSkaStudio", L"Open directory", L"");
-  strOpenPath += pmi->mi_fnSourceFile;
-
-  pDocument->SetPathName(CString(strFileName), TRUE);
-  pDocument->SetTitle(CString(strFileName));
-
-  pDocument->SetModifiedFlag( FALSE);
-	m_pdtDocTemplate->InitialUpdateFrame(pFrame, pDocument, TRUE);
-  // set root model instance
-  theApp.GetDocument()->m_ModelInstance = pmi;
-  // theApp.SaveRootModel();
+  ShowDocument(new CSeriousSkaStudioDoc, pmi);
   // fill tree view with new model instance
-  // ReloadRootModelInstance();
   UpdateRootModelInstance();
 }
 
@@ -297,61 +268,13 @@ void CSeriousSkaStudioApp::OnFileOpen()
     "All files (*.*)\0*.*\0\0",
     "Open directory", "Models\\", "");
   if (fnSim=="") return;
-
-  CTFileName fnFull;
-  fnFull = _fnmApplicationPath + fnSim;
-
-  CModelInstance *pmi = OnOpenExistingInstance(fnSim);
-  if(pmi == NULL)
-  {
-    // if faile to open smc
-    theApp.ErrorMessage("Failed to open model instance '%s'",(const char*)fnSim);
-    return;
-  }
-  // create new document
-  CDocument* pDocument = m_pdtDocTemplate->CreateNewDocument();
-  if (pDocument == NULL)
-	{
-		TRACE0("CDocTemplate::CreateNewDocument returned NULL.\n");
-		AfxMessageBox(AFX_IDP_FAILED_TO_CREATE_DOC);
-		return;
-	}
-	ASSERT_VALID(pDocument);
-  // View creation
-	CFrameWnd* pFrame = m_pdtDocTemplate->CreateNewFrame(pDocument, NULL);
-	if (pFrame == NULL)
-	{
-		AfxMessageBox(AFX_IDP_FAILED_TO_CREATE_DOC);
-		delete pDocument;       // explicit delete on error
-		return;
-	}
-	ASSERT_VALID(pFrame);
-
-  pDocument->SetModifiedFlag( FALSE);
-
-  // add file to mru
-  CTString strFileName = pmi->mi_fnSourceFile.FileName() + pmi->mi_fnSourceFile.FileExt();
-  CString strOpenPath;
-  strOpenPath = theApp.GetProfileString(L"SeriousSkaStudio", L"Open directory", L"");
-  strOpenPath += pmi->mi_fnSourceFile;
-
-  pDocument->SetPathName(CString(strFileName), TRUE);
-  pDocument->SetTitle(CString(strFileName));
-
-  pDocument->SetModifiedFlag( FALSE);
-  m_pdtDocTemplate->InitialUpdateFrame(pFrame, pDocument, TRUE);
-  // set root model instance
-  theApp.GetDocument()->m_ModelInstance = pmi;
-  // fill tree view with new model insntance
-  ReloadRootModelInstance();
+  OpenDocument(fnSim);
 }
 
 CSeriousSkaStudioView* CSeriousSkaStudioApp::GetActiveView(void)
 {
-  CSeriousSkaStudioView *res;
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-  res = DYNAMIC_DOWNCAST(CSeriousSkaStudioView, pMainFrame->GetActiveFrame()->GetActiveView());
-  return res;
+  if(m_pMainWnd == NULL) return NULL;
+  return dynamic_cast<CSeriousSkaStudioView *>(m_pMainWnd->GetActivePage());
 }
 
 CSeriousSkaStudioDoc *CSeriousSkaStudioApp::GetDocument()
@@ -369,20 +292,25 @@ CSeriousSkaStudioDoc *CSeriousSkaStudioApp::GetDocument()
   return pDoc;
 }
 
+FILE *SkaOpenSource(const CTFileName &fnm, CTFileName &fnmFull)
+{
+  if(ExpandFilePath(EFP_READ|EFP_NOZIPS, fnm, fnmFull) != EFP_FILE) return NULL;
+  return fopen(fnmFull, "r");
+}
+
 // start pasring fnParseFile file (may include mesh,skeleton,animset,...)
 BOOL StartParser(CTString fnParseFile)
 {
   CTFileName fnFull;
-  fnFull = _fnmApplicationPath + fnParseFile;
 
   yyin = NULL;
   astrText.PopAll();
   astrText.Clear();
   // initialize pre-parsing variables
-  yyin = fopen(fnFull, "r");
+  yyin = SkaOpenSource(fnParseFile, fnFull);
   // reset include depth ptr
   include_stack_ptr = 0;
-  strCurentFileName = fnFull;
+  strCurentFileName = fnParseFile;
 
   _yy_iIndex = 0;
   _yy_jIndex = 0;
@@ -401,10 +329,8 @@ BOOL StartParser(CTString fnParseFile)
     fclose(yyin);
   }
   // if an error in parsing occured
-  catch(char *strError)
+  catch( const char *strError)
   {
-    WarningMessage(strError);
-    // AfxMessageBox(strError);
     theApp.ErrorMessage(strError);
     if(yyin!=NULL) fclose(yyin);
     return FALSE;
@@ -444,7 +370,7 @@ BOOL CSeriousSkaStudioApp::ConvertMesh(CTFileName fnMesh)
   {
     mesh.Save_t(fnMesh.NoExt() + ".bm");
   }
-  catch(char *strErr)
+  catch( const char *strErr)
   {
     ErrorMessage(strErr);
   }
@@ -463,7 +389,7 @@ BOOL CSeriousSkaStudioApp::ConvertMesh(CTFileName fnMesh)
     // release mesh
     _pMeshStock->Release(pMesh);
   }
-  catch(char *strError)
+  catch( const char *strError)
   {
     if(strError != NULL) ErrorMessage(strError);
     return FALSE;
@@ -489,7 +415,7 @@ BOOL CSeriousSkaStudioApp::ConvertSkeleton(CTFileName fnSkeleton)
     // save binary skeleton
     skeleton.Save_t(fnSkeleton.NoExt() + ".bs");
   }
-  catch(char *strErr)
+  catch( const char *strErr)
   {
     ErrorMessage(strErr);
   }
@@ -508,7 +434,7 @@ BOOL CSeriousSkaStudioApp::ConvertSkeleton(CTFileName fnSkeleton)
     // release skeleton
     _pSkeletonStock->Release(pSkeleton);
   }
-  catch(char *strError)
+  catch( const char *strError)
   {
     if(strError != NULL) ErrorMessage("%s",strError);
     return FALSE;
@@ -533,7 +459,7 @@ BOOL CSeriousSkaStudioApp::ConvertAnimSet(CTFileName fnAnimSet)
     // save animset as binary
     animset.Save_t(fnAnimSet.NoExt() + ".ba");
   }
-  catch(char *strErr)
+  catch( const char *strErr)
   {
     ErrorMessage(strErr);
   }
@@ -552,7 +478,7 @@ BOOL CSeriousSkaStudioApp::ConvertAnimSet(CTFileName fnAnimSet)
     // release animset
     _pAnimSetStock->Release(pAnimSet);
   }
-  catch(char *strError)
+  catch( const char *strError)
   {
     if(strError != NULL) ErrorMessage("%s",strError);
     return FALSE;
@@ -581,7 +507,7 @@ void CSeriousSkaStudioApp::SaveSmcFile(CModelInstance &mi,BOOL bSaveChildren)
   {
     fnSmc.RemoveApplicationPath_t();
   }
-  catch(char *){}
+  catch( const char *){}
 
   CTFileStream ostrFile;
   // try to save model instance
@@ -590,7 +516,7 @@ void CSeriousSkaStudioApp::SaveSmcFile(CModelInstance &mi,BOOL bSaveChildren)
     SaveModelInstance_t(pmiFirst,pmiParent,ostrFile,bSaveChildren);
     ostrFile.Close();
     NotificationMessage("Smc '%s' saved.",pmiFirst->mi_fnSourceFile); 
-  } catch(char *strError) {
+  } catch( const char *strError) {
     ErrorMessage(strError);
   }
   EnableRendering();
@@ -605,19 +531,19 @@ BOOL CSeriousSkaStudioApp::SaveMeshListFile(MeshInstance &mshi, BOOL bConvert)
   fnMeshList = fnMeshList.NoExt() + ".aml";
   try {
     fnMeshList.RemoveApplicationPath_t();
-  } catch(char *){}
+  } catch( const char *){}
   CTString strBackUp;
   try {
     // back up current mesh list file
     strBackUp.Load_t(fnMeshList);
-  } catch(char*){}
+  } catch( const char *){}
   // save mesh instance in new mesh list file
   CTFileStream ostrFile;
   try {
     ostrFile.Create_t(fnMeshList,CTStream::CM_TEXT);
     SaveMeshInstance_t(mshi,ostrFile);
     ostrFile.Close();
-  } catch(char *strError) {
+  } catch( const char *strError) {
     ErrorMessage(strError);
     EnableRendering();
     return FALSE;
@@ -631,7 +557,7 @@ BOOL CSeriousSkaStudioApp::SaveMeshListFile(MeshInstance &mshi, BOOL bConvert)
         // try returning old mesh list file
         try {
           strBackUp.Save_t(fnMeshList);
-        } catch(char*){}
+        } catch( const char *){}
       }
     }
   }
@@ -648,21 +574,21 @@ BOOL CSeriousSkaStudioApp::SaveSkeletonListFile(CSkeleton &skl, BOOL bConvert)
   try {
     fnSkeletonList.RemoveApplicationPath_t();
   }
-  catch(char *){}
+  catch( const char *){}
 
   // back up current skeleton list file
   CTString strBackUp;
   try {
     strBackUp.Load_t(fnSkeletonList);
   }
-  catch(char*){}
+  catch( const char *){}
 
   CTFileStream ostrFile;
   try {
     ostrFile.Create_t(fnSkeletonList,CTStream::CM_TEXT);
     SaveSkeletonList_t(skl,ostrFile);
     ostrFile.Close();
-  } catch(char *strError) {
+  } catch( const char *strError) {
     ErrorMessage(strError);
     EnableRendering();
     return FALSE;
@@ -676,7 +602,7 @@ BOOL CSeriousSkaStudioApp::SaveSkeletonListFile(CSkeleton &skl, BOOL bConvert)
         try {
           strBackUp.Save_t(fnSkeletonList);
         }
-        catch(char*){}
+        catch( const char *){}
       }
     }
   }
@@ -692,20 +618,20 @@ BOOL CSeriousSkaStudioApp::SaveAnimSetFile(CAnimSet &as, BOOL bConvert)
   fnAnimSet = fnAnimSet.NoExt() + ".aal";
   try {
     fnAnimSet.RemoveApplicationPath_t();
-  } catch(char *){}
+  } catch( const char *){}
 
   // back up current skeleton list file
   CTString strBackUp;
   try {
     strBackUp.Load_t(fnAnimSet); 
-  } catch(char*){}
+  } catch( const char *){}
 
   CTFileStream ostrFile;
   try {
     ostrFile.Create_t(fnAnimSet,CTStream::CM_TEXT);
     SaveAnimSet_t(as,ostrFile);
     ostrFile.Close();
-  } catch(char *strError) {
+  } catch( const char *strError) {
     ErrorMessage(strError);
     EnableRendering();
     return FALSE;
@@ -752,7 +678,7 @@ BOOL CSeriousSkaStudioApp::ConvertAnimationInAnimSet(CAnimSet *pas,Animation *pa
     // clear new animset
     as.Clear();
   }
-  catch(char *strErr)
+  catch( const char *strErr)
   {
     ErrorMessage(strErr);
     EnableRendering();
@@ -768,7 +694,7 @@ void CSeriousSkaStudioApp::UpdateRootModelInstance()
   if(pDoc!=NULL) {
     CModelInstance *pmi = pDoc->m_ModelInstance;
     if(pmi!=NULL) {
-      m_dlgBarTreeView.UpdateModelInstInfo(pmi);
+      m_dlgBarTreeView->UpdateModelInstInfo(pmi);
     }
   }
 }
@@ -791,7 +717,7 @@ void CSeriousSkaStudioApp::ReloadRootModelInstance()
     // try parsing smc file
     try {
       pDoc->m_ModelInstance = ParseSmcFile_t(pDoc->m_ModelInstance->mi_fnSourceFile);
-    } catch(char *strError) {
+    } catch( const char *strError) {
       // error in parsing occured
       ErrorMessage("%s",strError);
       if(pDoc->m_ModelInstance != NULL) pDoc->m_ModelInstance->Clear();
@@ -801,7 +727,7 @@ void CSeriousSkaStudioApp::ReloadRootModelInstance()
   }
   else
   {
-    m_dlgBarTreeView.ResetControls();
+    m_dlgBarTreeView->ResetControls();
     pmiSelected = NULL;
   }
 //  NotificationMessage("Root model instance updated"); 
@@ -810,9 +736,9 @@ void CSeriousSkaStudioApp::ReloadRootModelInstance()
 
 void CSeriousSkaStudioApp::ReselectCurrentItem()
 {
-  HTREEITEM hSelected = m_dlgBarTreeView.m_TreeCtrl.GetSelectedItem();
+  HTREEITEM hSelected = m_dlgBarTreeView->m_TreeCtrl.GetSelectedItem();
   if(hSelected != NULL) {
-    m_dlgBarTreeView.SelItemChanged(hSelected);
+    m_dlgBarTreeView->SelItemChanged(hSelected);
   }
 }
 
@@ -865,7 +791,7 @@ void CSeriousSkaStudioApp::OnImportConvert()
   sprintf(strText,"Convert results:\n\n  Meshes    \t%d\n  Skeletons \t%d\n  AnimSets  \t%d\n\nTime to convert: \t%d ms",ctMeshes,ctSkeletons,ctAnimSets,(int)((tvStop-tvStartOptimizer).GetSeconds()*1000));
   sprintf(strOptimizeText,"\n\nOptimization results:\n  Vertices before \t%d\n  Vertices after \t%d",ctMeshVxBeforeOpt,ctMeshVxAfterOpt);
   strcat(strText,strOptimizeText);
-  AfxMessageBox(CString(strText));
+  EdMessageBox(EdWx(strText), wxOK|wxICON_ERROR);
   UpdateRootModelInstance();
 }
 // save model instance to smc file
@@ -998,7 +924,7 @@ void CSeriousSkaStudioApp::SaveModelInstance_t(CModelInstance *pmi,CModelInstanc
       CTFileName fnCmiSourceFile = pcmi->mi_fnSourceFile;
       try{
         fnCmiSourceFile.RemoveApplicationPath_t();
-      } catch(char*) {}
+      } catch( const char *) {}
       ostrFile.FPrintF_t(MAKESPACE(iCurSpaces));
       // include that file
       ostrFile.FPrintF_t("#INCLUDE\t\"%s\"\n",(const char*)fnCmiSourceFile);
@@ -1092,7 +1018,7 @@ void CSeriousSkaStudioApp::SaveMeshInstance_t(MeshInstance &mshi,CTFileStream &o
     CTFileName fnSource = mlod.mlod_fnSourceFile;
     CTFileName fnShaderParams = fnSource.FileDir()+fnSource.FileName()+".shp";
     try { fnSource.RemoveApplicationPath_t(); }
-    catch(char *){}
+    catch( const char *){}
     ostrFile.FPrintF_t("  #INCLUDE \"%s\"\n",(const char*)fnShaderParams);
     ostrFile.FPrintF_t("  #INCLUDE \"%s\"\n",(const char*)fnSource);
     SaveShaderParams_t(&mlod,fnShaderParams);
@@ -1111,7 +1037,7 @@ void CSeriousSkaStudioApp::SaveAnimSet_t(CAnimSet &as,CTFileStream &ostrFile)
     // try to remove app path from source
     CTFileName fnSource = an.an_fnSourceFile;
     try { fnSource.RemoveApplicationPath_t(); }
-    catch(char *){}
+    catch( const char *){}
     ostrFile.FPrintF_t("  TRESHOLD %g;\n",an.an_fTreshold);
     if(an.an_bCompresed) ostrFile.FPrintF_t("  COMPRESION TRUE;\n");
     else ostrFile.FPrintF_t("  COMPRESION FALSE;\n");
@@ -1133,7 +1059,7 @@ void CSeriousSkaStudioApp::SaveSkeletonList_t(CSkeleton &skl,CTFileStream &ostrF
     // try to remove app path from source
     CTFileName fnSource = slod.slod_fnSourceFile;
     try { fnSource.RemoveApplicationPath_t(); }
-    catch(char *){}
+    catch( const char *){}
     ostrFile.FPrintF_t("  #INCLUDE \"%s\"\n",(const char*)fnSource);
   }
   ostrFile.FPrintF_t("}\n");
@@ -1145,7 +1071,7 @@ void CSeriousSkaStudioApp::AddEmptyListsToModelInstance(CModelInstance &mi)
   CTFileName fnSmcSource = mi.mi_fnSourceFile;
   try {
     fnSmcSource.RemoveApplicationPath_t();
-  } catch(char *) {
+  } catch( const char *) {
   }
 
   CTFileName fnMeshList = fnSmcSource.NoExt() + ".aml";
@@ -1169,7 +1095,7 @@ void CSeriousSkaStudioApp::AddEmptyListsToModelInstance(CModelInstance &mi)
         // add it to selected model instance
           mi.AddMesh_t(fnMeshList);
       }
-    } catch(char *strError) {
+    } catch( const char *strError) {
       ErrorMessage("%s",strError);
     }
   }
@@ -1190,7 +1116,7 @@ void CSeriousSkaStudioApp::AddEmptyListsToModelInstance(CModelInstance &mi)
         // add it to selected model instance
           mi.AddSkeleton_t(fnSkeletonList);
       }
-    } catch(char *strError) {
+    } catch( const char *strError) {
       ErrorMessage("%s",strError);
     }
   }
@@ -1211,7 +1137,7 @@ void CSeriousSkaStudioApp::AddEmptyListsToModelInstance(CModelInstance &mi)
         // add it to selected model instance
           mi.AddAnimSet_t(fnAnimSet);
       }
-    } catch(char *strError) {
+    } catch( const char *strError) {
       ErrorMessage("%s",strError);
     }
   }
@@ -1230,7 +1156,7 @@ CModelInstance *CSeriousSkaStudioApp::OnAddNewModelInstance()
     "Open directory", "Models\\", "");
   if (fnSim=="") return NULL;
   CTFileName fnFull;
-  fnFull = _fnmApplicationPath + fnSim;
+  fnFull = fnSim;
   CModelInstance::EnableSrcRememberFN(TRUE);
 
   // check if file allready exist
@@ -1255,7 +1181,7 @@ CModelInstance *CSeriousSkaStudioApp::OnAddNewModelInstance()
     // load new smc file
     pmi = ParseSmcFile_t(fnFull);
   }
-  catch(char *strError)
+  catch( const char *strError)
   {
     ErrorMessage("%s",strError);
     if(pmi != NULL) pmi->Clear();
@@ -1279,9 +1205,9 @@ CModelInstance *CSeriousSkaStudioApp::OnOpenExistingInstance(CTString strModelIn
     // start parsing smc file
     try
     {
-      pmi = ParseSmcFile_t(_fnmApplicationPath + strModelInstance);
+      pmi = ParseSmcFile_t(strModelInstance);
     }
-    catch(char *strError)
+    catch( const char *strError)
     {
       // error in parsing occured
       ErrorMessage("%s",strError);
@@ -1297,36 +1223,36 @@ CModelInstance *CSeriousSkaStudioApp::OnOpenExistingInstance(CTString strModelIn
   return pmi;
 }
 
-// get pointer to error listctrl
-CListCtrl *CSeriousSkaStudioApp::GetErrorList()
+// the log's list
+wxListCtrl *CSeriousSkaStudioApp::GetErrorList()
 {
-  return (CListCtrl*)m_dlgErrorList.GetDlgItem(IDC_LC_ERROR_LIST);
+  return m_pMainWnd != NULL ? m_pMainWnd->m_plcErrorList : NULL;
 }
 
 void CSeriousSkaStudioApp::ShowErrorDlg(BOOL bShow)
 {
-  // return;
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-  pMainFrame->ShowControlBar(&m_dlgErrorList, bShow, FALSE);
-  // m_wndSpliterLogFrame.
-  // m_wndSpliterLogFrame.SetWindowPos(0,0,0,100,5,SWP_NOZORDER);
+  if(m_pMainWnd != NULL) m_pMainWnd->ShowPane(m_pMainWnd->m_pdlgErrorList, bShow);
 }
 
 BOOL CSeriousSkaStudioApp::IsErrorDlgVisible()
 {
-  return m_dlgErrorList.IsWindowVisible();
+  return m_pMainWnd != NULL && m_pMainWnd->IsBarShown(m_pMainWnd->m_pdlgErrorList);
 }
 
-// returns size of log window
-SIZE CSeriousSkaStudioApp::GetLogDlgSize()
+// a line of the log, newest first, with the time and an icon
+static void AddLogLine(const CTString &strText, INDEX iIcon)
 {
-  SIZE size;
-  CRect rc;
+  wxListCtrl *plc = theApp.GetErrorList();
+  if(plc == NULL) return;
+  plc->InsertItem(0, EdWx(strText), iIcon);
+  plc->SetColumnWidth(0, wxLIST_AUTOSIZE);
+  plc->EnsureVisible(0);
+}
 
-  m_dlgErrorList.GetClientRect(rc);
-  size.cx = rc.right;
-  size.cy = rc.bottom;
-  return size;
+static CTString TimeStamped(const CTString &strText)
+{
+  const wxDateTime tm = wxDateTime::Now();
+  return CTString(0, "%.2d:%.2d:%.2d %s", tm.GetHour(), tm.GetMinute(), tm.GetSecond(), (const char*)strText);
 }
 
 void CSeriousSkaStudioApp::ErrorMessage(const char *strFormat, ...)
@@ -1337,20 +1263,17 @@ void CSeriousSkaStudioApp::ErrorMessage(const char *strFormat, ...)
   CTString strBuffer;
   strBuffer.VPrintF(strFormat, arg);
 
-  CTString strText;
-  CTime tm = CTime::GetCurrentTime();
-  // set time and error
-  strText.PrintF("%.2d:%.2d:%.2d %s",tm.GetHour(),tm.GetMinute(),tm.GetSecond(),(const char*)strBuffer);
-  if(bAppInitialized) {
-    CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-    pMainFrame->m_wndStatusBar.SetPaneText(0,CString(strText),TRUE);
+  va_end(arg);
+  CTString strText = TimeStamped(strBuffer);
+  if(ed_bSelfTest) fprintf(stderr, "%s\n", (const char*)strText);
+  if(bAppInitialized && m_pMainWnd != NULL) {
+    m_pMainWnd->SetPaneText(0, strText);
     // add message in log list
-    GetErrorList()->InsertItem(0,CString(strText),14);
-    GetErrorList()->EnsureVisible(0,FALSE);
+    AddLogLine(strText, 14);
     // show log list
     ShowErrorDlg(TRUE);
   } else {
-    FatalError((const char*)strText);
+    EdMessageBox(EdWx(strText), wxOK|wxICON_ERROR);
   }
 
 }
@@ -1362,43 +1285,36 @@ void CSeriousSkaStudioApp::NotificationMessage(const char *strFormat, ...)
   CTString strBuffer;
   strBuffer.VPrintF(strFormat, arg);
 
-  CTString strText;
-  CTime tm = CTime::GetCurrentTime();
-  // set time and error
-  strText.PrintF("%.2d:%.2d:%.2d %s",tm.GetHour(),tm.GetMinute(),tm.GetSecond(),(const char*)strBuffer);
-  if(bAppInitialized) {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-  pMainFrame->m_wndStatusBar.SetPaneText(0,CString(strText),TRUE);
-  // add message in log list
-  GetErrorList()->InsertItem(0,CString(strText),15);
-  GetErrorList()->EnsureVisible(0,FALSE);
+  va_end(arg);
+  CTString strText = TimeStamped(strBuffer);
+  if(bAppInitialized && m_pMainWnd != NULL) {
+    m_pMainWnd->SetPaneText(0, strText);
+    // add message in log list
+    AddLogLine(strText, 15);
   } else {
-    WarningMessage((const char*)strText);
+    CPrintF("%s\n", (const char*)strText);
   }
 }
 
-int CSeriousSkaStudioApp::ExitInstance() 
-{
-  SE_EndEngine();
-	return CWinApp::ExitInstance();
-}
-
 // save root model instance with children and all binary files
-void CSeriousSkaStudioApp::SaveRootModel()
+void CSeriousSkaStudioApp::SaveRootModel(CSeriousSkaStudioDoc *pDoc)
 {
-  CSeriousSkaStudioDoc *pDoc = GetDocument();
+  if(pDoc == NULL) pDoc = GetDocument();
+  if(pDoc == NULL || pDoc->m_ModelInstance == NULL) return;
   SaveModel(*pDoc->m_ModelInstance);
-  pDoc->m_bModelInstanceChanged = FALSE;
+  pDoc->SetModifiedFlag(FALSE);
 }
 // save as different smc file
 void CSeriousSkaStudioApp::SaveRootModelAs()
 {
   CSeriousSkaStudioDoc *pDoc = GetDocument();
+  if(pDoc == NULL) return;
   CModelInstance *pmi = pDoc->m_ModelInstance;
   if(pmi != NULL) {
     SaveModelAs(pmi);
     // update tile name
-    pDoc->SetTitle(CString(pmi->mi_fnSourceFile.FileName() + pmi->mi_fnSourceFile.FileExt()));
+    pDoc->SetPathName(pmi->mi_fnSourceFile);
+    if(m_pMainWnd!=NULL) m_pMainWnd->UpdatePageTitles();
   }
 }
 
@@ -1418,7 +1334,7 @@ BOOL CSeriousSkaStudioApp::SaveModelAs(CModelInstance *pmi)
   if (fnSim=="") return FALSE;
 
   CTFileName fnFull;
-  fnFull = _fnmApplicationPath + fnSim;
+  fnFull = fnSim;
   pmi->mi_fnSourceFile = fnSim;
   // save model instance
   SaveModel(*pmi);
@@ -1441,7 +1357,7 @@ void CSeriousSkaStudioApp::SaveModel(CModelInstance &mi)
     // try to save mesh
     try {
       pMesh->Save_t(pMesh->ser_FileName);
-    } catch(char *strErr) {
+    } catch( const char *strErr) {
       ErrorMessage(strErr);
       bSaved = FALSE;
     }
@@ -1453,7 +1369,7 @@ void CSeriousSkaStudioApp::SaveModel(CModelInstance &mi)
     // try to save skeleton
     try {
       psklSkeleton->Save_t(psklSkeleton->ser_FileName);
-    } catch(char *strErr) {
+    } catch( const char *strErr) {
       ErrorMessage(strErr);
       bSaved = FALSE;
     }
@@ -1469,7 +1385,7 @@ void CSeriousSkaStudioApp::SaveModel(CModelInstance &mi)
     // try to save animset
     try {
       pas->Save_t(pas->ser_FileName);
-    } catch(char *strErr) {
+    } catch( const char *strErr) {
       ErrorMessage(strErr);
       bSaved = FALSE;
     }
@@ -1486,53 +1402,14 @@ void CSeriousSkaStudioApp::SaveModel(CModelInstance &mi)
   }
 }
 
-/////////////////////////////////////////////////////////////////////////////
-// CAboutDlg dialog used for App About
-
-class CAboutDlg : public CDialog
+class CAboutDlg : public CEdDialog
 {
 public:
-	CAboutDlg();
-
-// Dialog Data
-	//{{AFX_DATA(CAboutDlg)
-	enum { IDD = IDD_ABOUTBOX };
-	//}}AFX_DATA
-
-	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CAboutDlg)
-	protected:
-	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
-
-// Implementation
-protected:
-	//{{AFX_MSG(CAboutDlg)
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+  CAboutDlg() : CEdDialog("IDD_ABOUTBOX") {}
 };
 
-CAboutDlg::CAboutDlg() : CDialog(CAboutDlg::IDD)
-{
-	//{{AFX_DATA_INIT(CAboutDlg)
-	//}}AFX_DATA_INIT
-}
-
-void CAboutDlg::DoDataExchange(CDataExchange* pDX)
-{
-	CDialog::DoDataExchange(pDX);
-	//{{AFX_DATA_MAP(CAboutDlg)
-	//}}AFX_DATA_MAP
-}
-
-BEGIN_MESSAGE_MAP(CAboutDlg, CDialog)
-	//{{AFX_MSG_MAP(CAboutDlg)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
-
-// App command to run the dialog
 void CSeriousSkaStudioApp::OnAppAbout()
 {
-	CAboutDlg aboutDlg;
-	aboutDlg.DoModal();
+  CAboutDlg aboutDlg;
+  aboutDlg.DoModal();
 }

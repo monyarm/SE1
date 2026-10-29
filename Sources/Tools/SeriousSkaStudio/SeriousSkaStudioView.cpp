@@ -16,7 +16,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // SeriousSkaStudioView.cpp : implementation of the CSeriousSkaStudioView class
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "SeriousSkaStudio.h"
 
 #include "SeriousSkaStudioDoc.h"
@@ -31,103 +31,96 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "MainFrm.h"
 
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 BOOL _bSelectedItemChanged = FALSE;
 
 /////////////////////////////////////////////////////////////////////////////
 // CSeriousSkaStudioView
-
-IMPLEMENT_DYNCREATE(CSeriousSkaStudioView, CView)
-
-BEGIN_MESSAGE_MAP(CSeriousSkaStudioView, CView)
-	//{{AFX_MSG_MAP(CSeriousSkaStudioView)
-	ON_WM_SIZE()
-	ON_WM_DESTROY()
-	ON_WM_MOUSEMOVE()
-	ON_WM_LBUTTONDOWN()
-	ON_WM_LBUTTONUP()
-	ON_WM_RBUTTONDOWN()
-	ON_WM_RBUTTONUP()
-	ON_COMMAND(ID_RESET_VIEW, OnResetView)
-	ON_COMMAND(ID_SHOW_WIREFRAME, OnShowWireframe)
-	ON_COMMAND(ID_SHOW_SKELETON, OnShowSkeleton)
-	ON_COMMAND(ID_SHOW_TEXTURE, OnShowTexture)
-	ON_COMMAND(ID_ADD_MESHLOD, OnAddMeshlod)
-	ON_COMMAND(ID_ADD_ANIMATION, OnAddAnimation)
-	ON_COMMAND(ID_ADD_SKELETONLOD, OnAddSkeletonlod)
-	ON_COMMAND(ID_DELETESELECTED, OnDeleteselected)
-	ON_COMMAND(ID_ADD_ANIMSET, OnAddAnimset)
-	ON_COMMAND(ID_ADD_MESHLIST, (AFX_PMSG)OnAddMeshlist)
-	ON_COMMAND(ID_ADD_SKELETONLIST, OnAddSkeletonlist)
-	ON_COMMAND(ID_ADD_TEXTURE, OnAddTexture)
-	ON_COMMAND(ID_ADD_CHILD_MODEL_INSTANCE, OnAddChildModelInstance)
-	ON_COMMAND(ID_ADD_COLISIONBOX, OnAddColisionbox)
-	ON_COMMAND(ID_ANIM_STOP, OnAnimStop)
-	ON_COMMAND(ID_ANIM_SYNC, OnAnimSync)
-	ON_COMMAND(ID_AUTO_MIPING, OnAutoMiping)
-	ON_UPDATE_COMMAND_UI(ID_AUTO_MIPING, OnUpdateAutoMiping)
-	ON_COMMAND(ID_SHOW_GROUND, OnShowGround)
-	ON_UPDATE_COMMAND_UI(ID_SHOW_GROUND, OnUpdateShowGround)
-	ON_UPDATE_COMMAND_UI(ID_SHOW_SKELETON, OnUpdateShowSkeleton)
-	ON_UPDATE_COMMAND_UI(ID_SHOW_TEXTURE, OnUpdateShowTexture)
-	ON_UPDATE_COMMAND_UI(ID_SHOW_WIREFRAME, OnUpdateShowWireframe)
-	ON_COMMAND(ID_SHOW_ANIM_QUEUE, OnShowAnimQueue)
-	ON_UPDATE_COMMAND_UI(ID_SHOW_ANIM_QUEUE, OnUpdateShowAnimQueue)
-	ON_COMMAND(ID_FILE_SAVEMI, OnFileSaveModel)
-	ON_COMMAND(ID_SHOW_NORMALS, OnShowNormals)
-	ON_UPDATE_COMMAND_UI(ID_SHOW_NORMALS, OnUpdateShowNormals)
-	ON_COMMAND(ID_SHOW_LIGHTS, OnShowLights)
-	ON_UPDATE_COMMAND_UI(ID_SHOW_LIGHTS, OnUpdateShowLights)
-	ON_COMMAND(ID_CHANGE_AMBIENTCOLOR, OnChangeAmbientcolor)
-	ON_COMMAND(ID_CHANGE_LIGHTCOLOR, OnChangeLightcolor)
-	ON_COMMAND(ID_ANIM_LOOP, OnAnimLoop)
-	ON_UPDATE_COMMAND_UI(ID_ANIM_LOOP, OnUpdateAnimLoop)
-	ON_COMMAND(ID_ANIM_PAUSE, OnAnimPause)
-	ON_UPDATE_COMMAND_UI(ID_ANIM_PAUSE, OnUpdateAnimPause)
-	ON_COMMAND(ID_SHOW_COLISION, OnShowColision)
-	ON_UPDATE_COMMAND_UI(ID_SHOW_COLISION, OnUpdateShowColision)
-	ON_WM_KEYDOWN()
-	ON_WM_LBUTTONDBLCLK()
-	ON_WM_RBUTTONDBLCLK()
-	ON_COMMAND(ID_FILE_SAVEMI_AS, OnFileSavemiAs)
-	ON_COMMAND(ID_FILE_RECREATETEXTURE, OnFileRecreatetexture)
-	ON_UPDATE_COMMAND_UI(ID_FILE_RECREATETEXTURE, OnUpdateFileRecreatetexture)
-	ON_COMMAND(ID_VK_DOWN, OnVkDown)
-	ON_COMMAND(ID_VK_UP, OnVkUp)
-	ON_COMMAND(ID_VK_ESCAPE, OnVkEscape)
-	ON_COMMAND(ID_CREATE_ADD_TEXTURE, OnCreateAddTexture)
-	ON_COMMAND(ID_ADD_TEXTURE_BUMP, OnAddTextureBump)
-	ON_COMMAND(ID_ADD_TEXTURE_REFLECTION, OnAddTextureReflection)
-	ON_COMMAND(ID_ADD_TEXTURE_SPECULAR, OnAddTextureSpecular)
-	ON_COMMAND(ID_SHOW_ACTIVE_SKELETON, OnShowActiveSkeleton)
-	ON_UPDATE_COMMAND_UI(ID_SHOW_ACTIVE_SKELETON, OnUpdateShowActiveSkeleton)
-	ON_COMMAND(ID_SHOW_ALL_FRAMES_BBOX, OnShowAllFramesBbox)
-	ON_UPDATE_COMMAND_UI(ID_SHOW_ALL_FRAMES_BBOX, OnUpdateShowAllFramesBbox)
-	ON_COMMAND(ID_MODELINSTANCE_SAVEWITHOFFSET, OnModelinstanceSavewithoffset)
-	ON_COMMAND(ID_VK_LEFT, OnVkLeft)
-	ON_COMMAND(ID_VK_RIGHT, OnVkRight)
-	ON_COMMAND(ID_VK_LEFT_WITH_CTRL, OnVkLeftWithCtrl)
-	ON_COMMAND(ID_VK_RIGHT_WITH_CTRL, OnVkRightWithCtrl)
-	ON_COMMAND(ID_CONVERT_SELECTED, OnConvertSelected)
-	ON_COMMAND(ID_RESET_COLISIONBOX, OnResetColisionbox)
-	ON_COMMAND(ID_ALL_FRAMES_RECALC, OnAllFramesRecalc)
-	ON_COMMAND(ID_RELOAD_TEXTURE, OnReloadTexture)
-	ON_COMMAND(ID_RECREATE_TEXTURE, OnRecreateTexture)
-	ON_COMMAND(ID_BROWSE_TEXTURE, OnBrowseTexture)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CSeriousSkaStudioView)
+	ED_COMMAND(ID_RESET_VIEW, OnResetView)
+	ED_COMMAND(ID_SHOW_WIREFRAME, OnShowWireframe)
+	ED_COMMAND(ID_SHOW_SKELETON, OnShowSkeleton)
+	ED_COMMAND(ID_SHOW_TEXTURE, OnShowTexture)
+	ED_COMMAND(ID_ADD_MESHLOD, OnAddMeshlod)
+	ED_COMMAND(ID_ADD_ANIMATION, OnAddAnimation)
+	ED_COMMAND(ID_ADD_SKELETONLOD, OnAddSkeletonlod)
+	ED_COMMAND(ID_DELETESELECTED, OnDeleteselected)
+	ED_COMMAND(ID_ADD_ANIMSET, OnAddAnimset)
+	ED_COMMAND(ID_ADD_MESHLIST, OnAddMeshlist)
+	ED_COMMAND(ID_ADD_SKELETONLIST, OnAddSkeletonlist)
+	ED_COMMAND(ID_ADD_TEXTURE, OnAddTexture)
+	ED_COMMAND(ID_ADD_CHILD_MODEL_INSTANCE, OnAddChildModelInstance)
+	ED_COMMAND(ID_ADD_COLISIONBOX, OnAddColisionbox)
+	ED_COMMAND(ID_ANIM_STOP, OnAnimStop)
+	ED_COMMAND(ID_ANIM_SYNC, OnAnimSync)
+	ED_COMMAND(ID_AUTO_MIPING, OnAutoMiping)
+	ED_UPDATE(ID_AUTO_MIPING, OnUpdateAutoMiping)
+	ED_COMMAND(ID_SHOW_GROUND, OnShowGround)
+	ED_UPDATE(ID_SHOW_GROUND, OnUpdateShowGround)
+	ED_UPDATE(ID_SHOW_SKELETON, OnUpdateShowSkeleton)
+	ED_UPDATE(ID_SHOW_TEXTURE, OnUpdateShowTexture)
+	ED_UPDATE(ID_SHOW_WIREFRAME, OnUpdateShowWireframe)
+	ED_COMMAND(ID_SHOW_ANIM_QUEUE, OnShowAnimQueue)
+	ED_UPDATE(ID_SHOW_ANIM_QUEUE, OnUpdateShowAnimQueue)
+	ED_COMMAND(ID_FILE_SAVEMI, OnFileSaveModel)
+	ED_COMMAND(ID_SHOW_NORMALS, OnShowNormals)
+	ED_UPDATE(ID_SHOW_NORMALS, OnUpdateShowNormals)
+	ED_COMMAND(ID_SHOW_LIGHTS, OnShowLights)
+	ED_UPDATE(ID_SHOW_LIGHTS, OnUpdateShowLights)
+	ED_COMMAND(ID_CHANGE_AMBIENTCOLOR, OnChangeAmbientcolor)
+	ED_COMMAND(ID_CHANGE_LIGHTCOLOR, OnChangeLightcolor)
+	ED_COMMAND(ID_ANIM_LOOP, OnAnimLoop)
+	ED_UPDATE(ID_ANIM_LOOP, OnUpdateAnimLoop)
+	ED_COMMAND(ID_ANIM_PAUSE, OnAnimPause)
+	ED_UPDATE(ID_ANIM_PAUSE, OnUpdateAnimPause)
+	ED_COMMAND(ID_SHOW_COLISION, OnShowColision)
+	ED_UPDATE(ID_SHOW_COLISION, OnUpdateShowColision)
+	ED_COMMAND(ID_FILE_SAVEMI_AS, OnFileSavemiAs)
+	ED_COMMAND(ID_FILE_RECREATETEXTURE, OnFileRecreatetexture)
+	ED_UPDATE(ID_FILE_RECREATETEXTURE, OnUpdateFileRecreatetexture)
+	ED_COMMAND(ID_VK_DOWN, OnVkDown)
+	ED_COMMAND(ID_VK_UP, OnVkUp)
+	ED_COMMAND(ID_VK_ESCAPE, OnVkEscape)
+	ED_COMMAND(ID_CREATE_ADD_TEXTURE, OnCreateAddTexture)
+	ED_COMMAND(ID_ADD_TEXTURE_BUMP, OnAddTextureBump)
+	ED_COMMAND(ID_ADD_TEXTURE_REFLECTION, OnAddTextureReflection)
+	ED_COMMAND(ID_ADD_TEXTURE_SPECULAR, OnAddTextureSpecular)
+	ED_COMMAND(ID_SHOW_ACTIVE_SKELETON, OnShowActiveSkeleton)
+	ED_UPDATE(ID_SHOW_ACTIVE_SKELETON, OnUpdateShowActiveSkeleton)
+	ED_COMMAND(ID_SHOW_ALL_FRAMES_BBOX, OnShowAllFramesBbox)
+	ED_UPDATE(ID_SHOW_ALL_FRAMES_BBOX, OnUpdateShowAllFramesBbox)
+	ED_COMMAND(ID_MODELINSTANCE_SAVEWITHOFFSET, OnModelinstanceSavewithoffset)
+	ED_COMMAND(ID_VK_LEFT, OnVkLeft)
+	ED_COMMAND(ID_VK_RIGHT, OnVkRight)
+	ED_COMMAND(ID_VK_LEFT_WITH_CTRL, OnVkLeftWithCtrl)
+	ED_COMMAND(ID_VK_RIGHT_WITH_CTRL, OnVkRightWithCtrl)
+	ED_COMMAND(ID_CONVERT_SELECTED, OnConvertSelected)
+	ED_COMMAND(ID_RESET_COLISIONBOX, OnResetColisionbox)
+	ED_COMMAND(ID_ALL_FRAMES_RECALC, OnAllFramesRecalc)
+	ED_COMMAND(ID_RELOAD_TEXTURE, OnReloadTexture)
+	ED_COMMAND(ID_RECREATE_TEXTURE, OnRecreateTexture)
+	ED_COMMAND(ID_BROWSE_TEXTURE, OnBrowseTexture)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CSeriousSkaStudioView construction/destruction
 
-CSeriousSkaStudioView::CSeriousSkaStudioView()
+CSeriousSkaStudioView::CSeriousSkaStudioView(wxWindow *pwndParent, CSeriousSkaStudioDoc *pDoc)
+  : CEdCanvas(pwndParent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxWANTS_CHARS, "SeriousSkaStudioView"),
+    m_pDoc(pDoc)
 {
+  pDoc->ed_apwndViews.push_back(this);
+  Bind(wxEVT_LEFT_DOWN, &CSeriousSkaStudioView::OnMouseEvent, this);
+  Bind(wxEVT_LEFT_UP, &CSeriousSkaStudioView::OnMouseEvent, this);
+  Bind(wxEVT_LEFT_DCLICK, &CSeriousSkaStudioView::OnMouseEvent, this);
+  Bind(wxEVT_RIGHT_DOWN, &CSeriousSkaStudioView::OnMouseEvent, this);
+  Bind(wxEVT_RIGHT_UP, &CSeriousSkaStudioView::OnMouseEvent, this);
+  Bind(wxEVT_RIGHT_DCLICK, &CSeriousSkaStudioView::OnMouseEvent, this);
+  Bind(wxEVT_MOTION, &CSeriousSkaStudioView::OnMouseEvent, this);
+  Bind(wxEVT_KEY_DOWN, &CSeriousSkaStudioView::OnKeyEvent, this);
+  Bind(wxEVT_SET_FOCUS, [this](wxFocusEvent &ev) { OnActivateView(TRUE); ev.Skip(); });
+  m_iViewSize = 0;
+  m_pntLastMouse = CPoint(0, 0);
   m_fFOV = 60.0f;
   m_pdpDrawPort = NULL;
   m_pvpViewPort = NULL;
@@ -142,6 +135,48 @@ CSeriousSkaStudioView::CSeriousSkaStudioView()
 
 CSeriousSkaStudioView::~CSeriousSkaStudioView()
 {
+  std::vector<wxWindow *> &apwnd = m_pDoc->ed_apwndViews;
+  apwnd.erase(std::remove(apwnd.begin(), apwnd.end(), (wxWindow *)this), apwnd.end());
+}
+
+// the mouse as the old handlers took it, in drawable pixels
+void CSeriousSkaStudioView::OnMouseEvent(wxMouseEvent &ev)
+{
+  const UINT nFlags = EdMouseFlags(ev);
+  CPoint point = ev.GetPosition()*GetContentScaleFactor();
+  const wxEventType et = ev.GetEventType();
+  if(et == wxEVT_LEFT_DOWN) { SetFocus(); if(!HasCapture()) CaptureMouse(); OnLButtonDown(nFlags, point); }
+  else if(et == wxEVT_LEFT_UP) { if(HasCapture()) ReleaseMouse(); OnLButtonUp(nFlags, point); }
+  else if(et == wxEVT_LEFT_DCLICK) OnLButtonDblClk(nFlags, point);
+  else if(et == wxEVT_RIGHT_DOWN) { SetFocus(); if(!HasCapture()) CaptureMouse(); OnRButtonDown(nFlags, point); }
+  else if(et == wxEVT_RIGHT_UP) { if(HasCapture()) ReleaseMouse(); OnRButtonUp(nFlags, point); }
+  else if(et == wxEVT_RIGHT_DCLICK) OnRButtonDblClk(nFlags, point);
+  else if(et == wxEVT_MOTION) OnMouseMove(nFlags, point);
+}
+
+void CSeriousSkaStudioView::OnKeyEvent(wxKeyEvent &ev)
+{
+  EdMsg msg = EdMessageOf(ev);
+  OnKeyDown(msg.wParam, 1, 0);
+  ev.Skip();
+}
+
+bool CSeriousSkaStudioView::Redraw(void)
+{
+  if(!EnsureCanvas()) return false;
+  m_pvpViewPort = ec_pvp;
+  m_pdpDrawPort = ec_pdp;
+  // if there is a valid drawport, and the drawport can be locked
+  if( m_pdpDrawPort!=NULL && m_pdpDrawPort->Lock())
+  {
+    // render view
+    RenderView( m_pdpDrawPort);
+    // unlock the drawport
+    m_pdpDrawPort->Unlock();
+    // swap if there is a valid viewport
+    if( m_pvpViewPort!=NULL) m_pvpViewPort->SwapBuffers();
+  }
+  return true;
 }
 
 void CSeriousSkaStudioView::SetProjectionData( CPerspectiveProjection3D &prProjection, CDrawPort *pDP)
@@ -160,15 +195,7 @@ void CSeriousSkaStudioView::SetProjectionData( CPerspectiveProjection3D &prProje
 
 void CSeriousSkaStudioView::OnIdle(void)
 {
-  Invalidate(FALSE);
-}
-
-BOOL CSeriousSkaStudioView::PreCreateWindow(CREATESTRUCT& cs)
-{
-	// TODO: Modify the Window class or styles here by modifying
-	//  the CREATESTRUCT cs
-
-	return CView::PreCreateWindow(cs);
+  Redraw();
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -254,8 +281,8 @@ void CreateCurrentAnimationList(CModelInstance *pmi,CTString &strAnimations)
         } else {
           if(f>an.an_iFrames) f = an.an_iFrames-1;
           iCurentFrame = INDEX(f);
-          iAnimFrame = ClampUp(iCurentFrame,an.an_iFrames-1L);
-          iNextAnimFrame = ClampUp(iCurentFrame+1L,an.an_iFrames-1L);
+          iAnimFrame = ClampUp(iCurentFrame,an.an_iFrames-1);
+          iNextAnimFrame = ClampUp(iCurentFrame+1,an.an_iFrames-1);
         }
 
         FLOAT fAnimLength = an.an_iFrames * an.an_fSecPerFrame;
@@ -319,7 +346,8 @@ INDEX CSeriousSkaStudioView::TestRayCastHit(CPoint &pt)
       FLOAT3D vResult;
       vResult = plRay.pl_PositionVector + vDirection;
 
-      RM_TestRayCastHit(*pmi,mat,FLOAT3D(0,0,0),plRay.pl_PositionVector,vResult,300000,&iBoneID);
+      FLOAT3D vOrigin(0,0,0);
+      RM_TestRayCastHit(*pmi,mat,vOrigin,plRay.pl_PositionVector,vResult,300000,&iBoneID);
       if(iBoneID>=0) {
         iHitBone = iBoneID;
       }
@@ -393,10 +421,8 @@ void CSeriousSkaStudioView::RenderView(CDrawPort *pdp)
 
   if(pmiSelected!=NULL) {
     // Adjust custom model instance stretch
-    CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-    CString strStretch;
-    pMainFrame->m_ctrlMIStretch.GetWindowText(strStretch);
-    FLOAT fStretch = atof(CStringA(strStretch));
+    CMainFrame *pMainFrame = theApp.m_pMainWnd;
+    FLOAT fStretch = pMainFrame->m_ctrlMIStretch!=NULL ? atof(EdCT(pMainFrame->m_ctrlMIStretch->GetValue())) : 1.0f;
     pmiSelected->mi_vStretch = FLOAT3D(fStretch,fStretch,fStretch);
   }
 
@@ -432,7 +458,8 @@ void CSeriousSkaStudioView::RenderView(CDrawPort *pdp)
       plLightPlacement.Translate_AbsoluteSystem( pDoc->m_ModelInstance->GetOffsetPos());
     }
 
-    RM_SetLightDirection(-plLightPlacement.pl_PositionVector);
+    FLOAT3D vLightDirection = -plLightPlacement.pl_PositionVector;
+    RM_SetLightDirection(vLightDirection);
     //
 
     // if ground is visible
@@ -467,11 +494,11 @@ void CSeriousSkaStudioView::RenderView(CDrawPort *pdp)
     }
 
 
-    CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView.m_TreeCtrl;
+    CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView->m_TreeCtrl;
     HTREEITEM hSelectedItem = m_TreeCtrl.GetSelectedItem();
     NodeInfo *pni = NULL;
     if(hSelectedItem!=NULL) {
-      pni = &theApp.m_dlgBarTreeView.GetNodeInfo(hSelectedItem);
+      pni = &theApp.m_dlgBarTreeView->GetNodeInfo(hSelectedItem);
     }
     
     BOOL bShowColisionBoxes = pDoc->bShowColisionBox;
@@ -484,13 +511,13 @@ void CSeriousSkaStudioView::RenderView(CDrawPort *pdp)
     }
 
     // show colision box
-    if(pmiSelected->mi_cbAABox.Count()>0 &&pmiSelected->mi_iCurentBBox>=0) {
+    if(pmiSelected!=NULL && pmiSelected->mi_cbAABox.Count()>0 &&pmiSelected->mi_iCurentBBox>=0) {
       if(bShowColisionBoxes) {
         ColisionBox &cb = pmiSelected->GetColisionBox(pmiSelected->mi_iCurentBBox);
         RM_RenderColisionBox(*pmiSelected,cb,C_mlGREEN);
       }
     }
-    if(bShowAllFramesBBox) {
+    if(bShowAllFramesBBox && pmiSelected!=NULL) {
       ColisionBox &cbAllFrames = pmiSelected->mi_cbAllFramesBBox;
       RM_RenderColisionBox(*pmiSelected,cbAllFrames,C_ORANGE);
     }
@@ -524,18 +551,18 @@ void CSeriousSkaStudioView::RenderView(CDrawPort *pdp)
       FLOAT3D vStartPoint;
       FLOAT3D vEndPoint;
       if(RM_GetBoneAbsPosition(*pDoc->m_ModelInstance,theApp.iSelectedBoneID,vStartPoint,vEndPoint)) {
-        CDlgClient *pDlgCurrent = (CDlgClient*)theApp.m_dlgBarTreeView.pdlgCurrent;
-        if(pDlgCurrent == &theApp.m_dlgBarTreeView.m_dlgBone) {
+        CDlgClient *pDlgCurrent = (CDlgClient*)theApp.m_dlgBarTreeView->pdlgCurrent;
+        if(pDlgCurrent == &theApp.m_dlgBarTreeView->m_dlgBone) {
           FLOAT3D vDirection = vEndPoint - vStartPoint;
           ANGLE3D angAngle;
           DirectionVectorToAngles(vDirection,angAngle);
           
-          pDlgCurrent->GetDlgItem(IDC_LB_POSX)->SetWindowText((const char*)CTString(0,"%g",vStartPoint(1)));
-          pDlgCurrent->GetDlgItem(IDC_LB_POSY)->SetWindowText((const char*)CTString(0,"%g",vStartPoint(2)));
-          pDlgCurrent->GetDlgItem(IDC_LB_POSZ)->SetWindowText((const char*)CTString(0,"%g",vStartPoint(3)));
-          pDlgCurrent->GetDlgItem(IDC_LB_HEADING)->SetWindowText((const char*)CTString(0,"%g",angAngle(1)));
-          pDlgCurrent->GetDlgItem(IDC_LB_PITCH)->SetWindowText((const char*)CTString(0,"%g",angAngle(2)));
-          pDlgCurrent->GetDlgItem(IDC_LB_BANKING)->SetWindowText((const char*)CTString(0,"%g",angAngle(3)));
+          EdCtl(pDlgCurrent->GetDlgItem(IDC_LB_POSX)).SetWindowText((const char*)CTString(0,"%g",vStartPoint(1)));
+          EdCtl(pDlgCurrent->GetDlgItem(IDC_LB_POSY)).SetWindowText((const char*)CTString(0,"%g",vStartPoint(2)));
+          EdCtl(pDlgCurrent->GetDlgItem(IDC_LB_POSZ)).SetWindowText((const char*)CTString(0,"%g",vStartPoint(3)));
+          EdCtl(pDlgCurrent->GetDlgItem(IDC_LB_HEADING)).SetWindowText((const char*)CTString(0,"%g",angAngle(1)));
+          EdCtl(pDlgCurrent->GetDlgItem(IDC_LB_PITCH)).SetWindowText((const char*)CTString(0,"%g",angAngle(2)));
+          EdCtl(pDlgCurrent->GetDlgItem(IDC_LB_BANKING)).SetWindowText((const char*)CTString(0,"%g",angAngle(3)));
         } else {
           ASSERT(FALSE); // Current client dialog must be texture dialog
         }
@@ -544,104 +571,6 @@ void CSeriousSkaStudioView::RenderView(CDrawPort *pdp)
   }
 }
 
-
-void CSeriousSkaStudioView::OnDraw(CDC* pDC)
-{
-	CSeriousSkaStudioDoc* pDoc = GetDocument();
-	ASSERT_VALID(pDoc);
-	
-  // if there is a valid drawport, and the drawport can be locked
-  if( m_pdpDrawPort!=NULL && m_pdpDrawPort->Lock())
-  {
-    // render view
-    RenderView( m_pdpDrawPort);
-
-    // unlock the drawport
-    m_pdpDrawPort->Unlock();
-
-    // swap if there is a valid viewport
-    if( m_pvpViewPort!=NULL)
-    {
-      m_pvpViewPort->SwapBuffers();
-    }
-  }
-}
-
-void CSeriousSkaStudioView::OnSize(UINT nType, int cx, int cy) 
-{
-	CView::OnSize(nType, cx, cy);
-  // get mainfrm
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-  // get mdi client
-  CMDIClientWnd *pMDIClient = &pMainFrame->m_wndMDIClient;
-  // get mdi client rect
-  CRect rc;
-  pMDIClient->GetWindowRect(&rc);
-  INDEX iWidth = rc.right - rc.left - 4;
-  INDEX iHeight = rc.bottom - rc.top - 4;
-  // check if view is maximized
-  if((iWidth == cx) && (iHeight == cy))
-  {
-  	m_iViewSize = SIZE_MAXIMIZED;
-    theApp.bChildrenMaximized = TRUE;
-  }
-  else 
-  {
-    m_iViewSize = 0;
-    theApp.bChildrenMaximized = FALSE;
-  }
-
-
-  // if we are not in game mode and changing of display mode is not on
-  if( m_pvpViewPort!=NULL)
-  { // resize it
-    m_pvpViewPort->Resize();
-  }
-}
-
-void CSeriousSkaStudioView::OnDestroy() 
-{
-	CView::OnDestroy();
-	
-	// destroy canvas that is currently used
-  _pGfx->DestroyWindowCanvas( m_pvpViewPort);
-  m_pvpViewPort = NULL;
-
-  CView::OnDestroy();
-}
-
-/////////////////////////////////////////////////////////////////////////////
-// CSeriousSkaStudioView diagnostics
-
-#ifdef _DEBUG
-void CSeriousSkaStudioView::AssertValid() const
-{
-	CView::AssertValid();
-}
-
-void CSeriousSkaStudioView::Dump(CDumpContext& dc) const
-{
-	CView::Dump(dc);
-}
-
-CSeriousSkaStudioDoc* CSeriousSkaStudioView::GetDocument() // non-debug version is inline
-{
-	ASSERT(m_pDocument->IsKindOf(RUNTIME_CLASS(CSeriousSkaStudioDoc)));
-	return (CSeriousSkaStudioDoc*)m_pDocument;
-}
-#endif //_DEBUG
-
-/////////////////////////////////////////////////////////////////////////////
-// CSeriousSkaStudioView message handlers
-
-void CSeriousSkaStudioView::OnInitialUpdate() 
-{
-  CView::OnInitialUpdate();
-  
-  CSeriousSkaStudioDoc* pDoc = GetDocument();
-  // at this time, m_hWnd is valid, so we do canvas initialization here
- 	_pGfx->CreateWindowCanvas(m_hWnd, &m_pvpViewPort, &m_pdpDrawPort);
-}
 
 void CSeriousSkaStudioView::OnMouseMove(UINT nFlags, CPoint point) 
 {
@@ -714,12 +643,12 @@ void CSeriousSkaStudioView::OnMouseMove(UINT nFlags, CPoint point)
   else if (bCtrl && (bRMB || bLMB))
   {
     CSeriousSkaStudioDoc* pDoc = GetDocument();
-    CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView.m_TreeCtrl;
+    CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView->m_TreeCtrl;
     HTREEITEM hSelectedItem = m_TreeCtrl.GetSelectedItem();
     if(hSelectedItem==NULL) {
       return;
     }
-    NodeInfo &niSelected = theApp.m_dlgBarTreeView.GetNodeInfo(hSelectedItem);
+    NodeInfo &niSelected = theApp.m_dlgBarTreeView->GetNodeInfo(hSelectedItem);
     CModelInstance *pmi = NULL;
     // is selected item model instance
     if(niSelected.ni_iType == NT_MODELINSTANCE){
@@ -831,7 +760,7 @@ void CSeriousSkaStudioView::OnMouseMove(UINT nFlags, CPoint point)
   SetFocus();
   /*
   GetParentFrame()->SetActiveView( this);
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   pMainFrame->MDIActivate(GetParentFrame());
   */
 /*
@@ -848,7 +777,6 @@ void CSeriousSkaStudioView::OnMouseMove(UINT nFlags, CPoint point)
     pMainFrame->MDIActivate(GetParentFrame());
   }
 */  
-CView::OnMouseMove(nFlags, point);
 }
 
 
@@ -887,7 +815,6 @@ void CSeriousSkaStudioView::OnLButtonDown(UINT nFlags, CPoint point)
   }
 
   m_pntLastMouse = point;
-  CView::OnLButtonDown(nFlags, point);
 }
 
 void CSeriousSkaStudioView::OnLButtonDblClk(UINT nFlags, CPoint point) 
@@ -898,7 +825,6 @@ void CSeriousSkaStudioView::OnLButtonDblClk(UINT nFlags, CPoint point)
   if( bCtrl && bSpace) {
     FastZoomIn();
   }
-	CView::OnLButtonDblClk(nFlags, point);
 }
 
 void CSeriousSkaStudioView::OnRButtonDown(UINT nFlags, CPoint point) {
@@ -909,7 +835,6 @@ void CSeriousSkaStudioView::OnRButtonDown(UINT nFlags, CPoint point) {
     FastZoomOut();
     return;
   }
-  CView::OnRButtonDown(nFlags, point);
 }
 void CSeriousSkaStudioView::OnRButtonDblClk(UINT nFlags, CPoint point) 
 {
@@ -919,29 +844,26 @@ void CSeriousSkaStudioView::OnRButtonDblClk(UINT nFlags, CPoint point)
   if( bCtrl && bSpace) {
     FastZoomOut();
   }
-	CView::OnRButtonDblClk(nFlags, point);
 }
 
 
 void CSeriousSkaStudioView::OnLButtonUp(UINT nFlags, CPoint point)
 {
-  CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView.m_TreeCtrl;
+  CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView->m_TreeCtrl;
   HTREEITEM hSelectedItem = m_TreeCtrl.GetSelectedItem();
   if(hSelectedItem!=NULL && _bSelectedItemChanged) {
-    theApp.m_dlgBarTreeView.SelItemChanged(hSelectedItem);
+    theApp.m_dlgBarTreeView->SelItemChanged(hSelectedItem);
     _bSelectedItemChanged = FALSE;
   }
-  CView::OnLButtonUp(nFlags, point);
 }
 void CSeriousSkaStudioView::OnRButtonUp(UINT nFlags, CPoint point)
 {
-  CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView.m_TreeCtrl;
+  CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView->m_TreeCtrl;
   HTREEITEM hSelectedItem = m_TreeCtrl.GetSelectedItem();
   if(hSelectedItem!=NULL && _bSelectedItemChanged) {
-    theApp.m_dlgBarTreeView.SelItemChanged(hSelectedItem);
+    theApp.m_dlgBarTreeView->SelItemChanged(hSelectedItem);
     _bSelectedItemChanged = FALSE;
   }
-  CView::OnRButtonUp(nFlags, point);
 }
 
 void CSeriousSkaStudioView::OnResetView() 
@@ -989,7 +911,7 @@ BOOL CSeriousSkaStudioView::OnAddMeshlist()
           pDoc->MarkAsChanged();
           return TRUE;
         }
-        catch(char *strError)
+        catch( const char *strError)
         {
           theApp.ErrorMessage("%s",strError);
           return FALSE;
@@ -1019,14 +941,14 @@ BOOL CSeriousSkaStudioView::OnAddMeshlist()
         pmiSelected->AddMesh_t(fnSim);
         theApp.UpdateRootModelInstance();
       }
-      catch(char *strError)
+      catch( const char *strError)
       {
         theApp.ErrorMessage("%s",strError);
         return FALSE;
       }
     }
   }
-  catch(char *strError)
+  catch( const char *strError)
   {
     theApp.ErrorMessage("%s",strError);
     return FALSE;
@@ -1079,7 +1001,7 @@ void CSeriousSkaStudioView::OnAddSkeletonlist()
           theApp.UpdateRootModelInstance();
           pDoc->MarkAsChanged();
         }
-        catch(char *strError)
+        catch( const char *strError)
         {
           theApp.ErrorMessage("%s",strError);
           return;
@@ -1109,7 +1031,7 @@ void CSeriousSkaStudioView::OnAddSkeletonlist()
       theApp.UpdateRootModelInstance();
     }
   }
-  catch(char *strError)
+  catch( const char *strError)
   {
     theApp.ErrorMessage("%s",strError);
   }
@@ -1154,7 +1076,7 @@ void CSeriousSkaStudioView::OnAddAnimset()
           theApp.UpdateRootModelInstance();
           pDoc->MarkAsChanged();
         }
-        catch(char *strError)
+        catch( const char *strError)
         {
           theApp.ErrorMessage("%s",strError);
           return;
@@ -1182,7 +1104,7 @@ void CSeriousSkaStudioView::OnAddAnimset()
       pmiSelected->AddAnimSet_t(fnSim);
     }
   }
-  catch(char *strError)
+  catch( const char *strError)
   {
     theApp.ErrorMessage("%s",strError);
   }
@@ -1237,13 +1159,13 @@ void CSeriousSkaStudioView::OnAddChildModelInstance()
   if (fnSim=="") return;
 
   CTFileName fnFull;
-  fnFull = _fnmApplicationPath + fnSim;
+  fnFull = fnSim;
   CModelInstance *pcmi=NULL;
   try
   {
     pcmi = ParseSmcFile_t(fnFull);
   }
-  catch(char *strError)
+  catch( const char *strError)
   {
     // error in parsing occured
     theApp.ErrorMessage("%s",strError);
@@ -1287,9 +1209,9 @@ void CSeriousSkaStudioView::OnAddMeshlod()
     return;
   }
   // get pointer to selected item
-  CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView.m_TreeCtrl;
+  CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView->m_TreeCtrl;
   HTREEITEM hSelected = m_TreeCtrl.GetSelectedItem();
-  INDEX iSelected = m_TreeCtrl.GetItemData(hSelected);
+  INDEX iSelected = m_TreeCtrl.GetNode(hSelected);
   NodeInfo &niSelected = theApp.aNodeInfo[iSelected];
   MeshInstance *pmshi;
 
@@ -1303,7 +1225,7 @@ void CSeriousSkaStudioView::OnAddMeshlod()
   {
     // selected item is mesh lod, so get his parent and use his pointer as current mesh instance
     HTREEITEM hParent = m_TreeCtrl.GetParentItem(hSelected);
-    INDEX iParent = m_TreeCtrl.GetItemData(hParent);
+    INDEX iParent = m_TreeCtrl.GetNode(hParent);
     NodeInfo &niParent = theApp.aNodeInfo[iParent];
     pmshi=(MeshInstance*)niParent.ni_pPtr;
   }
@@ -1363,7 +1285,7 @@ void CSeriousSkaStudioView::OnAddMeshlod()
     // load it
     mshTemp.Load_t(fnMeshBin);
   }
-  catch(char *strErr)
+  catch( const char *strErr)
   {
     theApp.ErrorMessage(strErr);
     mshTemp.Clear();
@@ -1454,7 +1376,7 @@ void CSeriousSkaStudioView::OnAddSkeletonlod()
     // load it
     slTemp.Load_t(fnSklBin);
   }
-  catch(char *strErr)
+  catch( const char *strErr)
   {
     theApp.ErrorMessage(strErr);
     slTemp.Clear();
@@ -1503,9 +1425,9 @@ void CSeriousSkaStudioView::OnAddAnimation()
   if(afnAnimation.Count()<=0) return;
 
   // get pointer to seleceted animset
-  CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView.m_TreeCtrl;
+  CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView->m_TreeCtrl;
   HTREEITEM hSelected = m_TreeCtrl.GetSelectedItem();
-  INDEX iSelected = m_TreeCtrl.GetItemData(hSelected);
+  INDEX iSelected = m_TreeCtrl.GetNode(hSelected);
   NodeInfo &niSelected = theApp.aNodeInfo[iSelected];
   CAnimSet *pas=NULL;
   if(niSelected.ni_iType == NT_ANIMSET) {
@@ -1514,7 +1436,7 @@ void CSeriousSkaStudioView::OnAddAnimation()
   } else if(niSelected.ni_iType == NT_ANIMATION) {
     // selected item is animation, get its animset
     HTREEITEM hParent = m_TreeCtrl.GetParentItem(hSelected);
-    INDEX iParent = m_TreeCtrl.GetItemData(hParent);
+    INDEX iParent = m_TreeCtrl.GetNode(hParent);
     NodeInfo &niParent = theApp.aNodeInfo[iParent];
     pas = (CAnimSet*)niParent.ni_pPtr;
   } else {
@@ -1552,7 +1474,7 @@ void CSeriousSkaStudioView::OnAddAnimation()
     // load it
     asTemp.Load_t(fnAnimSetBin);
   }
-  catch(char *strErr)
+  catch( const char *strErr)
   {
     theApp.ErrorMessage(strErr);
     asTemp.Clear();
@@ -1593,9 +1515,9 @@ void CSeriousSkaStudioView::AddTexture(CTFileName &fnFull)
   }
 
   // get selected item in tree view
-  CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView.m_TreeCtrl;
+  CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView->m_TreeCtrl;
   HTREEITEM hSelected = m_TreeCtrl.GetSelectedItem();
-  INDEX iSelected = m_TreeCtrl.GetItemData(hSelected);
+  INDEX iSelected = m_TreeCtrl.GetNode(hSelected);
   NodeInfo &niSelected = theApp.aNodeInfo[iSelected];
   MeshInstance *pmshi;
   // get selected mesh instance
@@ -1605,7 +1527,7 @@ void CSeriousSkaStudioView::AddTexture(CTFileName &fnFull)
   } else if(niSelected.ni_iType == NT_MESHLOD) {
     // selected item is mesh lod, so get his parent and use his pointer as current mesh instance
     HTREEITEM hParent = m_TreeCtrl.GetParentItem(hSelected);
-    INDEX iParent = m_TreeCtrl.GetItemData(hParent);
+    INDEX iParent = m_TreeCtrl.GetNode(hParent);
     NodeInfo &niParent = theApp.aNodeInfo[iParent];
     pmshi=(MeshInstance*)niParent.ni_pPtr;
   } else {
@@ -1622,7 +1544,7 @@ void CSeriousSkaStudioView::AddTexture(CTFileName &fnFull)
   // try adding texture to model instance
   try {
     pmiSelected->AddTexture_t(fnFull,fnFull.FileName(),pmshi);
-  } catch(char *strError) {
+  } catch( const char *strError) {
     theApp.ErrorMessage(strError);
     //continue;
   }
@@ -1675,7 +1597,7 @@ void CSeriousSkaStudioView::OnAddTextureSpecular()
 void CSeriousSkaStudioView::OnCreateAddTexture() 
 {
 	CSeriousSkaStudioDoc *pDoc = GetDocument();
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   CTFileName fn = (CTString)pMainFrame->CreateTexture();
   if(fn!="") {
     AddTexture(fn);
@@ -1702,20 +1624,20 @@ void CSeriousSkaStudioView::OnAddColisionbox()
 void CSeriousSkaStudioView::OnDeleteselected() 
 {
   // get tree ctrl
-  CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView.m_TreeCtrl;
+  CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView->m_TreeCtrl;
   // get current document
 	CSeriousSkaStudioDoc *pDoc = GetDocument();
   // get selected item and its parent
   HTREEITEM hSelected = m_TreeCtrl.GetSelectedItem();
   if(hSelected == NULL) return;
-  INDEX iSelIndex = m_TreeCtrl.GetItemData(hSelected);
+  INDEX iSelIndex = m_TreeCtrl.GetNode(hSelected);
   INDEX iParentIndex = -1;
   NodeInfo *pniParent = NULL;
   NodeInfo *pni = &theApp.aNodeInfo[iSelIndex];
   HTREEITEM hParent = m_TreeCtrl.GetParentItem(hSelected);
   if(hParent != NULL)
   {
-     iParentIndex = m_TreeCtrl.GetItemData(hParent);
+     iParentIndex = m_TreeCtrl.GetNode(hParent);
      pniParent = &theApp.aNodeInfo[iParentIndex];
   }
   // switch type of selected item
@@ -1883,33 +1805,31 @@ void CSeriousSkaStudioView::OnDeleteselected()
 }
 
 // fill tree view with new selected document
-void CSeriousSkaStudioView::OnActivateView(BOOL bActivate, CView* pActivateView, CView* pDeactiveView) 
+void CSeriousSkaStudioView::OnActivateView(BOOL bActivate)
 {
+  if(theApp.m_dlgBarTreeView == NULL) return;
   if(bActivate) {
     // refresh tree view for curent view
     CSeriousSkaStudioDoc *pDoc = theApp.GetDocument();
-    CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView.m_TreeCtrl;
+    CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView->m_TreeCtrl;
     HTREEITEM hRoot = m_TreeCtrl.GetRootItem();
 
     if(pDoc == NULL) {
-      theApp.m_dlgBarTreeView.UpdateModelInstInfo(NULL);
-    	CView::OnActivateView(bActivate, pActivateView, pDeactiveView);
+      theApp.m_dlgBarTreeView->UpdateModelInstInfo(NULL);
       return;
     }
     if(hRoot == NULL) {
       theApp.UpdateRootModelInstance();
-    	CView::OnActivateView(bActivate, pActivateView, pDeactiveView);
       return;
     }
     
-    INDEX iRoot = m_TreeCtrl.GetItemData(hRoot);
+    INDEX iRoot = m_TreeCtrl.GetNode(hRoot);
     NodeInfo &ni = theApp.aNodeInfo[iRoot];
     // update only ih root model changed
     if(ni.ni_pPtr != pDoc->m_ModelInstance) {
       theApp.UpdateRootModelInstance();
     }
   }
-	CView::OnActivateView(bActivate, pActivateView, pDeactiveView);
 }
 
 void SyncModelInstance(CModelInstance *pmi,FLOAT fTime)
@@ -1960,7 +1880,7 @@ void CSeriousSkaStudioView::OnAnimLoop()
   SyncModelInstance(theApp.GetDocument()->m_ModelInstance,_pTimer->CurrentTick());
 }
 
-void CSeriousSkaStudioView::OnUpdateAnimLoop(CCmdUI* pCmdUI) 
+void CSeriousSkaStudioView::OnUpdateAnimLoop(EdCmdUI* pCmdUI) 
 {
   CSeriousSkaStudioDoc *pDoc = theApp.GetDocument();
   if(pDoc!=NULL) pCmdUI->SetCheck(pDoc->bAnimLoop);
@@ -1978,7 +1898,7 @@ void CSeriousSkaStudioView::OnAnimPause()
   pDoc->m_tvPauseStart = _pTimer->GetHighPrecisionTimer();
 }
 
-void CSeriousSkaStudioView::OnUpdateAnimPause(CCmdUI* pCmdUI) 
+void CSeriousSkaStudioView::OnUpdateAnimPause(EdCmdUI* pCmdUI) 
 {
   CSeriousSkaStudioDoc *pDoc = theApp.GetDocument();
   pCmdUI->SetCheck(pDoc->m_bViewPaused);
@@ -2008,7 +1928,7 @@ void CSeriousSkaStudioView::OnAutoMiping()
   CSeriousSkaStudioDoc *pDoc = theApp.GetDocument();
   pDoc->bAutoMiping=!pDoc->bAutoMiping;
 }
-void CSeriousSkaStudioView::OnUpdateAutoMiping(CCmdUI* pCmdUI) 
+void CSeriousSkaStudioView::OnUpdateAutoMiping(EdCmdUI* pCmdUI) 
 {
   CSeriousSkaStudioDoc *pDoc = theApp.GetDocument();
   if(pDoc!=NULL) pCmdUI->SetCheck(pDoc->bAutoMiping);
@@ -2019,7 +1939,7 @@ void CSeriousSkaStudioView::OnShowGround()
   CSeriousSkaStudioDoc *pDoc = theApp.GetDocument();
   pDoc->bShowGround=!pDoc->bShowGround;
 }
-void CSeriousSkaStudioView::OnUpdateShowGround(CCmdUI* pCmdUI) 
+void CSeriousSkaStudioView::OnUpdateShowGround(EdCmdUI* pCmdUI) 
 {
   CSeriousSkaStudioDoc *pDoc = theApp.GetDocument();
   if(pDoc!=NULL) pCmdUI->SetCheck(pDoc->bShowGround);
@@ -2030,7 +1950,7 @@ void CSeriousSkaStudioView::OnShowSkeleton()
   if(RM_GetFlags() & RMF_SHOWSKELETON) RM_RemoveFlag(RMF_SHOWSKELETON);
   else RM_AddFlag(RMF_SHOWSKELETON);
 }
-void CSeriousSkaStudioView::OnUpdateShowSkeleton(CCmdUI* pCmdUI) 
+void CSeriousSkaStudioView::OnUpdateShowSkeleton(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck((RM_GetFlags() & RMF_SHOWSKELETON) ? 1:0);
 }
@@ -2041,7 +1961,7 @@ void CSeriousSkaStudioView::OnShowActiveSkeleton()
   else RM_AddFlag(RMF_SHOWACTIVEBONES);
 }
 
-void CSeriousSkaStudioView::OnUpdateShowActiveSkeleton(CCmdUI* pCmdUI) 
+void CSeriousSkaStudioView::OnUpdateShowActiveSkeleton(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck((RM_GetFlags() & RMF_SHOWACTIVEBONES) ? 1:0);
 }
@@ -2058,12 +1978,12 @@ void CSeriousSkaStudioView::OnShowNormals()
   else RM_AddFlag(RMF_SHOWNORMALS);
 }
 
-void CSeriousSkaStudioView::OnUpdateShowNormals(CCmdUI* pCmdUI) 
+void CSeriousSkaStudioView::OnUpdateShowNormals(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck((RM_GetFlags() & RMF_SHOWNORMALS) ? 1:0);
 }
 
-void CSeriousSkaStudioView::OnUpdateShowTexture(CCmdUI* pCmdUI) 
+void CSeriousSkaStudioView::OnUpdateShowTexture(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck((RM_GetFlags() & RMF_SHOWTEXTURE) ? 1:0);
 }
@@ -2074,7 +1994,7 @@ void CSeriousSkaStudioView::OnShowWireframe()
   else RM_AddFlag(RMF_WIREFRAME);
 }
 
-void CSeriousSkaStudioView::OnUpdateShowWireframe(CCmdUI* pCmdUI) 
+void CSeriousSkaStudioView::OnUpdateShowWireframe(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck((RM_GetFlags() & RMF_WIREFRAME) ? 1:0);
 }
@@ -2087,7 +2007,7 @@ void CSeriousSkaStudioView::OnShowColision()
     pDoc->bShowColisionBox = !pDoc->bShowColisionBox;
   }
 }
-void CSeriousSkaStudioView::OnUpdateShowColision(CCmdUI* pCmdUI) 
+void CSeriousSkaStudioView::OnUpdateShowColision(EdCmdUI* pCmdUI) 
 {
   CSeriousSkaStudioDoc *pDoc = theApp.GetDocument();
   if(pDoc!=NULL) pCmdUI->SetCheck(pDoc->bShowColisionBox);
@@ -2100,7 +2020,7 @@ void CSeriousSkaStudioView::OnShowAllFramesBbox()
     pDoc->bShowAllFramesBBox = !pDoc->bShowAllFramesBBox;
   }
 }
-void CSeriousSkaStudioView::OnUpdateShowAllFramesBbox(CCmdUI* pCmdUI) 
+void CSeriousSkaStudioView::OnUpdateShowAllFramesBbox(EdCmdUI* pCmdUI) 
 {
   CSeriousSkaStudioDoc *pDoc = theApp.GetDocument();
   if(pDoc!=NULL) pCmdUI->SetCheck(pDoc->bShowAllFramesBBox);
@@ -2110,7 +2030,7 @@ void CSeriousSkaStudioView::OnShowAnimQueue()
 {
   theApp.bShowAnimQueue=!theApp.bShowAnimQueue;
 }
-void CSeriousSkaStudioView::OnUpdateShowAnimQueue(CCmdUI* pCmdUI) 
+void CSeriousSkaStudioView::OnUpdateShowAnimQueue(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck(theApp.bShowAnimQueue);
 }
@@ -2131,7 +2051,7 @@ void CSeriousSkaStudioView::OnShowLights()
   pDoc->bShowLights=!pDoc->bShowLights;
 }
 
-void CSeriousSkaStudioView::OnUpdateShowLights(CCmdUI* pCmdUI) 
+void CSeriousSkaStudioView::OnUpdateShowLights(EdCmdUI* pCmdUI) 
 {
   CSeriousSkaStudioDoc *pDoc = theApp.GetDocument();
   if(pDoc!=NULL) pCmdUI->SetCheck(pDoc->bShowLights);
@@ -2140,77 +2060,22 @@ void CSeriousSkaStudioView::OnUpdateShowLights(CCmdUI* pCmdUI)
 void CSeriousSkaStudioView::OnChangeAmbientcolor() 
 {
   CSeriousSkaStudioDoc *pDoc = theApp.GetDocument();
-
-  COLORREF acrCustClr[16];
-  CHOOSECOLOR cc;
-  acrCustClr[ 0] = CLRF_CLR(C_BLACK);
-  acrCustClr[ 1] = CLRF_CLR(C_WHITE);
-  acrCustClr[ 2] = CLRF_CLR(C_dGRAY);
-  acrCustClr[ 3] = CLRF_CLR(C_GRAY);
-  acrCustClr[ 4] = CLRF_CLR(C_lGRAY);
-  acrCustClr[ 5] = CLRF_CLR(C_dRED); 
-  acrCustClr[ 6] = CLRF_CLR(C_dGREEN);
-  acrCustClr[ 7] = CLRF_CLR(C_dBLUE);
-  acrCustClr[ 8] = CLRF_CLR(C_dCYAN);
-  acrCustClr[ 9] = CLRF_CLR(C_dMAGENTA);
-  acrCustClr[10] = CLRF_CLR(C_dYELLOW);
-  acrCustClr[11] = CLRF_CLR(C_dORANGE);
-  acrCustClr[12] = CLRF_CLR(C_dBROWN);
-  acrCustClr[13] = CLRF_CLR(C_dPINK);
-  acrCustClr[14] = CLRF_CLR(C_lORANGE);
-  acrCustClr[15] = CLRF_CLR(C_lBROWN);
-
-  pDoc->m_colAmbient &= 0xFFFFFF00;
-
-  memset(&cc, 0, sizeof(CHOOSECOLOR));
-  cc.lStructSize = sizeof(CHOOSECOLOR);
-  cc.Flags = CC_FULLOPEN | CC_RGBINIT;
-  cc.rgbResult = ByteSwap(pDoc->m_colAmbient);
-  cc.hwndOwner = GetSafeHwnd();
-  cc.lpCustColors = (LPDWORD) acrCustClr;
-  if(ChooseColor(&cc))
+  if(pDoc == NULL) return;
+  COLORREF clr = ByteSwap(pDoc->m_colAmbient & 0xFFFFFF00);
+  if(EdChooseColor(clr, *this))
   {
-    COLOR colAmbient = ByteSwap(cc.rgbResult);
-    colAmbient |= 0xFF;
-    pDoc->m_colAmbient  = colAmbient;
+    pDoc->m_colAmbient = ByteSwap(clr) | 0xFF;
   }
 }
 
 void CSeriousSkaStudioView::OnChangeLightcolor() 
 {
   CSeriousSkaStudioDoc *pDoc = theApp.GetDocument();
-
-  COLORREF acrCustClr[16];
-  CHOOSECOLOR cc;
-  acrCustClr[ 0] = CLRF_CLR(C_BLACK);
-  acrCustClr[ 1] = CLRF_CLR(C_WHITE);
-  acrCustClr[ 2] = CLRF_CLR(C_dGRAY);
-  acrCustClr[ 3] = CLRF_CLR(C_GRAY);
-  acrCustClr[ 4] = CLRF_CLR(C_lGRAY);
-  acrCustClr[ 5] = CLRF_CLR(C_dRED); 
-  acrCustClr[ 6] = CLRF_CLR(C_dGREEN);
-  acrCustClr[ 7] = CLRF_CLR(C_dBLUE);
-  acrCustClr[ 8] = CLRF_CLR(C_dCYAN);
-  acrCustClr[ 9] = CLRF_CLR(C_dMAGENTA);
-  acrCustClr[10] = CLRF_CLR(C_dYELLOW);
-  acrCustClr[11] = CLRF_CLR(C_dORANGE);
-  acrCustClr[12] = CLRF_CLR(C_dBROWN);
-  acrCustClr[13] = CLRF_CLR(C_dPINK);
-  acrCustClr[14] = CLRF_CLR(C_lORANGE);
-  acrCustClr[15] = CLRF_CLR(C_lBROWN);
-
-  pDoc->m_colLight &= 0xFFFFFF00;
-  memset(&cc, 0, sizeof(CHOOSECOLOR));
-  cc.lStructSize = sizeof(CHOOSECOLOR);
-  cc.Flags = CC_FULLOPEN | CC_RGBINIT;
-  cc.rgbResult = ByteSwap(pDoc->m_colLight);
-  cc.hwndOwner = GetSafeHwnd();
-  cc.lpCustColors = (LPDWORD) acrCustClr;
-  if(ChooseColor(&cc))
+  if(pDoc == NULL) return;
+  COLORREF clr = ByteSwap(pDoc->m_colLight & 0xFFFFFF00);
+  if(EdChooseColor(clr, *this))
   {
-    COLOR colDiffuse = ByteSwap(cc.rgbResult);
-    colDiffuse |= 0xFF;
-    pDoc->m_colLight = colDiffuse;
+    pDoc->m_colLight = ByteSwap(clr) | 0xFF;
   }
 }
 
@@ -2235,33 +2100,32 @@ void CSeriousSkaStudioView::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
       return;
     }
 */
-  CView::OnKeyDown(nChar, nRepCnt, nFlags);
 }
 
 
 
 void CSeriousSkaStudioView::OnFileRecreatetexture() 
 {
-  CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView.m_TreeCtrl;
+  CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView->m_TreeCtrl;
   HTREEITEM hSelected = m_TreeCtrl.GetSelectedItem();
   // if selected item exists
   if(hSelected!=NULL) {
-    NodeInfo &niSelected = theApp.m_dlgBarTreeView.GetNodeInfo(hSelected);
+    NodeInfo &niSelected = theApp.m_dlgBarTreeView->GetNodeInfo(hSelected);
     // is selected item texture instance
     if(niSelected.ni_iType == NT_TEXINSTANCE) {
       // recreate texture
-      theApp.m_dlgBarTreeView.m_dlgTexture.OnBtRecreateTexture();
+      theApp.m_dlgBarTreeView->m_dlgTexture.OnBtRecreateTexture();
     }
   }
 }
 
-void CSeriousSkaStudioView::OnUpdateFileRecreatetexture(CCmdUI* pCmdUI) 
+void CSeriousSkaStudioView::OnUpdateFileRecreatetexture(EdCmdUI* pCmdUI) 
 {
-  CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView.m_TreeCtrl;
+  CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView->m_TreeCtrl;
   HTREEITEM hSelected = m_TreeCtrl.GetSelectedItem();
   // if selected item exists
   if(hSelected!=NULL) {
-    NodeInfo &niSelected = theApp.m_dlgBarTreeView.GetNodeInfo(hSelected);
+    NodeInfo &niSelected = theApp.m_dlgBarTreeView->GetNodeInfo(hSelected);
     // is selected item texture instance
     if(niSelected.ni_iType == NT_TEXINSTANCE) {
       // enable recreate texture menu item
@@ -2275,7 +2139,7 @@ void CSeriousSkaStudioView::OnUpdateFileRecreatetexture(CCmdUI* pCmdUI)
 
 void CSeriousSkaStudioView::OnVkDown() 
 {
-  CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView.m_TreeCtrl;
+  CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView->m_TreeCtrl;
   HTREEITEM hSelected = m_TreeCtrl.GetSelectedItem();
   if(hSelected!=NULL) {
     HTREEITEM hNext = m_TreeCtrl.GetNextItem(hSelected,TVGN_NEXTVISIBLE);
@@ -2287,7 +2151,7 @@ void CSeriousSkaStudioView::OnVkDown()
 
 void CSeriousSkaStudioView::OnVkUp() 
 {
-  CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView.m_TreeCtrl;
+  CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView->m_TreeCtrl;
   HTREEITEM hSelected = m_TreeCtrl.GetSelectedItem();
   if(hSelected!=NULL) {
     HTREEITEM hNext = m_TreeCtrl.GetNextItem(hSelected,TVGN_PREVIOUSVISIBLE);
@@ -2299,13 +2163,13 @@ void CSeriousSkaStudioView::OnVkUp()
 
 static void SelectLeftItemInTree()
 {
-  CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView.m_TreeCtrl;
+  CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView->m_TreeCtrl;
   HTREEITEM hSelected = m_TreeCtrl.GetSelectedItem();
   if(hSelected!=NULL) {
     UINT uiMask = TVIF_STATE;
     UINT uiState = m_TreeCtrl.GetItemState(hSelected,uiMask);
     if(uiState&TVIS_EXPANDED) {
-      m_TreeCtrl.Expand(hSelected,TVE_COLLAPSE);
+      m_TreeCtrl.Collapse(hSelected);
     } else {
       HTREEITEM hParent = m_TreeCtrl.GetNextItem(hSelected,TVGN_PARENT);
       if(hParent!=NULL) {
@@ -2316,7 +2180,7 @@ static void SelectLeftItemInTree()
 }
 static void SelectRightItemInTree()
 {
-  CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView.m_TreeCtrl;
+  CModelTreeCtrl &m_TreeCtrl = theApp.m_dlgBarTreeView->m_TreeCtrl;
   HTREEITEM hSelected = m_TreeCtrl.GetSelectedItem();
   if(hSelected!=NULL) {
     UINT uiMask = TVIF_STATE;
@@ -2327,7 +2191,7 @@ static void SelectRightItemInTree()
         m_TreeCtrl.SelectItem(hClild);
       }
     } else {
-      m_TreeCtrl.Expand(hSelected,TVE_EXPAND);
+      m_TreeCtrl.Expand(hSelected);
     }
   }
 }
@@ -2391,7 +2255,7 @@ void CSeriousSkaStudioView::OnVkRightWithCtrl()
 
 void CSeriousSkaStudioView::OnModelinstanceSavewithoffset() 
 {
-  NodeInfo &ni = theApp.m_dlgBarTreeView.GetSelectedNodeInfo();
+  NodeInfo &ni = theApp.m_dlgBarTreeView->GetSelectedNodeInfo();
   if(ni.ni_iType == NT_MODELINSTANCE) {
     CModelInstance *pmi = (CModelInstance*)ni.ni_pPtr;
     CModelInstance *pmiParent = pmi->GetParent(theApp.GetDocument()->m_ModelInstance);
@@ -2422,8 +2286,8 @@ void CSeriousSkaStudioView::OnModelinstanceSavewithoffset()
 
 void CSeriousSkaStudioView::OnConvertSelected() 
 {
-  CDlgClient *pDlgCurrent = (CDlgClient*)theApp.m_dlgBarTreeView.pdlgCurrent;
-  if(pDlgCurrent == &theApp.m_dlgBarTreeView.m_dlgListOpt) {
+  CDlgClient *pDlgCurrent = (CDlgClient*)theApp.m_dlgBarTreeView->pdlgCurrent;
+  if(pDlgCurrent == &theApp.m_dlgBarTreeView->m_dlgListOpt) {
     pDlgCurrent->OnBtConvert();
   } else {
     ASSERT(FALSE); // Current client dialog must be listopt dialog
@@ -2432,8 +2296,8 @@ void CSeriousSkaStudioView::OnConvertSelected()
 
 void CSeriousSkaStudioView::OnResetColisionbox() 
 {
-  CDlgClient *pDlgCurrent = (CDlgClient*)theApp.m_dlgBarTreeView.pdlgCurrent;
-  if(pDlgCurrent == &theApp.m_dlgBarTreeView.m_dlgColision) {
+  CDlgClient *pDlgCurrent = (CDlgClient*)theApp.m_dlgBarTreeView->pdlgCurrent;
+  if(pDlgCurrent == &theApp.m_dlgBarTreeView->m_dlgColision) {
     pDlgCurrent->OnBtResetColision();
   } else {
     ASSERT(FALSE); // Current client dialog must be colision dialog
@@ -2442,8 +2306,8 @@ void CSeriousSkaStudioView::OnResetColisionbox()
 
 void CSeriousSkaStudioView::OnAllFramesRecalc() 
 {
-  CDlgClient *pDlgCurrent = (CDlgClient*)theApp.m_dlgBarTreeView.pdlgCurrent;
-  if(pDlgCurrent == &theApp.m_dlgBarTreeView.m_dlgAllFrames) {
+  CDlgClient *pDlgCurrent = (CDlgClient*)theApp.m_dlgBarTreeView->pdlgCurrent;
+  if(pDlgCurrent == &theApp.m_dlgBarTreeView->m_dlgAllFrames) {
     pDlgCurrent->OnBtCalcAllframesBbox();
   } else {
     ASSERT(FALSE); // Current client dialog must be allframes dialog
@@ -2452,8 +2316,8 @@ void CSeriousSkaStudioView::OnAllFramesRecalc()
 
 void CSeriousSkaStudioView::OnReloadTexture() 
 {
-  CDlgClient *pDlgCurrent = (CDlgClient*)theApp.m_dlgBarTreeView.pdlgCurrent;
-  if(pDlgCurrent == &theApp.m_dlgBarTreeView.m_dlgTexture) {
+  CDlgClient *pDlgCurrent = (CDlgClient*)theApp.m_dlgBarTreeView->pdlgCurrent;
+  if(pDlgCurrent == &theApp.m_dlgBarTreeView->m_dlgTexture) {
     pDlgCurrent->OnBtReloadTexture();
   } else {
     ASSERT(FALSE); // Current client dialog must be texture dialog
@@ -2462,8 +2326,8 @@ void CSeriousSkaStudioView::OnReloadTexture()
 
 void CSeriousSkaStudioView::OnRecreateTexture() 
 {
-  CDlgClient *pDlgCurrent = (CDlgClient*)theApp.m_dlgBarTreeView.pdlgCurrent;
-  if(pDlgCurrent == &theApp.m_dlgBarTreeView.m_dlgTexture) {
+  CDlgClient *pDlgCurrent = (CDlgClient*)theApp.m_dlgBarTreeView->pdlgCurrent;
+  if(pDlgCurrent == &theApp.m_dlgBarTreeView->m_dlgTexture) {
     pDlgCurrent->OnBtRecreateTexture();
   } else {
     ASSERT(FALSE); // Current client dialog must be texture dialog
@@ -2472,8 +2336,8 @@ void CSeriousSkaStudioView::OnRecreateTexture()
 
 void CSeriousSkaStudioView::OnBrowseTexture() 
 {
-  CDlgClient *pDlgCurrent = (CDlgClient*)theApp.m_dlgBarTreeView.pdlgCurrent;
-  if(pDlgCurrent == &theApp.m_dlgBarTreeView.m_dlgTexture) {
+  CDlgClient *pDlgCurrent = (CDlgClient*)theApp.m_dlgBarTreeView->pdlgCurrent;
+  if(pDlgCurrent == &theApp.m_dlgBarTreeView->m_dlgTexture) {
     pDlgCurrent->OnBtBrowseTexture();
   } else {
     ASSERT(FALSE); // Current client dialog must be texture dialog

@@ -16,26 +16,23 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // CheckBox.cpp : implementation file
 //
 
-#include "stdafx.h"
-#include "seriousskastudio.h"
+#include "StdH.h"
+#include "SeriousSkaStudio.h"
 #include "CheckBox.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CCheckBox
 
 CCheckBox::CCheckBox()
 {
+  m_iIndex = 0;
 }
 
-CCheckBox::~CCheckBox()
+void CCheckBox::Create(wxWindow *pwndParent, const char *strLabel)
 {
+  m_hWnd = new wxCheckBox(pwndParent, wxID_ANY, EdWx(strLabel));
+  m_hWnd->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent &ev) { OnClicked(); });
 }
 void CCheckBox::SetIndex(INDEX iFlagIndex, ULONG ulFlags)
 {
@@ -48,11 +45,6 @@ void CCheckBox::SetIndex(INDEX iFlagIndex, ULONG ulFlags)
 }
 
 
-BEGIN_MESSAGE_MAP(CCheckBox, CButton)
-	//{{AFX_MSG_MAP(CCheckBox)
-	ON_CONTROL_REFLECT(BN_CLICKED, OnClicked)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
 
 /////////////////////////////////////////////////////////////////////////////
 // CCheckBox message handlers
@@ -75,5 +67,5 @@ void CCheckBox::OnClicked()
   }
 
   // control is in shader dialog
-  theApp.m_dlgBarTreeView.ChangeFlagOnSelectedSurfaces(m_strID,bCheched,m_iIndex);
+  theApp.m_dlgBarTreeView->ChangeFlagOnSelectedSurfaces(m_strID,bCheched,m_iIndex);
 }

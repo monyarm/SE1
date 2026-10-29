@@ -16,193 +16,131 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgClient.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "DlgClient.h"
 #include "resource.h"
 #include "ModelTreeCtrl.h"
 #include "SeriousSkaStudio.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
-static CRect rcDummy = CRect(0,0,0,0);
-#define LABEL_STYLES        SS_RIGHT|WS_VISIBLE|SS_LEFT|SS_CENTERIMAGE|WS_CHILD
-#define COMBO_STYLES        WS_CHILD|WS_VISIBLE|CBS_DROPDOWNLIST|WS_TABSTOP|WS_VSCROLL
-#define TEXT_STYLES         WS_CHILD|WS_VISIBLE|WS_BORDER|WS_TABSTOP
-#define CHECK_STYLES        WS_CHILD|WS_VISIBLE|WS_TABSTOP|BS_CHECKBOX|BS_AUTOCHECKBOX
-#define RECT_LEFT_SIDE      CRect(10,YPOS,iDialogWidth/2-10,YPOS+CTRLHEIGTH)
-#define RECT_RIGHT_SIDE     CRect(iDialogWidth/2-5,YPOS-1,iDialogWidth-15,YPOS+CTRLHEIGTH+1)
-#define RECT_RIGHT_SIDE_CB  CRect(iDialogWidth/2-5,YPOS,iDialogWidth-25,YPOS+CBHEIGHT)
-#define RECT_FULL_SIZE      CRect(10,YPOS,iDialogWidth-10,YPOS+CTRLHEIGTH)
-
-
-#define DLGSHADER theApp.m_dlgBarTreeView.m_dlgShader
-#define CBHEIGHT    120
+#define DLGSHADER theApp.m_dlgBarTreeView->m_dlgShader
 INDEX iCustomControlID;
+
+// a row of the shader panel's grid: a label and its control
+static void AddRow(CStatic *plbl, CTString strLabelText, wxWindow *pwndControl)
+{
+  wxWindow *pwndParent = DLGSHADER.m_pwndShaderControls;
+  if(plbl!=NULL) {
+    plbl->m_hWnd = new wxStaticText(pwndParent, wxID_ANY, EdWx(strLabelText+": "));
+    DLGSHADER.m_pgsShaderControls->Add(plbl->m_hWnd, 0, wxALIGN_RIGHT|wxALIGN_CENTER_VERTICAL);
+    DLGSHADER.m_pgsShaderControls->Add(pwndControl, 1, wxEXPAND);
+  } else {
+    DLGSHADER.m_pgsShaderControls->Add(pwndControl, 0, wxALIGN_CENTER_VERTICAL);
+    DLGSHADER.m_pgsShaderControls->AddSpacer(0);
+  }
+}
 
 void CTextureControl::AddControl(CTString strLabelText, INDEX *piItemID)
 {
-  CRect rcParent;
-  DLGSHADER.GetWindowRect(rcParent);
-  INDEX iDialogWidth = rcParent.right - rcParent.left - 14;
-  INDEX iCtrlID = iCustomControlID++;
-
-  if(txc_Label.Create(L"texture",LABEL_STYLES,RECT_LEFT_SIDE,&DLGSHADER,iCtrlID))
-  {
-    txc_Label.SetFont(DLGSHADER.GetFont(),FALSE);
-    txc_Label.SetWindowText(CString(strLabelText+": "));
-  }
-  if(txc_Combo.Create(COMBO_STYLES,RECT_RIGHT_SIDE_CB,&DLGSHADER,iCtrlID+1))
-  {
-    txc_Combo.SetFont(DLGSHADER.GetFont(),FALSE);
-    txc_Combo.RememberIDs();
-    txc_Combo.SetDataPtr(piItemID);
-    txc_Combo.m_strID = strLabelText;
-    txc_Combo.SetDroppedWidth(200);
-  }
-  iCustomControlID++;
+  iCustomControlID+=2;
+  txc_Combo.Create(DLGSHADER.m_pwndShaderControls);
+  txc_Combo.RememberIDs();
+  txc_Combo.SetDataPtr(piItemID);
+  txc_Combo.m_strID = strLabelText;
+  AddRow(&txc_Label, strLabelText, txc_Combo.m_hWnd);
 }
 
 void CTexCoordControl::AddControl(CTString strLabelText, INDEX *piItemID)
 {
-  CRect rcParent;
-  DLGSHADER.GetWindowRect(rcParent);
-  INDEX iDialogWidth = rcParent.right - rcParent.left - 14;
-  INDEX iCtrlID = iCustomControlID++;
-
-  if(txcc_Label.Create(L"uvmap",LABEL_STYLES,RECT_LEFT_SIDE,&DLGSHADER,iCtrlID))
-  {
-    txcc_Label.SetFont(DLGSHADER.GetFont(),FALSE);
-    txcc_Label.SetWindowText(CString(strLabelText+": "));
-  }
-  if(txcc_Combo.Create(COMBO_STYLES,RECT_RIGHT_SIDE_CB,&DLGSHADER,iCtrlID+1))
-  {
-    txcc_Combo.SetFont(DLGSHADER.GetFont(),FALSE);
-    txcc_Combo.SetDataPtr(piItemID);
-    txcc_Combo.m_strID = strLabelText;
-    txcc_Combo.SetDroppedWidth(200);
-
-  }
-  iCustomControlID++;
+  iCustomControlID+=2;
+  txcc_Combo.Create(DLGSHADER.m_pwndShaderControls);
+  txcc_Combo.SetDataPtr(piItemID);
+  txcc_Combo.m_strID = strLabelText;
+  AddRow(&txcc_Label, strLabelText, txcc_Combo.m_hWnd);
 }
 
 void CColorControl::AddControl(CTString strLabelText, COLOR *pcolColor)
 {
-  CRect rcParent;
-  DLGSHADER.GetWindowRect(rcParent);
-  INDEX iDialogWidth = rcParent.right - rcParent.left - 14;
-  INDEX iCtrlID = iCustomControlID++;
-
-  if(cc_Label.Create(L"color",LABEL_STYLES,RECT_LEFT_SIDE,&DLGSHADER,iCtrlID))
-  {
-    cc_Label.SetFont(DLGSHADER.GetFont(),FALSE);
-    cc_Label.SetWindowText(CString(strLabelText+": "));
-  }
-  
-  if(cc_Button.Create(L"",WS_CHILD|WS_VISIBLE|BS_OWNERDRAW,RECT_RIGHT_SIDE,&DLGSHADER,iCtrlID+1))
-  {
-    cc_Button.SetColor(*pcolColor);
-    cc_Button.m_strID = strLabelText;
-  }
-  iCustomControlID++;
+  iCustomControlID+=2;
+  cc_Button.CreateButton(DLGSHADER.m_pwndShaderControls, wxID_ANY, DLGSHADER.m_pwndShaderControls->FromDIP(wxSize(80, 19)));
+  cc_Button.SetColor(*pcolColor);
+  cc_Button.m_strID = strLabelText;
+  AddRow(&cc_Label, strLabelText, &cc_Button);
 }
 
 void CFloatControl::AddControl(CTString strLabelText, FLOAT *pFloat)
 {
-  CRect rcParent;
-  DLGSHADER.GetWindowRect(rcParent);
-  INDEX iDialogWidth = rcParent.right - rcParent.left - 14;
-  INDEX iCtrlID = iCustomControlID++;
-
-  if(fc_Label.Create(L"float",LABEL_STYLES,RECT_LEFT_SIDE,&DLGSHADER,iCtrlID))
-  {
-    fc_Label.SetFont(DLGSHADER.GetFont(),FALSE);
-    fc_Label.SetWindowText(CString(strLabelText+": "));
-  }
-  
-  if(fc_TextBox.Create(TEXT_STYLES,RECT_RIGHT_SIDE,&DLGSHADER,iCtrlID+1))
-  {
-    fc_TextBox.SetFont(DLGSHADER.GetFont(),FALSE);
-    fc_TextBox.SetDataPtr(pFloat);
-    fc_TextBox.m_strID = strLabelText;
-  }
-  iCustomControlID++;
+  INDEX iCtrlID = iCustomControlID;
+  iCustomControlID+=2;
+  fc_TextBox.Create(DLGSHADER.m_pwndShaderControls, iCtrlID+1);
+  fc_TextBox.SetDataPtr(pFloat);
+  fc_TextBox.m_strID = strLabelText;
+  AddRow(&fc_Label, strLabelText, fc_TextBox.m_hWnd);
 }
 
 void CFlagControl::AddControl(CTString strLabelText, INDEX iFlagIndex, ULONG ulFlags)
 {
-  CRect rcParent;
-  DLGSHADER.GetWindowRect(rcParent);
-  INDEX iDialogWidth = rcParent.right - rcParent.left - 14;
-  INDEX iCtrlID = iCustomControlID++;
-
-  if(fc_CheckBox.Create(CString(strLabelText),CHECK_STYLES,RECT_FULL_SIZE,&DLGSHADER,iCtrlID+1))
-  {
-    fc_CheckBox.SetFont(DLGSHADER.GetFont(),FALSE);
-    fc_CheckBox.SetIndex(iFlagIndex,ulFlags);
-    fc_CheckBox.m_strID = strLabelText;
-  }
-  iCustomControlID++;
-
-  /*
-  if(fc_Label.Create("",LABEL_STYLES,RECT_LEFT_SIDE,&DLGSHADER,iCtrlID))
-  {
-    fc_Label.SetFont(DLGSHADER.GetFont(),FALSE);
-    fc_Label.SetWindowText((const char*)(strLabelText+": "));
-  }
-  
-  if(fc_CheckBox.Create(CHECK_STYLES,RECT_RIGHT_SIDE,&DLGSHADER,iCtrlID+1))
-  {
-    fc_CheckBox.SetFont(DLGSHADER.GetFont(),FALSE);
-    fc_CheckBox.SetDataPtr(iFlagIndex);
-    fc_TextBox.m_strID = strLabelText;
-  }
-  iCustomControlID++;*/
+  iCustomControlID+=2;
+  fc_CheckBox.Create(DLGSHADER.m_pwndShaderControls, strLabelText);
+  fc_CheckBox.SetIndex(iFlagIndex,ulFlags);
+  fc_CheckBox.m_strID = strLabelText;
+  AddRow(NULL, strLabelText, fc_CheckBox.m_hWnd);
 }
 
-CDlgClient::CDlgClient(CWnd* pParent )
+bool CDlgClient::Create(wxWindow *pwndParent)
 {
+  if(ed_strTemplate!=NULL) return LoadTemplate(pwndParent);
+  // the shader panel: the shader, then its parameters in a scrolled grid
+  wxPanel::Create(pwndParent, wxID_ANY);
+  SetName("IDD_SHADER");
+  wxBoxSizer *psz = new wxBoxSizer(wxVERTICAL);
+  wxBoxSizer *pszShader = new wxBoxSizer(wxHORIZONTAL);
+  pszShader->Add(new wxStaticText(this, wxID_ANY, "Shader: "), 0, wxALIGN_CENTER_VERTICAL);
+  pszShader->Add(new wxChoice(this, EdCommandId("IDC_CB_SHADER"), wxDefaultPosition, wxDefaultSize, 0, NULL, wxCB_SORT, wxDefaultValidator, "IDC_CB_SHADER"), 1);
+  psz->Add(pszShader, 0, wxEXPAND|wxALL, FromDIP(4));
+  wxScrolledWindow *pwndScroll = new wxScrolledWindow(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxVSCROLL);
+  pwndScroll->SetScrollRate(0, FromDIP(8));
+  m_pgsShaderControls = new wxFlexGridSizer(2, FromDIP(2), FromDIP(4));
+  m_pgsShaderControls->AddGrowableCol(1);
+  pwndScroll->SetSizer(m_pgsShaderControls);
+  m_pwndShaderControls = pwndScroll;
+  psz->Add(pwndScroll, 1, wxEXPAND|wxLEFT|wxRIGHT|wxBOTTOM, FromDIP(4));
+  SetSizer(psz);
+  EdBindCommands(this);
+  return true;
 }
 
-BEGIN_MESSAGE_MAP(CDlgClient, CDialog)
-	//{{AFX_MSG_MAP(CDlgClient)
-	ON_BN_CLICKED(IDC_CB_COMPRESION, OnCbCompresion)
-	ON_BN_CLICKED(IDC_CB_SECPERFRAME, OnCbSecperframe)
-	ON_CBN_SELENDOK(IDC_CB_PARENTBONE, OnSelendokCbParentbone)
-	ON_CBN_SELENDOK(IDC_CB_PARENTMODEL, OnSelendokCbParentmodel)
-	ON_WM_SHOWWINDOW()
-	ON_WM_VSCROLL()
-	ON_CBN_SELENDOK(IDC_CB_SHADER, OnSelendokCbShader)
-	ON_BN_CLICKED(IDC_BT_CONVERT, OnBtConvert)
-	ON_BN_CLICKED(IDC_BT_RELOAD_TEXTURE, OnBtReloadTexture)
-	ON_BN_CLICKED(IDC_BT_RECREATE_TEXTURE, OnBtRecreateTexture)
-	ON_BN_CLICKED(IDC_BT_BROWSE_TEXTURE, OnBtBrowseTexture)
-	ON_BN_CLICKED(IDC_BT_RESET_COLISION, OnBtResetColision)
-	ON_BN_CLICKED(IDC_BT_RESET_OFFSET, OnBtResetOffset)
-	ON_BN_CLICKED(IDC_BT_CALC_ALLFRAMES_BBOX, OnBtCalcAllframesBbox)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgClient)
+	ED_COMMAND(IDC_CB_COMPRESION, OnCbCompresion)
+	ED_COMMAND(IDC_CB_SECPERFRAME, OnCbSecperframe)
+	ED_SELCHANGE(IDC_CB_PARENTBONE, OnSelendokCbParentbone)
+	ED_SELCHANGE(IDC_CB_PARENTMODEL, OnSelendokCbParentmodel)
+	ED_SELCHANGE(IDC_CB_SHADER, OnSelendokCbShader)
+	ED_COMMAND(IDC_BT_CONVERT, OnBtConvert)
+	ED_COMMAND(IDC_BT_RELOAD_TEXTURE, OnBtReloadTexture)
+	ED_COMMAND(IDC_BT_RECREATE_TEXTURE, OnBtRecreateTexture)
+	ED_COMMAND(IDC_BT_BROWSE_TEXTURE, OnBtBrowseTexture)
+	ED_COMMAND(IDC_BT_RESET_COLISION, OnBtResetColision)
+	ED_COMMAND(IDC_BT_RESET_OFFSET, OnBtResetOffset)
+	ED_COMMAND(IDC_BT_CALC_ALLFRAMES_BBOX, OnBtCalcAllframesBbox)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgClient message handlers
-CModelTreeCtrl &m_Tree = theApp.m_dlgBarTreeView.m_TreeCtrl;
+#define m_Tree (theApp.m_dlgBarTreeView->m_TreeCtrl)
 // turn compression on or off
 void CDlgClient::OnCbCompresion() 
 {
-  //CModelTreeCtrl &m_Tree = theApp.m_dlgBarTreeView.m_TreeCtrl;
-  INDEX iCompresion = ((CButton*)GetDlgItem(IDC_CB_COMPRESION))->GetCheck();
+  //#define m_Tree (theApp.m_dlgBarTreeView->m_TreeCtrl)
+  INDEX iCompresion = EdCtl(GetDlgItem(IDC_CB_COMPRESION)).GetCheck();
   // get selected item and his parent
   HTREEITEM hSelected = m_Tree.GetSelectedItem();
   if(hSelected == NULL) return;
-  INDEX iSelected = m_Tree.GetItemData(hSelected);
+  INDEX iSelected = m_Tree.GetNode(hSelected);
   NodeInfo &niSelected = theApp.aNodeInfo[iSelected];
   HTREEITEM hParent = m_Tree.GetParentItem(hSelected);
   if(hParent == NULL) return;
-  INDEX iParent = m_Tree.GetItemData(hParent);
+  INDEX iParent = m_Tree.GetNode(hParent);
   NodeInfo &niParent = theApp.aNodeInfo[iParent];
   // get type of selected item
   ASSERT(niSelected.ni_iType==NT_ANIMATION);
@@ -226,16 +164,16 @@ void CDlgClient::OnCbCompresion()
 // enable custom speed
 void CDlgClient::OnCbSecperframe() 
 {
-  INDEX iCustomSpeed = ((CButton*)GetDlgItem(IDC_CB_SECPERFRAME))->GetCheck();
-  GetDlgItem(IDC_EB_SECPERFRAME)->EnableWindow(iCustomSpeed);
+  INDEX iCustomSpeed = EdCtl(GetDlgItem(IDC_CB_SECPERFRAME)).GetCheck();
+  EdCtl(GetDlgItem(IDC_EB_SECPERFRAME)).EnableWindow(iCustomSpeed);
   // get selected item and his parent
   HTREEITEM hSelected = m_Tree.GetSelectedItem();
   if(hSelected == NULL) return;
-  INDEX iSelected = m_Tree.GetItemData(hSelected);
+  INDEX iSelected = m_Tree.GetNode(hSelected);
   NodeInfo &niSelected = theApp.aNodeInfo[iSelected];
   HTREEITEM hParent = m_Tree.GetParentItem(hSelected);
   if(hParent == NULL) return;
-  INDEX iParent = m_Tree.GetItemData(hParent);
+  INDEX iParent = m_Tree.GetNode(hParent);
   NodeInfo &niParent = theApp.aNodeInfo[iParent];
   // get type of selected item
   ASSERT(niSelected.ni_iType==NT_ANIMATION);
@@ -259,12 +197,11 @@ void CDlgClient::OnCbSecperframe()
 // change parent bone of model instance
 void CDlgClient::OnSelendokCbParentbone() 
 {
-  CComboBox *cbParentBone = ((CComboBox*)GetDlgItem(IDC_CB_PARENTBONE));
+  CEdCtrl cbParentBone_ctl = EdCtl(GetDlgItem(IDC_CB_PARENTBONE)); CComboBox *cbParentBone = &cbParentBone_ctl;
   if(pmiSelected==NULL) return;
 
-  wchar_t strParentName[256];
-  cbParentBone->GetLBText(cbParentBone->GetCurSel(),&strParentName[0]);
-  INDEX iNewBoneParent = ska_GetIDFromStringTable(CTString(CStringA(strParentName)));
+  CTString strParentName = cbParentBone->GetLBText(cbParentBone->GetCurSel());
+  INDEX iNewBoneParent = ska_GetIDFromStringTable(strParentName);
   if(iNewBoneParent != pmiSelected->mi_iParentBoneID)
   {
     pmiSelected->SetParentBone(iNewBoneParent);
@@ -280,15 +217,12 @@ void CDlgClient::OnSelendokCbParentbone()
 // change parent of model instance
 void CDlgClient::OnSelendokCbParentmodel() 
 {
-  CComboBox *cbParentModel = ((CComboBox*)GetDlgItem(IDC_CB_PARENTMODEL));
+  CEdCtrl cbParentModel_ctl = EdCtl(GetDlgItem(IDC_CB_PARENTMODEL)); CComboBox *cbParentModel = &cbParentModel_ctl;
 
-  wchar_t strParentName[256];
   INDEX iCurSelected = cbParentModel->GetCurSel();
   // no selection
   if(iCurSelected < 0)
     return;
-  // get curent selected in combo box
-  cbParentModel->GetLBText(iCurSelected,&strParentName[0]);
   // curent selected in combo box has pointer of model instance that is selected
   CModelInstance *pmiNewParent = (CModelInstance*)cbParentModel->GetItemDataPtr(iCurSelected);
   // get curent parent of this model instance
@@ -353,98 +287,42 @@ void CDlgClient::OnSelendokCbParentmodel()
 // change shader for current surface
 void CDlgClient::OnSelendokCbShader() 
 {
-  CComboBox *cbShader = ((CComboBox*)DLGSHADER.GetDlgItem(IDC_CB_SHADER));
+  CEdCtrl cbShader_ctl = EdCtl(DLGSHADER.GetDlgItem(IDC_CB_SHADER)); CComboBox *cbShader = &cbShader_ctl;
   ASSERT(cbShader!=NULL);
   // get selected item and his parent
   HTREEITEM hSelected = m_Tree.GetSelectedItem();
   if(hSelected == NULL) return;
-  INDEX iSelected = m_Tree.GetItemData(hSelected);
+  INDEX iSelected = m_Tree.GetNode(hSelected);
   NodeInfo &niSelected = theApp.aNodeInfo[iSelected];
   ASSERT(niSelected.ni_iType==NT_MESHSURFACE);
   MeshSurface *pmsrf = (MeshSurface*)niSelected.ni_pPtr;
 
   // get text of current seleceted item in combo
-  wchar_t strName[MAX_PATH];
-  cbShader->GetLBText(cbShader->GetCurSel(),strName);
-  CTString strNewShaderName = CTString("Shaders\\") + CTString(CStringA(strName)) + ".sha";
+  CTString strName = cbShader->GetLBText(cbShader->GetCurSel());
+  CTString strNewShaderName = CTString("Shaders\\") + strName + ".sha";
   // change shader for all selected mesh surfaces
-  theApp.m_dlgBarTreeView.ChangeShaderOnSelectedSurfaces(strNewShaderName);
+  theApp.m_dlgBarTreeView->ChangeShaderOnSelectedSurfaces(strNewShaderName);
   // show new controls for new shader
-  theApp.m_dlgBarTreeView.SelItemChanged(hSelected);
+  theApp.m_dlgBarTreeView->SelItemChanged(hSelected);
   CSeriousSkaStudioDoc *pDoc = theApp.GetDocument();
   pDoc->MarkAsChanged();
 }
 
-void CDlgClient::OnShowWindow(BOOL bShow, UINT nStatus) 
+// the shaders there are, each time the shader panel is shown
+void CDlgClient::OnShowPage(void)
 {
-  CComboBox *cbShader = ((CComboBox*)GetDlgItem(IDC_CB_SHADER));
-  if((bShow==TRUE) && (cbShader!=NULL))
+  if(GetName()!="IDD_SHADER") return;
+  CEdCtrl cbShader = EdCtl(GetDlgItem(IDC_CB_SHADER));
+  CTString strSelected = cbShader.GetLBText(cbShader.GetCurSel());
+  CDynamicStackArray<CTFileName> afnShaders;
+  MakeDirList( afnShaders, CTString("Shaders\\"), CTString("*.sha"), 0);
+  cbShader.ResetContent();
+  for(INDEX ifn=0; ifn<afnShaders.Count(); ifn++)
   {
-    // read all shaders files
-    CDynamicStackArray<CTFileName> afnShaders;
-    MakeDirList( afnShaders, CTString("Shaders\\"), CTString("*.sha"), 0);
-    cbShader->ResetContent();
-    for(INDEX ifn=0; ifn<afnShaders.Count(); ifn++)
-    {
-      CTFileName fnShader = afnShaders[ifn];
-      cbShader->AddString(CString(fnShader.FileName()));
-    }
+    CTFileName fnShader = afnShaders[ifn];
+    cbShader.AddString(fnShader.FileName());
   }
-	CDialog::OnShowWindow(bShow, nStatus);
-}
-
-void CDlgClient::OnVScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar) 
-{
-  int iPosition = GetScrollPos(SB_VERT);
-  int iMin,iMax;
-  GetScrollRange(SB_VERT,&iMin,&iMax);
-  if(iMax<=iMin) return;
-
-	CDialog::OnVScroll(nSBCode, nPos, pScrollBar);
-	switch( nSBCode )
-  {
-    case SB_THUMBTRACK:
-    case SB_THUMBPOSITION:
-    {
-      SetScrollPos(SB_VERT,nPos);
-      break;
-    }
-    case SB_LINEDOWN:
-    {
-      SetScrollPos(SB_VERT,iPosition+1);
-      break;
-    }
-    case SB_LINEUP:
-    {
-      SetScrollPos(SB_VERT,iPosition-1);
-      break;
-    }
-    case SB_PAGEDOWN:
-    {
-      SetScrollPos(SB_VERT,iPosition+(iMax-iMin)/3);
-      break;
-    }
-    case SB_PAGEUP:
-    {
-      SetScrollPos(SB_VERT,iPosition-(iMax-iMin)/3);
-      break;
-    }
-  }
-  theApp.m_dlgBarTreeView.VScrollControls(this);
-}
-
-BOOL CDlgClient::PreTranslateMessage(MSG* pMsg) 
-{
-  if(pMsg->message==WM_KEYDOWN)
-  {
-    if(((int)pMsg->wParam==VK_ESCAPE) || ((int)pMsg->wParam==VK_RETURN))
-    {
-      // don't let dialog to get enter or esc key
-      return TRUE;
-    }
-  }
-	
-	return CDialog::PreTranslateMessage(pMsg);
+  if(strSelected!="") cbShader.FindStringExact(-1,strSelected)>=0 ? cbShader.SetCurSel(cbShader.FindStringExact(-1,strSelected)) : (void)0;
 }
 
 void CDlgClient::OnBtConvert() 
@@ -455,7 +333,7 @@ void CDlgClient::OnBtConvert()
     return;
   }
 
-  NodeInfo &niSelected = theApp.m_dlgBarTreeView.GetNodeInfo(hSelected);
+  NodeInfo &niSelected = theApp.m_dlgBarTreeView->GetNodeInfo(hSelected);
   // if selected type is mesh list
   if(niSelected.ni_iType == NT_MESHLODLIST) {
 
@@ -505,13 +383,13 @@ void CDlgClient::OnBtReloadTexture()
     return;
   }
   
-  NodeInfo &niSelected = theApp.m_dlgBarTreeView.GetNodeInfo(hSelected);
+  NodeInfo &niSelected = theApp.m_dlgBarTreeView->GetNodeInfo(hSelected);
   // is selected item texture instance
   if(niSelected.ni_iType == NT_TEXINSTANCE) {
     TextureInstance *pti = (TextureInstance*)niSelected.ni_pPtr;
     CTextureData *pTexData = (CTextureData*)pti->ti_toTexture.GetData();
     pTexData->Reload();
-    theApp.m_dlgBarTreeView.SelItemChanged(hSelected);
+    theApp.m_dlgBarTreeView->SelItemChanged(hSelected);
   }
 }
 
@@ -522,7 +400,7 @@ void CDlgClient::OnBtRecreateTexture()
   if(hSelected==NULL) {
     return;
   }
-  NodeInfo &niSelected = theApp.m_dlgBarTreeView.GetNodeInfo(hSelected);
+  NodeInfo &niSelected = theApp.m_dlgBarTreeView->GetNodeInfo(hSelected);
   // is selected item texture instance
   if(niSelected.ni_iType == NT_TEXINSTANCE) {
     TextureInstance *pti = (TextureInstance*)niSelected.ni_pPtr;
@@ -554,8 +432,8 @@ void CDlgClient::OnBtBrowseTexture()
   }
 
   
-  NodeInfo &ni = theApp.m_dlgBarTreeView.GetNodeInfo(hSelected);
-  NodeInfo &niParent = theApp.m_dlgBarTreeView.GetNodeInfo(hParent);
+  NodeInfo &ni = theApp.m_dlgBarTreeView->GetNodeInfo(hSelected);
+  NodeInfo &niParent = theApp.m_dlgBarTreeView->GetNodeInfo(hParent);
   // is selected item texture instance
   if(ni.ni_iType == NT_TEXINSTANCE) {
     // get pointers to texture and mesh instances
@@ -589,7 +467,7 @@ void CDlgClient::OnBtBrowseTexture()
 void CDlgClient::OnBtResetColision() 
 {
 	CSeriousSkaStudioDoc *pDoc = theApp.GetDocument();
-  NodeInfo &ni = theApp.m_dlgBarTreeView.GetSelectedNodeInfo();
+  NodeInfo &ni = theApp.m_dlgBarTreeView->GetSelectedNodeInfo();
   if(ni.ni_iType == NT_COLISIONBOX) {
     ColisionBox &cb = *(ColisionBox*)ni.ni_pPtr;
     cb.SetMax(FLOAT3D(0.5,2,0.5));
@@ -605,7 +483,7 @@ void CDlgClient::OnBtResetColision()
 void CDlgClient::OnBtResetOffset() 
 {
 	CSeriousSkaStudioDoc *pDoc = theApp.GetDocument();
-  NodeInfo &ni = theApp.m_dlgBarTreeView.GetSelectedNodeInfo();
+  NodeInfo &ni = theApp.m_dlgBarTreeView->GetSelectedNodeInfo();
   if(ni.ni_iType == NT_MODELINSTANCE) {
     CModelInstance &mi = *(CModelInstance*)ni.ni_pPtr;
     FLOAT fOffset[6] = {0,0,0,0,0,0};

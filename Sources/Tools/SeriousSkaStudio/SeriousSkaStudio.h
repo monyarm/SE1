@@ -23,16 +23,13 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #pragma once
 #endif // _MSC_VER > 1000
 
-#ifndef __AFXWIN_H__
-	#error include 'stdafx.h' before including this file for PCH
-#endif
-
 #include "resource.h"       // main symbols
 
 #include "DlgClient.h"
 #include "SeriousSkaStudioDoc.h"
 #include "SeriousSkaStudioView.h"
 #include "DlgBarTreeView.h"
+#include "MainFrm.h"
 
 /////////////////////////////////////////////////////////////////////////////
 // CSeriousSkaStudioApp:
@@ -63,12 +60,20 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #define NT_ALLFRAMESBBOX   11
 #define NT_MESHSURFACE     12
 
-class CSeriousSkaStudioApp : public CWinApp
+class CSeriousSkaStudioApp : public CEdApp, public CEdCommandTarget
 {
 public:
-  CMultiDocTemplate* m_pdtDocTemplate;
 	CSeriousSkaStudioApp();
-  BOOL SubInitInstance();
+  // the open documents, each a page of the main frame
+  std::vector<CSeriousSkaStudioDoc *> m_apDocuments;
+  // a page for a new document of the model instance (the app owns it)
+  CSeriousSkaStudioView *ShowDocument(CSeriousSkaStudioDoc *pDoc, CModelInstance *pmi);
+  // closes the document's page (asking to save it); FALSE when cancelled
+  BOOL CloseDocument(CSeriousSkaStudioDoc *pDoc, BOOL bAsk = TRUE);
+  // opens a .smc as a new document; FALSE when it failed
+  BOOL OpenDocument(const CTFileName &fnSmc);
+  // the main frame
+  class CMainFrame *m_pMainWnd = NULL;
   CSeriousSkaStudioDoc *GetDocument();
   CSeriousSkaStudioView *GetActiveView(void);
   void NotificationMessage(const char *strFormat, ...);
@@ -86,7 +91,7 @@ public:
   void AddEmptyListsToModelInstance(CModelInstance &mi);
 
   // save root model instance with children and all binary files
-  void SaveRootModel();
+  void SaveRootModel(CSeriousSkaStudioDoc *pDoc = NULL);
   // save as different smc file
   void SaveRootModelAs();
   // save model instance with children and all binary files
@@ -109,17 +114,13 @@ public:
   BOOL ConvertSkeleton(CTFileName fnSkeleton);
   BOOL ConvertAnimSet(CTFileName fnAnimSet);
 
-  // get pointer to error listctrl
-  CListCtrl *GetErrorList();
+  // the log (the error list), a pane of the main frame
+  wxListCtrl *GetErrorList();
   BOOL IsErrorDlgVisible();
-  SIZE GetLogDlgSize();
-  INDEX GetErrorDlgWidth();
   void ShowErrorDlg(BOOL bShow);
 
-  // dockable dialog that with tree
-  CDlgBarTreeView m_dlgBarTreeView;
-//  CDlgTemplate m_dlgErrorList;
-  CDialogBar m_dlgErrorList;
+  // the tree bar, a pane of the main frame
+  CDlgBarTreeView *m_dlgBarTreeView = NULL;
   
 
   BOOL bAppInitialized;
@@ -135,33 +136,31 @@ public:
   // if a child is maximized only it is draw
   BOOL bChildrenMaximized;
 
-  CModelInstance *pmiLight;
+  CModelInstance *pmiLight = NULL;
 
 private:
   INDEX ctNoRenderRequests;
 
   
-  // Overrides
-	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CSeriousSkaStudioApp)
-	public:
-	virtual BOOL InitInstance();
-	virtual BOOL OnIdle(LONG lCount);
-  virtual int Run();
-	virtual int ExitInstance();
-	//}}AFX_VIRTUAL
+public:
+  // CEdApp
+  const char *EdName(void) override { return "SeriousSkaStudio"; }
+  bool EdInit(void) override;
+  void EdExit(void) override;
+  int EdSelfTest(void) override;
+  // the documents' views, every idle tick
+  void OnIdle(wxIdleEvent &ev);
 
 // Implementation
-	//{{AFX_MSG(CSeriousSkaStudioApp)
-	afx_msg void OnAppAbout();
-	afx_msg void OnFileOpen();
-  afx_msg void OnFileNew();
-	afx_msg void OnImportConvert();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnAppAbout();
+	void OnFileOpen();
+  void OnFileNew();
+	void OnImportConvert();
+	ED_DECLARE_COMMANDS()
 };
 
-extern CSeriousSkaStudioApp theApp;
+#define theApp (*(CSeriousSkaStudioApp *)wxTheApp)
+
 extern BOOL StartParser(CTString fnParseFile);
 
 // selected model instance in tree view
@@ -169,8 +168,6 @@ extern CModelInstance *pmiSelected;
 
 
 /////////////////////////////////////////////////////////////////////////////
-
-//{{AFX_INSERT_LOCATION}}
 // Microsoft Visual C++ will insert additional declarations immediately before the previous line.
 
 #endif // !defined(AFX_SERIOUSSKASTUDIO_H__0D873E27_F3AF_4EC5_B1AE_B0F330DB5848__INCLUDED_)

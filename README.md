@@ -83,6 +83,9 @@ game's content, saved where the game's own content menu saves it. Preferences go
 - `Modeler`: models (`.mdl`) from scripts (`.scr`) and their frames (LightWave
   `.lwo`, Wavefront `.obj`, 3D Studio `.3ds`); `--create <file>` makes a model as
   File/New does.
+- `SeriousSkaStudio`: SKA model instances (`.smc`) with their meshes, skeletons,
+  animations, textures and shaders; Convert turns the ASCII lists (`.aml`, `.asl`,
+  `.aal`) into the binary files.
 - `RCon <host> <port> [password]`, the dedicated server's remote console.
 
 ## Layout

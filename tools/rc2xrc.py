@@ -16,7 +16,8 @@ are converted.
   placeholders, which the code fills with wxXmlResource::AttachUnknownControl.
 - IDs become names (IDC_FOO stays "IDC_FOO", for XRCID/XRCCTRL); IDOK, IDCANCEL
   and the like become the stock wx IDs; IDC_STATIC and -1 get no name.
-- Menus become wxMenuBar objects named by their ID; the string table's prompts
+- Menus become wxMenuBar objects named by their ID (an item right on the bar gets a
+  menu of its own); the string table's prompts
   become the items' help strings.
 - Toolbars become wxAuiToolBar objects named <IDR>_TOOLBAR; with --images, each button of the strip
   bitmap is cut into <dir>/<IDR>_<n>.png (ImageMagick's `magick`, the MFC button
@@ -435,6 +436,11 @@ def menus(text, only, strings):
                     x += "<checkable>1</checkable><checked>1</checked>"
                 if "GRAYED" in flags or "INACTIVE" in flags:
                     x += "<enabled>0</enabled>"
+                if depth == 1:
+                    # an item right on the menu bar: wx needs a menu around it
+                    x = '<object class="wxMenu"><label>%s</label>%s</object>' % (label(txt), x + "</object>")
+                    out.append(ind() + x)
+                    continue
                 out.append(ind() + x + "</object>")
         out.append("  </object>\n")
         res.append("\n".join(out))

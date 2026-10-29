@@ -13,16 +13,13 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-// ModelTreeCtrl.h: interface for the CModelTreeCtrl class.
-//
-//////////////////////////////////////////////////////////////////////
+// The tree of the model instance being edited (the tree bar's): each item's data is
+// its index in theApp.aNodeInfo. The calls the old code made on the MFC tree control
+// are kept by name, on wx's tree.
+#ifndef SE_INCL_MODELTREECTRL_H
+#define SE_INCL_MODELTREECTRL_H
 
-#if !defined(AFX_MODELTREECTRL_H__C5D259C2_AD00_11D5_8AB4_00C0262D9BFE__INCLUDED_)
-#define AFX_MODELTREECTRL_H__C5D259C2_AD00_11D5_8AB4_00C0262D9BFE__INCLUDED_
-
-#if _MSC_VER > 1000
-#pragma once
-#endif // _MSC_VER > 1000
+#include <wx/treectrl.h>
 
 struct NodeInfo
 {
@@ -32,33 +29,47 @@ struct NodeInfo
   CModelInstance *pmi;
 };
 
+typedef wxTreeItemId HTREEITEM;
+#define TVI_ROOT wxTreeItemId()
+#define TVGN_NEXTVISIBLE     0
+#define TVGN_PREVIOUSVISIBLE 1
+#define TVGN_PARENT          2
+#define TVGN_CHILD           3
+#define TVIS_EXPANDED        0x0020
+#define TVIF_STATE           0x0008
 
-class CModelTreeCtrl : public CTreeCtrl
+class CModelTreeCtrl : public wxTreeCtrl
 {
 public:
-	CModelTreeCtrl();
-// Operations
-public:
-// Overrides
+  CModelTreeCtrl(wxWindow *pwndParent);
   HTREEITEM hLastSelected;
+  // while the tree is refilled, selecting does not notify the tree bar
+  BOOL m_bQuiet = FALSE;
 
-// Implementation
-public:
-	virtual ~CModelTreeCtrl();
+  // a new last child of hParent (the root when hParent is TVI_ROOT), with its icon
+  HTREEITEM InsertItem(int iImage, HTREEITEM hParent);
+  // the item's index in theApp.aNodeInfo
+  INDEX GetNode(const HTREEITEM &hItem) const;
+  void SetNode(const HTREEITEM &hItem, INDEX iNode);
+  void SetItemImages(const HTREEITEM &hItem, int iImage);
+  using wxTreeCtrl::SetItemText;
+  void SetItemText(const HTREEITEM &hItem, const CTString &str) { wxTreeCtrl::SetItemText(hItem, EdWx(str)); }
 
-	// Generated message map functions
+  HTREEITEM GetSelectedItem(void) const { return GetSelection(); }
+  HTREEITEM GetParentItem(const HTREEITEM &hItem) const;
+  HTREEITEM GetChildItem(const HTREEITEM &hItem) const;
+  HTREEITEM GetNextSiblingItem(const HTREEITEM &hItem) const { return GetNextSibling(hItem); }
+  HTREEITEM GetNextItem(const HTREEITEM &hItem, int iCode) const;
+  UINT GetItemState(const HTREEITEM &hItem, UINT uiMask) const;
+  void SetRedraw(BOOL bRedraw) { if (!bRedraw) Freeze(); else if (IsFrozen()) Thaw(); }
+
 protected:
-	//{{AFX_MSG(CModelTreeCtrl)
-  afx_msg void OnSelChanged(NMHDR* pNMHDR, LRESULT* pResult);
-	afx_msg void OnChar(UINT nChar, UINT nRepCnt, UINT nFlags);
-	afx_msg void OnKeydown(NMHDR* pNMHDR, LRESULT* pResult);
-	afx_msg void OnItemClick(NMHDR* pNMHDR, LRESULT* pResult);
-	afx_msg void OnItemDblclk(NMHDR* pNMHDR, LRESULT* pResult);
-	afx_msg void OnRclick(NMHDR* pNMHDR, LRESULT* pResult);
-	afx_msg void OnRdblclk(NMHDR* pNMHDR, LRESULT* pResult);
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
-
+  void OnSelChanged(wxTreeEvent &ev);
+  void OnLeftDown(wxMouseEvent &ev);
+  void OnRightDown(wxMouseEvent &ev);
+  void OnKeyDown(wxKeyEvent &ev);
+  // whether pt is on the item's icon (MFC's TVHT_ONITEMICON) or its label
+  BOOL IsOnIcon(const HTREEITEM &hItem, const wxPoint &pt);
 };
 
-#endif // !defined(AFX_MODELTREECTRL_H__C5D259C2_AD00_11D5_8AB4_00C0262D9BFE__INCLUDED_)
+#endif  /* include-once check. */

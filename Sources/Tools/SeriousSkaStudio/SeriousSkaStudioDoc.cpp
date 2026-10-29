@@ -16,27 +16,16 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // SeriousSkaStudioDoc.cpp : implementation of the CSeriousSkaStudioDoc class
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "SeriousSkaStudio.h"
 
 #include "SeriousSkaStudioDoc.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CSeriousSkaStudioDoc
-
-IMPLEMENT_DYNCREATE(CSeriousSkaStudioDoc, CDocument)
-
-BEGIN_MESSAGE_MAP(CSeriousSkaStudioDoc, CDocument)
-	//{{AFX_MSG_MAP(CSeriousSkaStudioDoc)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CSeriousSkaStudioDoc)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CSeriousSkaStudioDoc construction/destruction
@@ -52,9 +41,9 @@ CSeriousSkaStudioDoc::CSeriousSkaStudioDoc()
   bAnimLoop = TRUE;
   fCustomMeshLodDist = 0;
   fCustomSkeletonLodDist = 0;
-  m_tvStart=(-1I64);
-  m_tvPauseStart=(-1I64);
-  m_tvPauseTime=(0I64);
+  m_tvStart.tv_llValue=-1;
+  m_tvPauseStart.tv_llValue=-1;
+  m_tvPauseTime.tv_llValue=0;
   m_bViewPaused = FALSE;
   bShowColisionBox = FALSE;
   bShowAllFramesBBox = FALSE;
@@ -74,24 +63,22 @@ void CSeriousSkaStudioDoc::MarkAsChanged()
 {
   // theApp.ErrorMessage("MarkAsChanged");
   m_bModelInstanceChanged = TRUE;
+  if(theApp.m_pMainWnd!=NULL) theApp.m_pMainWnd->UpdatePageTitles();
 }
 
+void CSeriousSkaStudioDoc::SetModifiedFlag(BOOL bModified)
+{
+  CEdDocument::SetModifiedFlag(bModified);
+  m_bModelInstanceChanged = bModified;
+  if(theApp.m_pMainWnd!=NULL) theApp.m_pMainWnd->UpdatePageTitles();
+}
+
+// the views on screen draw a frame (the others are pages behind the active one)
 void CSeriousSkaStudioDoc::OnIdle(void)
 {
-  POSITION pos = GetFirstViewPosition();
-  while ( pos !=NULL)
-  {
-    CSeriousSkaStudioView *pmvCurrent = (CSeriousSkaStudioView *) GetNextView(pos);
-    // if children are maximize
-    if(theApp.bChildrenMaximized)
-    {
-      // draw only front window
-      if(pmvCurrent->m_iViewSize == SIZE_MAXIMIZED) pmvCurrent->OnIdle();
-    }
-    else
-    {
-      pmvCurrent->OnIdle();
-    }
+  for (wxWindow *pwndView : ed_apwndViews) {
+    CSeriousSkaStudioView *pmvCurrent = (CSeriousSkaStudioView *)pwndView;
+    if(pmvCurrent->IsShownOnScreen()) pmvCurrent->OnIdle();
   }
 }
 
@@ -101,7 +88,7 @@ void CSeriousSkaStudioDoc::SetTimerForDocument()
   if( _pTimer != NULL)
   {
     CTimerValue tvNow = _pTimer->GetHighPrecisionTimer();
-    if (m_tvStart.tv_llValue==-1I64) {
+    if (m_tvStart.tv_llValue==-1) {
       m_tvStart = tvNow;
     }
     // if paused
@@ -122,85 +109,21 @@ void CSeriousSkaStudioDoc::SetTimerForDocument()
   }
 }
 
-BOOL CSeriousSkaStudioDoc::OnOpenDocument(LPCTSTR lpszPathName) 
-{
-  CTFileName fnModelFile = CTString(CStringA(lpszPathName));
-  try {
-    fnModelFile.RemoveApplicationPath_t();
-  } catch( char *err_str) {
-    AfxMessageBox( CString(err_str));
-    return FALSE;
-  }
-
-  CModelInstance *pmi = theApp.OnOpenExistingInstance(fnModelFile);
-  if(pmi == NULL) {
-    // if failed to open smc
-    theApp.ErrorMessage("Failed to open model instance '%s'",(const char*)fnModelFile);
-    return FALSE;
-  }
-  // set root model instance
-  m_ModelInstance = pmi;
-
-  // flush stale caches
-  _pShell->Execute("FreeUnusedStock();");
-  return TRUE;
-}
-
-BOOL CSeriousSkaStudioDoc::OnNewDocument()
-{
-	if (!CDocument::OnNewDocument()) return FALSE;
-	return TRUE;
-}
-
-/////////////////////////////////////////////////////////////////////////////
-// CSeriousSkaStudioDoc serialization
-void CSeriousSkaStudioDoc::Serialize(CArchive& ar)
-{
-	if (ar.IsStoring())
-	{
-		// TODO: add storing code here
-	}
-	else
-	{
-		// TODO: add loading code here
-	}
-}
-
-/////////////////////////////////////////////////////////////////////////////
-// CSeriousSkaStudioDoc diagnostics
-#ifdef _DEBUG
-void CSeriousSkaStudioDoc::AssertValid() const
-{
-	CDocument::AssertValid();
-}
-
-void CSeriousSkaStudioDoc::Dump(CDumpContext& dc) const
-{
-	CDocument::Dump(dc);
-}
-#endif //_DEBUG
-
 INDEX CSeriousSkaStudioDoc::BeforeDocumentClose()
 {
   // if model instance was changed
   if(m_ModelInstance != NULL && m_bModelInstanceChanged) {
     CTString strText = CTString(0,"Save changes for '%s'",(const char*)m_ModelInstance->mi_fnSourceFile);
     // ask to save changes
-    int iRet = AfxMessageBox(CString(strText),MB_YESNOCANCEL);
+    int iRet = AfxMessageBox(strText,MB_YESNOCANCEL);
     // do not close doc
     if(iRet == IDCANCEL) {
       return FALSE;
     // save model instance
     } else if(iRet == IDYES) {
       // get current error count
-      INDEX ctErrors = theApp.GetErrorList()->GetItemCount();
       // save root model instance
-      theApp.SaveRootModel();
-      // if new errors exists
-      if(theApp.GetErrorList()->GetItemCount() != ctErrors) {
-        // do not close document
-        // return FALSE;
-      }
+      theApp.SaveRootModel(this);
       // else close doc
       return TRUE;
     // IDNO - close doc without saving
@@ -213,18 +136,18 @@ INDEX CSeriousSkaStudioDoc::BeforeDocumentClose()
 }
 
 // save current model instnce and clear tree view
-void CSeriousSkaStudioDoc::OnCloseDocument() 
+void CSeriousSkaStudioDoc::OnCloseDocument()
 {
-  if(!BeforeDocumentClose()) {
-    return;
+  if(theApp.m_dlgBarTreeView!=NULL) {
+    theApp.m_dlgBarTreeView->UpdateModelInstInfo(NULL);
+    theApp.m_dlgBarTreeView->ResetControls();
   }
-
-  theApp.m_dlgBarTreeView.UpdateModelInstInfo(NULL);
-  theApp.m_dlgBarTreeView.ResetControls();
-  if(m_ModelInstance!=NULL) m_ModelInstance->Clear();
+  pmiSelected = NULL;
+  if(m_ModelInstance!=NULL) {
+    m_ModelInstance->Clear();
+    delete m_ModelInstance;
+  }
   m_ModelInstance = NULL;
   // flush stale caches
   _pShell->Execute("FreeUnusedStock();");
-  theApp.ReloadRootModelInstance();
-	CDocument::OnCloseDocument();
 }

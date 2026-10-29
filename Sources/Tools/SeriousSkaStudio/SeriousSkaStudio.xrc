@@ -1,0 +1,377 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- converted from SeriousSkaStudio.rc by tools/rc2xrc.py, then edited by hand -->
+<resource xmlns="http://www.wxwidgets.org/wxxrc" version="2.5.3.0">
+  <object class="wxDialog" name="IDD_ABOUTBOX">
+    <title>About SeriousSkaStudio</title>
+    <size>235,55d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxStaticBitmap"><pos>11,17d</pos><bitmap stock_id="wxART_INFORMATION"/></object>
+    <object class="wxStaticText"><label>SeriousSkaStudio Version 1.0</label><pos>40,10d</pos><size>119,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>Copyright (C) 2001</label><pos>40,25d</pos><size>119,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxButton" name="wxID_OK"><label>OK</label><pos>178,7d</pos><size>50,14d</size><default>1</default></object>
+  </object>
+
+  <object class="wxPanel" name="IDD_TREEBAR">
+    <size>206,180d</size>
+    <object class="wxTreeCtrl" name="IDC_TREE1"><pos>5,20d</pos><size>175,72d</size><style>wxTR_HAS_BUTTONS|wxTR_LINES_AT_ROOT|wxTR_HIDE_ROOT</style></object>
+    <object class="wxStaticText" name="IDC_SELECTEDMI"><label>(none)</label><pos>125,5d</pos><size>55,10d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxNotebook" name="IDC_MODE_SELECT_TAB"><pos>5,100d</pos><size>175,55d</size></object>
+    <object class="wxStaticText" name="IDC_SPLITTER_TREE"><label></label><pos>37,156d</pos><size>127,10d</size><style>wxST_NO_AUTORESIZE</style></object>
+  </object>
+
+  <object class="wxPanel" name="IDD_PARENT">
+    <size>121,86d</size>
+    <object class="wxStaticText" name="IDC_LB_PARENT_MODEL"><label>Parent model </label><pos>5,5d</pos><size>45,10d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxChoice" name="IDC_CB_PARENTBONE"><pos>55,20d</pos><size>60,-1d</size><style>wxCB_SORT</style></object>
+    <object class="wxStaticText" name="IDC_LB_PARENTBONE"><label>Parent bone </label><pos>5,22d</pos><size>45,10d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxChoice" name="IDC_CB_PARENTMODEL"><pos>55,5d</pos><size>60,-1d</size></object>
+    <object class="wxTextCtrl" name="IDC_TB_OFFSET_POSX"><pos>30,40d</pos><size>25,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxTextCtrl" name="IDC_TB_OFFSET_POSY"><pos>60,40d</pos><size>25,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxTextCtrl" name="IDC_TB_OFFSET_POSZ"><pos>90,40d</pos><size>25,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxTextCtrl" name="IDC_TB_OFFSET_ROTH"><pos>30,55d</pos><size>25,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxTextCtrl" name="IDC_TB_OFFSET_ROTP"><pos>60,55d</pos><size>25,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxTextCtrl" name="IDC_TB_OFFSET_ROTB"><pos>90,55d</pos><size>25,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText" name="IDC_LB_OFFSET_POS"><label>Pos: </label><pos>5,40d</pos><size>20,11d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_LB_OFFSET_ROT"><label>Rot: </label><pos>5,55d</pos><size>20,11d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxButton" name="IDC_BT_RESET_OFFSET"><label>&amp;Reset</label><pos>90,70d</pos><size>25,12d</size></object>
+    <object class="wxStaticText" name="IDC_LB_COLNAME"><label>Name: </label><pos>5,70d</pos><size>22,11d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_TB_MI_NAME"><pos>30,70d</pos><size>55,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+  </object>
+
+  <object class="wxPanel" name="IDD_COLISION">
+    <size>186,90d</size>
+    <object class="wxTextCtrl" name="IDC_TB_COLWIDTH"><pos>50,20d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxTextCtrl" name="IDC_TB_COLHEIGHT"><pos>95,20d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxTextCtrl" name="IDC_TB_COLLENGTH"><pos>140,20d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxTextCtrl" name="IDC_TB_COLPOSX"><pos>50,35d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxTextCtrl" name="IDC_TB_COLPOSY"><pos>95,35d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxTextCtrl" name="IDC_TB_COLPOSZ"><pos>140,35d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText" name="IDC_LB_WHL"><label>W/H/L </label><pos>5,20d</pos><size>40,11d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_LB_XYZ"><label>X/Y/Z </label><pos>5,35d</pos><size>40,11d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_LB_COLNAME"><label>Name: </label><pos>5,5d</pos><size>45,11d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_TB_COLNAME"><pos>50,5d</pos><size>97,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText"><label>Note: At lest two size params must be same, and third param must be equal or larger than other two</label><pos>5,50d</pos><size>175,40d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxButton" name="IDC_BT_RESET_COLISION"><label>&amp;Reset</label><pos>150,5d</pos><size>30,12d</size></object>
+  </object>
+
+  <object class="wxPanel" name="IDD_ANIMSET">
+    <size>115,80d</size>
+    <object class="wxTextCtrl" name="IDC_EB_TRESHOLD"><pos>45,20d</pos><size>35,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText" name="IDC_LB_TRESHOLD"><label>Threshold: </label><pos>5,20d</pos><size>35,11d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxCheckBox" name="IDC_CB_COMPRESION"><label>Compresion</label><pos>5,5d</pos><size>50,10d</size></object>
+    <object class="wxTextCtrl" name="IDC_EB_SECPERFRAME"><pos>60,35d</pos><size>50,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxTextCtrl" name="IDC_TB_ZTRANSSPEED"><pos>45,50d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxTextCtrl" name="IDC_TB_ZTRANSLOOP"><pos>45,65d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText" name="IDC_LB_ZTRANSLOOP"><label>Z loop: </label><pos>5,65d</pos><size>35,11d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_LB_ZTRANSSPEED"><label>Z speed: </label><pos>5,50d</pos><size>35,11d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxCheckBox" name="IDC_CB_SECPERFRAME"><label>sec/frame: </label><pos>5,35d</pos><size>50,10d</size></object>
+  </object>
+
+  <object class="wxPanel" name="IDD_LOD">
+    <size>186,30d</size>
+    <object class="wxTextCtrl" name="IDC_EB_DISTANCE"><pos>95,10d</pos><size>85,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText" name="IDC_LB_DISTANCE_FAC"><label>Lod distance: </label><pos>5,10d</pos><size>85,11d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
+  </object>
+
+
+  <object class="wxPanel" name="IDD_TEXTURE">
+    <size>80,101d</size>
+    <object class="wxStaticText" name="IDC_LB_TEXTURE_NAME"><label>Name: </label><pos>5,5d</pos><size>28,11d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_EB_TEXTURENAME"><pos>38,5d</pos><size>37,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="unknown" name="IDC_TEXTURE_VIEW"><pos>5,35d</pos><size>69,60d</size></object>
+    <object class="wxButton" name="IDC_BT_RELOAD_TEXTURE"><label>Reload</label><pos>5,20d</pos><size>20,12d</size></object>
+    <object class="wxButton" name="IDC_BT_RECREATE_TEXTURE"><label>&amp;Recreate</label><pos>30,20d</pos><size>20,12d</size></object>
+    <object class="wxButton" name="IDC_BT_BROWSE_TEXTURE"><label>&amp;Browse</label><pos>55,20d</pos><size>20,12d</size></object>
+  </object>
+
+  <object class="wxPanel" name="IDD_LIST_OPTIONS">
+    <size>60,25d</size>
+    <object class="wxButton" name="IDC_BT_CONVERT"><label>Convert</label><pos>5,5d</pos><size>50,14d</size></object>
+  </object>
+
+  <object class="wxPanel" name="IDD_ERROR_LIST">
+    <size>276,88d</size>
+    <object class="wxButton" name="IDC_BT_CLOSE"><label>Close</label><pos>219,5d</pos><size>50,14d</size><default>1</default></object>
+    <object class="wxButton" name="IDC_BT_CLEAR"><label>Clear</label><pos>219,22d</pos><size>50,14d</size></object>
+    <object class="wxListCtrl" name="IDC_LC_ERROR_LIST"><pos>5,5d</pos><size>210,45d</size><style>wxLC_REPORT|wxLC_SINGLE_SEL|wxLC_NO_HEADER</style></object>
+    <object class="wxStaticText" name="IDC_SPLITER_LOG_FRAME"><label></label><pos>35,73d</pos><size>220,8d</size><style>wxST_NO_AUTORESIZE</style><hidden>1</hidden></object>
+  </object>
+
+  <object class="wxPanel" name="IDD_ALL_FRAMES_BBOX">
+    <size>186,51d</size>
+    <object class="wxTextCtrl" name="IDC_TB_COLWIDTH"><pos>50,20d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxTextCtrl" name="IDC_TB_COLHEIGHT"><pos>95,20d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxTextCtrl" name="IDC_TB_COLLENGTH"><pos>140,20d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxTextCtrl" name="IDC_TB_COLPOSX"><pos>50,35d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxTextCtrl" name="IDC_TB_COLPOSY"><pos>95,35d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxTextCtrl" name="IDC_TB_COLPOSZ"><pos>140,35d</pos><size>40,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText" name="IDC_LB_WHL"><label>W/H/L </label><pos>5,20d</pos><size>40,11d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_LB_XYZ"><label>X/Y/Z </label><pos>5,35d</pos><size>40,11d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxButton" name="IDC_BT_CALC_ALLFRAMES_BBOX"><label>&amp;Recalculate</label><pos>109,5d</pos><size>71,12d</size></object>
+  </object>
+
+  <object class="wxPanel" name="IDD_BONE">
+    <size>186,55d</size>
+    <object class="wxStaticText" name="IDC_LB_XYZ"><label>X/Y/Z </label><pos>5,20d</pos><size>40,11d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_LB_HPB"><label>H/P/B </label><pos>5,35d</pos><size>40,11d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_LB_BONENAME_LABEL"><label>Name: </label><pos>5,5d</pos><size>45,11d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_LB_BONE_NAME"><label></label><pos>55,5d</pos><size>125,11d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_LB_POSX"><label></label><pos>50,20d</pos><size>40,11d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_LB_POSY"><label></label><pos>95,20d</pos><size>40,11d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_LB_POSZ"><label></label><pos>140,20d</pos><size>40,11d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_LB_HEADING"><label></label><pos>50,35d</pos><size>40,11d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_LB_PITCH"><label></label><pos>95,35d</pos><size>40,11d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_LB_BANKING"><label></label><pos>140,35d</pos><size>40,11d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
+  </object>
+
+  <object class="wxMenuBar" name="IDR_MAINFRAME">
+    <object class="wxMenu"><label>&amp;File</label>
+      <object class="wxMenuItem" name="wxID_NEW"><label>&amp;New</label><accel>Ctrl+N</accel><help>Create a new document</help></object>
+      <object class="wxMenuItem" name="wxID_OPEN"><label>&amp;Open...</label><accel>Ctrl+O</accel><help>Open an existing document</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_FILE_SAVEMI"><label>&amp;Save...</label><accel>Ctrl+S</accel><help>Save the active document</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_FILE_CREATE_TEXTURE"><label>Create &amp;Texture...</label><accel>Ctrl+Shift+T</accel><help>Create texture (Ctrl+Shift+T)</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_FILE_MRU_FILE1"><label>Recent File</label><help>Open this document</help><enabled>0</enabled></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="wxID_EXIT"><label>E&amp;xit</label><accel>Alt+F4</accel><help>Quit the application; prompts to save documents</help></object>
+    </object>
+    <object class="wxMenu"><label>&amp;Convert</label><object class="wxMenuItem" name="ID_IMPORT_CONVERT"><label>&amp;Convert</label><help>Convert ascii lists into binary format</help></object></object>
+    <object class="wxMenu"><label>&amp;View</label>
+      <object class="wxMenuItem" name="ID_VIEW_TREEVIEW"><label>&amp;Show Tree</label><accel>Alt+~</accel><help>Show or hide the model instance tree view</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_TOOLBAR"><label>&amp;Toolbar</label><accel>Alt+1</accel><help>Show or hide the toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_ERRORLIST"><label>&amp;Show Log</label><accel>Alt+2</accel><help>Show or hide the log list</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_STATUS_BAR"><label>&amp;Status Bar</label><accel>Alt+3</accel><help>Show or hide the status bar</help></object>
+    </object>
+    <object class="wxMenu"><label>&amp;Help</label>
+      <object class="wxMenuItem" name="ID_HELP_FINDER"><label>&amp;Help Topics</label><help>List Help topics</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="wxID_ABOUT"><label>&amp;About SeriousSkaStudio...</label><help>Display program information</help></object>
+    </object>
+  </object>
+
+  <object class="wxMenuBar" name="IDR_SERIOUTYPE">
+    <object class="wxMenu"><label>&amp;File</label>
+      <object class="wxMenuItem" name="wxID_NEW"><label>&amp;New</label><accel>Ctrl+N</accel><help>Create a new document</help></object>
+      <object class="wxMenuItem" name="wxID_OPEN"><label>&amp;Open...</label><accel>Ctrl+O</accel><help>Open an existing document</help></object>
+      <object class="wxMenuItem" name="wxID_CLOSE"><label>&amp;Close</label><accel>Ctrl+F4</accel><help>Close the active document</help></object>
+      <object class="wxMenuItem" name="ID_FILE_SAVEMI"><label>&amp;Save</label><accel>Ctrl+S</accel><help>Save the active document</help></object>
+      <object class="wxMenuItem" name="ID_FILE_SAVEMI_AS"><label>Save &amp;As...</label><accel>Ctrl+Shift+S</accel><help>Save the active document with a new name (Ctrl+Shift+S)</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_FILE_CREATE_TEXTURE"><label>Create &amp;Texture...</label><accel>Ctrl+Shift+T</accel><help>Create texture (Ctrl+Shift+T)</help></object>
+      <object class="wxMenuItem" name="ID_FILE_RECREATETEXTURE"><label>&amp;Recreate Texture ...</label><accel>Alt+R</accel><help>Recreate texture (Alt+R)</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_FILE_MRU_FILE1"><label>Recent File</label><help>Open this document</help><enabled>0</enabled></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="wxID_EXIT"><label>E&amp;xit</label><accel>Alt+F4</accel><help>Quit the application; prompts to save documents</help></object>
+    </object>
+    <object class="wxMenu"><label>&amp;Convert</label><object class="wxMenuItem" name="ID_IMPORT_CONVERT"><label>&amp;Convert</label><help>Convert ascii lists into binary format</help></object></object>
+    <object class="wxMenu"><label>&amp;View</label>
+      <object class="wxMenuItem" name="ID_VIEW_TREEVIEW"><label>&amp;Show Tree</label><accel>Alt+~</accel><help>Show or hide the model instance tree view</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_TOOLBAR"><label>&amp;Toolbar</label><accel>Alt+1</accel><help>Show or hide the toolbar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_ERRORLIST"><label>&amp;Show Log</label><accel>Alt+2</accel><help>Show or hide the log list</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_STATUS_BAR"><label>&amp;Status Bar</label><accel>Alt+3</accel><help>Show or hide the status bar</help></object>
+    </object>
+    <object class="wxMenu"><label>&amp;Window</label>
+      <object class="wxMenuItem" name="ID_WINDOW_NEW"><label>&amp;New Window</label><help>Open another window for the active document</help><enabled>0</enabled></object>
+      <object class="wxMenuItem" name="ID_WINDOW_CASCADE"><label>&amp;Cascade</label><help>Arrange windows so they overlap</help></object>
+      <object class="wxMenuItem" name="ID_WINDOW_TILE_HORZ"><label>&amp;Tile</label><help>Arrange windows as non-overlapping tiles</help></object>
+      <object class="wxMenuItem" name="ID_WINDOW_ARRANGE"><label>&amp;Arrange Icons</label><help>Arrange icons at the bottom of the window</help></object>
+    </object>
+    <object class="wxMenu"><label>&amp;Help</label>
+      <object class="wxMenuItem" name="ID_HELP_FINDER"><label>&amp;Help Topics</label><help>List Help topics</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="wxID_ABOUT"><label>&amp;About SeriousSkaStudio...</label><help>Display program information</help></object>
+    </object>
+  </object>
+
+  <object class="wxMenuBar" name="IDR_POPUP_MENU">
+    <object class="wxMenu"><label>Model instance</label>
+      <object class="wxMenuItem" name="ID_ADD_MESHLIST"><label>Add mesh list</label><help>Create new mesh list</help></object>
+      <object class="wxMenuItem" name="ID_ADD_SKELETONLIST"><label>Add skeleton list</label><help>Create new skeleton list</help></object>
+      <object class="wxMenuItem" name="ID_ADD_ANIMSET"><label>Add animset list</label><help>Create new anim set</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_ADD_CHILD_MODEL_INSTANCE"><label>Add child</label><help>Add child</help></object>
+      <object class="wxMenuItem" name="ID_MODELINSTANCE_SAVEWITHOFFSET"><label>Save in own file</label><help>Save the active model instance in separate file (Includes offset)</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_ADD_MESHLOD"><label>Add mesh</label><help>Add mesh</help></object>
+      <object class="wxMenuItem" name="ID_ADD_SKELETONLOD"><label>Add skeleton</label><help>Add skeleton</help></object>
+      <object class="wxMenuItem" name="ID_ADD_ANIMATION"><label>Add animation</label><help>Add animation</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_ADD_TEXTURE"><label>Add Texture</label><help>Add texture</help></object>
+      <object class="wxMenuItem" name="ID_CREATE_ADD_TEXTURE"><label>Create and add texture</label><help>Create and add texture</help></object>
+      <object class="wxMenuItem" name="ID_ADD_TEXTURE_SPECULAR"><label>Add specular texture</label><help>Browse specular texture </help></object>
+      <object class="wxMenuItem" name="ID_ADD_TEXTURE_REFLECTION"><label>Add reflection texture</label><help>Browse reflection texture</help></object>
+      <object class="wxMenuItem" name="ID_ADD_TEXTURE_BUMP"><label>Add bump texture</label><help>Browse bump bexture </help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_ADD_COLISIONBOX"><label>Add colision box</label><help>Add colision box</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_DELETESELECTED"><label>Delete</label><help>Delete selected item</help></object>
+    </object>
+    <object class="wxMenu"><label>Mesh list</label>
+      <object class="wxMenuItem" name="ID_ADD_MESHLOD"><label>Add mesh</label><help>Add mesh</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_CONVERT_SELECTED"><label>Convert</label><help>Convert from ascii format to binary</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_ADD_TEXTURE"><label>Add Texture</label><help>Add texture</help></object>
+      <object class="wxMenuItem" name="ID_CREATE_ADD_TEXTURE"><label>Create and add texture</label><help>Create and add texture</help></object>
+      <object class="wxMenuItem" name="ID_ADD_TEXTURE_SPECULAR"><label>Add specular texture</label><help>Browse specular texture </help></object>
+      <object class="wxMenuItem" name="ID_ADD_TEXTURE_REFLECTION"><label>Add reflection texture</label><help>Browse reflection texture</help></object>
+      <object class="wxMenuItem" name="ID_ADD_TEXTURE_BUMP"><label>Add bump texture</label><help>Browse bump bexture </help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_DELETESELECTED"><label>Delete</label><help>Delete selected item</help></object>
+    </object>
+    <object class="wxMenu"><label>Skeleton list</label>
+      <object class="wxMenuItem" name="ID_ADD_SKELETONLOD"><label>Add skeleton</label><help>Add skeleton</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_CONVERT_SELECTED"><label>Convert</label><help>Convert from ascii format to binary</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_DELETESELECTED"><label>Delete</label><help>Delete selected item</help></object>
+    </object>
+    <object class="wxMenu"><label>AnimSet</label>
+      <object class="wxMenuItem" name="ID_ADD_ANIMATION"><label>Add animation</label><help>Add animation</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_CONVERT_SELECTED"><label>Convert</label><help>Convert from ascii format to binary</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_DELETESELECTED"><label>Delete</label><help>Delete selected item</help></object>
+    </object>
+    <object class="wxMenu"><label>Texture</label>
+      <object class="wxMenuItem" name="ID_RELOAD_TEXTURE"><label>Reload</label><help>Reload texture</help></object>
+      <object class="wxMenuItem" name="ID_RECREATE_TEXTURE"><label>Recreate</label><help>Recreate texture</help></object>
+      <object class="wxMenuItem" name="ID_BROWSE_TEXTURE"><label>Browse</label><help>Browse texture</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_DELETESELECTED"><label>Delete</label><help>Delete selected item</help></object>
+    </object>
+    <object class="wxMenu"><label>Colision</label>
+      <object class="wxMenuItem" name="ID_RESET_COLISIONBOX"><label>Reset</label><help>Reset colision box</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_DELETESELECTED"><label>Delete</label><help>Delete selected item</help></object>
+    </object>
+    <object class="wxMenu"><label>All frames bbox</label>
+      <object class="wxMenuItem" name="ID_ALL_FRAMES_RECALC"><label>Recalculate</label><help>Recalculate all frames bbox</help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_DELETESELECTED"><label>Delete</label><help>Delete selected item</help></object>
+    </object>
+    <object class="wxMenu"><label>Mesh</label>
+      <object class="wxMenuItem" name="ID_ADD_TEXTURE"><label>Add Texture</label><help>Add texture</help></object>
+      <object class="wxMenuItem" name="ID_CREATE_ADD_TEXTURE"><label>Create and add texture</label><help>Create and add texture</help></object>
+      <object class="wxMenuItem" name="ID_ADD_TEXTURE_SPECULAR"><label>Add specular texture</label><help>Browse specular texture </help></object>
+      <object class="wxMenuItem" name="ID_ADD_TEXTURE_REFLECTION"><label>Add reflection texture</label><help>Browse reflection texture</help></object>
+      <object class="wxMenuItem" name="ID_ADD_TEXTURE_BUMP"><label>Add bump texture</label><help>Browse bump bexture </help></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_DELETESELECTED"><label>Delete</label><help>Delete selected item</help></object>
+    </object>
+    <object class="wxMenu"><label>Animation</label>
+      <object class="wxMenuItem" name="ID_ANIMATION_PLAY"><label>Play</label></object>
+      <object class="separator"/>
+      <object class="wxMenuItem" name="ID_DELETESELECTED"><label>Delete</label><help>Delete selected item</help></object>
+    </object>
+    <object class="wxMenu"><label>Empty</label>
+      <object class="wxMenuItem" name="ID_DELETESELECTED"><label>Delete</label><help>Delete selected item</help></object>
+    </object>
+  </object>
+
+  <object class="wxAuiToolBar" name="IDR_MAINFRAME_TOOLBAR">
+    <style>wxAUI_TB_DEFAULT_STYLE|wxAUI_TB_HORZ_LAYOUT</style>
+    <object class="tool" name="wxID_NEW"><label>New</label><bitmap>memory:SeriousSkaStudio/IDR_MAINFRAME_0.png</bitmap><tooltip>New</tooltip><longhelp>Create a new document</longhelp></object>
+    <object class="tool" name="wxID_OPEN"><label>Open</label><bitmap>memory:SeriousSkaStudio/IDR_MAINFRAME_1.png</bitmap><tooltip>Open</tooltip><longhelp>Open an existing document</longhelp></object>
+    <object class="tool" name="ID_FILE_SAVEMI"><label>Save</label><bitmap>memory:SeriousSkaStudio/IDR_MAINFRAME_2.png</bitmap><tooltip>Save</tooltip><longhelp>Save the active document</longhelp></object>
+    <object class="separator"/>
+    <object class="tool" name="wxID_ABOUT"><label>About</label><bitmap>memory:SeriousSkaStudio/IDR_MAINFRAME_3.png</bitmap><tooltip>About</tooltip><longhelp>Display program information</longhelp></object>
+    <object class="tool" name="ID_CONTEXT_HELP"><label>Help</label><bitmap>memory:SeriousSkaStudio/IDR_MAINFRAME_4.png</bitmap><tooltip>Help</tooltip><longhelp>Display help </longhelp></object>
+  </object>
+
+  <object class="wxAuiToolBar" name="IDR_NAVIGATION_TOOLBAR">
+    <style>wxAUI_TB_DEFAULT_STYLE|wxAUI_TB_HORZ_LAYOUT</style>
+    <object class="tool" name="ID_RESET_VIEW"><label>Reset view (A)</label><bitmap>memory:SeriousSkaStudio/IDR_NAVIGATION_0.png</bitmap><tooltip>Reset view (A)</tooltip><longhelp>Reset view</longhelp></object>
+    <object class="tool" name="ID_SHOW_WIREFRAME"><label>Show wireframe (Ctrl+W)</label><bitmap>memory:SeriousSkaStudio/IDR_NAVIGATION_1.png</bitmap><tooltip>Show wireframe (Ctrl+W)</tooltip><longhelp>Show wireframe</longhelp></object>
+    <object class="separator"/>
+    <object class="tool" name="ID_SHOW_SKELETON"><label>Show skeleton (Ctrl+E)</label><bitmap>memory:SeriousSkaStudio/IDR_NAVIGATION_2.png</bitmap><tooltip>Show skeleton (Ctrl+E)</tooltip><longhelp>Show skeleton</longhelp></object>
+    <object class="tool" name="ID_SHOW_ACTIVE_SKELETON"><label>Show active skeleton (Ctrl+Shift+E)</label><bitmap>memory:SeriousSkaStudio/IDR_NAVIGATION_3.png</bitmap><tooltip>Show active skeleton (Ctrl+Shift+E)</tooltip><longhelp>Show active skeleton</longhelp></object>
+    <object class="tool" name="ID_SHOW_TEXTURE"><label>Show texture (Ctrl+T)</label><bitmap>memory:SeriousSkaStudio/IDR_NAVIGATION_4.png</bitmap><tooltip>Show texture (Ctrl+T)</tooltip><longhelp>Show texture</longhelp></object>
+    <object class="tool" name="ID_SHOW_GROUND"><label>Show ground (Ctrl+F)</label><bitmap>memory:SeriousSkaStudio/IDR_NAVIGATION_5.png</bitmap><tooltip>Show ground (Ctrl+F)</tooltip><longhelp>Show ground</longhelp></object>
+    <object class="tool" name="ID_SHOW_NORMALS"><label>Show normals (Ctrl+R)</label><bitmap>memory:SeriousSkaStudio/IDR_NAVIGATION_6.png</bitmap><tooltip>Show normals (Ctrl+R)</tooltip><longhelp>Show normals</longhelp></object>
+    <object class="tool" name="ID_AUTO_MIPING"><label>Auto mips (Ctrl+M)</label><bitmap>memory:SeriousSkaStudio/IDR_NAVIGATION_7.png</bitmap><tooltip>Auto mips (Ctrl+M)</tooltip><longhelp>Auto mip modeling</longhelp></object>
+    <object class="tool" name="ID_SHOW_COLISION"><label>Collision box (Ctrl+C)</label><bitmap>memory:SeriousSkaStudio/IDR_NAVIGATION_8.png</bitmap><tooltip>Collision box (Ctrl+C)</tooltip><longhelp>Show collision box</longhelp></object>
+    <object class="tool" name="ID_SHOW_ALL_FRAMES_BBOX"><label>All frames BBox (Ctrl+Shift+C)</label><bitmap>memory:SeriousSkaStudio/IDR_NAVIGATION_9.png</bitmap><tooltip>All frames BBox (Ctrl+Shift+C)</tooltip><longhelp>Show all frames bounding box</longhelp></object>
+    <object class="tool" name="ID_SHOW_ANIM_QUEUE"><label>Anim queue (Ctrl+Q)</label><bitmap>memory:SeriousSkaStudio/IDR_NAVIGATION_10.png</bitmap><tooltip>Anim queue (Ctrl+Q)</tooltip><longhelp>Show anim queue</longhelp></object>
+    <object class="separator"/>
+    <object class="tool" name="ID_ANIM_LOOP"><label>Anim loop</label><bitmap>memory:SeriousSkaStudio/IDR_NAVIGATION_11.png</bitmap><tooltip>Anim loop</tooltip><longhelp>Animation loop when playing</longhelp></object>
+    <object class="tool" name="ID_ANIM_PAUSE"><label>Pause (Enter)</label><bitmap>memory:SeriousSkaStudio/IDR_NAVIGATION_12.png</bitmap><tooltip>Pause (Enter)</tooltip><longhelp>Pause animation</longhelp></object>
+    <object class="tool" name="ID_ANIM_STOP"><label>Stop animations (Esc)</label><bitmap>memory:SeriousSkaStudio/IDR_NAVIGATION_13.png</bitmap><tooltip>Stop animations (Esc)</tooltip><longhelp>Stop all animations</longhelp></object>
+    <object class="tool" name="ID_ANIM_SYNC"><label>Sync anims</label><bitmap>memory:SeriousSkaStudio/IDR_NAVIGATION_14.png</bitmap><tooltip>Sync anims</tooltip><longhelp>Sync all animations</longhelp></object>
+    <object class="separator"/>
+    <object class="tool" name="ID_SHOW_LIGHTS"><label>Show lights (Ctrl+D)</label><bitmap>memory:SeriousSkaStudio/IDR_NAVIGATION_15.png</bitmap><tooltip>Show lights (Ctrl+D)</tooltip><longhelp>Show lights</longhelp></object>
+    <object class="tool" name="ID_CHANGE_AMBIENTCOLOR"><label>Ambient color (Ctrl+A)</label><bitmap>memory:SeriousSkaStudio/IDR_NAVIGATION_16.png</bitmap><tooltip>Ambient color (Ctrl+A)</tooltip><longhelp>Change ambient color </longhelp></object>
+    <object class="tool" name="ID_CHANGE_LIGHTCOLOR"><label>Change light color (Ctrl + Shift + A)</label><bitmap>memory:SeriousSkaStudio/IDR_NAVIGATION_17.png</bitmap><tooltip>Change light color (Ctrl + Shift + A)</tooltip><longhelp>Change light color</longhelp></object>
+    <object class="separator"/>
+    <object class="tool" name="ID_MI_STRETCH"><label>Set model stretch</label><bitmap>memory:SeriousSkaStudio/IDR_NAVIGATION_18.png</bitmap><tooltip>Set model stretch</tooltip><longhelp>Set model stretch</longhelp></object>
+  </object>
+
+  <object class="wxAuiToolBar" name="IDR_MANAGE_TOOLBAR">
+    <style>wxAUI_TB_DEFAULT_STYLE|wxAUI_TB_HORZ_LAYOUT</style>
+    <object class="tool" name="ID_ADD_MESHLIST"><label>New mesh list</label><bitmap>memory:SeriousSkaStudio/IDR_MANAGE_0.png</bitmap><tooltip>New mesh list</tooltip><longhelp>Create new mesh list</longhelp></object>
+    <object class="tool" name="ID_ADD_SKELETONLIST"><label>New skeleton list</label><bitmap>memory:SeriousSkaStudio/IDR_MANAGE_1.png</bitmap><tooltip>New skeleton list</tooltip><longhelp>Create new skeleton list</longhelp></object>
+    <object class="tool" name="ID_ADD_ANIMSET"><label>New anim set</label><bitmap>memory:SeriousSkaStudio/IDR_MANAGE_2.png</bitmap><tooltip>New anim set</tooltip><longhelp>Create new anim set</longhelp></object>
+    <object class="separator"/>
+    <object class="tool" name="ID_ADD_CHILD_MODEL_INSTANCE"><label>Add child</label><bitmap>memory:SeriousSkaStudio/IDR_MANAGE_3.png</bitmap><tooltip>Add child</tooltip><longhelp>Add child</longhelp></object>
+    <object class="tool" name="ID_ADD_MESHLOD"><label>Add mesh</label><bitmap>memory:SeriousSkaStudio/IDR_MANAGE_4.png</bitmap><tooltip>Add mesh</tooltip><longhelp>Add mesh</longhelp></object>
+    <object class="tool" name="ID_ADD_SKELETONLOD"><label>Add skeleton</label><bitmap>memory:SeriousSkaStudio/IDR_MANAGE_5.png</bitmap><tooltip>Add skeleton</tooltip><longhelp>Add skeleton</longhelp></object>
+    <object class="tool" name="ID_ADD_ANIMATION"><label>Add animation</label><bitmap>memory:SeriousSkaStudio/IDR_MANAGE_6.png</bitmap><tooltip>Add animation</tooltip><longhelp>Add animation</longhelp></object>
+    <object class="tool" name="ID_ADD_TEXTURE"><label>Add texture</label><bitmap>memory:SeriousSkaStudio/IDR_MANAGE_7.png</bitmap><tooltip>Add texture</tooltip><longhelp>Add texture</longhelp></object>
+    <object class="tool" name="ID_CREATE_ADD_TEXTURE"><label>Create and add texture</label><bitmap>memory:SeriousSkaStudio/IDR_MANAGE_8.png</bitmap><tooltip>Create and add texture</tooltip><longhelp>Create and add texture</longhelp></object>
+    <object class="tool" name="ID_ADD_TEXTURE_SPECULAR"><label>Browse specular texture</label><bitmap>memory:SeriousSkaStudio/IDR_MANAGE_9.png</bitmap><tooltip>Browse specular texture</tooltip><longhelp>Browse specular texture </longhelp></object>
+    <object class="tool" name="ID_ADD_TEXTURE_REFLECTION"><label>Browse reflection texture</label><bitmap>memory:SeriousSkaStudio/IDR_MANAGE_10.png</bitmap><tooltip>Browse reflection texture</tooltip><longhelp>Browse reflection texture</longhelp></object>
+    <object class="tool" name="ID_ADD_TEXTURE_BUMP"><label>Browse bump bexture</label><bitmap>memory:SeriousSkaStudio/IDR_MANAGE_11.png</bitmap><tooltip>Browse bump bexture</tooltip><longhelp>Browse bump bexture </longhelp></object>
+    <object class="tool" name="ID_ADD_COLISIONBOX"><label>Add colision box</label><bitmap>memory:SeriousSkaStudio/IDR_MANAGE_12.png</bitmap><tooltip>Add colision box</tooltip><longhelp>Add colision box</longhelp></object>
+    <object class="separator"/>
+    <object class="tool" name="ID_DELETESELECTED"><label>Delete</label><bitmap>memory:SeriousSkaStudio/IDR_MANAGE_13.png</bitmap><tooltip>Delete</tooltip><longhelp>Delete selected item</longhelp></object>
+  </object>
+
+  <object class="se1Accelerators" name="IDR_MAINFRAME_ACCEL">
+    <accel key="Alt+1">ID_VIEW_TOOLBAR</accel>
+    <accel key="Alt+2">ID_VIEW_ERRORLIST</accel>
+    <accel key="Alt+3">ID_VIEW_STATUS_BAR</accel>
+    <accel key="A">ID_RESET_VIEW</accel>
+    <accel key="Ctrl+A">ID_CHANGE_AMBIENTCOLOR</accel>
+    <accel key="Ctrl+Shift+A">ID_CHANGE_LIGHTCOLOR</accel>
+    <accel key="Ctrl+C">ID_SHOW_COLISION</accel>
+    <accel key="Ctrl+Shift+C">ID_SHOW_ALL_FRAMES_BBOX</accel>
+    <accel key="Ctrl+D">ID_SHOW_LIGHTS</accel>
+    <accel key="Ctrl+E">ID_SHOW_SKELETON</accel>
+    <accel key="Ctrl+Shift+E">ID_SHOW_ACTIVE_SKELETON</accel>
+    <accel key="Ctrl+F">ID_SHOW_GROUND</accel>
+    <accel key="L">ID_CHANGE_LIGHTCOLOR</accel>
+    <accel key="Ctrl+L">ID_SHOW_LIGHTS</accel>
+    <accel key="Ctrl+M">ID_AUTO_MIPING</accel>
+    <accel key="Ctrl+N">wxID_NEW</accel>
+    <accel key="Ctrl+O">wxID_OPEN</accel>
+    <accel key="Ctrl+Q">ID_SHOW_ANIM_QUEUE</accel>
+    <accel key="Ctrl+R">ID_SHOW_NORMALS</accel>
+    <accel key="Alt+R">ID_FILE_RECREATETEXTURE</accel>
+    <accel key="Ctrl+S">ID_FILE_SAVEMI</accel>
+    <accel key="Ctrl+Shift+S">ID_FILE_SAVEMI_AS</accel>
+    <accel key="Ctrl+T">ID_SHOW_TEXTURE</accel>
+    <accel key="Ctrl+Shift+T">ID_FILE_CREATE_TEXTURE</accel>
+    <accel key="Back">ID_RESET_VIEW</accel>
+    <accel key="Down">ID_VK_DOWN</accel>
+    <accel key="Esc">ID_VK_ESCAPE</accel>
+    <accel key="F1">ID_HELP</accel>
+    <accel key="Shift+F1">ID_CONTEXT_HELP</accel>
+    <accel key="F6">ID_NEXT_PANE</accel>
+    <accel key="Shift+F6">ID_PREV_PANE</accel>
+    <accel key="Ctrl+Insert">wxID_COPY</accel>
+    <accel key="Shift+Insert">wxID_PASTE</accel>
+    <accel key="Ctrl+Left">ID_VK_LEFT_WITH_CTRL</accel>
+    <accel key="Shift+Left">ID_VK_LEFT</accel>
+    <accel key="Enter">ID_ANIM_PAUSE</accel>
+    <accel key="Ctrl+Right">ID_VK_RIGHT_WITH_CTRL</accel>
+    <accel key="Shift+Right">ID_VK_RIGHT</accel>
+    <accel key="Up">ID_VK_UP</accel>
+    <accel key="Ctrl+W">ID_SHOW_WIREFRAME</accel>
+    <accel key="Ctrl+X">wxID_CUT</accel>
+    <accel key="Ctrl+Z">wxID_UNDO</accel>
+    <accel key="Alt+`">ID_VIEW_TREEVIEW</accel>
+  </object>
+</resource>

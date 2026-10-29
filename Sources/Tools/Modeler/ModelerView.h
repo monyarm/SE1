@@ -18,7 +18,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 #ifndef MODELERVIEW_H
 #define MODELERVIEW_H 1
-extern BOOL MyChooseColor( COLORREF &clrNewColor, wxWindow &wndOwner);
 class CMainFrame;
 
 #define STATUS_LINE_PANE 0

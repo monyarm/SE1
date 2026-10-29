@@ -62,7 +62,7 @@ config.
 | Content | Community-mod support | `tx00100xt/SeriousSamClassic` | Packaged support for Xplus and Alpha Remake |
 
 The editors (in `Sources/Tools/`, being ported from MFC to wxWidgets on
-`Tools/EditorKit`; RCon and the Modeler are done), the build system, CI and packaging come from the
+`Tools/EditorKit`; RCon, the Modeler and SeriousSkaStudio are done), the build system, CI and packaging come from the
 base and aren't listed as features. [`AGENTS.md`](../AGENTS.md) covers the build path, and
 [`TODO.md`](TODO.md) the tool and packaging work still to do.
 

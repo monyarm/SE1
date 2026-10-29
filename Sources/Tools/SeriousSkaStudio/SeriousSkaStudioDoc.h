@@ -26,12 +26,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include <Engine/Base/Serial.h>
 
-class CSeriousSkaStudioDoc : public CDocument
+class CSeriousSkaStudioDoc : public CEdDocument
 {
-protected: // create from serialization only
+public:
 	CSeriousSkaStudioDoc();
-	DECLARE_DYNCREATE(CSeriousSkaStudioDoc)
-
 // Attributes
 public:
   CModelInstance  *m_ModelInstance;
@@ -63,38 +61,19 @@ public:
   void SetTimerForDocument();
   // set flag that this document has changed and need to be saved
   void MarkAsChanged();
+  void SetModifiedFlag(BOOL bModified = TRUE) override;
   INDEX BeforeDocumentClose();
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CSeriousSkaStudioDoc)
-	public:
-	virtual BOOL OnNewDocument();
-	virtual BOOL OnOpenDocument(LPCTSTR lpszPathName);
-  virtual void Serialize(CArchive& ar);
-	virtual void OnCloseDocument();
-	//}}AFX_VIRTUAL
-
-// Implementation
-public:
+  // drops the model instance (the document is closing)
+  void OnCloseDocument();
 	virtual ~CSeriousSkaStudioDoc();
-#ifdef _DEBUG
-	virtual void AssertValid() const;
-	virtual void Dump(CDumpContext& dc) const;
-#endif
 
-protected:
-
-// Generated message map functions
-protected:
-	//{{AFX_MSG(CSeriousSkaStudioDoc)
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////
-
-//{{AFX_INSERT_LOCATION}}
 // Microsoft Visual C++ will insert additional declarations immediately before the previous line.
 
 #endif // !defined(AFX_SERIOUSSKASTUDIODOC_H__ADB1B81A_7B4C_4335_81F4_E9D1E51B7C68__INCLUDED_)

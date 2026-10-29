@@ -31,15 +31,15 @@ public:
 
 // Dialog Data
 	CComboBox	m_ctrlGfxApi;
-	CColoredButton	m_colorDefaultAmbientColor;
-	CColoredButton	m_MappingWinBcgColor;
+	CEdColoredButton	m_colorDefaultAmbientColor;
+	CEdColoredButton	m_MappingWinBcgColor;
 	CButton	m_OkButton;
 	CComboBox	m_ComboWinBcgTexture;
-	CColoredButton	m_MappingPaper;
-	CColoredButton	m_ModelPaper;
-	CColoredButton	m_ModelInk;
-	CColoredButton	m_MappingInactiveInk;
-	CColoredButton	m_MappingActiveInk;
+	CEdColoredButton	m_MappingPaper;
+	CEdColoredButton	m_ModelPaper;
+	CEdColoredButton	m_ModelInk;
+	CEdColoredButton	m_MappingInactiveInk;
+	CEdColoredButton	m_MappingActiveInk;
 	BOOL	m_AllwaysLamp;
 	BOOL	m_PrefsCopy;
 	BOOL	m_AutoMaximize;

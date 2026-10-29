@@ -53,6 +53,40 @@ void *CEdCtrl::GetItemDataPtr(int iItem) const
   return Items() != NULL && iItem >= 0 && iItem < (int)Items()->GetCount() ? Items()->GetClientData(iItem) : NULL;
 }
 
+static int FindItem(wxItemContainer *pic, int iStart, const char *str, bool bExact)
+{
+  if (pic == NULL || str == NULL) return -1;
+  const wxString strFind = EdWx(str).Lower();
+  const int ct = (int)pic->GetCount();
+  for (int i = 0; i < ct; i++) {
+    const int iItem = (iStart + 1 + i) % ct;
+    const wxString strItem = pic->GetString(iItem).Lower();
+    if (bExact ? strItem == strFind : strItem.StartsWith(strFind)) return iItem;
+  }
+  return -1;
+}
+
+int CEdCtrl::FindStringExact(int iStart, const char *str) const { return FindItem(Items(), iStart, str, true); }
+
+int CEdCtrl::SelectString(int iStart, const char *str)
+{
+  const int iItem = FindItem(Items(), iStart, str, false);
+  if (iItem >= 0) SetCurSel(iItem);
+  return iItem;
+}
+
+CTString CEdCtrl::GetLBText(int iItem) const
+{
+  if (Items() == NULL || iItem < 0 || iItem >= (int)Items()->GetCount()) return "";
+  return EdCT(Items()->GetString(iItem));
+}
+
+CTString CEdCtrl::GetWindowText(void) const
+{
+  if (wxTextEntry *pte = dynamic_cast<wxTextEntry *>(m_hWnd)) return EdCT(pte->GetValue());
+  return m_hWnd != NULL ? EdCT(m_hWnd->GetLabel()) : CTString("");
+}
+
 int CEdCtrl::GetPos(void) const
 {
   if (wxSlider *psl = wxDynamicCast(m_hWnd, wxSlider)) return psl->GetValue();

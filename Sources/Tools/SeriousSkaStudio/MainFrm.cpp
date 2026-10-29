@@ -13,299 +13,247 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "SeriousSkaStudio.h"
-#include "MainFrm.h"
-#include "resource.h"
-
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
-
-#define LOAD_BAR_STATE( WName, HName, bar, dx, dy)                                      \
-	bar.m_Size.cx = (AfxGetApp()->GetProfileInt(_T("General"),_T(WName),dx));             \
-	bar.m_Size.cy = (AfxGetApp()->GetProfileInt(_T("General"),_T(HName),dy));             \
-  bar.CalcDynamicLayout(0, LM_HORZDOCK)
-
-#define SAVE_BAR_STATE( WName, HName, bar)                                              \
-  AfxGetApp()->WriteProfileInt( _T("General"),_T(WName), bar.m_Size.cx);                \
-	AfxGetApp()->WriteProfileInt( _T("General"),_T(HName), bar.m_Size.cy)
-
-#define STD_TREEVIEW_WIDTH 230
-#define STD_TREEVIEW_HEIGHT 550
-
-IMPLEMENT_DYNAMIC(CMainFrame, CMDIFrameWnd)
-
-BEGIN_MESSAGE_MAP(CMainFrame, CMDIFrameWnd)
-	//{{AFX_MSG_MAP(CMainFrame)
-	ON_WM_CREATE()
-	ON_WM_ACTIVATEAPP()
-	ON_COMMAND(ID_VIEW_TREEVIEW, OnViewTreeview)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_TREEVIEW, OnUpdateViewTreeview)
-	ON_WM_CLOSE()
-	ON_WM_SIZE()
-	ON_COMMAND(ID_VIEW_TOOLBAR, OnViewToolbar)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_TOOLBAR, OnUpdateViewToolbar)
-	ON_COMMAND(ID_FILE_CREATE_TEXTURE, OnFileCreateTexture)
-	ON_BN_CLICKED(IDC_BT_CLOSE, OnBtClose)
-	ON_BN_CLICKED(IDC_BT_CLEAR, OnBtClear)
-	ON_COMMAND(ID_VIEW_ERRORLIST, OnViewErrorlist)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_ERRORLIST, OnUpdateViewErrorlist)
-	//}}AFX_MSG_MAP
-	// Global help commands
-	ON_COMMAND(ID_HELP_FINDER, CMDIFrameWnd::OnHelpFinder)
-	ON_COMMAND(ID_HELP, CMDIFrameWnd::OnHelp)
-	ON_COMMAND(ID_CONTEXT_HELP, CMDIFrameWnd::OnContextHelp)
-	ON_COMMAND(ID_DEFAULT_HELP, CMDIFrameWnd::OnHelpFinder)
-END_MESSAGE_MAP()
-
-static UINT indicators[] =
-{
-  ID_STATUS_BAR_TEXT,
-	ID_SEPARATOR,
-	ID_INDICATOR_CAPS,
-	ID_INDICATOR_NUM,
-	ID_INDICATOR_SCRL,
-};
-
-#define STD_DRAGBAR_WIDTH  230
-#define STD_DRAGBAR_HEIGHT 230
-
-CMainFrame::CMainFrame()
-{
-}
-CMainFrame::~CMainFrame()
-{
-}
 
 BOOL _bApplicationActive = TRUE;
-void CMainFrame::OnActivateApp(BOOL bActive, DWORD hTask) 
+
+ED_BEGIN_COMMANDS(CMainFrame)
+	ED_COMMAND(ID_VIEW_TREEVIEW, OnViewTreeview)
+	ED_UPDATE(ID_VIEW_TREEVIEW, OnUpdateViewTreeview)
+	ED_COMMAND(ID_VIEW_TOOLBAR, OnViewToolbar)
+	ED_UPDATE(ID_VIEW_TOOLBAR, OnUpdateViewToolbar)
+	ED_COMMAND(ID_FILE_CREATE_TEXTURE, OnFileCreateTexture)
+	ED_COMMAND(IDC_BT_CLOSE, OnBtClose)
+	ED_COMMAND(IDC_BT_CLEAR, OnBtClear)
+	ED_COMMAND(ID_VIEW_ERRORLIST, OnViewErrorlist)
+	ED_UPDATE(ID_VIEW_ERRORLIST, OnUpdateViewErrorlist)
+	ED_COMMAND(ID_FILE_CLOSE, OnFileClose)
+	ED_UPDATE(ID_FILE_CLOSE, OnUpdateHasDocument)
+	ED_COMMAND(ID_WINDOW_CLOSE, OnFileClose)
+	ED_COMMAND(ID_APP_EXIT, OnAppExit)
+ED_END_COMMANDS()
+
+// a toolbar of the XRC as a pane of the top row
+static void AddBar(wxAuiManager &mgr, wxAuiToolBar *ptb, const char *strName)
 {
-  _bApplicationActive = bActive;
-	CMDIFrameWnd::OnActivateApp(bActive, hTask);
+  if (ptb == NULL) return;
+  mgr.AddPane(ptb, wxAuiPaneInfo().Name(strName).Caption(strName).ToolbarPane().Top().Row(0));
 }
 
-// create main frame
-int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
+CMainFrame::CMainFrame()
+  : wxFrame(NULL, wxID_ANY, "SeriousSkaStudio", wxDefaultPosition, wxSize(1280, 900))
 {
-  // set same styles for use with all toolbars
-  CRect rectDummy(0,0,0,0);
-  DWORD dwToolBarStyles = TBSTYLE_FLAT | WS_CHILD | WS_VISIBLE | CBRS_SIZE_DYNAMIC | 
-                          CBRS_TOP | CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_GRIPPER;
+  m_mgr.SetManagedWindow(this);
+  m_pNotebook = new wxAuiNotebook(this, wxID_ANY, wxDefaultPosition, wxDefaultSize,
+    wxAUI_NB_DEFAULT_STYLE|wxAUI_NB_CLOSE_ON_ACTIVE_TAB);
+  m_mgr.AddPane(m_pNotebook, wxAuiPaneInfo().Name("documents").CenterPane());
 
-  if (CMDIFrameWnd::OnCreate(lpCreateStruct) == -1)
-		return -1;
-  // subclass mdiclient
-  if (!m_wndMDIClient.SubclassWindow(m_hWndMDIClient)) {
-      TRACE ("Failed to subclass MDI client window\n");
-      return (-1);
-  }                                                       
-  // create toolbar IDR_MAINFRAME
-	if (!m_wndToolBar.CreateEx(this, TBSTYLE_FLAT, dwToolBarStyles, rectDummy, IDW_TOOLBAR_MAINFRAME) ||
-		!m_wndToolBar.LoadToolBar(IDR_MAINFRAME))
-	{
-		TRACE0("Failed to create toolbar\n");
-		return -1;      // fail to create
-	}
-  // create toolbar IDR_NAVIGATION
-  if( (!m_wndNavigationToolBar.CreateEx(this, TBSTYLE_FLAT, dwToolBarStyles, rectDummy,IDW_TOOLBAR_NAVIGATION)) ||
-		  (!m_wndNavigationToolBar.LoadToolBar(IDR_NAVIGATION)) )
-	{
-		TRACE0("Failed to create FX toolbar\n");
-		return -1;      // fail to create fx tool bar
-	}
-  // create toolbar IDR_MANAGE
-  if (!m_wndToolBarManage.CreateEx(this, TBSTYLE_FLAT, dwToolBarStyles, rectDummy,IDW_TOOLBAR_MANAGE) ||
-	!m_wndToolBarManage.LoadToolBar(IDR_MANAGE))
-  {
-	  TRACE0("Failed to create toolbar\n");
-	  return -1;      // fail to create
+  // the toolbars; the navigation bar's last tool is the model stretch's edit box
+  m_ctrlMIStretch = NULL;
+  m_wndToolBar = EdLoadToolBar(this, "IDR_MAINFRAME");
+  m_wndNavigationToolBar = EdLoadToolBar(this, "IDR_NAVIGATION", [this](wxAuiToolBar *ptb, const char *strId) -> wxControl * {
+    if (strcmp(strId, "ID_MI_STRETCH") == 0) {
+      return m_ctrlMIStretch = new wxTextCtrl(ptb, EdCommandId(strId), "1", wxDefaultPosition,
+                                              ptb->FromDIP(wxSize(40, -1)), wxTE_PROCESS_ENTER);
+    }
+    return NULL;
+  });
+  m_wndToolBarManage = EdLoadToolBar(this, "IDR_MANAGE");
+  AddBar(m_mgr, m_wndToolBar, "Main");
+  AddBar(m_mgr, m_wndNavigationToolBar, "Navigation");
+  AddBar(m_mgr, m_wndToolBarManage, "Manage");
+
+  // the tree bar and the log
+  theApp.m_dlgBarTreeView = new CDlgBarTreeView(this);
+  m_mgr.AddPane(theApp.m_dlgBarTreeView, wxAuiPaneInfo().Name("treeview").Caption("Tree view")
+    .Left().Layer(1).BestSize(FromDIP(wxSize(300, 600))).MinSize(FromDIP(wxSize(200, 300))).CloseButton(true));
+  m_pdlgErrorList = wxXmlResource::Get()->LoadPanel(this, "IDD_ERROR_LIST");
+  m_plcErrorList = m_pdlgErrorList != NULL ? XRCCTRL(*m_pdlgErrorList, "IDC_LC_ERROR_LIST", wxListCtrl) : NULL;
+  if (m_plcErrorList != NULL) {
+    m_plcErrorList->InsertColumn(0, "Error");
+    m_plcErrorList->SetSmallImages(CDlgBarTreeView::GetIcons());
+    // the list fills the panel, the buttons beside it
+    wxBoxSizer *pszButtons = new wxBoxSizer(wxVERTICAL);
+    for (const char *strButton : {"IDC_BT_CLOSE", "IDC_BT_CLEAR"}) {
+      if (wxWindow *pwnd = m_pdlgErrorList->FindWindow(strButton)) pszButtons->Add(pwnd, 0, wxEXPAND|wxBOTTOM, FromDIP(4));
+    }
+    wxBoxSizer *psz = new wxBoxSizer(wxHORIZONTAL);
+    psz->Add(m_plcErrorList, 1, wxEXPAND|wxALL, FromDIP(4));
+    psz->Add(pszButtons, 0, wxALL, FromDIP(4));
+    m_pdlgErrorList->SetSizer(psz);
+    EdBindCommands(m_pdlgErrorList);
   }
-  // create status bar
-  if (!m_wndStatusBar.Create(this) ||
-		!m_wndStatusBar.SetIndicators(indicators,
-		  sizeof(indicators)/sizeof(UINT)))
-	{
-		TRACE0("Failed to create status bar\n");
-		return -1;      // fail to create
-	}
+  if (m_pdlgErrorList != NULL) {
+    m_mgr.AddPane(m_pdlgErrorList, wxAuiPaneInfo().Name("log").Caption("Log").Bottom()
+      .BestSize(FromDIP(wxSize(600, 140))).CloseButton(true).Hide());
+  }
 
-  EnableDocking(CBRS_ALIGN_ANY);
-  // enable docking for toolbars
-  m_wndToolBar.EnableDocking(CBRS_ALIGN_TOP);
-  m_wndNavigationToolBar.EnableDocking(CBRS_ALIGN_TOP);
-	m_wndToolBarManage.EnableDocking(CBRS_ALIGN_TOP);
-  // dock toolbars
-	DockControlBar(&m_wndToolBar);
-	DockControlBar(&m_wndNavigationToolBar);
-	DockControlBar(&m_wndToolBarManage);
+  m_wndStatusBar = CreateStatusBar(2);
+  const int aiWidths[] = { -2, -1};
+  m_wndStatusBar->SetStatusWidths(2, aiWidths);
 
+  m_pmbNone = wxXmlResource::Get()->LoadMenuBar("IDR_MAINFRAME");
+  m_pmbDocument = wxXmlResource::Get()->LoadMenuBar("IDR_SERIOUTYPE");
+  UpdateMenuAndShortcuts();
 
-  // Set model instance stretch edit ctrl
-  m_wndNavigationToolBar.SetButtonInfo(STRETCH_BUTTON_INDEX, ID_MI_STRETCH, TBBS_SEPARATOR, 40);
-  CRect rcEditStretch;
-	m_wndNavigationToolBar.GetItemRect(STRETCH_BUTTON_INDEX, &rcEditStretch);
-  rcEditStretch.top = 2;
-  rcEditStretch.right -= 2;
-  rcEditStretch.bottom = rcEditStretch.top + 18;
-  if (!m_ctrlMIStretch.Create( WS_VISIBLE|WS_BORDER,
-    rcEditStretch, &m_wndNavigationToolBar, ID_MI_STRETCH) )
-	{
-		TRACE0("Failed to create model instance stretch edit control\n");
-		return FALSE;
-	}
+  // the saved layout of the bars
+  const std::string strLayout = EdPrefsGetString("Bar layout");
+  m_mgr.Update();
+  if (!strLayout.empty()) m_mgr.LoadPerspective(strLayout.c_str());
 
-  m_ctrlMIStretch.SetWindowText(L"1");
-
-  // Initialize dialog bar m_dlgBarTreeView
-	if (!theApp.m_dlgBarTreeView.Create(this, IDD_TREEBAR,
-		CBRS_LEFT | CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_HIDE_INPLACE | CBRS_SIZE_DYNAMIC,
-		ID_VIEW_TREEVIEW))
-	{
-		TRACE0("Failed to create dialog bar m_dlgBarTreeView\n");
-		return -1;		// fail to create
-	}
-
-  if(!theApp.m_dlgErrorList.Create(this,IDD_ERROR_LIST,
-		CBRS_BOTTOM/* | CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_HIDE_INPLACE | CBRS_SIZE_DYNAMIC*/,
-    ID_VIEW_ERRORLIST)) {
-		TRACE0("Failed to create dialog bar m_dlgErrorList\n");
-		return -1;		// fail to create
-	}
-  theApp.GetErrorList()->InsertColumn(0,L"Error");
-  theApp.GetErrorList()->SetImageList( &theApp.m_dlgBarTreeView.m_IconsImageList, LVSIL_SMALL);
-  // theApp.m_dlgErrorList.m_Size = theApp.m_dlgErrorList.m_sizeDefault;  
-  // theApp.m_dlgErrorList.SetSplitterControlID(IDC_SPLITER_LOG_FRAME);
-
-
-  theApp.m_dlgBarTreeView.SetWindowText(L"Tree view");
-  theApp.m_dlgErrorList.SetWindowText(L"Log");
-
-  theApp.m_dlgBarTreeView.EnableDockingSides(CBRS_ALIGN_LEFT | CBRS_ALIGN_RIGHT);
-  // theApp.m_dlgErrorList.EnableDockingSides(CBRS_ALIGN_BOTTOM);
-  //theApp.m_dlgErrorList.dlg_ulEnabledDockingSides = CBRS_ALIGN_BOTTOM;
-
-  theApp.m_dlgBarTreeView.DockCtrlBar();
-  // theApp.m_dlgErrorList.DockCtrlBar();
-  // DockControlBar(&theApp.m_dlgErrorList);
-
-  // set size of panels in status bar
-  m_wndStatusBar.SetPaneInfo(0,ID_STATUS_BAR_TEXT,SBPS_NORMAL,600);
-  m_wndStatusBar.SetPaneInfo(1,ID_SEPARATOR,SBPS_STRETCH,100);
-
-  // try to load dialog width and height from reg.
-  LOAD_BAR_STATE("TreeView width", "TreeView height", theApp.m_dlgBarTreeView,
-    STD_TREEVIEW_WIDTH, STD_TREEVIEW_HEIGHT);
-  // try to load toolbars positions
-  LoadBarState(_T("General"));
-
-  theApp.bAppInitialized = TRUE;
-  return 0;
+  // every command, wherever it came from, goes the MFC route
+  Bind(wxEVT_MENU, &CMainFrame::OnRoute, this);
+  Bind(wxEVT_TOOL, &CMainFrame::OnRoute, this);
+  Bind(wxEVT_BUTTON, &CMainFrame::OnRoute, this);
+  Bind(wxEVT_UPDATE_UI, &CMainFrame::OnRoute, this);
+  Bind(wxEVT_CLOSE_WINDOW, &CMainFrame::OnClose, this);
+  Bind(wxEVT_ACTIVATE_APP, [](wxActivateEvent &ev) {
+    _bApplicationActive = ev.GetActive();
+    ev.Skip();
+  });
+  m_pNotebook->Bind(wxEVT_AUINOTEBOOK_PAGE_CHANGED, [this](wxAuiNotebookEvent &ev) {
+    UpdateMenuAndShortcuts();
+    // the tree shows the active document's model
+    theApp.ReloadRootModelInstance();
+    ev.Skip();
+  });
+  m_pNotebook->Bind(wxEVT_AUINOTEBOOK_PAGE_CLOSE, [this](wxAuiNotebookEvent &ev) {
+    // the app closes the document (asking to save it), and its page with it
+    ev.Veto();
+    wxWindow *pwnd = m_pNotebook->GetPage(ev.GetSelection());
+    for (CSeriousSkaStudioDoc *pDoc : theApp.m_apDocuments) {
+      for (wxWindow *pwndView : pDoc->ed_apwndViews) {
+        if (pwndView == pwnd) { CallAfter([pDoc]() { theApp.CloseDocument(pDoc); }); return; }
+      }
+    }
+  });
 }
 
-BOOL CMainFrame::PreCreateWindow(CREATESTRUCT& cs)
+CMainFrame::~CMainFrame()
 {
-	if( !CMDIFrameWnd::PreCreateWindow(cs) )
-		return FALSE;
-	return TRUE;
+  // the documents go before the windows they use (however the frame was closed)
+  while (!theApp.m_apDocuments.empty()) theApp.CloseDocument(theApp.m_apDocuments.back(), FALSE);
+  theApp.m_dlgBarTreeView = NULL;
+  theApp.m_pMainWnd = NULL;
+  m_mgr.UnInit();
+  // the menu bar not shown is this frame's to delete
+  if (GetMenuBar() != m_pmbNone) delete m_pmbNone;
+  if (GetMenuBar() != m_pmbDocument) delete m_pmbDocument;
 }
 
-/////////////////////////////////////////////////////////////////////////////
-// CMainFrame diagnostics
-
-#ifdef _DEBUG
-void CMainFrame::AssertValid() const
+void CMainFrame::OnRoute(wxEvent &ev)
 {
-	CMDIFrameWnd::AssertValid();
+  CEdCommandTarget *pView = dynamic_cast<CEdCommandTarget *>(GetActivePage());
+  CSeriousSkaStudioDoc *pDoc = theApp.GetDocument();
+  if (!CEdCommandTarget::EdRoute(ev, {pView, pDoc, this, &theApp})) ev.Skip();
 }
 
-void CMainFrame::Dump(CDumpContext& dc) const
+void CMainFrame::AddDocumentPage(wxWindow *pwndView, CEdDocument *pDoc)
 {
-	CMDIFrameWnd::Dump(dc);
+  m_pNotebook->AddPage(pwndView, EdWx(pDoc->GetTitle()), true);
+  EdLoadAccelerators(pwndView, "IDR_MAINFRAME");
+  UpdateMenuAndShortcuts();
 }
 
-#endif //_DEBUG
+void CMainFrame::RemoveDocumentPage(wxWindow *pwndView)
+{
+  const int iPage = m_pNotebook->GetPageIndex(pwndView);
+  if (iPage != wxNOT_FOUND) m_pNotebook->DeletePage(iPage);
+  UpdateMenuAndShortcuts();
+}
+
+wxWindow *CMainFrame::GetActivePage(void)
+{
+  const int iPage = m_pNotebook->GetSelection();
+  return iPage != wxNOT_FOUND ? m_pNotebook->GetPage(iPage) : NULL;
+}
+
+void CMainFrame::UpdatePageTitles(void)
+{
+  for (size_t i = 0; i < m_pNotebook->GetPageCount(); i++) {
+    CSeriousSkaStudioView *pView = dynamic_cast<CSeriousSkaStudioView *>(m_pNotebook->GetPage(i));
+    if (pView == NULL) continue;
+    CSeriousSkaStudioDoc *pDoc = pView->GetDocument();
+    const wxString strTitle = EdWx(pDoc->GetTitle()) + (pDoc->m_bModelInstanceChanged ? " *" : "");
+    if (m_pNotebook->GetPageText(i) != strTitle) m_pNotebook->SetPageText(i, strTitle);
+  }
+}
+
+// the menu bar of whether a document is open; the frame takes the shortcuts with
+// Ctrl or Alt (the tree and the edits keep their keys), the views take them all
+void CMainFrame::UpdateMenuAndShortcuts(void)
+{
+  wxMenuBar *pmb = GetActivePage() != NULL ? m_pmbDocument : m_pmbNone;
+  if (pmb != NULL && GetMenuBar() != pmb) SetMenuBar(pmb);
+  EdLoadAccelerators(this, "IDR_MAINFRAME", EAK_COMMANDS);
+}
+
+void CMainFrame::SetPaneText(int iPane, const char *strText)
+{
+  if (m_wndStatusBar != NULL) m_wndStatusBar->SetStatusText(EdWx(strText), iPane);
+}
+
+BOOL CMainFrame::IsBarShown(wxWindow *pwnd)
+{
+  return pwnd != NULL && m_mgr.GetPane(pwnd).IsOk() && m_mgr.GetPane(pwnd).IsShown();
+}
+
+void CMainFrame::ShowPane(wxWindow *pwnd, BOOL bShow)
+{
+  if (pwnd == NULL || !m_mgr.GetPane(pwnd).IsOk()) return;
+  if (m_mgr.GetPane(pwnd).IsShown() == (bShow != FALSE)) return;
+  m_mgr.GetPane(pwnd).Show(bShow != FALSE);
+  m_mgr.Update();
+}
+
+void CMainFrame::OnClose(wxCloseEvent &ev)
+{
+  // try to save all documents before closing them
+  for (CSeriousSkaStudioDoc *pDoc : theApp.m_apDocuments) {
+    if (ev.CanVeto() && !pDoc->BeforeDocumentClose()) {
+      ev.Veto();
+      return;
+    }
+  }
+  EdPrefsSetString("Bar layout", std::string(m_mgr.SavePerspective().utf8_str()));
+  Destroy();
+}
 
 // Show/hide treeview
-void CMainFrame::OnViewTreeview() 
+void CMainFrame::OnViewTreeview()
 {
-	// OnBarCheck();
-
-  if(theApp.m_dlgBarTreeView.IsWindowVisible() )
-  {
-    ShowControlBar(&theApp.m_dlgBarTreeView, FALSE, FALSE);
-    theApp.m_dlgBarTreeView.SetFocus();
-  }
-  else
-  {
-    ShowControlBar(&theApp.m_dlgBarTreeView, TRUE, FALSE);
-    theApp.m_dlgBarTreeView.m_TreeCtrl.SetFocus();
-  }
+  const BOOL bShow = !IsBarShown(theApp.m_dlgBarTreeView);
+  ShowPane(theApp.m_dlgBarTreeView, bShow);
+  if (bShow) theApp.m_dlgBarTreeView->m_TreeCtrl.SetFocus();
 }
-// Update treeview check
-void CMainFrame::OnUpdateViewTreeview(CCmdUI* pCmdUI) 
+void CMainFrame::OnUpdateViewTreeview(EdCmdUI* pCmdUI)
 {
-  pCmdUI->SetCheck(theApp.m_dlgBarTreeView.IsWindowVisible());
+  pCmdUI->SetCheck(IsBarShown(theApp.m_dlgBarTreeView));
 }
 
 // Show/hide error dlg
-void CMainFrame::OnViewErrorlist() 
+void CMainFrame::OnViewErrorlist()
 {
   theApp.ShowErrorDlg(!theApp.IsErrorDlgVisible());
 }
-// Update error dlg
-void CMainFrame::OnUpdateViewErrorlist(CCmdUI* pCmdUI) 
+void CMainFrame::OnUpdateViewErrorlist(EdCmdUI* pCmdUI)
 {
   pCmdUI->SetCheck(theApp.IsErrorDlgVisible());
 }
 
-// close main frame
-void CMainFrame::OnClose() 
-{
-  // try to save all documents before closing them
-  POSITION pos = theApp.m_pdtDocTemplate->GetFirstDocPosition();
-  while (pos!=NULL)
-  {
-    CSeriousSkaStudioDoc *pmdCurrent = (CSeriousSkaStudioDoc *)theApp.m_pdtDocTemplate->GetNextDoc(pos);
-    if(!pmdCurrent->BeforeDocumentClose()) {
-       return;
-    }
-  }
-
-  // save toolbars positions
-  SaveBarState(_T("General"));
-  // savedialog width and height in reg
-  SAVE_BAR_STATE("TreeView width", "TreeView height", theApp.m_dlgBarTreeView);
-	CMDIFrameWnd::OnClose();
-}
-// resize main frame
-void CMainFrame::OnSize(UINT nType, int cx, int cy) 
-{
-	CMDIFrameWnd::OnSize(nType, cx, cy);
-  m_wndStatusBar.SetPaneInfo(0,ID_STATUS_BAR_TEXT,SBPS_NORMAL,cx/1.5);  
-}
-
 // show/hide toolbars
-void CMainFrame::OnViewToolbar() 
+void CMainFrame::OnViewToolbar()
 {
-	BOOL bVisible = ((m_wndToolBar.GetStyle() & WS_VISIBLE) != 0);
-  bVisible &= ((m_wndNavigationToolBar.GetStyle() & WS_VISIBLE) != 0);
-  bVisible &= ((m_wndToolBarManage.GetStyle() & WS_VISIBLE) != 0);
-
-  ShowControlBar(&m_wndToolBar, !bVisible, FALSE);
-  ShowControlBar(&m_wndNavigationToolBar, !bVisible, FALSE);
-  ShowControlBar(&m_wndToolBarManage, !bVisible, FALSE);
+  const BOOL bVisible = IsBarShown(m_wndToolBar) && IsBarShown(m_wndNavigationToolBar) && IsBarShown(m_wndToolBarManage);
+  for (wxWindow *pwnd : {(wxWindow *)m_wndToolBar, (wxWindow *)m_wndNavigationToolBar, (wxWindow *)m_wndToolBarManage}) {
+    if (pwnd != NULL && m_mgr.GetPane(pwnd).IsOk()) m_mgr.GetPane(pwnd).Show(!bVisible);
+  }
+  m_mgr.Update();
 }
-// update toolbars check
-void CMainFrame::OnUpdateViewToolbar(CCmdUI* pCmdUI) 
+void CMainFrame::OnUpdateViewToolbar(EdCmdUI* pCmdUI)
 {
-	BOOL bVisible = ((m_wndToolBar.GetStyle() & WS_VISIBLE) != 0);
-  bVisible &= ((m_wndNavigationToolBar.GetStyle() & WS_VISIBLE) != 0);
-  bVisible &= ((m_wndToolBarManage.GetStyle() & WS_VISIBLE) != 0);
-	pCmdUI->SetCheck(bVisible);
+  pCmdUI->SetCheck(IsBarShown(m_wndToolBar) && IsBarShown(m_wndNavigationToolBar) && IsBarShown(m_wndToolBarManage));
 }
 
 CTString CMainFrame::CreateTexture()
@@ -315,18 +263,34 @@ CTString CMainFrame::CreateTexture()
   return fnCreated;
 }
 
-void CMainFrame::OnFileCreateTexture() 
+void CMainFrame::OnFileCreateTexture()
 {
   CreateTexture();
 }
 
-void CMainFrame::OnBtClose() 
+void CMainFrame::OnBtClose()
 {
   theApp.ShowErrorDlg(FALSE);
 }
 
-void CMainFrame::OnBtClear() 
+void CMainFrame::OnBtClear()
 {
-  theApp.GetErrorList()->DeleteAllItems();
+  if (m_plcErrorList != NULL) m_plcErrorList->DeleteAllItems();
   OnBtClose();
+}
+
+void CMainFrame::OnFileClose()
+{
+  CSeriousSkaStudioDoc *pDoc = theApp.GetDocument();
+  if (pDoc != NULL) theApp.CloseDocument(pDoc);
+}
+
+void CMainFrame::OnUpdateHasDocument(EdCmdUI* pCmdUI)
+{
+  pCmdUI->Enable(theApp.GetDocument() != NULL);
+}
+
+void CMainFrame::OnAppExit()
+{
+  Close();
 }

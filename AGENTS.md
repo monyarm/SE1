@@ -157,13 +157,19 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   for owner-drawn ones; `EdGetKeyState` and `VK_*` (`EdKeys.h`) for key tests. Each
   editor's `StdH.h` keeps its port aids (`typedef CTString CString` and the like).
 - 3D files reach the engine through `_pfnRead3DMesh_t` (`Engine/Math/Object3D.h`):
-  EditorKit's `Ed3DImport.cpp` reads LightWave itself (points in file order, as model
-  frames need) and the rest through assimp. `_fnmEditWriteDir` (the last `--folder`)
-  is where an editor's files go.
+  EditorKit's `Ed3DImport.cpp` reads every format through assimp (corners joined into
+  points by position, the same order every frame). `_fnmEditWriteDir` (the last
+  `--folder`) is where an editor's files go; a `--self-test` saves only when that is a
+  scratch folder on top of the game's (`EdSelfTestCanWrite`), never into an install.
 - Never pass a `CTString` itself through `printf`-style varargs (only MSVC accepted
   it): cast to `(const char *)`. The MFC code is full of `(CTString&)` casts there.
 - `--self-test` sets `_bNoErrorDialogs`: engine errors print instead of opening a
-  message box, so no test waits on a dialog.
+  message box, so no test waits on a dialog; wx's log goes to stderr and its errors
+  (a bad XRC) fail the test.
+- Plain-key shortcuts (no Ctrl/Alt, not F-keys) go on the views, the rest on the frame
+  (`EdLoadAccelerators(..., EAK_COMMANDS)`), so edits and trees keep their keys.
+- An editor's own flex/bison parser takes a prefix (SkaStudio's is `ska_yy`): the
+  engine's console parser is unprefixed, and the executable's `yyin` would replace it.
 
 ## Gotchas
 - **Never leave a shell that can run forever.** To wait for a long job (`check.sh`, a

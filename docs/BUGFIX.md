@@ -19,6 +19,20 @@ gates green, not yet confirmed in a real run) → **verified** (confirmed in a r
 
 ## Fixed
 
+### Every SKA model (.smc) failed to parse on GCC builds
+- **origin:** fork (tx00100xt/SeriousSamClassic)
+- **area:** `Sources/Engine/Ska/smcPars.y`, `smcScan.l`
+- **status:** fixed
+
+**Symptom.** Parsing any `.smc` crashed in `CTString(NULL)` on its first string
+(`NAME "..."`). **Cause.** For GCC the port renamed the parser's functions
+(`engine_ska_yyparse`, ...) but not `yylval`: the scanner stored each token's value
+in its own `engine_ska_yylval` while the parser read bison's `yylval`, so every
+string was NULL. The game never loads an `.smc`, so only SeriousSkaStudio met it.
+**Fix.** The parser defines `yylval` as `engine_ska_yylval`, the one the scanner
+fills. Also: `Matrix12ToQVect`, declared `ENGINE_API` in `Ska/Render.h`, was defined
+`inline` and so never exported; it is an ordinary function now.
+
 ### A video mode set from a startup script aborted the game
 - **origin:** ours (Lua menus)
 - **area:** `Sources/SeriousSam/Menu.cpp` (`ReInitializeMenus`)

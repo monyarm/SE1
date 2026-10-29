@@ -167,7 +167,7 @@ inline void MatrixCopy(Matrix12 &c, const Matrix12 &m)
 }
 
 // convert 3x4 matrix to QVect 
-inline void Matrix12ToQVect(QVect &qv,const Matrix12 &m12)
+void Matrix12ToQVect(QVect &qv,const Matrix12 &m12)
 {
   FLOATmatrix3D m;
   m(1,1) = m12[ 0]; m(1,2) = m12[ 1]; m(1,3) = m12[ 2]; 

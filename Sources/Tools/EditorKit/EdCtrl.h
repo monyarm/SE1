@@ -26,6 +26,14 @@ public:
   void SetCurSel(int iItem);
   void ResetContent(void);
   int GetCount(void) const;
+  // the item of that text (FindStringExact) or starting with it (SelectString, which
+  // selects it), case-insensitive, at or after iStart+1; -1 when none
+  int FindStringExact(int iStart, const char *str) const;
+  int SelectString(int iStart, const char *str);
+  CTString GetLBText(int iItem) const;
+  void SetDroppedWidth(int iWidth) {}
+  // an edit's text, a button's or label's caption
+  CTString GetWindowText(void) const;
   void SetItemData(int iItem, size_t ulData) { SetItemDataPtr(iItem, (void *)ulData); }
   size_t GetItemData(int iItem) const { return (size_t)GetItemDataPtr(iItem); }
   void SetItemDataPtr(int iItem, void *pData);
@@ -37,6 +45,9 @@ public:
 private:
   wxItemContainer *Items(void) const { return dynamic_cast<wxItemContainer *>(m_hWnd); }
 };
+// a control the old code reached through its dialog's GetDlgItem
+inline CEdCtrl EdCtl(wxWindow *pwnd) { CEdCtrl ctrl; ctrl.m_hWnd = pwnd; return ctrl; }
+
 void EdDDX_Control(class CEdDataExchange *pDX, const char *strId, CEdCtrl &ctrl);
 
 #endif  /* include-once check. */

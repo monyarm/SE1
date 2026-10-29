@@ -52,10 +52,10 @@ public:
 
 // Dialog Data
 	CSliderCtrl	m_sliderSpecularExponent;
-	CColoredButton	m_colorSpecular;
+	CEdColoredButton	m_colorSpecular;
 	CComboBox	m_comboSizeInPixels;
-	CColoredButton	m_colorLight;
-	CColoredButton	m_colorAmbient;
+	CEdColoredButton	m_colorLight;
+	CEdColoredButton	m_colorAmbient;
 	CString	m_strNumericalExponent;
 	BOOL	m_bAutoRotate;
 
