@@ -9,7 +9,7 @@ Our base is [**tx00100xt/SeriousSamClassic**](https://github.com/tx00100xt/Serio
 **Removed**.
 
 Types: `Architecture` · `Content` · `Dehardcoding` · `Config` · `UI` · `Platform` ·
-`Network` · `Tooling`. `Dehardcoding` marks values that used to be
+`Network` · `Sound` · `Input` · `Tooling`. `Dehardcoding` marks values that used to be
 compiled in and are now game data; `UI` marks new or changed screens and widgets.
 
 ## Ours
@@ -42,7 +42,15 @@ config.
 | Platform | Symlink-tolerant launch | The data directory is found from the path `SE1` was started by, so a symlinked `SE1` finds its game |
 | Network | Dedicated server mode | `SE1 --dedicated <config>` runs a server with no window, sound or input, for whichever game the profile resolves, with the same content stack as a normal run. It replaces the separate `DedicatedServer` executable, which hardcoded TFE's names and module paths |
 | Input | Gamepad rumble | The named feedback effects Croteam wrote for iFeel mice (weapons, pickups, wounds, menu clicks) rumble any SDL gamepad or joystick with motors; `rumble.lua` gives each effect's strength and length, `inp_fRumbleGain` scales it, and Controls has an ENABLE RUMBLE switch |
-| Tooling | Build-id version | The in-game version shows the commit date, the short hash and the running game's build |
+| Tooling | Build-id version | The in-game version shows the commit date, the short hash and the running game's build. The id is read at runtime (`$SE1_BUILD_ID`, set by the Nix wrapper), so a new commit rebuilds nothing |
+| Tooling | Editors on wxWidgets 3.3 | The MFC editors are being ported to wxWidgets on `Sources/Tools/EditorKit`, so they build on Linux, the BSDs, macOS and Windows 7 and newer (MinGW). Done: the Modeler, SeriousSkaStudio, RCon and the old EngineGui dialogs; WorldEditor and GameGUIMP are next. What EditorKit gives every editor: <ul><li>The same command line as `SE1`: a positional install, `--game <type>`, `--folder`/`--gro`, so an editor sees the base game and the mods a level uses in the game's load order. What it writes goes into the last `--folder`, the mod being edited</li><li>The engine renders into the editor's GL views through host surfaces, all on one shared context</li><li>A file requester over the merged content, archives included, with thumbnails, returning game-relative paths; a Content dialog that reorders and turns off content as the game's content menu does</li><li>Docking panes and toolbars (AUI) whose layout is kept, and preferences in `editors.toml` in the config directory instead of the registry</li><li>`--version`, and `--self-test`: start, render every view, check it, save and reload what was opened (into a scratch folder only), quit with a status</li></ul> |
+| Tooling | 3D import for models | Model scripts (`.scr`) build their frames from LightWave objects, read by EditorKit's own reader with the file's point order (frames and `DEFINE_MAPPING` need it), and from Wavefront `.obj` and 3D Studio `.3ds` through assimp. LightWave is deprecated: plain meshes only, for the existing scripts; new formats (glTF first) are to come through assimp |
+| Tooling | Nix build in parts | `flake.nix` builds `ecc`, the engine, the game modules, the executable, the tools, the editors and the `games/` data as separate derivations, each from only the files it compiles, so an edit rebuilds only what depends on it. Cross targets: Windows (ucrt64, and XP through i686 msvcrt), Linux i686, armv7l, riscv64, loongarch64, ppc64le and mipsel, FreeBSD, NetBSD and OpenBSD. CI fills the `se1` Cachix cache, which `nix build` can fetch from |
+| Tooling | Tests and CI | The checks are CTest tests by label: `lint` (Lua format and lint, UI data, no game names in code), `source` (frozen IDs), `binary` (`SE1`'s self-checks, an offscreen render), `editors` (each editor's self-test on a private X server) and `data` (smoke runs, our demos and saves, and the editors on each installed game's content, such as Croteam's HeadMan tutorial built by the Modeler). Those needing no game are also flake checks. CI builds every output the cache lacks, one job each, and zips each target; a `v*` tag publishes them |
+| Platform | Identical floats on every compiler | Lockstep multiplayer and the demo and save checks need bit-equal simulation, so `-ffast-math` and FMA contraction are off; `-O3 -fno-math-errno -fno-trapping-math` keep the speed. the GCC 16 Nix build plays demos recorded with GCC 15 in step |
+| Platform | Host GL surfaces and work canvases | The engine can draw into a GL context its host owns (an editor's view). Offscreen work canvases are framebuffer objects on every platform; `SE1 --render-selftest` renders into two and reads them back. Every viewport switch makes that viewport current, so a second window no longer draws into the first |
+| Sound | MP3 through libmpg123 | MP3 music is decoded by the system's libmpg123, straight from the archive like Ogg |
+| Tooling | Depend everywhere | The dependency lister builds on every platform and has a test |
 
 ## Inherited
 
@@ -61,10 +69,10 @@ config.
 | Platform | Cyrillic resources | `tx00100xt/SeriousSamClassic` | Windows-1251 ↔ UTF-8 conversion for filenames and the window title |
 | Content | Community-mod support | `tx00100xt/SeriousSamClassic` | Packaged support for Xplus and Alpha Remake |
 
-The editors (in `Sources/Tools/`, being ported from MFC to wxWidgets on
-`Tools/EditorKit`; RCon, the Modeler and SeriousSkaStudio are done), the build system, CI and packaging come from the
-base and aren't listed as features. [`AGENTS.md`](../AGENTS.md) covers the build path, and
-[`TODO.md`](TODO.md) the tool and packaging work still to do.
+The editors' MFC code, ECC and the small tools come from Croteam through the base;
+the editor port, the build, tests, CI and packaging are ours (above).
+[`AGENTS.md`](../AGENTS.md) covers the build path, and [`TODO.md`](TODO.md) the tool and
+packaging work still to do.
 
 ## Removed
 
@@ -77,6 +85,11 @@ base and aren't listed as features. [`AGENTS.md`](../AGENTS.md) covers the build
 | Content | CD path | `+cdpath` and the data-on-CD lookups; the content VFS covers other locations |
 | Tooling | DedicatedServer executable | It is `SE1 --dedicated <config>` now |
 | Tooling | Visual Studio projects | The `.sln`, `.vcxproj` (with `.filters` and `.user`) and `.dsw` files are gone. They still named the deleted `SamTFE`/`SamTSE` trees, and CMake is the only build path |
+| Tooling | Upstream packaging | AppImage, Debian, flatpak, the man pages, the run and build scripts and the old CI named the deleted `Sam*` trees and were broken. Nix builds everything now; distro packages are to come back built from it |
+| Tooling | LightWave SKA exporter | `LWSkaExporter` was a LightWave plugin built on NewTek's SDK, which carries no licence grant. It does not come back: new SKA models are to be converted from glTF and other formats assimp reads |
+| Tooling | DecodeReport | It decoded MSVC crash reports with MSVC map files, which nothing makes now |
+| Sound | amp11lib | The bundled 2001 MP3 decoder; libmpg123 replaces it |
+| Platform | Vendored system libraries | The vendored SDL2 and libogg/libvorbis headers; they come from the system, as zlib, libmpg123, wxWidgets and assimp do |
 
 ## Planned from other forks
 
