@@ -1436,13 +1436,21 @@ if(SE1_PART_EDITORS)
     endif()
   endfunction()
   # embeds files (XRC dialogs, PNG icons) in TARGET: SE1Embed_<NAME>() adds each
-  # to wx's memory file system as "memory:<NAME>/<file name>" (cmake/se1_embed.cmake)
+  # to wx's memory file system as "memory:<NAME>/<file name>" (cmake/se1_embed.cmake);
+  # HELP <dir> adds an HTML help book's pages and images as "memory:<NAME>/help/<path>"
   function(se1_embed TARGET NAME)
+    cmake_parse_arguments(_emb "" "HELP" "" ${ARGN})
+    set(_files ${_emb_UNPARSED_ARGUMENTS})
+    if(_emb_HELP)
+      file(GLOB_RECURSE _help CONFIGURE_DEPENDS "${_emb_HELP}/*.hhp" "${_emb_HELP}/*.hhc" "${_emb_HELP}/*.hhk"
+                                                "${_emb_HELP}/*.html" "${_emb_HELP}/*.jpg" "${_emb_HELP}/*.png")
+      list(APPEND _files ${_help})
+    endif()
     set(_out "${CMAKE_CURRENT_BINARY_DIR}/embed_${NAME}.cpp")
     add_custom_command(OUTPUT "${_out}"
-      COMMAND ${CMAKE_COMMAND} "-DNAME=${NAME}" "-DOUT=${_out}" "-DFILES=${ARGN}"
+      COMMAND ${CMAKE_COMMAND} "-DNAME=${NAME}" "-DOUT=${_out}" "-DFILES=${_files}" "-DHELP=${_emb_HELP}"
         -P "${SERIOUS_TREE_ROOT}/Sources/cmake/se1_embed.cmake"
-      DEPENDS ${ARGN} "${SERIOUS_TREE_ROOT}/Sources/cmake/se1_embed.cmake" VERBATIM)
+      DEPENDS ${_files} "${SERIOUS_TREE_ROOT}/Sources/cmake/se1_embed.cmake" VERBATIM)
     target_sources(${TARGET} PRIVATE "${_out}")
   endfunction()
 
@@ -1465,6 +1473,7 @@ if(SE1_PART_EDITORS)
     Tools/EditorKit/EdPropertySheet.cpp
     Tools/EditorKit/EdDragDrop.cpp
     Tools/EditorKit/EdEngineInput.cpp
+    Tools/EditorKit/EdHelp.cpp
     Tools/EditorKit/EdCtrl.cpp
     Tools/EditorKit/Ed3DImport.cpp
     Tools/EditorKit/EdContent.cpp
@@ -1665,7 +1674,8 @@ if(SE1_PART_EDITORS)
   target_link_libraries(WorldEditor EditorKit)
   se1_editor_link(WorldEditor)
   se1_embed(WorldEditor WorldEditor "${SERIOUS_TREE_ROOT}/Sources/Tools/WorldEditor/WorldEditor.xrc"
-            "${SERIOUS_TREE_ROOT}/Sources/Tools/GameGUIMP/GameGUI.xrc" ${_we_png})
+            "${SERIOUS_TREE_ROOT}/Sources/Tools/GameGUIMP/GameGUI.xrc" ${_we_png}
+            HELP "${SERIOUS_TREE_ROOT}/Sources/Tools/WorldEditor/hlp")
 
   add_executable(RCon Tools/RCon/RCon.cpp ${SE1_EDITORS_RC})
   target_link_libraries(RCon EditorKit)

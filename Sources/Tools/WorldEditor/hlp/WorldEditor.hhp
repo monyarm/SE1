@@ -1,0 +1,22 @@
+[OPTIONS]
+Compatibility=1.1
+Compiled file=WorldEditor.chm
+Contents file=Contents.hhc
+Default topic=html/Introduction.html
+Display compile progress=No
+Index file=Index.hhk
+Language=0x409 English (United States)
+Title=WorldEditor help
+
+
+[FILES]
+html/Introduction.html
+html/Basics.html
+html/Brushes.html
+html/Models.html
+html/EditorModels.html
+html/Interface.html
+html/Viewing.html
+html/CSG.html
+html/QuickStart.html
+html/BrowserWindow.html

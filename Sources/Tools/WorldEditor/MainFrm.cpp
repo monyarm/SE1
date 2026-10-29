@@ -1213,7 +1213,12 @@ void CMainFrame::OnHelpFinder()
       }
     }
   }
-  theApp.DisplayHelp(CTFILENAME("Help\\SeriousEditorDefault.hlk"), 0, 0);
+  // the game's own default help, else the editor's book
+  if( FileExists( CTFILENAME("Help\\SeriousEditorDefault.hlk"))) {
+    theApp.DisplayHelp(CTFILENAME("Help\\SeriousEditorDefault.hlk"), 0, 0);
+  } else if( !EdShowHelpBook( WED_HELP_BOOK)) {
+    WarningMessage( "No help available.");
+  }
 }
 
 void CMainFrame::SetStatusBarMessage( CTString strMessage, INDEX iPane, FLOAT fTime)

@@ -612,6 +612,11 @@ int CWorldEditorApp::EdSelfTest(void)
     return 1;
   }
   INDEX iFailed = 0;
+  // its help book is whole
+  if( !EdLoadHelpBook( WED_HELP_BOOK)) {
+    fprintf( stderr, "WorldEditor self-test: the help book %s did not load\n", WED_HELP_BOOK);
+    iFailed++;
+  }
   // --test-play: each world is played in its view (the game starts and leaves)
   if( EdHasFlag( "--test-play")) {
     for( CChildFrame *pChild : m_pMainWnd->GetFrames()) {

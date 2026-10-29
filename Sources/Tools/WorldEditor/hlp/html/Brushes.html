@@ -1,0 +1,14 @@
+<HTML>
+<HEAD>
+   <META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+   <TITLE>Brushes</TITLE>
+</HEAD>
+<BODY>
+<H2>Brushes</H2>
+<P>Brushes are base architectural elements for building worlds.  Brushes are edited in WorldEditor using CSG operations, so that each brush entity has unique appearance. Brushes can move and rotate, but cannot be animated as the models can. Brushes provide exact collision data, by the ‘what you see is what you collide with’ principle.</P>
+<P>Examples of brushes are: the WorldBase class, which represents the level arhitecture itself, doors, bridges etc.</P>
+<P>Each brush is divided into sectors. A sector as a part of space ocupied by brush it can be closed (like a room) or open (like a box). Polygon that is between a sector and solid material is called wall. A polygon that is between two sectors is called portal.  For example, if we have a house  with two rooms in it,  it might be organized in three sectors: the outside of the house (open sector) and the two rooms (two closed sectors). Each door and window in the house would be a portal.</P>
+<P>The sectors are created implicitly during editing of the brush with CSG operations.</P>
+<P>It is possible to create special effects and to optimize the world performance by splitting or joining sectors and by adjusting portals and walls and their properties.</P>
+</BODY>
+</HTML>

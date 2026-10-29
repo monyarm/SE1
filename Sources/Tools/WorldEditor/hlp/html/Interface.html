@@ -1,0 +1,24 @@
+<HTML>
+<HEAD>
+   <META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+   <TITLE>Overview of WorldEditor user interface</TITLE>
+</HEAD>
+<BODY>
+<H2>Overview of WorldEditor user interface</H2>
+<P>The user interface used in WorldEditor is based on a few simple paradigms.</P>
+<P>Generally, WorldEditor is a multiple-document type of application just like many other popular application that you might have used. (Like text processors, spread sheets and picture editing programs.) In that way it should be simple for anyone who has already used some Windows applications to understand the document management used in WorldEditor. File opening, saving, manipulating with windows, menus, toolbar buttons and every other part of interface should be common to you and will not be explained here.</P>
+<P>When viewing a world in WorldEditor, you are using a special <A HREF="Viewing.html">viewer-object paradigm</A> to focus on your target of interest, i.e. the part of the world which you want to observe and edit.</P>
+<P>For adding new components to a world, like new entities, template brushes or textures, it is easiest to use the intuitive drag-and-drop interface. For example, you can just drag any texture file (in CroTeam texture format, with ‘.tex’ extension) and drop it onto a polygon in the world and the polygon with become textured with that texture. Or if you want to put an enemy on in the room, just drag the class file of the desired class to a place in the room and drop it there. Although it is possible to drag a file from a directory window, from Windows Explorer, or any other application, it is not very convenient. To simplify browsing of the needed files, WorldEditor is empowered with a very flexibile <A HREF="BrowserWindow.html">browser window</A>, where you can create you own virtual directory tree.</P>
+<P>The two most important features of WorldEditor are:</P>
+<P>brush editing using <A HREF="CSG.html">CSG operations</A> and</P>
+<P>entity property editing.</P>
+<P>Each edited document can be in one of four editing modes:</P>
+<P>polygon,</P>
+<P>sector,</P>
+<P>entity and</P>
+<P>CSG.</P>
+<P>The current editing mode is indicated in the status bar at the lower right hand side of the screen, together with numerical data of the property that you might be currently editing using the mouse.</P>
+<P>The first three modes are cycled with the TAB button, while the fourth is activated by either creating a primitive or dragging a template brush onto the document window. You can exit the CSG mode by either applying or canceling the current <A HREF="CSG.html">CSG operation</A>.</P>
+<P>Since each mode uses many commands that are usually combinations of holding some keys on the keyboard, pressing some mouse buttons and moving the mouse, it is convenient to look at the status bar at the lower left hand side of the screen where there is always a hint about current editing comands. Try pressing some of the keys that are written there while above a document window to see different messages.</P>
+</BODY>
+</HTML>

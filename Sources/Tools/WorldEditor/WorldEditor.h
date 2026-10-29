@@ -690,6 +690,8 @@ inline void CValuesForPrimitive::CorrectInvalidValues(void)
 wxCursor WedCursor(const char *strIDC);
 // an icon of the WorldEditor's resources, by its old name (res/png/<IDR_ICON_...>.png)
 wxBitmap WedIcon(const char *strIDR);
+// the editor's help book (hlp/, embedded)
+#define WED_HELP_BOOK "WorldEditor/help/WorldEditor.hhp"
 // the virtual directories' icons: NO_OF_ICONS, then as many for a selected one
 wxVector<wxBitmapBundle> WedDirectoryIcons(void);
 
