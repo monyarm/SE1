@@ -2418,6 +2418,43 @@ void CEditModel::ReadMipSettings_t(CTStream *istrFile, INDEX iMip)
     }
   }
 }
+// A mip's surfaces as older mapping files kept them ("MIPM"): each surface whole, as a
+// model file holds it, with its placement on the old mapping screen. Only the
+// settings are taken, as from "MIPS"; the placement has no use any more, and the
+// polygons and texture vertices come from the model script. pms gets the surfaces of
+// the mip, or NULL to skip the chunk.
+static void ReadOldMipMapping_t(CTStream *istrFile, CStaticArray<MappingSurface> *pams,
+                                BOOL bPolygonsPerSurface, BOOL bSurfaceColors)
+{
+  istrFile->ExpectID_t( CChunkID( "MIPM"));
+  INDEX iSurfacesCt;
+  *istrFile >> iSurfacesCt;
+  for( INDEX iSurface=0; iSurface<iSurfacesCt; iSurface++)
+  {
+    MappingSurface msTmp;
+    msTmp.Read_t( istrFile, bPolygonsPerSurface, bSurfaceColors);
+    if( pams == NULL) continue;
+    for( INDEX i=0; i<pams->Count(); i++)
+    {
+      MappingSurface &ms = (*pams)[ i];
+      if( !(ms == msTmp)) continue;
+      if( bPolygonsPerSurface) {
+        ms.ms_sstShadingType = msTmp.ms_sstShadingType;
+        ms.ms_sttTranslucencyType = msTmp.ms_sttTranslucencyType;
+        ms.ms_ulRenderingFlags = msTmp.ms_ulRenderingFlags;
+      }
+      if( bSurfaceColors) {
+        ms.ms_colDiffuse = msTmp.ms_colDiffuse;
+        ms.ms_colReflections = msTmp.ms_colReflections;
+        ms.ms_colSpecular = msTmp.ms_colSpecular;
+        ms.ms_colBump = msTmp.ms_colBump;
+        ms.ms_ulOnColor = msTmp.ms_ulOnColor;
+        ms.ms_ulOffColor = msTmp.ms_ulOffColor;
+      }
+    }
+  }
+}
+
 //--------------------------------------------------------------------------------------------
 /*
  * Saves mapping data for whole model (iMip = -1) or for just one mip model
@@ -2566,10 +2603,20 @@ void CEditModel::LoadMapping_t( CTFileName fnFileName, INDEX iMip /*=-1*/)
       // read mapping for current mip
       ReadMipSettings_t( &strmMappingFile, iMipCt);
     }
+    else if( strmMappingFile.PeekID_t()==CChunkID("MIPM"))
+    {
+      // an older file's mapping of the mip
+      ReadOldMipMapping_t( &strmMappingFile, &edm_md.md_MipInfos[ iMipCt].mmpi_MappingSurfaces,
+                           bReadPolygonsPerSurface, bReadSurfaceColors);
+    }
   }
 
   // skip data for mip models that were saved but haven't been
   // readed in previous loop
+  while( strmMappingFile.PeekID_t()==CChunkID("MIPM"))
+  {
+    ReadOldMipMapping_t( &strmMappingFile, NULL, bReadPolygonsPerSurface, bReadSurfaceColors);
+  }
   while( strmMappingFile.PeekID_t()==CChunkID("MIPS"))
   {
     MappingSurface msDummy;

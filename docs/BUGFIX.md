@@ -19,6 +19,21 @@ gates green, not yet confirmed in a real run) → **verified** (confirmed in a r
 
 ## Fixed
 
+### Older Modeler mapping files lost everything after the mapping
+- **origin:** base
+- **area:** `Sources/Engine/Models/EditModel.cpp` (`LoadMapping_t`)
+- **status:** fixed
+
+**Symptom.** Making a model whose `.map` came from an older Modeler (TFE's
+`Help/Modeler` tutorials: HeadMan, its projectiles, the 3DS Max import box) failed
+with "Not enough memory!" or lost its attachments, sounds and collision boxes.
+**Cause.** Those files keep each mip's surfaces whole, in `MIPM` chunks; 1.10 reads
+only the newer `MIPS` (the settings), so it read the first `MIPM` as the sound count.
+**Fix.** `MIPM` chunks are read with the file version's surface layout, and their
+settings (shading, translucency, flags, colours) applied as `MIPS` ones are; the old
+placement fields have no use in 1.10. TFE's HeadMan now gets the 5 attachments and 2
+collision boxes TSE's re-saved copy has (`editor-Modeler-headman-tfe`).
+
 ### Every SKA model (.smc) failed to parse on GCC builds
 - **origin:** fork (tx00100xt/SeriousSamClassic)
 - **area:** `Sources/Engine/Ska/smcPars.y`, `smcScan.l`

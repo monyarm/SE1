@@ -209,8 +209,9 @@ int CModelerApp::EdSelfTest(void)
   INDEX iFailed = 0;
   for( CModelerDoc *pDoc : m_apmdDocuments) {
     const CModelData &md = pDoc->m_emEditModel.edm_md;
-    printf( "Modeler self-test: %s, %d frames, %d animations\n", (const char *)pDoc->GetPathName(),
-            md.md_FramesCt, md.GetAnimsCt());
+    printf( "Modeler self-test: %s, %d frames, %d animations, %d attachments, %d collision boxes\n",
+            (const char *)pDoc->GetPathName(), md.md_FramesCt, md.GetAnimsCt(),
+            pDoc->m_emEditModel.edm_aamAttachedModels.Count(), md.md_acbCollisionBox.Count());
     // saved and loaded again, the model is the same (only into a scratch --folder)
     if( !EdSelfTestCanWrite()) continue;
     try {
