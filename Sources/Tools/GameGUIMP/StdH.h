@@ -19,6 +19,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #define SE_INCL_GAMEGUI_STDH_H
 
 #include "../WorldEditor/StdH.h"
+#define SE1_GAME_NO_SDLEVENTS 1
 #include <Game/Game.h>
 #include "GameGUI.h"
 extern class CGame *_pGame;

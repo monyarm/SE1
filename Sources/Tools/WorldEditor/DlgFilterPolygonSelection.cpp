@@ -27,12 +27,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 // set grayed flags
 #define SET_GRAYED_CONTROL( ctrl)\
-  ((CButton *)GetDlgItem(ctrl))->SetCheck(2);
+  EdCtl(EdGetDlgItem(#ctrl)).SetCheck(2);
 
 #define ADD_TO_FLAG_MASK( varmask, varvalue, ctrl, flag)\
-  if(((CButton *)GetDlgItem(ctrl))->GetCheck()!=2) {\
+  if(EdCtl(EdGetDlgItem(#ctrl)).GetCheck()!=2) {\
     varmask|=flag;\
-  if(((CButton *)GetDlgItem(ctrl))->GetCheck()==1) varvalue|=flag;}
+  if(EdCtl(EdGetDlgItem(#ctrl)).GetCheck()==1) varvalue|=flag;}
 
 CDlgFilterPolygonSelection::CDlgFilterPolygonSelection(CWnd* pParent /*=NULL*/)
 	: CEdDialog("IDD_FILTER_POLYGON_SELECTION", pParent)

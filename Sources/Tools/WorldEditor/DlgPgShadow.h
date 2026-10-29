@@ -71,11 +71,10 @@ protected:
 	void OnSelchangeShadowBlendCombo();
 	void OnDropdownShadowBlendCombo();
 	void OnDropdownClusterSizeCombo();
-	void OnContextMenu(CWnd* pWnd, CPoint point);
+	void OnContextMenu(CWnd* pWnd, CPoint point) override;
 	void OnDropdownGradientCombo();
 	void OnSelchangeGradientCombo();
 	ED_DECLARE_COMMANDS()
-  BOOL OnToolTipNotify( UINT id, NMHDR * pNMHDR, LRESULT * pResult );
 
 };
 // Microsoft Visual C++ will insert additional declarations immediately before the previous line.

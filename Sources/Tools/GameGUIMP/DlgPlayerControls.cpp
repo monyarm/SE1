@@ -17,13 +17,14 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 //
 
 #include "StdH.h"
+#include <EditorKit/EdEngineInput.h>
 
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPlayerControls dialog
 
 CDlgPlayerControls::CDlgPlayerControls(CControls &ctrlControls, CWnd* pParent /*=NULL*/)
-: CEdDialog("IDD_PLAYER_CONTROLS", pParent), m_ctrlControls(_pGame->gm_ctrlControlsExtra)
+: CEdDialog("IDD_PLAYER_CONTROLS", pParent), m_ctrlControls(*_pGame->gm_ctrlControlsExtra)
 {
   // make copy of the controls, we will change them
   m_ctrlControls = ctrlControls;
@@ -159,26 +160,14 @@ void CDlgPlayerControls::FillActionsList(void)
   // empty list containing actions
   m_listButtonActions.DeleteAllItems();
 
-  // one item to serve for all actions and mounted buttons
-  LV_ITEM itItem;
-  // all items will be of text type
-  itItem.mask = LVIF_TEXT;
   // index for automatic counting of added items
   INDEX ctItemsAdded = 0;
   // now add all button actions
   FOREACHINLIST( CButtonAction, ba_lnNode, m_ctrlControls.ctrl_lhButtonActions, itButtonAction)
   {
-    // macro for adding single button action into list control
-    itItem.iItem = ctItemsAdded;
-    itItem.iSubItem = 0;
-    itItem.pszText = (char *)(const char *) itButtonAction->ba_strName;
-    m_listButtonActions.InsertItem( &itItem);
-    itItem.iSubItem = 1;
-    itItem.pszText = (char *)(const char *)_pInput->GetButtonName( itButtonAction->ba_iFirstKey);
-    m_listButtonActions.SetItem( &itItem);
-    itItem.iSubItem = 2;
-    itItem.pszText = (char *)(const char *)_pInput->GetButtonName( itButtonAction->ba_iSecondKey);
-    m_listButtonActions.SetItem( &itItem);
+    m_listButtonActions.InsertItem( ctItemsAdded, itButtonAction->ba_strName);
+    m_listButtonActions.SetItemText( ctItemsAdded, 1, _pInput->GetButtonName( itButtonAction->ba_iFirstKey));
+    m_listButtonActions.SetItemText( ctItemsAdded, 2, _pInput->GetButtonName( itButtonAction->ba_iSecondKey));
     ctItemsAdded++;
   }
 
@@ -201,20 +190,11 @@ void CDlgPlayerControls::FillAxisList(void)
   // empty list containing actions
   m_listAxisActions.DeleteAllItems();
 
-  // one item to serve for all actions and mounted buttons
-  LV_ITEM itItem;
-  // all items will be of text type
-  itItem.mask = LVIF_TEXT;
   // now add all axis actions
   for(INDEX iAxis = 0; iAxis<AXIS_ACTIONS_CT; iAxis++) {
-    itItem.iItem = iAxis;
-    itItem.iSubItem = 0;
-    itItem.pszText = (char*)(const char*)_pGame->gm_astrAxisNames[iAxis];
-    m_listAxisActions.InsertItem( &itItem);
-    itItem.iSubItem = 1;
-    itItem.pszText = (char *)(const char *)_pInput->GetAxisName(
-      m_ctrlControls.ctrl_aaAxisActions[iAxis].aa_iAxisAction);
-    m_listAxisActions.SetItem( &itItem);
+    m_listAxisActions.InsertItem( iAxis, _pGame->gm_astrAxisNames[iAxis]);
+    m_listAxisActions.SetItemText( iAxis, 1, _pInput->GetAxisName(
+      m_ctrlControls.ctrl_aaAxisActions[iAxis].aa_iAxisAction));
   }
 
   // try to select same item that was selected before refresh list
@@ -234,11 +214,10 @@ BOOL CDlgPlayerControls::OnInitDialog()
 {
   // initialize controler sensitivity
   m_sliderControlerSensitivity.SetRange( 1, SENSITIVITY_SLIDER_POSITIONS);
-  m_sliderControlerSensitivity.SetTicFreq( 1);
 
   // get action list control's width in pixels
   CRect rectListControl;
-  m_listButtonActions.GetClientRect( rectListControl);
+  m_listButtonActions.GetClientRect( &rectListControl);
   // insert column for action names
   INDEX iMainColumnWidth = rectListControl.Width()*BUTTON_ACTION_NAME_PERCENTAGE/100;
   m_listButtonActions.InsertColumn( 0, "Button action", LVCFMT_LEFT, iMainColumnWidth);
@@ -254,7 +233,7 @@ BOOL CDlgPlayerControls::OnInitDialog()
   FillActionsList();
 
   // get axis action list control's width in pixels
-  m_listAxisActions.GetClientRect( rectListControl);
+  m_listAxisActions.GetClientRect( &rectListControl);
   // insert column for axis action names
   iMainColumnWidth = rectListControl.Width()*AXIS_ACTION_NAME_PERCENTAGE/100;
   m_listAxisActions.InsertColumn( 0, "Axis action", LVCFMT_LEFT, iMainColumnWidth);
@@ -302,6 +281,8 @@ void CDlgPlayerControls::SetFirstAndSecondButtonNames(void)
 
 void CDlgPlayerControls::ActivatePressKey( char *strFirstOrSecond)
 {
+  // (the edit getting the focus for the capture asks again)
+  if( m_pPressKeyInput != NULL) return;
   // get selected action
   m_iSelectedAction = m_listButtonActions.GetNextItem( -1, LVNI_SELECTED);
   // if there is valid selection
@@ -312,81 +293,30 @@ void CDlgPlayerControls::ActivatePressKey( char *strFirstOrSecond)
     return;
   }
 
-  // leave left mouse button !
-  while( (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0) NOTHING;
-  
   char achrMessage[ 256];
   // prepare message
   sprintf( achrMessage, "Press new %s button for action:\n\"%s\"", strFirstOrSecond,
-    m_listButtonActions.GetItemText( m_iSelectedAction, 0));
+    (const char *)m_listButtonActions.GetItemText( m_iSelectedAction, 0));
   // set message string to dialog
   m_strPressNewButton = achrMessage;
   // activate string in text control
 	UpdateData( FALSE);
   
-  // enable application
-  AfxGetMainWnd()->EnableWindow();
-	AfxGetMainWnd()->SetActiveWindow();
-
-  // enable direct input
-  _pInput->EnableInput(m_hWnd);
+  // the engine's input gets the edit's keys and mouse until a button is pressed
+  m_strPressKeyFor = strFirstOrSecond;
+  CPressKeyEditControl &ctrlEdit = m_strPressKeyFor == "first" ? m_editFirstControl : m_editSecondControl;
+  m_pPressKeyInput = new CEdEngineInput( ctrlEdit.m_hWnd, NULL);
   // initial reading of all available inputs
   _pInput->GetInput(FALSE);
-  // as long as direct input is enabled
-  while( _pInput->IsInputEnabled())
-  {
-    // for all possible buttons
-    for( INDEX iButton=0; iButton<_pInput->GetAvailableButtonsCount(); iButton++)
-    {
-      // if pressed
-      if( _pInput->GetButtonState( iButton)
-        || (iButton==KID_MOUSE1 && (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0)
-        || (iButton==KID_MOUSE2 && (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0)
-        || (iButton==KID_MOUSE3 && (GetAsyncKeyState(VK_MBUTTON) & 0x8000) != 0))
-      {
-        // disable direct input
-        _pInput->DisableInput();
-        // if new button is mounted allready, set owner's action mounting to "key none"
-        FOREACHINLIST( CButtonAction, ba_lnNode, m_ctrlControls.ctrl_lhButtonActions, itButtonAction)
-        {
-          if( itButtonAction->ba_iFirstKey  == iButton) itButtonAction->ba_iFirstKey  = KID_NONE;
-          if( itButtonAction->ba_iSecondKey == iButton) itButtonAction->ba_iSecondKey = KID_NONE;
-        }
+  m_tmPressKey.Bind( wxEVT_TIMER, [this]( wxTimerEvent &) { PollPressKey(); });
+  m_tmPressKey.Start( 20);
+}
 
-        CButtonAction *pbaCurrent = GetSelectedButtonAction();
-        if( pbaCurrent != NULL)
-        {
-          if( strFirstOrSecond == CTString("first") )
-          {
-            pbaCurrent->ba_iFirstKey = iButton;
-          }
-          else
-          {
-            pbaCurrent->ba_iSecondKey = iButton;
-          }
-        }
-        // refresh list control
-        FillActionsList();
-      	// refresh first button edit control
-        SetFirstAndSecondButtonNames();
-  	    
-        // disable application
-        AfxGetMainWnd()->EnableWindow( FALSE);
-        // activate dialog
-        SetActiveWindow();
-        EnableWindow();
-        // activate actions list
-        m_listButtonActions.SetFocus();
-        // prevent reselecting edit control
-        MSG message;
-        // peek and remove all mouse messages from message queue
-        while( PeekMessage( &message, m_hWnd, WM_MOUSEFIRST, WM_MOUSELAST, PM_REMOVE)) NOTHING;
-        // peek and remove all keyboard messages from message queue
-        while( PeekMessage( &message, m_hWnd, WM_KEYFIRST, WM_KEYLAST, PM_REMOVE)) NOTHING;
-      }
-    }
-  }
-  ASSERT( !_pInput->IsInputEnabled());
+void CDlgPlayerControls::StopPressKey(void)
+{
+  m_tmPressKey.Stop();
+  delete m_pPressKeyInput;
+  m_pPressKeyInput = NULL;
   // try to select same item that was selected before key binding
   if( m_iSelectedAction != -1)
   {
@@ -398,6 +328,50 @@ void CDlgPlayerControls::ActivatePressKey( char *strFirstOrSecond)
   m_strPressNewButton = "";
   // notice change
 	UpdateData( FALSE);
+  // activate actions list
+  m_listButtonActions.SetFocus();
+}
+
+void CDlgPlayerControls::PollPressKey(void)
+{
+  if( m_pPressKeyInput == NULL) return;
+  if( m_pPressKeyInput->IsLost())
+  {
+    StopPressKey();
+    return;
+  }
+  _pInput->GetInput(FALSE);
+  // for all possible buttons
+  for( INDEX iButton=0; iButton<_pInput->GetAvailableButtonsCount(); iButton++)
+  {
+    // if pressed
+    if( !_pInput->GetButtonState( iButton)) continue;
+    // if new button is mounted allready, set owner's action mounting to "key none"
+    FOREACHINLIST( CButtonAction, ba_lnNode, m_ctrlControls.ctrl_lhButtonActions, itButtonAction)
+    {
+      if( itButtonAction->ba_iFirstKey  == iButton) itButtonAction->ba_iFirstKey  = KID_NONE;
+      if( itButtonAction->ba_iSecondKey == iButton) itButtonAction->ba_iSecondKey = KID_NONE;
+    }
+
+    CButtonAction *pbaCurrent = GetSelectedButtonAction();
+    if( pbaCurrent != NULL)
+    {
+      if( m_strPressKeyFor == "first")
+      {
+        pbaCurrent->ba_iFirstKey = iButton;
+      }
+      else
+      {
+        pbaCurrent->ba_iSecondKey = iButton;
+      }
+    }
+    StopPressKey();
+    // refresh list control
+    FillActionsList();
+    // refresh first button edit control
+    SetFirstAndSecondButtonNames();
+    return;
+  }
 }
 
 void CDlgPlayerControls::OnSetfocusEditFirstControl() 

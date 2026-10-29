@@ -342,8 +342,25 @@ ED_END_COMMANDS()
 /////////////////////////////////////////////////////////////////////////////
 // CWorldEditorView construction/destruction
 
-CWorldEditorView::CWorldEditorView()
+CWorldEditorView::CWorldEditorView(wxWindow *pwndParent, CWorldEditorDoc *pDoc)
+  : CEdMfcCanvas(pwndParent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxWANTS_CHARS, "WorldEditorView"),
+    m_pDoc(pDoc)
 {
+  pDoc->ed_apwndViews.push_back(this);
+  m_pdpDrawPort = NULL;
+  m_pvpViewPort = NULL;
+  // files and content dropped on the view
+  SetDropTarget(new CEdFileDropTarget(this, [this](const std::vector<CTFileName> &afnm, wxPoint pt) {
+    wxArrayString astr;
+    for (const CTFileName &fnm : afnm) astr.Add(EdWx(fnm));
+    OnDropFiles(astr, pt);
+  }));
+  Bind(wxEVT_SET_FOCUS, [this](wxFocusEvent &ev) {
+    if (GetChildFrame() != NULL) GetChildFrame()->SetActiveView(this);
+    OnActivateView(TRUE);
+    ev.Skip();
+  });
+  CallAfter([this]() { OnInitialUpdate(); });
   m_iaInputAction = IA_NONE;
   m_iaLastInputAction=IA_NONE;
   m_pbpoTranslationPlane = NULL;
@@ -370,17 +387,7 @@ CWorldEditorView::CWorldEditorView()
   m_strTest="";
 }
 
-CWorldEditorView::~CWorldEditorView()
-{
-}
 
-BOOL CWorldEditorView::PreCreateWindow(CREATESTRUCT& cs)
-{
-	// TODO: Modify the Window class or styles here by modifying
-	//  the CREATESTRUCT cs
-
-	return CView::PreCreateWindow(cs);
-}
 
 static void GetToolTipText(void *pView, char *pToolTipText)
 {
@@ -1356,17 +1363,24 @@ void CWorldEditorView::RenderView( CDrawPort *pDP)
 
 
 static TIME tmSwapBuffers = 0;
-extern BOOL _bInOnDraw = FALSE;
-void CWorldEditorView::OnDraw(CDC* pDC)
+BOOL _bInOnDraw = FALSE;
+bool CWorldEditorView::Redraw(void)
 {
   // skip if already drawing
-	if( _bInOnDraw) return;
+	if( _bInOnDraw) return true;
 	_bInOnDraw = TRUE;
 
   // get some view variables
   CWorldEditorDoc* pDoc = GetDocument();
   BOOL bCSGOn = pDoc->m_pwoSecondLayer != NULL;
   BOOL bPerspectiveOn = m_ptProjectionType == CSlaveViewer::PT_PERSPECTIVE;
+  // the engine's ports of this view, once it is on screen
+  if( !EnsureCanvas()) {
+    _bInOnDraw = FALSE;
+    return false;
+  }
+  m_pvpViewPort = ec_pvp;
+  m_pdpDrawPort = ec_pdp;
   CDrawPort *pdpValidDrawPort = GetDrawPort();
   CViewPort *pvpValidViewPort = GetViewPort();
 
@@ -1417,42 +1431,20 @@ void CWorldEditorView::OnDraw(CDC* pDC)
   }
   // all done
 	_bInOnDraw = FALSE;
+  return true;
 }
 
 
 /////////////////////////////////////////////////////////////////////////////
 // CWorldEditorView diagnostics
 
-#ifdef _DEBUG
-void CWorldEditorView::AssertValid() const
-{
-	CView::AssertValid();
-}
-
-void CWorldEditorView::Dump(CDumpContext& dc) const
-{
-	CView::Dump(dc);
-}
-
-CWorldEditorDoc* CWorldEditorView::GetDocument() // non-debug version is inline
-{
-	ASSERT(m_pDocument->IsKindOf(RUNTIME_CLASS(CWorldEditorDoc)));
-	return (CWorldEditorDoc*)m_pDocument;
-}
-#endif //_DEBUG
 
 /////////////////////////////////////////////////////////////////////////////
 // CWorldEditorView message handlers
 
 void CWorldEditorView::OnInitialUpdate()
 {
-	CView::OnInitialUpdate();
 
-  // allow file drop
-  DragAcceptFiles();
-
-  // at this time, m_hWnd is valid, so we do canvas initialization here
- 	_pGfx->CreateWindowCanvas(m_hWnd, &m_pvpViewPort, &m_pdpDrawPort);
 
   // get active view
   CWorldEditorView *pWorldEditorView = theApp.GetActiveView();
@@ -1490,7 +1482,6 @@ void CWorldEditorView::OnInitialUpdate()
 
 void CWorldEditorView::OnSize(UINT nType, int cx, int cy)
 {
-	CView::OnSize(nType, cx, cy);
 
   // if we are not in game mode and changing of display mode is not on
   if( !theApp.m_bChangeDisplayModeInProgress)
@@ -1502,30 +1493,14 @@ void CWorldEditorView::OnSize(UINT nType, int cx, int cy)
   }
 }
 
-int CWorldEditorView::OnCreate(LPCREATESTRUCT lpCreateStruct)
-{
-	if (CView::OnCreate(lpCreateStruct) == -1)
-		return -1;
 
-  // register drop target
-	m_DropTarget.Register(this);
-
-	return 0;
-}
 
 /*
  * Get the pointer to the main frame object of this application
  */
 CMainFrame *CWorldEditorView::GetMainFrame()
 {
-	// get the MDIChildFrame of this window
-	CChildFrame *pfrChild = (CChildFrame *)this->GetParentFrame();
-  ASSERT(pfrChild!=NULL);
-  // get the MDIFrameWnd
-  CMainFrame *pfrMain = (CMainFrame *)pfrChild->GetParentFrame();
-  ASSERT(pfrMain!=NULL);
-
-	return pfrMain;
+  return theApp.m_pMainWnd;
 }
 
 
@@ -1534,71 +1509,29 @@ void CWorldEditorView::OnKillFocus(CWnd* pNewWnd)
   m_iaInputAction = IA_NONE;
   // discard laso selection
   m_avpixLaso.Clear();
-  CView::OnKillFocus(pNewWnd);
 }
 
 
-void CWorldEditorView::OnActivateView(BOOL bActivate,
-                                      CView* pActivateView, CView* pDeactiveView)
+void CWorldEditorView::OnActivateView(BOOL bActivate)
 {
   // if new view's document is not same as last activated document and if document is
   // beiing activated
-  if( (pActivateView != NULL) &&
-      (pActivateView->GetDocument() != theApp.GetLastActivatedDocument()) &&
-      (bActivate) &&
-      (pActivateView->GetDocument() != NULL) )
+  if( (GetDocument() != theApp.GetLastActivatedDocument()) && bActivate)
   {
     // mark that we are in crossing fase of switching documents if anybody searches for
     // document, he will get NULL
     theApp.m_bDocumentChangeOn = TRUE;
-    // force OnIdle so info and combos will adjust to situation when doc = NULL
-    theApp.OnIdle( 0);
+    // the frame's bars adjust to the situation when doc = NULL
+    if( theApp.m_pMainWnd != NULL) theApp.m_pMainWnd->OnIdle( 0);
     // finish crossing fase, continue "normal" behaviour
     theApp.m_bDocumentChangeOn = FALSE;
   }
   // mark that new document will be activated
   theApp.ActivateDocument(GetDocument());
 
-	CView::OnActivateView(bActivate, pActivateView, pDeactiveView);
 }
 
-BOOL MyChooseColor( COLORREF &clrNewColor, CWnd &wndOwner)
-{
-	COLORREF MyCustColors[ 16];
-  CHOOSECOLOR ccInit;
 
-  ASSERT( &wndOwner != NULL);
-  MyCustColors[ 0] = CLRF_CLR(C_BLACK);
-  MyCustColors[ 1] = CLRF_CLR(C_WHITE);
-  MyCustColors[ 2] = CLRF_CLR(C_dGRAY);
-  MyCustColors[ 3] = CLRF_CLR(C_GRAY);
-  MyCustColors[ 4] = CLRF_CLR(C_lGRAY);
-  MyCustColors[ 5] = CLRF_CLR(C_dRED);
-  MyCustColors[ 6] = CLRF_CLR(C_dGREEN);
-  MyCustColors[ 7] = CLRF_CLR(C_dBLUE);
-  MyCustColors[ 8] = CLRF_CLR(C_dCYAN);
-  MyCustColors[ 9] = CLRF_CLR(C_dMAGENTA);
-  MyCustColors[10] = CLRF_CLR(C_dYELLOW);
-  MyCustColors[11] = CLRF_CLR(C_dORANGE);
-  MyCustColors[12] = CLRF_CLR(C_dBROWN);
-  MyCustColors[13] = CLRF_CLR(C_dPINK);
-  MyCustColors[14] = CLRF_CLR(C_lORANGE);
-  MyCustColors[15] = CLRF_CLR(C_lBROWN);
-
-  memset(&ccInit, 0, sizeof(CHOOSECOLOR));
-
-  ccInit.lStructSize = sizeof(CHOOSECOLOR);
-  ccInit.Flags = CC_RGBINIT | CC_FULLOPEN;
-  ccInit.rgbResult = clrNewColor;
-  ccInit.lpCustColors = &MyCustColors[ 0];
-  ccInit.hwndOwner = wndOwner.m_hWnd;
-
-  if( !ChooseColor( &ccInit))
-    return FALSE;
-
-  clrNewColor = ccInit.rgbResult;
-  return TRUE;
-}
 
 // Returns eather perspective view's or manual mip factor
 FLOAT CWorldEditorView::GetCurrentlyActiveMipFactor(void)
@@ -1640,17 +1573,14 @@ void CWorldEditorView::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
 	CWorldEditorDoc* pDoc = GetDocument();
   pDoc->SetStatusLineModeInfoMessage();
 
-  POINT point;
-  GetCursorPos(&point);
-  HWND hwndUnderMouse = ::WindowFromPoint( point);
-
-  // if not this one (use parent because gfx-API child is over the window)
-  if (m_hWnd != ::GetParent(hwndUnderMouse)) {
-    // ignore the key
+  // fly mode has the keys
+  if( IsFlying()) return;
+  // if the mouse is not over this view, ignore the key
+  wxPoint ptMouse;
+  if( wxFindWindowAtPointer( ptMouse) != this) {
     return;
   }
 
-	CView::OnKeyDown( nChar, nRepCnt, nFlags);
   BOOL bShift = (GetKeyState(VK_SHIFT)  &0x8000) != 0;
   BOOL bCtrl  = (GetKeyState(VK_CONTROL)&0x8000) != 0;
   BOOL bAlt   = (GetKeyState(VK_MENU)   &0x8000) != 0;
@@ -1702,7 +1632,6 @@ void CWorldEditorView::OnKeyUp(UINT nChar, UINT nRepCnt, UINT nFlags)
   // shut down tool tips
   theApp.m_cttToolTips.ManualOff();
 
-	CView::OnKeyUp(nChar, nRepCnt, nFlags);
 }
 
 void CWorldEditorView::SetMipBrushFactor(void)
@@ -2159,7 +2088,7 @@ void CWorldEditorView::MarkClosestVtxOnPrimitive( BOOL bToggleSelection)
   aVtx.Unlock();
 }
 
-POINT CWorldEditorView::Get2DCoordinateFrom3D( FLOAT3D vPoint)
+CPoint CWorldEditorView::Get2DCoordinateFrom3D( FLOAT3D vPoint)
 {
   CDrawPort *pDP = m_pdpDrawPort;
 
@@ -2172,13 +2101,13 @@ POINT CWorldEditorView::Get2DCoordinateFrom3D( FLOAT3D vPoint)
 
   FLOAT3D vResult;
   prProjection->ProjectCoordinate( vPoint, vResult);
-  POINT ptResult;
+  CPoint ptResult;
   ptResult.x = (LONG) vResult(1);
   ptResult.y = pDP->GetHeight()-(LONG) vResult(2);
   return ptResult;
 }
 
-FLOAT3D CWorldEditorView::Get3DCoordinateFrom2D( POINT &pt)
+FLOAT3D CWorldEditorView::Get3DCoordinateFrom2D( const CPoint &pt)
 {
   CDrawPort *pDP = m_pdpDrawPort;
 
@@ -2251,7 +2180,7 @@ void CWorldEditorView::SnapVector(DOUBLE3D &vToSnap)
   vToSnap = FLOATtoDOUBLE(vTemp);
 }
 
-FLOAT GetDistance( POINT &pt1, POINT &pt2)
+FLOAT GetDistance( const CPoint &pt1, const CPoint &pt2)
 {
   FLOAT2D vpt1, vpt2;
   
@@ -2454,8 +2383,8 @@ void CWorldEditorView::OnLButtonDown(UINT nFlags, CPoint point)
   else if( theApp.m_bCutModeOn)
   {
     // project 3D control points
-    POINT ptStart = Get2DCoordinateFrom3D( pDoc->m_vCutLineStart);
-    POINT ptEnd = Get2DCoordinateFrom3D( pDoc->m_vCutLineEnd);
+    CPoint ptStart = Get2DCoordinateFrom3D( pDoc->m_vCutLineStart);
+    CPoint ptEnd = Get2DCoordinateFrom3D( pDoc->m_vCutLineEnd);
     
     // calculate distances
     FLOAT fDStart = GetDistance( ptStart, point);
@@ -2609,11 +2538,9 @@ void CWorldEditorView::OnLButtonDown(UINT nFlags, CPoint point)
       try
       {
         // remove application path
-        fnDocument.RemoveApplicationPath_t();
-        // create drag and drop object
-        HGLOBAL hglobal = CreateHDrop( fnDocument);
-        m_DataSource.CacheGlobalData( CF_HDROP, hglobal);
-        m_DataSource.DoDragDrop( DROPEFFECT_COPY);
+        fnDocument.RemovePrefix(_fnmApplicationPath);  // (game-relative already, mostly)
+        // drag the world
+        EdDragFiles( this, { fnDocument});
       }
       // if failed
       catch (const char *strError)
@@ -2888,7 +2815,6 @@ void CWorldEditorView::OnLButtonDown(UINT nFlags, CPoint point)
     }
   }
 
-  CView::OnLButtonDown(nFlags, point);
 }
 
 void SelectLayerCommand(INDEX iSelectedLayer)
@@ -3148,7 +3074,6 @@ void CWorldEditorView::OnRButtonDown(UINT nFlags, CPoint point)
     InvokeSelectLayerCombo();
   }
 
-	CView::OnRButtonDown(nFlags, point);
 }
 
 void CWorldEditorView::OnLButtonUp(UINT nFlags, CPoint point)
@@ -3251,7 +3176,6 @@ void CWorldEditorView::OnLButtonUp(UINT nFlags, CPoint point)
 
   m_iaInputAction = IA_NONE;
 
-  CView::OnLButtonUp(nFlags, point);
 }
 
 void CWorldEditorView::OnRButtonUp(UINT nFlags, CPoint point)
@@ -3272,7 +3196,6 @@ void CWorldEditorView::OnRButtonUp(UINT nFlags, CPoint point)
 
   m_iaInputAction = IA_NONE;
   StopMouseInput();
-  CView::OnRButtonUp(nFlags, point);
 }
 
 // select all descendents of selected entity
@@ -3492,7 +3415,6 @@ void CWorldEditorView::OnLButtonDblClk(UINT nFlags, CPoint point)
     pDoc->RefreshCurrentInfoPage();
   }
 
-	CView::OnLButtonDblClk(nFlags, point);
 }
 
 void CWorldEditorView::CallPopupMenu(CPoint point)
@@ -3506,27 +3428,27 @@ void CWorldEditorView::CallPopupMenu(CPoint point)
   CCastRay crRayHitOnContext = GetMouseHitInformation( point, FALSE, TRUE, bHitFields);
 
   // create popup menu
-  CMenu menu;
-  INDEX iMenuID;
+  const char *strMenu = NULL;
   // choose popup menu
   switch( pDoc->GetEditingMode())
   {
-  case POLYGON_MODE:{ iMenuID = IDR_POLYGON_POPUP; break; }
-  case SECTOR_MODE:{  iMenuID = IDR_SECTOR_POPUP;break; }
-  case VERTEX_MODE:{  iMenuID = IDR_VERTEX_POPUP;break; }
-  case ENTITY_MODE:{  iMenuID = IDR_ENTITY_POPUP;break; }
-  case TERRAIN_MODE:{ iMenuID = IDR_TERRAIN_POPUP;break; }
+  case POLYGON_MODE:{ strMenu = "IDR_POLYGON_POPUP"; break; }
+  case SECTOR_MODE:{  strMenu = "IDR_SECTOR_POPUP";break; }
+  case VERTEX_MODE:{  strMenu = "IDR_VERTEX_POPUP";break; }
+  case ENTITY_MODE:{  strMenu = "IDR_ENTITY_POPUP";break; }
+  case TERRAIN_MODE:{ strMenu = "IDR_TERRAIN_POPUP";break; }
   case CSG_MODE:
     {
-      if( pDoc->m_bPrimitiveMode) iMenuID = IDR_CSG_PRIMITIVE_POPUP;
-      else                        iMenuID = IDR_CSG_TEMPLATE_POPUP;
+      if( pDoc->m_bPrimitiveMode) strMenu = "IDR_CSG_PRIMITIVE_POPUP";
+      else                        strMenu = "IDR_CSG_TEMPLATE_POPUP";
       break;
     }
   default: { FatalError("Unknown editing mode."); break;};
   }
 
   // load popup menu
-  if( menu.LoadMenu(iMenuID))
+  wxMenu *pPopup = strMenu != NULL ? EdLoadPopupMenu( strMenu) : NULL;
+  if( pPopup != NULL)
   {
     BOOL bEntityClicked = FALSE;
     BOOL bBrushClicked = FALSE;
@@ -3560,51 +3482,50 @@ void CWorldEditorView::CallPopupMenu(CPoint point)
 
     // remember if we hited any entity with cntext menu
     m_bEntityHitedOnContext = bEntityClicked;
-    CMenu* pPopup = menu.GetSubMenu(0);
 
-    pPopup->EnableMenuItem( ID_ENTITY_CONTEXT_HELP, MF_DISABLED|MF_GRAYED);
-    pPopup->EnableMenuItem(ID_SET_AS_CSG_TARGET, MF_DISABLED|MF_GRAYED);
-    if(bBrushClicked && !bSecondLayerHited) pPopup->EnableMenuItem(ID_SET_AS_CSG_TARGET, MF_ENABLED);
+    EdEnableMenuItem( pPopup, "ID_ENTITY_CONTEXT_HELP", FALSE);
+    EdEnableMenuItem( pPopup, "ID_SET_AS_CSG_TARGET", FALSE);
+    if(bBrushClicked && !bSecondLayerHited) EdEnableMenuItem( pPopup, "ID_SET_AS_CSG_TARGET", TRUE);
 
     // disable commands that can't be applied
     switch( pDoc->GetEditingMode())
     {
     case POLYGON_MODE:
       {
-        pPopup->EnableMenuItem(ID_POLYGON_MODE, MF_DISABLED|MF_GRAYED);
+        EdEnableMenuItem( pPopup, "ID_POLYGON_MODE", FALSE);
         if( !bPortalClicked)
         {
-          pPopup->EnableMenuItem(ID_SELECT_SECTORS_OTHER_SIDE, MF_DISABLED|MF_GRAYED);
+          EdEnableMenuItem( pPopup, "ID_SELECT_SECTORS_OTHER_SIDE", FALSE);
         }
 
         if( !bBrushClicked)
         {
-          pPopup->EnableMenuItem(ID_MENU_COPY_MAPPING, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem(ID_COPY_TEXTURE, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem(ID_SELECT_BY_TEXTURE_ADJACENT, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem(ID_SELECT_BY_TEXTURE_IN_SECTOR, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem(ID_SELECT_BY_COLOR_IN_SECTOR, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem(ID_FIND_TEXTURE, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem(ID_DESELECT_BY_ORIENTATION, MF_DISABLED|MF_GRAYED);
+          EdEnableMenuItem( pPopup, "ID_MENU_COPY_MAPPING", FALSE);
+          EdEnableMenuItem( pPopup, "ID_COPY_TEXTURE", FALSE);
+          EdEnableMenuItem( pPopup, "ID_SELECT_BY_TEXTURE_ADJACENT", FALSE);
+          EdEnableMenuItem( pPopup, "ID_SELECT_BY_TEXTURE_IN_SECTOR", FALSE);
+          EdEnableMenuItem( pPopup, "ID_SELECT_BY_COLOR_IN_SECTOR", FALSE);
+          EdEnableMenuItem( pPopup, "ID_FIND_TEXTURE", FALSE);
+          EdEnableMenuItem( pPopup, "ID_DESELECT_BY_ORIENTATION", FALSE);
         }
         if( pDoc->m_selPolygonSelection.Count() == 0)
         {
-          pPopup->EnableMenuItem(ID_FILTER_SELECTION, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem(ID_CHOOSE_COLOR, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem(ID_EXPORT_DISPLACE_MAP, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem(ID_RANDOM_OFFSET_U, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem(ID_RANDOM_OFFSET_V, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem(ID_POLYGONS_TO_BRUSH, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem(ID_CLONE_POLYGONS, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem(ID_DELETE_POLYGONS, MF_DISABLED|MF_GRAYED);
+          EdEnableMenuItem( pPopup, "ID_FILTER_SELECTION", FALSE);
+          EdEnableMenuItem( pPopup, "ID_CHOOSE_COLOR", FALSE);
+          EdEnableMenuItem( pPopup, "ID_EXPORT_DISPLACE_MAP", FALSE);
+          EdEnableMenuItem( pPopup, "ID_RANDOM_OFFSET_U", FALSE);
+          EdEnableMenuItem( pPopup, "ID_RANDOM_OFFSET_V", FALSE);
+          EdEnableMenuItem( pPopup, "ID_POLYGONS_TO_BRUSH", FALSE);
+          EdEnableMenuItem( pPopup, "ID_CLONE_POLYGONS", FALSE);
+          EdEnableMenuItem( pPopup, "ID_DELETE_POLYGONS", FALSE);
         }
         if( !pDoc->m_woWorld.CanJoinPolygons( pDoc->m_selPolygonSelection))
         {
-          pPopup->EnableMenuItem( ID_CSG_JOIN_POLYGONS, MF_DISABLED|MF_GRAYED);
+          EdEnableMenuItem( pPopup, "ID_CSG_JOIN_POLYGONS", FALSE);
         }
         if( !pDoc->m_woWorld.CanJoinAllPossiblePolygons( pDoc->m_selPolygonSelection))
         {
-          pPopup->EnableMenuItem( ID_CSG_JOIN_ALL_POLYGONS, MF_DISABLED|MF_GRAYED);
+          EdEnableMenuItem( pPopup, "ID_CSG_JOIN_ALL_POLYGONS", FALSE);
         }
         BOOL bEnableRetripling = FALSE;
         if( pDoc->m_selPolygonSelection.Count() != 0)
@@ -3614,12 +3535,12 @@ void CWorldEditorView::CallPopupMenu(CPoint point)
         }
         if( !bEnableRetripling)
         {
-          pPopup->EnableMenuItem( ID_RE_TRIPLE, MF_DISABLED|MF_GRAYED);
+          EdEnableMenuItem( pPopup, "ID_RE_TRIPLE", FALSE);
         }
 
         if( !pDoc->m_woWorld.CanJoinPolygons( pDoc->m_selPolygonSelection))
         {
-          pPopup->EnableMenuItem( ID_CSG_JOIN_POLYGONS, MF_DISABLED|MF_GRAYED);
+          EdEnableMenuItem( pPopup, "ID_CSG_JOIN_POLYGONS", FALSE);
         }
         break;
       }
@@ -3627,27 +3548,27 @@ void CWorldEditorView::CallPopupMenu(CPoint point)
       {
         if( !bBrushClicked)
         {
-          pPopup->EnableMenuItem(ID_SELECT_LINKS_TO_SECTOR, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem(ID_SELECT_SECTORS_WITH_SAME_NAME, MF_DISABLED|MF_GRAYED);
+          EdEnableMenuItem( pPopup, "ID_SELECT_LINKS_TO_SECTOR", FALSE);
+          EdEnableMenuItem( pPopup, "ID_SELECT_SECTORS_WITH_SAME_NAME", FALSE);
         }
         if( pDoc->m_selSectorSelection.Count() == 0)
         {
-          pPopup->EnableMenuItem(ID_HIDE_SELECTED_SECTORS, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem(ID_HIDE_UNSELECTED_SECTORS, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem(ID_DELETE_SECTORS, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem(ID_CHOOSE_COLOR, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem(ID_SECTORS_TO_BRUSH, MF_DISABLED|MF_GRAYED);
+          EdEnableMenuItem( pPopup, "ID_HIDE_SELECTED_SECTORS", FALSE);
+          EdEnableMenuItem( pPopup, "ID_HIDE_UNSELECTED_SECTORS", FALSE);
+          EdEnableMenuItem( pPopup, "ID_DELETE_SECTORS", FALSE);
+          EdEnableMenuItem( pPopup, "ID_CHOOSE_COLOR", FALSE);
+          EdEnableMenuItem( pPopup, "ID_SECTORS_TO_BRUSH", FALSE);
         }
         
         if( !pDoc->m_woWorld.CanCopySectors(pDoc->m_selSectorSelection))
         {
-          pPopup->EnableMenuItem( ID_COPY_SECTORS, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem( ID_EDIT_COPY_ALTERNATIVE, MF_DISABLED|MF_GRAYED);
+          EdEnableMenuItem( pPopup, "ID_COPY_SECTORS", FALSE);
+          EdEnableMenuItem( pPopup, "ID_EDIT_COPY_ALTERNATIVE", FALSE);
         }
 
         if( pDoc->m_woWorld.CanJoinSectors(pDoc->m_selSectorSelection))
         {
-          pPopup->EnableMenuItem( ID_CSG_JOIN_SECTORS, MF_DISABLED|MF_GRAYED);
+          EdEnableMenuItem( pPopup, "ID_CSG_JOIN_SECTORS", FALSE);
         }
         break;
       }
@@ -3656,22 +3577,22 @@ void CWorldEditorView::CallPopupMenu(CPoint point)
         CTerrain *ptrTerrain=GetTerrain();
         if(ptrTerrain==NULL)
         {
-          pPopup->EnableMenuItem( ID_PICK_LAYER, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem( ID_SELECT_LAYER, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem( ID_CHANGE_TERRAIN_SIZE, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem( ID_CHANGE_HEIGHTMAP_SIZE, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem( ID_RECALCULATE_TERRAIN_SHADOWS, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem( ID_OPTIMIZE_TERRAIN, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem( ID_IMPORT_HEIGHTMAP, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem( ID_IMPORT_HEIGHTMAP16, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem( ID_EXPORT_HEIGHTMAP, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem( ID_EXPORT_HEIGHTMAP16, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem( ID_VIEW_HEIGHTMAP, MF_DISABLED|MF_GRAYED);
+          EdEnableMenuItem( pPopup, "ID_PICK_LAYER", FALSE);
+          EdEnableMenuItem( pPopup, "ID_SELECT_LAYER", FALSE);
+          EdEnableMenuItem( pPopup, "ID_CHANGE_TERRAIN_SIZE", FALSE);
+          EdEnableMenuItem( pPopup, "ID_CHANGE_HEIGHTMAP_SIZE", FALSE);
+          EdEnableMenuItem( pPopup, "ID_RECALCULATE_TERRAIN_SHADOWS", FALSE);
+          EdEnableMenuItem( pPopup, "ID_OPTIMIZE_TERRAIN", FALSE);
+          EdEnableMenuItem( pPopup, "ID_IMPORT_HEIGHTMAP", FALSE);
+          EdEnableMenuItem( pPopup, "ID_IMPORT_HEIGHTMAP16", FALSE);
+          EdEnableMenuItem( pPopup, "ID_EXPORT_HEIGHTMAP", FALSE);
+          EdEnableMenuItem( pPopup, "ID_EXPORT_HEIGHTMAP16", FALSE);
+          EdEnableMenuItem( pPopup, "ID_VIEW_HEIGHTMAP", FALSE);
 
           CTerrainLayer *ptlLayer=GetLayer();
           if(ptlLayer==NULL)
           {
-            pPopup->EnableMenuItem( ID_LAYER_OPTIONS, MF_DISABLED|MF_GRAYED);
+            EdEnableMenuItem( pPopup, "ID_LAYER_OPTIONS", FALSE);
           }
         }
         break;
@@ -3680,7 +3601,7 @@ void CWorldEditorView::CallPopupMenu(CPoint point)
       {
         if( bEntityClicked)
         {
-          pPopup->EnableMenuItem(ID_ENTITY_CONTEXT_HELP, MF_ENABLED);
+          EdEnableMenuItem( pPopup, "ID_ENTITY_CONTEXT_HELP", TRUE);
         }
 
         BOOL bDisableSelectTarget = FALSE;
@@ -3700,70 +3621,66 @@ void CWorldEditorView::CallPopupMenu(CPoint point)
         }
         if( bDisableSelectTarget)
         {
-          pPopup->EnableMenuItem(ID_SELECT_TARGET, MF_DISABLED|MF_GRAYED);
+          EdEnableMenuItem( pPopup, "ID_SELECT_TARGET", FALSE);
         }
 
-        pPopup->EnableMenuItem(ID_ENTITY_MODE, MF_DISABLED|MF_GRAYED);
+        EdEnableMenuItem( pPopup, "ID_ENTITY_MODE", FALSE);
         // see if should disable delete
         if( !IsDeleteEntityEnabled())
         {
-          pPopup->EnableMenuItem(ID_DELETE_ENTITIES, MF_DISABLED|MF_GRAYED);
+          EdEnableMenuItem( pPopup, "ID_DELETE_ENTITIES", FALSE);
         }
         // if clear all target is disabled
         if( !m_bEntityHitedOnContext)
         {
-          pPopup->EnableMenuItem(ID_ROTATE_TO_TARGET_ORIGIN, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem(ID_ROTATE_TO_TARGET_CENTER, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem(ID_COPY_POSITION, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem(ID_COPY_ORIENTATION, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem(ID_COPY_PLACEMENT, MF_DISABLED|MF_GRAYED);
+          EdEnableMenuItem( pPopup, "ID_ROTATE_TO_TARGET_ORIGIN", FALSE);
+          EdEnableMenuItem( pPopup, "ID_ROTATE_TO_TARGET_CENTER", FALSE);
+          EdEnableMenuItem( pPopup, "ID_COPY_POSITION", FALSE);
+          EdEnableMenuItem( pPopup, "ID_COPY_ORIENTATION", FALSE);
+          EdEnableMenuItem( pPopup, "ID_COPY_PLACEMENT", FALSE);
           
-          pPopup->EnableMenuItem(ID_PASTE_POSITION, MF_DISABLED|MF_GRAYED);          
+          EdEnableMenuItem( pPopup, "ID_PASTE_POSITION", FALSE);          
 
-          pPopup->EnableMenuItem(ID_CLEAR_ALL_TARGETS, MF_DISABLED|MF_GRAYED);
+          EdEnableMenuItem( pPopup, "ID_CLEAR_ALL_TARGETS", FALSE);
         }
         // if clone updating is disabled
         if( !pDoc->IsCloneUpdatingAllowed())
         {
-          pPopup->EnableMenuItem(ID_UPDATE_CLONES, MF_DISABLED|MF_GRAYED);
+          EdEnableMenuItem( pPopup, "ID_UPDATE_CLONES", FALSE);
         }
         // if brush updating is disabled
         if( !pDoc->IsBrushUpdatingAllowed())
         {
-          pPopup->EnableMenuItem(ID_UPDATE_BRUSHES, MF_DISABLED|MF_GRAYED);
+          EdEnableMenuItem( pPopup, "ID_UPDATE_BRUSHES", FALSE);
         }
         // if copy is not allowed
         if( pDoc->m_selEntitySelection.Count() == 0)
         {
-          pPopup->EnableMenuItem(ID_EDIT_COPY, MF_DISABLED|MF_GRAYED);
-          pPopup->EnableMenuItem(ID_SELECT_DESCENDANTS, MF_DISABLED|MF_GRAYED);
+          EdEnableMenuItem( pPopup, "ID_EDIT_COPY", FALSE);
+          EdEnableMenuItem( pPopup, "ID_SELECT_DESCENDANTS", FALSE);
         }
         // if clipboard world does not exist
-        if( GetFileAttributesA( _fnmApplicationPath + "Temp\\ClipboardWorld.wld") == -1)
+        if( !FileExists( CTString("Temp\\ClipboardWorld.wld")))
         {
           // disable pasting
-          pPopup->EnableMenuItem(ID_EDIT_PASTE, MF_DISABLED|MF_GRAYED);
+          EdEnableMenuItem( pPopup, "ID_EDIT_PASTE", FALSE);
         }
         if( !IsSelectClonesOnContextEnabled())
         {
           // disable select clones
-          pPopup->EnableMenuItem(ID_SELECT_CLONES_ON_CONTEXT, MF_DISABLED|MF_GRAYED);
+          EdEnableMenuItem( pPopup, "ID_SELECT_CLONES_ON_CONTEXT", FALSE);
         }
         if( !IsSelectOfSameClassOnContextEnabled())
         {
           // disable select clones
-          pPopup->EnableMenuItem(ID_SELECT_OF_SAME_CLASS_ON_CONTEXT, MF_DISABLED|MF_GRAYED);
+          EdEnableMenuItem( pPopup, "ID_SELECT_OF_SAME_CLASS_ON_CONTEXT", FALSE);
         }
         break;
       }
     }
 
-    // convert mouse coordinates into screen coordinates
-    ClientToScreen( &point);
-
-    // call popup menu
-    pPopup->TrackPopupMenu( TPM_LEFTBUTTON | TPM_RIGHTBUTTON | TPM_LEFTALIGN,
-								            point.x, point.y, this);
+    // call popup menu; the chosen command goes the frame's route (this view first)
+    EdTrackPopupMenu( pPopup, this, point/GetContentScaleFactor(), pMainFrame);
   }
 }
 
@@ -4028,25 +3945,14 @@ void CWorldEditorView::OnMouseMove(UINT nFlags, CPoint point)
   CWorldEditorView *pWorldEditorView = theApp.GetActiveView();
   if( pWorldEditorView == NULL) return;
 
-  HWND hwndUnderMouse = ::WindowFromPoint( point);
-  HWND hwndInfo = NULL;
-  if( pMainFrame->m_pInfoFrame != NULL)
   {
-    hwndInfo = pMainFrame->m_pInfoFrame->m_hWnd;
-  }
-  
-  HWND hwndFocused = ::GetFocus();
-  //HWND hwndForeground = ::GetForegroundWindow();
-  //if( hwndForeground==pMainFrame->m_hWnd)
-  {
-    // if this is the first mouse move over new view and it is not over info window,
-    // set focus and loose all previous actions
-    if( (m_hWnd != hwndFocused) && ( hwndInfo != hwndUnderMouse) )
+    // if this is the first mouse move over new view (and the editor is the active
+    // app), set focus and loose all previous actions
+    if( wxWindow::FindFocus() != this && wxTheApp->IsActive() && pMainFrame->IsActive())
     {
-      SetActiveWindow();
       SetFocus();
       GetChildFrame()->SetActiveView( this);
-      pMainFrame->MDIActivate(GetParentFrame());
+      pMainFrame->ActivatePage( GetChildFrame());
 
       // cancel any possible previous actions
       m_iaInputAction = IA_NONE;
@@ -4056,7 +3962,6 @@ void CWorldEditorView::OnMouseMove(UINT nFlags, CPoint point)
   CDrawPort *pdpValidDrawPort = GetDrawPort();
   if( pdpValidDrawPort == NULL) return;
 
-  CView::OnMouseMove(nFlags, point);
 	CPoint ptScreen = point;
   LONG lOffsetX = point.x - m_ptMouse.x;
   LONG lOffsetY = point.y - m_ptMouse.y;
@@ -4779,7 +4684,8 @@ void CWorldEditorView::OnMouseMove(UINT nFlags, CPoint point)
       (bCtrl && bLMB && pDoc->GetEditingMode()==POLYGON_MODE) )
     {
       // force immediatly repainting
-      RedrawWindow( NULL, NULL, RDW_INVALIDATE | RDW_UPDATENOW);
+      Refresh( false);
+      Update();
       // update other views
       pDoc->UpdateAllViews( this);
     }
@@ -4807,13 +4713,13 @@ void CWorldEditorView::AtStopCSG(void)
 /*
  * Called by MFC from CWorldEditorDoc::UpdateAllViews().
  */
-void CWorldEditorView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint)
+void CWorldEditorView::OnUpdate(CWorldEditorView* pSender)
 {
   // just invalidate the whole window area
 	Invalidate(FALSE);
 }
 
-void CWorldEditorView::OnDropFiles(HDROP hDropInfo)
+void CWorldEditorView::OnDropFiles(const wxArrayString &astrFiles, wxPoint ptDrop)
 {
 	CWorldEditorDoc* pDoc = GetDocument();
   CMainFrame *pMainFrame = theApp.m_pMainWnd;
@@ -4826,7 +4732,7 @@ void CWorldEditorView::OnDropFiles(HDROP hDropInfo)
   }
 
   // get number of dropped files
-  INDEX iNoOfFiles = DragQueryFile( hDropInfo, 0xFFFFFFFF, NULL, 0);
+  INDEX iNoOfFiles = astrFiles.size();
 
   // there can be only one file dropped
   if( iNoOfFiles != 1)
@@ -4835,12 +4741,7 @@ void CWorldEditorView::OnDropFiles(HDROP hDropInfo)
     return;
   }
 
-	// buffer for dropped file name
-  char chrFile[ 256];
-  // place dropped file name into buffer
-  DragQueryFileA( hDropInfo, 0, chrFile, 256);
-  // create file name from buffer
-  CTFileName fnDropped = CTString(chrFile);
+  CTFileName fnDropped = EdCT( astrFiles[0]);
 
   // don't allow document self-drop
   /*if( CTFileName(pDoc->GetPathName()) == fnDropped)
@@ -4848,16 +4749,14 @@ void CWorldEditorView::OnDropFiles(HDROP hDropInfo)
     return;
   }*/
 
-  // object to hold coordinates
-  CPoint point;
-  // get dropped coordinates
-  DragQueryPoint( hDropInfo, &point);
+  // the drop's coordinates
+  CPoint point = ptDrop;
 
   // try to
   try
   {
     // remove application path
-    fnDropped.RemoveApplicationPath_t();
+    fnDropped.RemovePrefix(_fnmApplicationPath);  // (game-relative already, mostly)
   }
   catch (const char* err_str)
   {
@@ -5007,7 +4906,9 @@ void CWorldEditorView::OnDropFiles(HDROP hDropInfo)
  */
 CChildFrame *CWorldEditorView::GetChildFrame(void)
 {
-  return (CChildFrame *)GetParentFrame();
+  // the view is in the child frame's splitter
+  wxWindow *pwndSplitter = GetParent();
+  return pwndSplitter != NULL ? (CChildFrame *)pwndSplitter->GetParent() : NULL;
 }
 
 void CWorldEditorView::OnIsometricFront()
@@ -5610,84 +5511,84 @@ void CWorldEditorView::UpdateCursor(void)
 
   if( theApp.m_bMeasureModeOn)
   {
-    SetCursor(AfxGetApp()->LoadStandardCursor(IDC_CROSS));
+    SetCursor(wxCursor(wxCURSOR_CROSS));
   }
   else if( theApp.m_bCutModeOn)
   {
     if( pDoc->GetEditingMode() == ENTITY_MODE)
     {
-      SetCursor( AfxGetApp()->LoadCursor(IDC_MIRROR));
+      SetCursor( WedCursor("IDC_MIRROR"));
     }
     else
     {
-      SetCursor( AfxGetApp()->LoadCursor(IDC_CUT_LINE));
+      SetCursor( WedCursor("IDC_CUT_LINE"));
     }
   }
   else if( pDoc->GetEditingMode()==TERRAIN_MODE && GetTerrain()!=NULL && ptlLayer!=NULL)
   {
     if(bCtrl&&bAlt)
     {
-      SetCursor( AfxGetApp()->LoadCursor(IDC_TE_PICK));
+      SetCursor( WedCursor("IDC_TE_PICK"));
     }
     else if(theApp.m_iTerrainEditMode==TEM_LAYER && ptlLayer->tl_ltType==LT_TILE)
     {
-      SetCursor( AfxGetApp()->LoadCursor(IDC_TE_TILE_PAINTING));
+      SetCursor( WedCursor("IDC_TE_TILE_PAINTING"));
     }
     else if(theApp.m_iTerrainBrushMode==TBM_ERASE)
     {
-      SetCursor( AfxGetApp()->LoadCursor(IDC_TE_ERASE));
+      SetCursor( WedCursor("IDC_TE_ERASE"));
     }
     else if(theApp.m_iTerrainBrushMode==TBM_SMOOTH)
     {
-      SetCursor( AfxGetApp()->LoadCursor(IDC_TE_SMOOTH));
+      SetCursor( WedCursor("IDC_TE_SMOOTH"));
     }
     else if(theApp.m_iTerrainBrushMode==TBM_FILTER)
     {
-      SetCursor( AfxGetApp()->LoadCursor(IDC_TE_FILTER));
+      SetCursor( WedCursor("IDC_TE_FILTER"));
     }
     else if(theApp.m_iTerrainBrushMode==TBM_MINIMUM)
     {
-      SetCursor( AfxGetApp()->LoadCursor(IDC_TE_MIN));
+      SetCursor( WedCursor("IDC_TE_MIN"));
     }
     else if(theApp.m_iTerrainBrushMode==TBM_MAXIMUM)
     {
-      SetCursor( AfxGetApp()->LoadCursor(IDC_TE_MAX));
+      SetCursor( WedCursor("IDC_TE_MAX"));
     }
     else if(theApp.m_iTerrainBrushMode==TBM_FLATTEN)
     {
-      SetCursor( AfxGetApp()->LoadCursor(IDC_TE_FLATTEN));
+      SetCursor( WedCursor("IDC_TE_FLATTEN"));
     }
     else if(theApp.m_iTerrainBrushMode==TBM_POSTERIZE)
     {
-      SetCursor( AfxGetApp()->LoadCursor(IDC_TE_POSTERIZE));
+      SetCursor( WedCursor("IDC_TE_POSTERIZE"));
     }
     else if(theApp.m_iTerrainBrushMode==TBM_RND_NOISE)
     {
-      SetCursor( AfxGetApp()->LoadCursor(IDC_TE_RND_NOISE));
+      SetCursor( WedCursor("IDC_TE_RND_NOISE"));
     }
     else if(theApp.m_iTerrainBrushMode==TBM_CONTINOUS_NOISE)
     {
-      SetCursor( AfxGetApp()->LoadCursor(IDC_TE_CONTINOUS_NOISE));
+      SetCursor( WedCursor("IDC_TE_CONTINOUS_NOISE"));
     }
     else if(theApp.m_iTerrainBrushMode==TBM_PAINT)
     {
       if(theApp.m_iTerrainEditMode==TEM_HEIGHTMAP)
       {
-        SetCursor( AfxGetApp()->LoadCursor(IDC_TE_HEIGHTMAP));
+        SetCursor( WedCursor("IDC_TE_HEIGHTMAP"));
       }
       else if(theApp.m_iTerrainEditMode==TEM_LAYER)
       {
-        SetCursor( AfxGetApp()->LoadCursor(IDC_TE_LAYER_PAINT));
+        SetCursor( WedCursor("IDC_TE_LAYER_PAINT"));
       }
     }
   }
   else
   {
-    SetCursor(AfxGetApp()->LoadStandardCursor(IDC_ARROW));
+    SetCursor(wxCursor(wxCURSOR_ARROW));
   }
 }
 
-BOOL CWorldEditorView::OnSetCursor(CWnd* pWnd, UINT nHitTest, UINT message)
+BOOL CWorldEditorView::OnSetCursor(void)
 {
   return TRUE;
 }
@@ -6127,10 +6028,6 @@ void ProcesWEDConsoleShortcuts( MSG *pMsg)
     if( bShift && (pMsg->wParam == VK_F2)) _pShell->Execute( "include \"Scripts\\WorldEditorKeys\\Shift_F2.ini\"");
     if( bShift && (pMsg->wParam == VK_F3)) _pShell->Execute( "include \"Scripts\\WorldEditorKeys\\Shift_F3.ini\"");
     if( bShift && (pMsg->wParam == VK_F4)) _pShell->Execute( "include \"Scripts\\WorldEditorKeys\\Shift_F4.ini\"");
-  }
-  if( pMsg->message==WM_MBUTTONDOWN || pMsg->message==WM_MBUTTONDBLCLK )
-  {
-    _pShell->Execute( "include \"Scripts\\WorldEditorKeys\\MiddleMouse.ini\"");
   }
 }
 
@@ -6637,7 +6534,7 @@ BOOL CWorldEditorView::PreTranslateMessage(MSG* pMsg)
     }
   }
 
-	return CView::PreTranslateMessage(pMsg);
+	return FALSE;
 }
 
 void CWorldEditorView::OnKeyO()
@@ -6707,7 +6604,7 @@ void CWorldEditorView::OnCloneCSG()
   if( ctClones > 1)
   {
     // create progress dialog
-    dlgProgressDialog.Create( IDD_PROGRESS_DIALOG);
+    dlgProgressDialog.Create( theApp.m_pMainWnd);
     dlgProgressDialog.SetWindowText("Repeat CSG");
     // show progress window
     dlgProgressDialog.ShowWindow( SW_SHOW);
@@ -7635,8 +7532,8 @@ void CWorldEditorView::OnUpdateChooseColor(EdCmdUI* pCmdUI)
 
 void CWorldEditorView::OnCrossroadForC()
 {
-  PostMessage( WM_COMMAND, ID_CHOOSE_COLOR, 0);
-  PostMessage( WM_COMMAND, ID_CENTER_ENTITY, 0);
+  EdPostCommand( theApp.m_pMainWnd, "ID_CHOOSE_COLOR");
+  EdPostCommand( theApp.m_pMainWnd, "ID_CENTER_ENTITY");
 }
 
 void CWorldEditorView::SetAsCsgTarget(CEntity *pen)
@@ -7669,33 +7566,7 @@ void CWorldEditorView::OnCsgSelectSector()
   }
 }
 
-LRESULT CWorldEditorView::WindowProc(UINT message, WPARAM wParam, LPARAM lParam)
-{
-  CChildFrame *pCF = GetChildFrame();
-  // if test game is active
-  if( _pInput->IsInputEnabled())
-  { // repost some messages to thread
-    switch( message ) {
-    case WM_CANCELMODE:
-    case WM_KILLFOCUS:
-    case WM_ACTIVATEAPP:
-    case WM_LBUTTONUP:
-      ::PostMessage(NULL, message, wParam, lParam);
-      break;
-    case WM_MOUSEACTIVATE:
-      if( pCF->m_bTestGameOn)
-      {
-        return MA_ACTIVATEANDEAT;
-      }
-      break;
-    case WM_DESTROY:
-	    PostQuitMessage(0);
-	    break;
-    }
-  }
 
-	return CView::WindowProc(message, wParam, lParam);
-}
 
 void CWorldEditorView::OnRButtonDblClk(UINT nFlags, CPoint point)
 {
@@ -7734,7 +7605,6 @@ void CWorldEditorView::OnRButtonDblClk(UINT nFlags, CPoint point)
     }
   }
 
-	CView::OnRButtonDblClk(nFlags, point);
 }
 
 void CWorldEditorView::OnLastPrimitive()
@@ -9806,10 +9676,7 @@ void CWorldEditorView::OnUpdateSavePicturesForEnvironment(EdCmdUI* pCmdUI)
   pCmdUI->Enable( pDoc->m_selEntitySelection.Count() == 1);
 }
 
-BOOL CWorldEditorView::OnEraseBkgnd(CDC* pDC)
-{
-  return TRUE;
-}
+
 
 void CWorldEditorView::OnMenuAlignMappingU()
 {
@@ -9900,14 +9767,10 @@ void CWorldEditorView::OnMenuAlignMappingV()
 
 
 
-void CWorldEditorView::OnDestroy()
+CWorldEditorView::~CWorldEditorView()
 {
-	// destroy canvas that is currently used
-  _pGfx->DestroyWindowCanvas( m_pvpViewPort);
-  m_pvpViewPort = NULL;
-
-  CView::OnDestroy();
-
+  std::vector<wxWindow *> &apwnd = m_pDoc->ed_apwndViews;
+  apwnd.erase(std::remove(apwnd.begin(), apwnd.end(), (wxWindow *)this), apwnd.end());
 }
 
 void CWorldEditorView::OnFallDown()
@@ -10746,6 +10609,17 @@ BOOL CWorldEditorView::OnMouseWheel(UINT nFlags, short zDelta, CPoint pt)
 {
   INDEX iCount = zDelta/120;
 
+  // in fly mode, the wheel increases/decreases moving speed
+  if( IsFlying())
+  {
+    for( INDEX iKnee=0; iKnee<Abs(iCount); iKnee++)
+    {
+      if(iCount<0) _fFlyModeSpeedMultiplier/=2;
+      else         _fFlyModeSpeedMultiplier*=2;
+    }
+    return TRUE;
+  }
+
   BOOL bSpace = (GetKeyState( ' ') & 128) != 0;
   BOOL bCtrl = nFlags & MK_CONTROL;
   BOOL bAlt = (GetKeyState( VK_MENU)&0x8000) != 0;
@@ -10854,12 +10728,12 @@ BOOL CWorldEditorView::OnMouseWheel(UINT nFlags, short zDelta, CPoint pt)
   {
     for( INDEX iKnee=0; iKnee<Abs(iCount); iKnee++)
     {
-      if(iCount<0) PostMessage( WM_COMMAND, ID_PREVIOUS, 0);
-      else         PostMessage( WM_COMMAND, ID_NEXT, 0);
+      if(iCount<0) EdPostCommand( theApp.m_pMainWnd, "ID_PREVIOUS");
+      else         EdPostCommand( theApp.m_pMainWnd, "ID_NEXT");
     }
   }
 
-  return CView::OnMouseWheel(nFlags, zDelta, pt);
+  return TRUE;
 }
 
 void CWorldEditorView::OnSelectSectorsOtherSide() 
@@ -11197,7 +11071,7 @@ void CWorldEditorView::OnExportDisplaceMap()
 
   try
   {
-    fnDirectory.RemoveApplicationPath_t();
+    fnDirectory.RemovePrefix(_fnmApplicationPath);  // (game-relative already, mostly)
   }
   catch (const char *str_err)
   {
@@ -11760,7 +11634,8 @@ static CPlacement3D _plNew;
 static CPlacement3D _plOld;
 static ANGLE3D _aAbs;
 
-void CWorldEditorView::PumpWindowsMessagesInFreeMode(BOOL &bRunning, FLOAT &fSpeedMultiplier)
+// a key in fly mode: the important commands of wed still work, Esc ends it
+void CWorldEditorView::FlyModeKey(MSG *pMsg)
 {
   CChildFrame *pcf = GetChildFrame();
 	CWorldEditorDoc* pDoc = GetDocument();
@@ -11769,149 +11644,98 @@ void CWorldEditorView::PumpWindowsMessagesInFreeMode(BOOL &bRunning, FLOAT &fSpe
   BOOL bShift = _pInput->GetButtonState( KID_LSHIFT) || _pInput->GetButtonState( KID_RSHIFT);
   BOOL bAlt = _pInput->GetButtonState( KID_LALT) || _pInput->GetButtonState( KID_RALT);
   BOOL bCtrl =  _pInput->GetButtonState( KID_LCONTROL) || _pInput->GetButtonState( KID_RCONTROL);
-  // while there are any messages in the message queue
-  MSG msg;
-  while(PeekMessage(&msg, NULL, 0, 0, PM_REMOVE))
+
+  // process scripts that are invoked on shortcuts from within WED
+  ProcesWEDConsoleShortcuts( pMsg);
+
+  // ---------- Simulate some important commands of wed
+  if( pMsg->message==WM_KEYDOWN || pMsg->message==WM_SYSKEYDOWN)
   {
-    // process scripts that are invoked on shortcuts from within WED
-    ProcesWEDConsoleShortcuts( &msg);
-    
-    if(msg.message==_uiMessengerMsg)
+    // 'G' links on/off
+    if( pMsg->wParam=='G' && !bCtrl) pcf->OnRenderTargets();
+    // 'G' links on/off
+    if( pMsg->wParam=='G' && bCtrl) pcf->OnToggleEntityNames();
+    // 'H' shadow on off
+    if( pMsg->wParam=='H') pcf->OnViewShadowsOnoff();
+    // 'Num -' toggle frame rate
+    if( pMsg->wParam == VK_SUBTRACT) pcf->OnSceneRenderingTime();
+    // 'B' toggle auto mip leveling
+    if( pMsg->wParam=='B') pcf->OnAutoMipLeveling();
+    // 'Alt+R' toggle frame rate
+    if( pMsg->wParam=='R' && bAlt) pcf->OnSceneRenderingTime();
+    // 'Shift+Backspace' center background viewer
+    if( (pMsg->wParam == VK_BACK) && bShift)
     {
-      // if one application allready started
-      HWND hwndMessenger = ::FindWindow(NULL, "Croteam Messenger");
-      if(hwndMessenger != NULL)
-      {
-        // force messenger to popup
-        ::PostMessage( hwndMessenger, _uiMessengerForcePopup, 0, 0);
-      }
-    }    
-    
-    // ---------- Simulate some important commands of wed
-    if( msg.message==WM_KEYDOWN || msg.message==WM_SYSKEYDOWN)
-    {
-      // 'G' links on/off
-      if( msg.wParam=='G' && !bCtrl) pcf->OnRenderTargets();
-      // 'G' links on/off
-      if( msg.wParam=='G' && bCtrl) pcf->OnToggleEntityNames();
-      // 'H' shadow on off
-      if( msg.wParam=='H') pcf->OnViewShadowsOnoff();
-      // 'Num -' toggle frame rate
-      if( msg.wParam == VK_SUBTRACT) pcf->OnSceneRenderingTime();
-      // 'B' toggle auto mip leveling
-      if( msg.wParam=='B') pcf->OnAutoMipLeveling();
-      // 'Alt+R' toggle frame rate
-      if( msg.wParam=='R' && bAlt) pcf->OnSceneRenderingTime();
-      // 'Shift+Backspace' center background viewer
-      if( (msg.wParam == VK_BACK) && bShift)
-      {
-        OnCenterBcgViewer();
-        _plNew = pcf->m_mvViewer.mv_plViewer;
-        _plOld = _plNew;
-        _aAbs = _plNew.pl_OrientationAngle;
-      }
-      // 'Backspace' center to 0
-      else if( msg.wParam == VK_BACK)
-      {
-        OnResetViewer();
-        _plNew = pcf->m_mvViewer.mv_plViewer;
-        _plOld = _plNew;
-        _aAbs = _plNew.pl_OrientationAngle;
-      }
-      // 'F5, F6, F7, F8' type of projections
-      if( (msg.wParam == VK_F5) && bShift) OnIsometricBottom();
-      else if( msg.wParam == VK_F5) OnIsometricTop();
-      if( (msg.wParam == VK_F6) && bShift) OnIsometricLeft();
-      else if( msg.wParam == VK_F6) OnIsometricRight();
-      if( (msg.wParam == VK_F7) && bShift) OnIsometricBack();
-      else if( msg.wParam == VK_F7) OnIsometricFront();
-      if( (msg.wParam == VK_F8)) OnPerspective();
-      // 'Home', 'End', 'Page Up', 'Page Dn' 'Ctrl+' combinations for storing and restoring positions
-      if( (msg.wParam == VK_HOME) && bCtrl) pcf->OnStorePosition01();
-      else if( msg.wParam == VK_HOME)
-      {
-        pcf->OnRestorePosition01();
-        _plNew = pcf->m_mvViewer.mv_plViewer;
-        _plOld = _plNew;
-        _aAbs = _plNew.pl_OrientationAngle;
-      }
-      if( (msg.wParam == VK_END) && bCtrl) pcf->OnStorePosition02();
-      else if( msg.wParam == VK_END)
-      {
-        pcf->OnRestorePosition02();
-        _plNew = pcf->m_mvViewer.mv_plViewer;
-        _plOld = _plNew;
-        _aAbs = _plNew.pl_OrientationAngle;
-      }
-      if( (msg.wParam == VK_PRIOR) && bCtrl) pcf->OnStorePosition03();
-      else if( msg.wParam == VK_PRIOR)
-      {
-        pcf->OnRestorePosition03();
-        _plNew = pcf->m_mvViewer.mv_plViewer;
-        _plOld = _plNew;
-        _aAbs = _plNew.pl_OrientationAngle;
-      }
-      if( (msg.wParam == VK_NEXT) && bCtrl) pcf->OnStorePosition04();
-      else if( msg.wParam == VK_NEXT)
-      {
-        pcf->OnRestorePosition04();
-        _plNew = pcf->m_mvViewer.mv_plViewer;
-        _plOld = _plNew;
-        _aAbs = _plNew.pl_OrientationAngle;
-      }
-      // 'X', 'Alt+X', 'Alt+A' hide selected, unselected, show all
-      if( (msg.wParam == 'X') && bAlt) pDoc->OnHideUnselected();
-      else if( msg.wParam == 'X') pDoc->OnHideSelected();
-      if( (msg.wParam == 'A') && bAlt) pDoc->OnShowAll();
-      // 'Z' for toggle view selection
-      if( msg.wParam == 'Z')  pcf->OnViewSelection();
+      OnCenterBcgViewer();
+      _plNew = pcf->m_mvViewer.mv_plViewer;
+      _plOld = _plNew;
+      _aAbs = _plNew.pl_OrientationAngle;
     }
-
-    // use mouse wheel to increase/decrease moving speed
-    if( msg.message==WM_MOUSEWHEEL)
+    // 'Backspace' center to 0
+    else if( pMsg->wParam == VK_BACK)
     {
-      short zDelta = (short) HIWORD(msg.wParam);
-      INDEX iCount = zDelta/120;
-      for( INDEX iKnee=0; iKnee<Abs(iCount); iKnee++)
-      {
-        if(iCount<0) fSpeedMultiplier/=2;
-        else         fSpeedMultiplier*=2;
-      }
+      OnResetViewer();
+      _plNew = pcf->m_mvViewer.mv_plViewer;
+      _plOld = _plNew;
+      _aAbs = _plNew.pl_OrientationAngle;
     }
-
-    // if it is not a mouse message
-    if(!(msg.message>=WM_MOUSEFIRST&&msg.message<=WM_MOUSELAST))
+    // 'F5, F6, F7, F8' type of projections
+    if( (pMsg->wParam == VK_F5) && bShift) OnIsometricBottom();
+    else if( pMsg->wParam == VK_F5) OnIsometricTop();
+    if( (pMsg->wParam == VK_F6) && bShift) OnIsometricLeft();
+    else if( pMsg->wParam == VK_F6) OnIsometricRight();
+    if( (pMsg->wParam == VK_F7) && bShift) OnIsometricBack();
+    else if( pMsg->wParam == VK_F7) OnIsometricFront();
+    if( (pMsg->wParam == VK_F8)) OnPerspective();
+    // 'Home', 'End', 'Page Up', 'Page Dn' 'Ctrl+' combinations for storing and restoring positions
+    if( (pMsg->wParam == VK_HOME) && bCtrl) pcf->OnStorePosition01();
+    else if( pMsg->wParam == VK_HOME)
     {
-      // if not system key messages
-      if (!(msg.message==WM_KEYDOWN && msg.wParam==VK_F10
-          ||msg.message==WM_SYSKEYDOWN))
-      {
-        // translate it
-        TranslateMessage(&msg);
-      }
-      // if paint message
-      if (msg.message==WM_PAINT)
-      {
-        // dispatch it
-        DispatchMessage(&msg);
-      }
+      pcf->OnRestorePosition01();
+      _plNew = pcf->m_mvViewer.mv_plViewer;
+      _plOld = _plNew;
+      _aAbs = _plNew.pl_OrientationAngle;
     }
-    // if should stop
-    if( (msg.message==WM_KEYDOWN && msg.wParam==VK_ESCAPE)
-      ||(msg.message==WM_ACTIVATE)
-      ||(msg.message==WM_CANCELMODE)
-      ||(msg.message==WM_KILLFOCUS)
-      ||(msg.message==WM_ACTIVATEAPP))
+    if( (pMsg->wParam == VK_END) && bCtrl) pcf->OnStorePosition02();
+    else if( pMsg->wParam == VK_END)
     {
-      // stop running
-      bRunning = FALSE;
-      break;
+      pcf->OnRestorePosition02();
+      _plNew = pcf->m_mvViewer.mv_plViewer;
+      _plOld = _plNew;
+      _aAbs = _plNew.pl_OrientationAngle;
     }
+    if( (pMsg->wParam == VK_PRIOR) && bCtrl) pcf->OnStorePosition03();
+    else if( pMsg->wParam == VK_PRIOR)
+    {
+      pcf->OnRestorePosition03();
+      _plNew = pcf->m_mvViewer.mv_plViewer;
+      _plOld = _plNew;
+      _aAbs = _plNew.pl_OrientationAngle;
+    }
+    if( (pMsg->wParam == VK_NEXT) && bCtrl) pcf->OnStorePosition04();
+    else if( pMsg->wParam == VK_NEXT)
+    {
+      pcf->OnRestorePosition04();
+      _plNew = pcf->m_mvViewer.mv_plViewer;
+      _plOld = _plNew;
+      _aAbs = _plNew.pl_OrientationAngle;
+    }
+    // 'X', 'Alt+X', 'Alt+A' hide selected, unselected, show all
+    if( (pMsg->wParam == 'X') && bAlt) pDoc->OnHideUnselected();
+    else if( pMsg->wParam == 'X') pDoc->OnHideSelected();
+    if( (pMsg->wParam == 'A') && bAlt) pDoc->OnShowAll();
+    // 'Z' for toggle view selection
+    if( pMsg->wParam == 'Z')  pcf->OnViewSelection();
   }
+
+
+  // if should stop
+  if( pMsg->message==WM_KEYDOWN && pMsg->wParam==VK_ESCAPE) StopFlyMode();
 }
 
 void CWorldEditorView::OnAlternativeMovingMode() 
 {
+  if( m_pFlyInput != NULL) return;
   INDEX iAllowMouseAcceleration = _pShell->GetINDEX("inp_bAllowMouseAcceleration");
   INDEX iFilterMouse = _pShell->GetINDEX("inp_bFilterMouse");
 
@@ -11926,22 +11750,33 @@ void CWorldEditorView::OnAlternativeMovingMode()
   _plOld = _plNew;
   _aAbs = _plNew.pl_OrientationAngle;
 
-  BOOL bAutoMipBrushingBefore = pcf->m_bAutoMipBrushingOn;
-  BOOL bDisableVisibilityTweaksBefore = pcf->m_bDisableVisibilityTweaks;
+  m_fmFly.fm_bAutoMipBrushingBefore = pcf->m_bAutoMipBrushingOn;
+  m_fmFly.fm_bDisableVisibilityTweaksBefore = pcf->m_bDisableVisibilityTweaks;
+  m_fmFly.fm_iAllowMouseAcceleration = iAllowMouseAcceleration;
+  m_fmFly.fm_iFilterMouse = iFilterMouse;
+  m_fmFly.fm_vpOrg = vpOrg;
+  m_fmFly.fm_iLastTick = 0;
+  m_fmFly.fm_tvStart = _pTimer->GetHighPrecisionTimer();
 
-  // enable input
-  _pInput->EnableInput(m_pvpViewPort);
+  // the view's keys and mouse go to the engine's input; a frame each time the app
+  // is idle until Esc or the view loses the focus
+  m_pFlyInput = new CEdEngineInput( this, m_pvpViewPort);
+  Bind( wxEVT_IDLE, &CWorldEditorView::OnFlyIdle, this);
+}
 
-  // initialy, game is running
-  BOOL bRunning = TRUE;
-  INDEX iLastTick = 0;
-  CTimerValue tvStart = _pTimer->GetHighPrecisionTimer();
-
-  // while it is still running
-  while( bRunning)
+void CWorldEditorView::OnFlyIdle( wxIdleEvent &ev)
+{
+  if( m_pFlyInput == NULL) return;
+  if( m_pFlyInput->IsLost()) {
+    StopFlyMode();
+    return;
+  }
+  ev.RequestMore();
+	CWorldEditorDoc* pDoc = GetDocument();
+  CChildFrame *pcf = GetChildFrame();
+  INDEX &iLastTick = m_fmFly.fm_iLastTick;
+  const CTimerValue &tvStart = m_fmFly.fm_tvStart;
   {
-    // process all windows messages
-    PumpWindowsMessagesInFreeMode( bRunning, _fFlyModeSpeedMultiplier);
 
     CTimerValue tvNow = _pTimer->GetHighPrecisionTimer();
     FLOAT fPassed = (tvNow-tvStart).GetSeconds();
@@ -11968,16 +11803,27 @@ void CWorldEditorView::OnAlternativeMovingMode()
     pcf->m_bDisableVisibilityTweaks=FALSE;    
 
     // render view again
-    CDC *pDC = GetDC();
-    OnDraw( pDC);
-    ReleaseDC( pDC);
+    Redraw();
     // smooth frame rate
     LimitFrameRate();
   }
-  _pInput->DisableInput();
+}
+
+void CWorldEditorView::StopFlyMode(void)
+{
+  if( m_pFlyInput == NULL) return;
+  Unbind( wxEVT_IDLE, &CWorldEditorView::OnFlyIdle, this);
+  delete m_pFlyInput;
+  m_pFlyInput = NULL;
+  CChildFrame *pcf = GetChildFrame();
+  const CViewPrefs &vpOrg = m_fmFly.fm_vpOrg;
+  const BOOL bAutoMipBrushingBefore = m_fmFly.fm_bAutoMipBrushingBefore;
+  const BOOL bDisableVisibilityTweaksBefore = m_fmFly.fm_bDisableVisibilityTweaksBefore;
+  const INDEX iAllowMouseAcceleration = m_fmFly.fm_iAllowMouseAcceleration;
+  const INDEX iFilterMouse = m_fmFly.fm_iFilterMouse;
   // restore rendering range settings from remembered stat view prefs
   m_vpViewPrefs.m_bAutoRenderingRange = vpOrg.m_bAutoRenderingRange;
-  m_vpViewPrefs.m_wrpWorldRenderPrefs.SetMinimumRenderRange(vpOrg.m_wrpWorldRenderPrefs.GetMinimumRenderRange());
+  m_vpViewPrefs.m_wrpWorldRenderPrefs.SetMinimumRenderRange(((CWorldRenderPrefs &)vpOrg.m_wrpWorldRenderPrefs).GetMinimumRenderRange());
   pcf->m_bAutoMipBrushingOn = bAutoMipBrushingBefore;
   pcf->m_bDisableVisibilityTweaks=bDisableVisibilityTweaksBefore;
 
@@ -12087,7 +11933,7 @@ void CWorldEditorView::OnEntityContextHelp()
 {
   if( m_penEntityHitOnContext != NULL)
   {
-    theApp.DisplayHelp(m_penEntityHitOnContext->GetClass()->GetName(), HH_DISPLAY_TOPIC, NULL);
+    theApp.DisplayHelp(m_penEntityHitOnContext->GetClass()->GetName());
   }
 }
 
@@ -12917,7 +12763,8 @@ void CWorldEditorView::AutoApplyTextureOntoPolygon(CBrushPolygon &bpo, FLOATaabb
   CBrushPolygonTexture &bbpt2=bpo.bpo_abptTextures[2];
   try
   {
-    bbpt0.CopyTextureProperties(CBrushPolygonTexture(),TRUE);
+    CBrushPolygonTexture bptDefault;
+    bbpt0.CopyTextureProperties(bptDefault,TRUE);
     bbpt0.bpt_toTexture.SetData_t(fnTex);
     bbpt1.bpt_toTexture.SetData(NULL);
     bbpt2.bpt_toTexture.SetData(NULL);
@@ -13369,7 +13216,7 @@ void CWorldEditorView::OnRecalculateTerrainShadows()
 
 void CWorldEditorView::OnViewHeightmap() 
 {
-  POINT pt;
+  CPoint pt;
   GetCursorPos(&pt);
   pt.x-=32;
   pt.y+=32;
@@ -13463,10 +13310,8 @@ void CWorldEditorView::OnPickLayer()
 
 void CWorldEditorView::OnIdle(void)
 {
-  POINT point;
-  GetCursorPos(&point);
-  HWND hwndUnderMouse = ::WindowFromPoint(point);
-  if( ::GetParent(hwndUnderMouse)==m_hWnd)
+  wxPoint ptMouse;
+  if( wxFindWindowAtPointer( ptMouse)==this)
   {
     UpdateCursor();
   }

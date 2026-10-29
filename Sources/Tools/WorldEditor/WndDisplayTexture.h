@@ -25,11 +25,13 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CWndDisplayTexture window
 
-class CWndDisplayTexture : public CEdMfcCanvas
+class CWndDisplayTexture : public CEdPopupCanvas
 {
 // Construction
 public:
-	CWndDisplayTexture(wxWindow *pwndParent);
+	// it pops up (Initialize) on its own
+	CWndDisplayTexture(void);
+	void OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags) override;
 
 // Attributes
 public:

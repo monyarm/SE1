@@ -46,14 +46,8 @@ BOOL CPressKeyEditControl::PreTranslateMessage(MSG* pMsg)
 	  // and if we caught alt key message
     if( pMsg->message==WM_SYSKEYDOWN)
     {
-      // get key data
-      int lKeyData = pMsg->lParam;
-      // test if it is ghost Alt-F4 situation
-      if( lKeyData & (1L<<29))
-      {
-	      // don't continue translating the message
-        return TRUE;
-      }
+      // (the engine has the keys, Alt with them)
+      return TRUE;
     }
     // test if game is paused, stop messages otherwise let messages trough
     if (pMsg->message==WM_KEYDOWN) 
@@ -63,5 +57,5 @@ BOOL CPressKeyEditControl::PreTranslateMessage(MSG* pMsg)
     }
   }
 	
-	return CEdit::PreTranslateMessage(pMsg);
+	return FALSE;
 }

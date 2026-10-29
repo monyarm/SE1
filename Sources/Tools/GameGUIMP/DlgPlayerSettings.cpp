@@ -93,7 +93,7 @@ void CDlgPlayerSettings::OnPlayerAppearance()
   }
   catch( const char *strError)
   {
-    AfxMessageBox( strError);
+    EdMessageBox( EdWx( strError));
   }
   */
 }
@@ -124,7 +124,7 @@ BOOL CDlgPlayerSettings::OnInitDialog()
 
 void CDlgPlayerSettings::OnEditControls() 
 {
-  CControls &ctrlControls = _pGame->gm_ctrlControlsExtra;
+  CControls &ctrlControls = *_pGame->gm_ctrlControlsExtra;
   // try to
   try
   {
@@ -154,7 +154,7 @@ void CDlgPlayerSettings::OnEditControls()
   }
   catch( const char *strError)
   {
-    AfxMessageBox( strError);
+    EdMessageBox( EdWx( strError));
     return;
   }
 }

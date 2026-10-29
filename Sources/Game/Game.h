@@ -16,9 +16,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #ifndef __GAME_H
 #define __GAME_H 1
 
-#ifdef PLATFORM_UNIX
+// the console's and computer's key messages are SDL's (an editor that only drives the
+// game, without its input, defines SE1_GAME_NO_SDLEVENTS and gets the type alone)
+#if defined(PLATFORM_UNIX) && !defined(SE1_GAME_NO_SDLEVENTS)
 #include <Engine/Base/SDL/SDLEvents.h>
 #endif
+struct SSAM_SDL_MSG;
 #include <Game/PlayerSettings.h>
 #include <Game/SessionProperties.h>
 
@@ -252,14 +255,14 @@ public:
   virtual void GameMainLoop(void);
 
   // console functions
-  virtual void ConsoleKeyDown(MSG msg);
-  virtual void ConsoleChar(MSG msg);
+  virtual void ConsoleKeyDown(struct SSAM_SDL_MSG msg);
+  virtual void ConsoleChar(struct SSAM_SDL_MSG msg);
   virtual void ConsoleRender(CDrawPort *pdpDrawport);
   virtual void ConsolePrintLastLines(CDrawPort *pdpDrawport);
 
   // computer functions
   virtual void ComputerMouseMove(PIX pixX, PIX pixY);
-  virtual void ComputerKeyDown(MSG msg);
+  virtual void ComputerKeyDown(struct SSAM_SDL_MSG msg);
   virtual void ComputerRender(CDrawPort *pdpDrawport);
   virtual void ComputerForceOff();
 

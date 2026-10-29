@@ -24,7 +24,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CBrushPaletteWnd
 
-CBrushPaletteWnd::CBrushPaletteWnd()
+CBrushPaletteWnd::CBrushPaletteWnd(void)
+  : CEdPopupCanvas(theApp.m_pMainWnd)
 {
   m_pDrawPort = NULL;
   m_pViewPort = NULL;
@@ -32,11 +33,12 @@ CBrushPaletteWnd::CBrushPaletteWnd()
   m_iTimerID = -1;
 }
 
+extern CBrushPaletteWnd *_pBrushPalette;
 CBrushPaletteWnd::~CBrushPaletteWnd()
 {
+  if( _pBrushPalette == this) _pBrushPalette = NULL;
   if( m_pViewPort != NULL)
   {
-    _pGfx->DestroyWindowCanvas( m_pViewPort);
     m_pViewPort = NULL;
   }
 }
@@ -77,18 +79,14 @@ PIXaabbox2D CBrushPaletteWnd::GetBrushBBox( INDEX iBrush)
 
 void CBrushPaletteWnd::OnPaint() 
 {
-  {
-  CPaintDC dc(this); // device context for painting
-  }
 
   if( m_iTimerID == -1)
   {
     m_iTimerID = (int) SetTimer( 1, 10, NULL);
   }
 
-  POINT ptMouse;
-  GetCursorPos( &ptMouse); 
-  ScreenToClient( &ptMouse);
+  // the mouse in the drawable's pixels
+  const CPoint ptMouse = wxWindow::ScreenToClient( wxGetMousePosition())*GetContentScaleFactor();
 
   // if there is a valid drawport, and the drawport can be locked
   if( (m_pDrawPort != NULL) && (m_pDrawPort->Lock()) )
@@ -184,31 +182,35 @@ void CBrushPaletteWnd::OnRButtonDown(UINT nFlags, CPoint point)
 void CBrushPaletteWnd::OnMouseMove(UINT nFlags, CPoint point) 
 {
   Invalidate(FALSE);
-	CWnd::OnMouseMove(nFlags, point);
 }
 
 void CBrushPaletteWnd::OnDestroy() 
 {
   KillTimer( m_iTimerID);
-	CWnd::OnDestroy();
 }
 
 void CBrushPaletteWnd::OnTimer(UINT_PTR nIDEvent) 
 {
-  POINT pt;
+  CPoint pt;
   GetCursorPos( &pt);
   CRect rectWnd;
-  GetWindowRect(rectWnd);
+  GetWindowRect(&rectWnd);
   if(pt.x<rectWnd.left || pt.x>rectWnd.right ||
      pt.y<rectWnd.top  || pt.y>rectWnd.bottom)
   {
     DestroyWindow();
-    DeleteTempMap();
     return;
   }
 
   Invalidate(FALSE);	
-	CWnd::OnTimer(nIDEvent);
+}
+
+void CBrushPaletteWnd::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
+{
+  MSG msg;
+  msg.message = WM_KEYDOWN;
+  msg.wParam = nChar;
+  PreTranslateMessage( &msg);
 }
 
 BOOL CBrushPaletteWnd::PreTranslateMessage(MSG* pMsg) 
@@ -216,11 +218,10 @@ BOOL CBrushPaletteWnd::PreTranslateMessage(MSG* pMsg)
   if( pMsg->message==WM_KEYDOWN && pMsg->wParam==VK_ESCAPE)
   {
     DestroyWindow();
-    DeleteTempMap();
     return TRUE;
   }
 
-	return CWnd::PreTranslateMessage(pMsg);
+	return FALSE;
 }
 
 void CBrushPaletteWnd::OnLButtonUp(UINT nFlags, CPoint point) 

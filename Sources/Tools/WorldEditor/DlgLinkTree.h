@@ -63,7 +63,7 @@ protected:
 
 	// Generated message map functions
 	virtual BOOL OnInitDialog();
-	void OnDblclkLinkTree(void);
+	void OnDblclkLinkTree(NMHDR* pNMHDR, LRESULT* pResult);
 	void OnRButtonDown(UINT nFlags, CPoint point);
 	void OnLtContractAll();
 	void OnLtContractBranch();
@@ -77,6 +77,7 @@ protected:
 	void OnLtWho();
 	void OnLButtonDown(UINT nFlags, CPoint point);
 	void OnMouseMove(UINT nFlags, CPoint point);
+	void BindTreeMouse(void);
 	ED_DECLARE_COMMANDS()
 };
 // Microsoft Visual C++ will insert additional declarations immediately before the previous line.

@@ -3,6 +3,7 @@
 
 #include "EditorKit.h"
 #include "EdCommands.h"
+#include "EdWindowCalls.h"
 
 // A dialog (or a property page) loaded from XRC by its old template name, whose
 // DoDataExchange moves values between members and controls as the MFC code did:
@@ -47,6 +48,7 @@ void EdDDX_Control(CEdDataExchange *pDX, const char *strId, class CEdOwnerDrawBu
 #define DDX_Control(pDX, id, var) EdDDX_Control(pDX, #id, var)
 // MFC's range checks: values are clamped, as the edits accepted them
 #define DDV_MinMaxFloat(pDX, var, lo, hi) ((void)((pDX)->m_bSaveAndValidate && ((var) = Clamp((FLOAT)(var), (FLOAT)(lo), (FLOAT)(hi)))))
+#define DDV_MinMaxUInt(pDX, var, lo, hi)  ((void)((pDX)->m_bSaveAndValidate && ((var) = Clamp((ULONG)(var), (ULONG)(lo), (ULONG)(hi)))))
 #define DDV_MinMaxInt(pDX, var, lo, hi)   ((void)((pDX)->m_bSaveAndValidate && ((var) = Clamp((INDEX)(var), (INDEX)(lo), (INDEX)(hi)))))
 typedef CEdDataExchange CDataExchange;
 
@@ -68,9 +70,15 @@ public:
   virtual void OnCancel(void);
   // runs the dialog: wxID_OK/IDOK, wxID_CANCEL/IDCANCEL or EndDialog's value
   int DoModal(void);
+  // the dialog's caption, and a modeless dialog's calls, as the old code made them
+  ED_MFC_WINDOW_CALLS()
+  ED_MFC_CLIENT_RECT()
+  void CenterWindow(void) { CentreOnParent(); }
+  // the dialog once its template is loaded (the old code tested its window handle)
+  wxWindow *m_hWnd = NULL;
+  void DestroyWindow(void) { Destroy(); }
   void EndDialog(int iResult) { EndModal(iResult); }
   BOOL UpdateData(BOOL bSave = TRUE);
-  void Invalidate(BOOL bErase = TRUE) { Refresh(false); }
 
   // the control by its old name
   wxWindow *EdGetDlgItem(const char *strName) const;
@@ -95,8 +103,15 @@ public:
   virtual BOOL OnInitDialog(void) { return TRUE; }
   virtual void DoDataExchange(CDataExchange *pDX) {}
   virtual BOOL OnSetActive(void) { return TRUE; }
+  // a right click on the page (point on the screen)
+  virtual void OnContextMenu(wxWindow *pwnd, wxPoint point) {}
+  // MFC's modified flag of a page (an apply button the sheets don't have)
+  void SetModified(BOOL bChanged = TRUE) {}
   BOOL UpdateData(BOOL bSave = TRUE);
-  void Invalidate(BOOL bErase = TRUE) { Refresh(false); }
+  ED_MFC_WINDOW_CALLS()
+  ED_MFC_CLIENT_RECT()
+  // the page once its template is loaded (the old code tested its window handle)
+  wxWindow *m_hWnd = NULL;
   wxWindow *EdGetDlgItem(const char *strName) const;
   bool TransferDataToWindow(void) override;
   bool TransferDataFromWindow(void) override;
@@ -105,6 +120,10 @@ protected:
 };
 
 #define GetDlgItem(id) EdGetDlgItem(#id)
+
+// UpdateData on a window that is a dialog or a page (the old code kept either as a
+// CWnd *); FALSE when it is neither
+BOOL EdUpdateData(wxWindow *pwnd, BOOL bSave = TRUE);
 #ifndef IDOK
   #define IDOK     wxID_OK
   #define IDCANCEL wxID_CANCEL

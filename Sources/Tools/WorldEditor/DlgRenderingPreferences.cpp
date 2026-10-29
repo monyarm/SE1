@@ -341,12 +341,12 @@ void CDlgRenderingPreferences::UpdateEditRangeControl()
   if( m_bAutoRenderingRange)
   {
     // disable edit rendering range control
-    pWnd->EnableWindow( FALSE);
+    pWnd->Enable( false);
   }
   else
   {
     // otherwise enable it
-    pWnd->EnableWindow( TRUE);
+    pWnd->Enable( true);
   }
 }
 

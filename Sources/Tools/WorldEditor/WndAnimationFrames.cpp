@@ -27,7 +27,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CWndAnimationFrames
 
-CWndAnimationFrames::CWndAnimationFrames()
+CWndAnimationFrames::CWndAnimationFrames(wxWindow *pwndParent)
+  : CEdMfcCanvas(pwndParent)
 {
   m_pDrawPort = NULL;
   m_pViewPort = NULL;
@@ -72,15 +73,6 @@ BOOL CWndAnimationFrames::IsSelectedFrameKeyFrame(void)
 
 void CWndAnimationFrames::OnPaint() 
 {
-  {
-  CPaintDC dc(this); // device context for painting
-  }
-
-  if( (m_pViewPort == NULL) && (m_pDrawPort == NULL) )
-  {
-    // initialize canvas for active texture button
-    _pGfx->CreateWindowCanvas( m_hWnd, &m_pViewPort, &m_pDrawPort);
-  }
 
   // calculate how many frames we have in one line
   m_iFramesInLine = m_pDrawPort->GetWidth()/FRAME_BOX_WIDTH;
@@ -232,13 +224,11 @@ void CWndAnimationFrames::OnLButtonDown(UINT nFlags, CPoint point)
     m_pParentDlg->UpdateData( FALSE);
     m_pParentDlg->m_bChanged = TRUE;
   }
-	CWnd::OnLButtonDown(nFlags, point);
 }
 
 void CWndAnimationFrames::OnLButtonDblClk(UINT nFlags, CPoint point) 
 {
 	OnLButtonDown(nFlags, point);	
-	CWnd::OnLButtonDblClk(nFlags, point);
 }
 
 void CWndAnimationFrames::ScrollLeft(void)
@@ -315,11 +305,9 @@ void CWndAnimationFrames::ScrollPgRight()
 
 void CWndAnimationFrames::OnDestroy() 
 {
-	CWnd::OnDestroy();
 	
   if( m_pViewPort != NULL)
   {
-    _pGfx->DestroyWindowCanvas( m_pViewPort);
     m_pViewPort = NULL;
   }
 

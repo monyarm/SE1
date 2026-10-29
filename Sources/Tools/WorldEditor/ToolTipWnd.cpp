@@ -19,14 +19,21 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "StdH.h"
 #include "WorldEditor.h"
 #include "ToolTipWnd.h"
+#include <wx/settings.h>
 
 
 /////////////////////////////////////////////////////////////////////////////
 // CToolTipWnd
 
 CStaticArray<PIX> _saPixLineHeights;
-CToolTipWnd::CToolTipWnd()
+CToolTipWnd::CToolTipWnd(wxWindow *pwndParent)
+  : wxPopupWindow(pwndParent, wxBORDER_SIMPLE)
 {
+  m_bManualControl = FALSE;
+  m_pixManualX = m_pixManualY = 0;
+  SetBackgroundStyle( wxBG_STYLE_PAINT);
+  Bind( wxEVT_PAINT, [this]( wxPaintEvent &) { wxPaintDC dc( this); OnPaint( dc); });
+  m_tmCheck.Bind( wxEVT_TIMER, [this]( wxTimerEvent &) { OnTimer(); });
 }
 
 CToolTipWnd::~CToolTipWnd()
@@ -34,12 +41,7 @@ CToolTipWnd::~CToolTipWnd()
   _saPixLineHeights.Clear();
 }
 
-
 ED_BEGIN_COMMANDS(CToolTipWnd)
-	// ED_WM ON_WM_PAINT()
-	// ED_WM ON_WM_CREATE()
-	// ED_WM ON_WM_SETFOCUS()
-	// ED_WM ON_WM_TIMER()
 ED_END_COMMANDS()
 
 
@@ -95,8 +97,8 @@ INDEX CToolTipWnd::GetLinesCount( void)
 
 void CToolTipWnd::ObtainTextSize(PIX &pixMaxWidth, PIX &pixMaxHeight) 
 {
-  CDC *pDC = GetDC();
-  if( pDC == NULL) return;
+  wxClientDC dc( this);
+  dc.SetFont( theApp.m_FixedFont);
 
   pixMaxWidth = 0;
   _saPixLineHeights.Clear();
@@ -105,65 +107,38 @@ void CToolTipWnd::ObtainTextSize(PIX &pixMaxWidth, PIX &pixMaxHeight)
   _saPixLineHeights.New( ctLines);
   for(INDEX iLine = 0; iLine<ctLines; iLine++)
   {
-    CTString strLine = GetLine(iLine);
-    CSize size = pDC->GetOutputTextExtent( CString(strLine));
-    if( size.cx>pixMaxWidth)  pixMaxWidth = size.cx;
+    const wxSize size = dc.GetTextExtent( EdWx( GetLine(iLine)));
+    if( size.x>pixMaxWidth)  pixMaxWidth = size.x;
     _saPixLineHeights[iLine] = pixStartY;
-    pixStartY += size.cy;
+    pixStartY += size.y;
   }
   pixMaxHeight = pixStartY;
-  ReleaseDC( pDC);
 }
 
-void CToolTipWnd::OnPaint() 
+void CToolTipWnd::OnPaint(wxDC &dc) 
 {
-	CPaintDC dc(this);
-  
-  CRect rectWindow;
-  GetClientRect(rectWindow);
-  DWORD colPaper = GetSysColor( COLOR_INFOBK);
-  DWORD colInk = GetSysColor( COLOR_INFOTEXT);
-  dc.FillSolidRect( rectWindow, colPaper);
-  dc.SetTextColor( colInk);
-  
-  CDC *pDC = GetDC();
-  if (pDC == NULL) return;
-  pDC->SelectObject( &theApp.m_FixedFont);
+  dc.SetBackground( wxBrush( wxSystemSettings::GetColour( wxSYS_COLOUR_INFOBK)));
+  dc.Clear();
+  dc.SetTextForeground( wxSystemSettings::GetColour( wxSYS_COLOUR_INFOTEXT));
+  dc.SetFont( theApp.m_FixedFont);
   
   INDEX ctLines = GetLinesCount();
-  for(INDEX iLine = 0; iLine<ctLines; iLine++)
+  for(INDEX iLine = 0; iLine<ctLines && iLine<_saPixLineHeights.Count(); iLine++)
   {
-    CTString strLine = GetLine(iLine);
-    dc.TextOut( 0, _saPixLineHeights[iLine], CString(strLine));
+    dc.DrawText( EdWx( GetLine(iLine)), 0, _saPixLineHeights[iLine]);
   }
-  ReleaseDC( pDC);
 }
 
-int CToolTipWnd::OnCreate(LPCREATESTRUCT lpCreateStruct) 
-{
-	if (CWnd::OnCreate(lpCreateStruct) == -1)
-		return -1;
-	
-  SetupWindowSizeAndPosition();
 
-  if( !m_bManualControl)
-  {
-    SetTimer( 0, 10, NULL);
-  }
-  return 0;
-}
 
 void CToolTipWnd::SetupWindowSizeAndPosition(void)
 {
-  CDC *pDC = GetDC();
-  pDC->SelectObject( &theApp.m_FixedFont);
-
   PIX pixWidth, pixHeight;
   ObtainTextSize( pixWidth, pixHeight);
   pixWidth+=2;
   pixHeight+=2;
   
-  GetCursorPos( &m_ptMouse); 
+  m_ptMouse = wxGetMousePosition();
 	int iCursorX = 12;
 	int iCursorY = 18;
   CRect rectWindow;
@@ -179,10 +154,10 @@ void CToolTipWnd::SetupWindowSizeAndPosition(void)
   rectWindow.right = rectWindow.left + pixWidth;
   rectWindow.bottom = rectWindow.top + pixHeight;
   
-	int iEdgeX	 = ::GetSystemMetrics(SM_CXEDGE);		// window edge width
-	int iEdgeY   = ::GetSystemMetrics(SM_CYEDGE);
-	PIX pixScreenX = ::GetSystemMetrics(SM_CXMAXIMIZED)-4*iEdgeX;	// screen size
-	PIX pixScreenY = ::GetSystemMetrics(SM_CYMAXIMIZED)-4*iEdgeX;
+  // stay on the screen
+  const wxRect rectScreen = CEdPopupCanvas::ScreenArea( GetParent());
+	PIX pixScreenX = rectScreen.GetRight();
+	PIX pixScreenY = rectScreen.GetBottom();
   if(rectWindow.bottom > pixScreenY)
   {
     rectWindow.top -= rectWindow.bottom-pixScreenY;
@@ -191,23 +166,21 @@ void CToolTipWnd::SetupWindowSizeAndPosition(void)
   {
     rectWindow.left -= rectWindow.right-pixScreenX;
   }
-  MoveWindow( rectWindow);
-	
-  ReleaseDC( pDC);
-}
+  SetSize( wxRect( rectWindow));
 
-void CToolTipWnd::OnSetFocus(CWnd* pOldWnd) 
-{
-  if ( pOldWnd!=NULL && IsWindow(pOldWnd->m_hWnd))
+  // it goes when the mouse moves away (OnTimer)
+  if( !m_bManualControl && !m_tmCheck.IsRunning())
   {
-	  pOldWnd->SetFocus();
+    m_tmCheck.Start( 10);
   }
 }
+
+
 
 void CToolTipWnd::ManualUpdate(void) 
 {
   SetupWindowSizeAndPosition();
-  Invalidate( FALSE);
+  Refresh( false);
 }
 
 void CToolTipWnd::ManualOff(void)
@@ -215,25 +188,21 @@ void CToolTipWnd::ManualOff(void)
   CMainFrame *pMainFrame = theApp.m_pMainWnd;
   if( pMainFrame->m_pwndToolTip != NULL)
   {
-    delete pMainFrame->m_pwndToolTip;
+    pMainFrame->m_pwndToolTip->Destroy();
     pMainFrame->m_pwndToolTip = NULL;
   }
 }
 
-void CToolTipWnd::OnTimer(UINT_PTR nIDEvent)
+void CToolTipWnd::OnTimer(void)
 {
   ASSERT( m_bManualControl == FALSE);
-  if( nIDEvent == 0)
+  const wxPoint ptMouse = wxGetMousePosition();
+  if( ((Abs(ptMouse.x-m_ptMouse.x)) > 2) ||
+      ((Abs(ptMouse.y-m_ptMouse.y)) > 2) )
   {
-    POINT ptMouse;
-    GetCursorPos( &ptMouse); 
-    if( ((Abs(ptMouse.x-m_ptMouse.x)) > 2) ||
-        ((Abs(ptMouse.y-m_ptMouse.y)) > 2) )
-    {
-      KillTimer( 0);
-      CMainFrame *pMainFrame = theApp.m_pMainWnd;
-      delete pMainFrame->m_pwndToolTip;
-      pMainFrame->m_pwndToolTip = NULL;
-    }
+    m_tmCheck.Stop();
+    CMainFrame *pMainFrame = theApp.m_pMainWnd;
+    if( pMainFrame->m_pwndToolTip == this) pMainFrame->m_pwndToolTip = NULL;
+    Destroy();
   }
 }

@@ -44,6 +44,9 @@ public:
 // Implementation
 public:
 	virtual ~CPrimitiveHistoryCombo();
+	// the placeholder becomes an owner-drawn combo, whose items this draws
+	void OnAttached(void) override;
+	void DrawItem(wxDC &dc, const wxRect &rc, INDEX iItem, BOOL bSelected);
 
 	// Generated message map functions
 protected:

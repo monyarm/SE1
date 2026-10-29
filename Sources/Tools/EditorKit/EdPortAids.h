@@ -13,6 +13,7 @@
 #include "EdKeys.h"
 #include "EdOwnerDraw.h"
 #include "EdCtrl.h"
+#include "EdWindowCalls.h"
 #include "EdPrefs.h"
 #include "EngineGui.h"
 #include <wx/aui/aui.h>
@@ -21,43 +22,11 @@
 #include <wx/xrc/xmlres.h>
 #include <cctype>
 #include <wx/imaglist.h>
+#include <wx/utils.h>
 
 // the MFC strings the old code converts through are engine strings now
 typedef CTString CString;
 #define CStringA CTString
-typedef wxPoint CPoint;
-typedef wxWindow CWnd;
-// MFC's rectangle (right and bottom exclusive) and size, with wx's beside them
-struct CSize {
-  LONG cx = 0, cy = 0;
-  CSize(void) {}
-  CSize(LONG x, LONG y) : cx(x), cy(y) {}
-  CSize(const wxSize &sz) : cx(sz.x), cy(sz.y) {}
-  operator wxSize(void) const { return wxSize(cx, cy); }
-};
-typedef CSize SIZE;
-struct CRect {
-  LONG left = 0, top = 0, right = 0, bottom = 0;
-  CRect(void) {}
-  CRect(LONG l, LONG t, LONG r, LONG b) : left(l), top(t), right(r), bottom(b) {}
-  CRect(const wxPoint &pt, const wxSize &sz) : left(pt.x), top(pt.y), right(pt.x+sz.x), bottom(pt.y+sz.y) {}
-  CRect(const wxRect &rc) : left(rc.x), top(rc.y), right(rc.x+rc.width), bottom(rc.y+rc.height) {}
-  CRect(const RECT &rc) : left(rc.left), top(rc.top), right(rc.right), bottom(rc.bottom) {}
-  operator RECT(void) const { RECT rc; rc.left = left; rc.top = top; rc.right = right; rc.bottom = bottom; return rc; }
-  operator wxRect(void) const { return wxRect(left, top, right-left, bottom-top); }
-  LONG Width(void) const { return right-left; }
-  LONG Height(void) const { return bottom-top; }
-  CSize Size(void) const { return CSize(Width(), Height()); }
-  wxPoint TopLeft(void) const { return wxPoint(left, top); }
-  wxPoint BottomRight(void) const { return wxPoint(right, bottom); }
-  wxPoint CenterPoint(void) const { return wxPoint((left+right)/2, (top+bottom)/2); }
-  BOOL PtInRect(const wxPoint &pt) const { return pt.x >= left && pt.x < right && pt.y >= top && pt.y < bottom; }
-  BOOL IsRectEmpty(void) const { return right <= left || bottom <= top; }
-  void OffsetRect(LONG dx, LONG dy) { left += dx; right += dx; top += dy; bottom += dy; }
-  void InflateRect(LONG dx, LONG dy) { left -= dx; right += dx; top -= dy; bottom += dy; }
-  void DeflateRect(LONG dx, LONG dy) { InflateRect(-dx, -dy); }
-};
-
 // a dialog's control members (DDX_Control binds them)
 typedef CEdCtrl CButton;
 typedef CEdCtrl CComboBox;
@@ -68,14 +37,37 @@ typedef CEdCtrl CSliderCtrl;
 typedef CEdCtrl CSpinButtonCtrl;
 typedef CEdCtrl CProgressCtrl;
 typedef EdMsg MSG;
-// what MFC's message handlers took: a notification (bodies read what they need from
-// the wx event instead), the scroll bar of a scroll message
-struct NMHDR { UINT code = 0; };
-typedef LONG LRESULT;
+typedef void *POSITION;
+// the scroll bar of a scroll message, as MFC's handlers took it (a notification,
+// NMHDR, is in EdCommands.h)
 typedef wxWindow CScrollBar;
+#ifndef SB_VERT
+  #define SB_HORZ 0
+  #define SB_VERT 1
+  #define SB_LINEUP 0
+  #define SB_LINEDOWN 1
+  #define SB_PAGEUP 2
+  #define SB_PAGEDOWN 3
+  #define SB_THUMBPOSITION 4
+  #define SB_THUMBTRACK 5
+  #define SB_ENDSCROLL 8
+#endif
 typedef wxImageList CImageList;
 typedef const char *LPCTSTR;
+typedef size_t ULONG_PTR;
 #define ASSERT_VALID(p) ASSERT((p) != NULL)
+// the mouse on the screen, as the old code read and moved it (moving it is not
+// possible everywhere: Wayland doesn't let a program warp the pointer)
+inline BOOL GetCursorPos(wxPoint *ppt) { *ppt = wxGetMousePosition(); return TRUE; }
+inline BOOL GetCursorPos(POINT *ppt) { const wxPoint pt = wxGetMousePosition(); ppt->x = pt.x; ppt->y = pt.y; return TRUE; }
+BOOL SetCursorPos(int x, int y);
+inline wxWindow *WindowFromPoint(const wxPoint &pt) { return wxFindWindowAtPoint(pt); }
+typedef wxBusyCursor CWaitCursor;
+// a registered window message: the old editors' inter-process messages, unused
+inline UINT EdRegisterWindowMessage(const char *str) { return 0; }
+#ifndef WM_USER
+  #define WM_USER 0x0400
+#endif
 #ifndef SW_HIDE
   #define SW_HIDE 0
   #define SW_SHOW 5

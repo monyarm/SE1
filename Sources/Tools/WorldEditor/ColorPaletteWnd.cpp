@@ -18,6 +18,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include "StdH.h"
 #include "ColorPaletteWnd.h"
+#include <wx/popupwin.h>
 
 
 // this ptr to color is used as result ptr meaning when one of colors from palette is clicked,
@@ -39,7 +40,8 @@ COLOR acol_ColorizePallete[] =
 /////////////////////////////////////////////////////////////////////////////
 // CColorPaletteWnd
 
-CColorPaletteWnd::CColorPaletteWnd()
+CColorPaletteWnd::CColorPaletteWnd(wxWindow *pwndParent)
+  : CEdMfcCanvas(pwndParent)
 {
   m_iSelectedColor = -1;
 
@@ -50,11 +52,40 @@ CColorPaletteWnd::CColorPaletteWnd()
 
 CColorPaletteWnd::~CColorPaletteWnd()
 {
-  if( m_pViewPort != NULL)
+}
+
+namespace {
+// the popup the palette lives in: a click elsewhere dismisses it
+class CColorPalettePopup : public wxPopupTransientWindow {
+public:
+  CColorPalettePopup(wxWindow *pwndParent) : wxPopupTransientWindow(pwndParent, wxBORDER_SIMPLE) {}
+  CColorPaletteWnd *cpp_pPalette = NULL;
+protected:
+  void OnDismiss(void) override
   {
-    _pGfx->DestroyWindowCanvas( m_pViewPort);
-    m_pViewPort = NULL;
+    CMainFrame *pMainFrame = theApp.m_pMainWnd;
+    if( pMainFrame != NULL && pMainFrame->m_pColorPalette == cpp_pPalette) pMainFrame->m_pColorPalette = NULL;
+    CallAfter( [this]() { Destroy(); });
   }
+};
+}
+
+CColorPaletteWnd *CColorPaletteWnd::Popup( wxPoint ptScreen, wxWindow *pwndOwner)
+{
+  CColorPalettePopup *pPopup = new CColorPalettePopup( pwndOwner);
+  CColorPaletteWnd *pPalette = new CColorPaletteWnd( pPopup);
+  pPopup->cpp_pPalette = pPalette;
+  const wxSize sz = pPopup->FromDIP( wxSize( 100, 200));
+  pPopup->SetClientSize( sz);
+  pPalette->SetSize( sz);
+  pPopup->Position( ptScreen, wxSize( 0, 0));
+  pPopup->Popup( pPalette);
+  return pPalette;
+}
+
+void CColorPaletteWnd::ClosePopup(void)
+{
+  if( wxPopupTransientWindow *pPopup = dynamic_cast<wxPopupTransientWindow *>( GetParent())) pPopup->Dismiss();
 }
 
 
@@ -93,9 +124,6 @@ PIXaabbox2D CColorPaletteWnd::GetColorBBox( INDEX iColor)
 
 void CColorPaletteWnd::OnPaint() 
 {
-  {
-  CPaintDC dc(this); // device context for painting
-  }
 
   // if there is a valid drawport, and the drawport can be locked
   if( (m_pDrawPort != NULL) && (m_pDrawPort->Lock()) )
@@ -187,21 +215,13 @@ void CColorPaletteWnd::OnLButtonDown(UINT nFlags, CPoint point)
     }
   }
 
-  // destroy color palette
-  CMainFrame *pMainFrame = theApp.m_pMainWnd;
-  pMainFrame->m_pColorPalette = NULL;
-  // destroy color palette
-  delete this;
+  // close the palette
+  ClosePopup();
 }
 
-static BOOL _bCanBeDestroyed = TRUE;
 void CColorPaletteWnd::OnKillFocus(CWnd* pNewWnd) 
 {
-  if( !_bCanBeDestroyed) return;
-  // destroy color palette
-  CMainFrame *pMainFrame = theApp.m_pMainWnd;
-  pMainFrame->m_pColorPalette = NULL;
-  delete this;
+  // the popup goes when it loses the mouse (wxPopupTransientWindow)
 }
 
 void CColorPaletteWnd::OnRButtonDown(UINT nFlags, CPoint point) 
@@ -214,19 +234,14 @@ void CColorPaletteWnd::OnRButtonDown(UINT nFlags, CPoint point)
     if( (GetColorBBox( iSelectedColor) & boxPoint) == boxPoint)
     {
       COLORREF TmpColor = CLRF_CLR( acol_ColorizePallete[ iSelectedColor]);
-      _bCanBeDestroyed = FALSE;
-      if( MyChooseColor( TmpColor, *GetParent()))
+      if( MyChooseColor( TmpColor, *theApp.m_pMainWnd))
       {
         // remember result
         acol_ColorizePallete[ iSelectedColor] = CLR_CLRF( TmpColor);
         Invalidate( FALSE);
       }
-      _bCanBeDestroyed = TRUE;
     }
   }
-	CWnd::OnRButtonDown(nFlags, point);
-  // destroy color palette
-  CMainFrame *pMainFrame = theApp.m_pMainWnd;
-  pMainFrame->m_pColorPalette = NULL;
-  delete this;
+  // close the palette
+  ClosePopup();
 }

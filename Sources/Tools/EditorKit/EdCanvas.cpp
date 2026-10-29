@@ -130,6 +130,13 @@ bool CEdCanvas::EnsureCanvas(void)
     _pGfx->CreateHostCanvas(&ec_surface, &ec_pvp, &ec_pdp);
     if (ec_pvp == NULL) return false;
   }
+  // a size change while it was off screen (a pane shown later) catches up here
+  PIX pixW, pixH;
+  GetPixelSize(pixW, pixH);
+  if (ec_pdp->GetWidth() != pixW || ec_pdp->GetHeight() != pixH) {
+    ec_pvp->Resize();
+    ec_pdp = &ec_pvp->vp_Raster.ra_MainDrawPort;
+  }
   return true;
 }
 

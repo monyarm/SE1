@@ -58,3 +58,11 @@ bool EdLoadDialog(wxDialog *dlg, wxWindow *pwndParent, const char *strName)
 {
   return wxXmlResource::Get()->LoadDialog(dlg, pwndParent, strName);
 }
+
+BOOL SetCursorPos(int x, int y)
+{
+  wxWindow *pwnd = wxTheApp != NULL ? wxTheApp->GetTopWindow() : NULL;
+  if (pwnd == NULL) return FALSE;
+  pwnd->WarpPointer(pwnd->ScreenToClient(wxPoint(x, y)).x, pwnd->ScreenToClient(wxPoint(x, y)).y);
+  return TRUE;
+}

@@ -1463,6 +1463,8 @@ if(SE1_PART_EDITORS)
     Tools/EditorKit/EdMfcWindow.cpp
     Tools/EditorKit/EdListCtrl.cpp
     Tools/EditorKit/EdPropertySheet.cpp
+    Tools/EditorKit/EdDragDrop.cpp
+    Tools/EditorKit/EdEngineInput.cpp
     Tools/EditorKit/EdCtrl.cpp
     Tools/EditorKit/Ed3DImport.cpp
     Tools/EditorKit/EdContent.cpp
@@ -1577,7 +1579,6 @@ if(SE1_PART_EDITORS)
     Tools/WorldEditor/CtlTipOfTheDayText.cpp
     Tools/WorldEditor/CtrlAxisRadio.cpp
     Tools/WorldEditor/CtrlBrowseFile.cpp
-    Tools/WorldEditor/CtrlColorBrowsingModeRadio.cpp
     Tools/WorldEditor/CtrlEditBoolean.cpp
     Tools/WorldEditor/CtrlEditFlags.cpp
     Tools/WorldEditor/CtrlEditFloat.cpp
@@ -1632,6 +1633,7 @@ if(SE1_PART_EDITORS)
     Tools/WorldEditor/TerrainInterface.cpp
     Tools/WorldEditor/ToolTipWnd.cpp
     Tools/WorldEditor/TriangularisationCombo.cpp
+    Tools/WorldEditor/ViewSplitter.cpp
     Tools/WorldEditor/ViewTexture.cpp
     Tools/WorldEditor/Viewers.cpp
     Tools/WorldEditor/VirtualTreeCtrl.cpp

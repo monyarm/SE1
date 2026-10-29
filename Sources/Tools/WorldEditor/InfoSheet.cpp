@@ -42,8 +42,14 @@ with this program; if not, write to the Free Software Foundation, Inc.,
   if( pgActivPage == &m_PgPrimitive)                \
     m_PgPrimitive.function( parameter);
 CInfoSheet::CInfoSheet(CWnd* pWndParent)
-	: CPropertySheet(AFX_IDS_APP_TITLE, pWndParent)
+	: CEdPropertySheet(pWndParent)
 {
+  // the keys typed on its pages first (CHAR_HOOK goes up from the focus)
+  Bind( wxEVT_CHAR_HOOK, [this]( wxKeyEvent &ev) {
+    MSG msg = EdMessageOf( ev);
+    msg.message = WM_KEYDOWN;
+    if( !PreTranslateMessage( &msg)) ev.Skip();
+  });
   // Add all pages so frame could get bounding sizes of all of them
   AddPage( &m_PgGlobal);
   AddPage( &m_PgTerrain);
@@ -61,6 +67,8 @@ CInfoSheet::CInfoSheet(CWnd* pWndParent)
 
 CInfoSheet::~CInfoSheet()
 {
+  // the pages are members: out of the notebook before they go
+  while( GetPageCount() > 0) RemovePage( 0);
 }
 
 // don't take focus
@@ -81,12 +89,11 @@ ED_END_COMMANDS()
 /////////////////////////////////////////////////////////////////////////////
 // CInfoSheet message handlers
 
-void CInfoSheet::DoDataExchange(CDataExchange* pDX) 
+BOOL CInfoSheet::UpdateData(BOOL bSave)
 {
-  CPropertyPage *pgActivPage = GetActivePage();
-  CALLACTIVEPAGE(UpdateData, pDX->m_bSaveAndValidate);
-	
-  CPropertySheet::DoDataExchange(pDX);
+  CEdPropertyPage *pgActivPage = GetActivePage();
+  CALLACTIVEPAGE(UpdateData, bSave);
+  return TRUE;
 }
 
 void CInfoSheet::RemoveAllPages()
@@ -255,16 +262,12 @@ BOOL CInfoSheet::OnIdle(LONG lCount)
     }
   }
   // call OnIdle() for active page
-  CPropertyPage *pgActivPage = GetActivePage();
+  CEdPropertyPage *pgActivPage = GetActivePage();
   CALLACTIVEPAGE(OnIdle, lCount);
   return TRUE;
 }
 
-void CInfoSheet::PostNcDestroy() 
-{
-	CPropertySheet::PostNcDestroy();
-	delete this;
-}
+
 
 BOOL CInfoSheet::PreTranslateMessage(MSG* pMsg) 
 {
@@ -275,10 +278,10 @@ BOOL CInfoSheet::PreTranslateMessage(MSG* pMsg)
   {
     // get active document 
     BOOL bSectorNameTyping = FALSE;
-    CPropertyPage *pgActivPage = GetActivePage();
+    CEdPropertyPage *pgActivPage = GetActivePage();
     if(pgActivPage == &m_PgSector)
     {
-      bSectorNameTyping = m_PgSector.GetDlgItem( IDC_SECTOR_NAME) == CWnd::GetFocus();
+      bSectorNameTyping = m_PgSector.GetDlgItem( IDC_SECTOR_NAME) == wxWindow::FindFocus();
     }
     if( (pMsg->wParam==VK_SPACE) && !bSectorNameTyping)
     {
@@ -297,13 +300,14 @@ BOOL CInfoSheet::PreTranslateMessage(MSG* pMsg)
           (pMsg->wParam=='Q') ||
           (pMsg->wParam== VK_DECIMAL) )
       {
-        // post this message to main frame
-        ::PostMessage( pMainFrame->m_hWnd, WM_KEYDOWN, pMsg->wParam, pMsg->lParam);
+        // the main frame takes this key (later)
+        const MSG msg = *pMsg;
+        pMainFrame->CallAfter( [pMainFrame, msg]() { MSG msgCopy = msg; pMainFrame->PreTranslateMessage( &msgCopy); });
         // don't translate message
         return TRUE;
       }
     }
   }
 	
-	return CPropertySheet::PreTranslateMessage(pMsg);
+	return FALSE;
 }

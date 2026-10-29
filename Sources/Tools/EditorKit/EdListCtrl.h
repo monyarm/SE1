@@ -19,12 +19,21 @@
   #define LVSIL_NORMAL   0
   #define LVSIL_SMALL    1
 #endif
+// the drop highlight (a selection shown while the list has no focus): wx shows the
+// selection anyway, so setting it does nothing and looking for it finds the selection
+#ifndef LVIS_DROPHILITED
+  #define LVIS_DROPHILITED 0x0008
+  #define LVNI_DROPHILITED LVNI_SELECTED
+#endif
 
 class CEdListCtrl : public CEdMfcCtrl {
 public:
   wxListCtrl *List(void) const { return wxDynamicCast(m_hWnd, wxListCtrl); }
   int InsertColumn(int iColumn, const char *strHeading, int iFormat = LVCFMT_LEFT, int iWidth = -1);
   int GetItemCount(void) const { return List() != NULL ? List()->GetItemCount() : 0; }
+  int GetSelectedCount(void) const { return List() != NULL ? List()->GetSelectedItemCount() : 0; }
+  BOOL DeleteColumn(int iColumn) { return List() != NULL && List()->DeleteColumn(iColumn); }
+  void ScreenToClient(wxPoint *ppt) const { if (m_hWnd != NULL) *ppt = m_hWnd->ScreenToClient(*ppt); }
   int InsertItem(int iItem, const char *strText, int iImage = -1);
   BOOL SetItemText(int iItem, int iColumn, const char *strText);
   CTString GetItemText(int iItem, int iColumn) const;

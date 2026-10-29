@@ -54,7 +54,6 @@ public:
   inline BOOL IsColorValid(void) { return !m_bMixedColor;};
   void SetOverButtonInfo( wxPoint point);
   void ColorToComponents(void);
-  void EnableWindow( BOOL bEnable = TRUE) { Enable( bEnable != FALSE); }
 
   void DrawItem(wxDC &dc, const wxRect &rc) override;
 	void OnClicked() override;

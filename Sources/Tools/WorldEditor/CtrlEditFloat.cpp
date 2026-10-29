@@ -66,12 +66,11 @@ BOOL CCtrlEditFloat::PreTranslateMessage(MSG* pMsg)
       // update all views
       pDoc->UpdateAllViews( NULL);
     } else {
-      TranslateMessage(pMsg);
-      SendMessage( WM_KEYDOWN, pMsg->wParam, pMsg->lParam);
+      return FALSE;
     }
 
     return TRUE;
   }
 
-  return CEdit::PreTranslateMessage(pMsg);
+  return FALSE;
 }

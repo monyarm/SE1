@@ -75,7 +75,7 @@ enum InputAction {
 
 // A view of a document's world: one of the child frame's (up to four) viewers,
 // rendered by the engine into the canvas.
-class CWorldEditorView : public CEdCanvas, public CEdCommandTarget
+class CWorldEditorView : public CEdMfcCanvas
 {
 public:
 	CWorldEditorView(wxWindow *pwndParent, CWorldEditorDoc *pDoc);
@@ -252,15 +252,28 @@ public:
   void SnapVector(FLOAT3D &vToSnap);
   void SnapVector(DOUBLE3D &vToSnap);
   FLOAT3D ProjectVectorToWorldSpace(FLOAT fDX,FLOAT fDY,FLOAT fDZ);
-  FLOAT3D Get3DCoordinateFrom2D( POINT &pt);
-  POINT Get2DCoordinateFrom3D( FLOAT3D vPoint);
+  FLOAT3D Get3DCoordinateFrom2D( const CPoint &pt);
+  CPoint Get2DCoordinateFrom3D( FLOAT3D vPoint);
   BOOL IsCutEnabled(CTString &strError);
   void SelectAllTargetsOfEntity(CEntity *pen);
   void SelectAllTargetsOfSelectedEntities(void);
   BOOL IsSelectClonesOnContextEnabled( void);
   BOOL IsSelectOfSameClassOnContextEnabled( void);
   void ApplyFreeModeControls( CPlacement3D &pl, ANGLE3D &a, FLOAT &fSpeedMultiplier, BOOL bPrescan);
-  void PumpWindowsMessagesInFreeMode(BOOL &bRunning, FLOAT &fSpeedMultiplier);
+  // fly mode (OnAlternativeMovingMode): the engine's input has the view's keys and
+  // mouse, and the view draws a frame each time the app is idle
+  CEdEngineInput *m_pFlyInput = NULL;
+  struct FlyMode {
+    CViewPrefs fm_vpOrg;
+    BOOL fm_bAutoMipBrushingBefore, fm_bDisableVisibilityTweaksBefore;
+    INDEX fm_iAllowMouseAcceleration, fm_iFilterMouse;
+    INDEX fm_iLastTick;
+    CTimerValue fm_tvStart;
+  } m_fmFly;
+  BOOL IsFlying(void) const { return m_pFlyInput != NULL; }
+  void FlyModeKey(MSG *pMsg);
+  void OnFlyIdle(wxIdleEvent &ev);
+  void StopFlyMode(void);
   void SelectWhoTargets( CDynamicContainer<CEntity> &dcTargetedEntities);
 	void OnRemainSelectedByOrientation(BOOL bBothSides);
   void OnDropMarker(CPlacement3D plMarker);
@@ -287,6 +300,7 @@ public:
   // document's change (pSender NULL: from the document)
 	BOOL PreTranslateMessage(MSG* pMsg);
 	void OnActivateView(BOOL bActivate);
+	void OnInitialUpdate(void);
 	void OnUpdate(CWorldEditorView* pSender);
 
 // Implementation
@@ -300,9 +314,6 @@ protected:
 public:
 	void OnSize(UINT nType, int cx, int cy);
 	void OnKillFocus(CWnd* pNewWnd);
-  void OnMouseEvent(wxMouseEvent &ev);
-  void OnKeyEvent(wxKeyEvent &ev);
-  void OnSizeEvent(wxSizeEvent &ev);
 	void OnLButtonDown(UINT nFlags, CPoint point);
 	void OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags);
 	void OnKeyUp(UINT nChar, UINT nRepCnt, UINT nFlags);
@@ -428,7 +439,6 @@ public:
 	void OnCsgSelectSector();
 	void OnMenuAlignMappingU();
 	void OnMenuAlignMappingV();
-	void OnDestroy();
 	void OnFallDown();
 	void OnPrevious();
 	void OnNext();

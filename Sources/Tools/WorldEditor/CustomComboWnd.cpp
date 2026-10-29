@@ -37,7 +37,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CCustomComboWnd
 
-CCustomComboWnd::CCustomComboWnd()
+CCustomComboWnd::CCustomComboWnd(void)
+  : CEdPopupCanvas(theApp.m_pMainWnd)
 {
   m_pfResult=NULL;
   m_pOnSelect=NULL;
@@ -76,7 +77,6 @@ CCustomComboWnd::~CCustomComboWnd()
 {
   if( m_pViewPort != NULL)
   {
-    _pGfx->DestroyWindowCanvas( m_pViewPort);
     m_pViewPort = NULL;
   }
 }
@@ -109,18 +109,14 @@ ED_END_COMMANDS()
 
 void CCustomComboWnd::OnPaint() 
 {
-  {
-  CPaintDC dc(this); // device context for painting
-  }
 
   if( m_iTimerID == -1)
   {
     m_iTimerID = (int) SetTimer( 1, 10, NULL);
   }
 
-  POINT ptMouse;
-  GetCursorPos( &ptMouse); 
-  ScreenToClient( &ptMouse);
+  // the mouse in the drawable's pixels
+  const CPoint ptMouse = wxWindow::ScreenToClient( wxGetMousePosition())*GetContentScaleFactor();
 
   // if there is a valid drawport, and the drawport can be locked
   if( (m_pDrawPort != NULL) && (m_pDrawPort->Lock()) )
@@ -171,46 +167,14 @@ BOOL CCustomComboWnd::Initialize(FLOAT *pfResult, void (*pOnSelect)(INDEX iSelec
 {
   m_pfResult=pfResult;
   m_pOnSelect=pOnSelect;
-  // calculate window's size
-  CRect rectWindow;
-  rectWindow.left = pixX;
-  rectWindow.bottom = pixY;
+  // calculate window's size (pixX, pixY are on the screen)
   PIX pixWidth, pixHeight;
   GetComboLineSize(pixWidth, pixHeight);
   pixHeight=pixHeight*m_dcComboLines.Count()-1;
-  rectWindow.right = rectWindow.left + pixWidth;
-  if( bDown)
-  {
-    rectWindow.top = rectWindow.bottom;
-    rectWindow.bottom+=pixHeight;
-  }
-  else
-  {
-    rectWindow.top = rectWindow.bottom - pixHeight;
-  }
-
-  if( IsWindow(m_hWnd))
-  {
-    SetWindowPos( NULL, rectWindow.left, rectWindow.top,
-      rectWindow.right-rectWindow.left, rectWindow.top-rectWindow.bottom,
-      SWP_NOZORDER | SWP_NOACTIVATE);
-    ShowWindow(SW_SHOW);
-  }
-  else
-  {
-    // create window
-    CMainFrame *pMainFrame = theApp.m_pMainWnd;
-    BOOL bResult = CreateEx( WS_EX_TOOLWINDOW,
-      NULL, "Custom combo", WS_CHILD|WS_POPUP|WS_VISIBLE,
-      rectWindow.left, rectWindow.top, rectWindow.Width(), rectWindow.Height(),
-      pMainFrame->m_hWnd, NULL, NULL);
-    if( !bResult)
-    {
-      EdMessageBox("Error: Failed to create custom combo!");
-      return FALSE;
-    }
-    _pGfx->CreateWindowCanvas( m_hWnd, &m_pViewPort, &m_pDrawPort);
-  }
+  const double dScale = GetContentScaleFactor();
+  const wxSize sz( pixWidth/dScale, pixHeight/dScale);
+  Popup( wxPoint( pixX, bDown ? pixY : pixY-sz.y), sz);
+  m_iTimerID = SetTimer( 1, 100);
   return TRUE;
 }
 
@@ -270,13 +234,7 @@ void CCustomComboWnd::RenderOneLine( INDEX iLine, PIXaabbox2D rectLine, CDrawPor
 
 void CCustomComboWnd::OnKillFocus(CWnd* pNewWnd) 
 {
-  CMainFrame *pMainFrame = theApp.m_pMainWnd;
-  if( pNewWnd!=pMainFrame->m_pwndToolTip && pNewWnd!=this)
-  {
-    // destroy combo
-    DestroyWindow();
-    DeleteTempMap();
-  }
+  // the popup goes when it loses the mouse (wxPopupTransientWindow)
 }
 
 void CCustomComboWnd::OnLButtonDown(UINT nFlags, CPoint point) 
@@ -286,19 +244,21 @@ void CCustomComboWnd::OnLButtonDown(UINT nFlags, CPoint point)
 void CCustomComboWnd::OnMouseMove(UINT nFlags, CPoint point) 
 {
   Invalidate(FALSE);
-	CWnd::OnMouseMove(nFlags, point);
 }
 
-void CCustomComboWnd::OnDestroy() 
-{
-  KillTimer( m_iTimerID);
-	CWnd::OnDestroy();
-}
+
 
 void CCustomComboWnd::OnTimer(UINT_PTR nIDEvent) 
 {
   Invalidate(FALSE);	
-	CWnd::OnTimer(nIDEvent);
+}
+
+void CCustomComboWnd::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
+{
+  MSG msg;
+  msg.message = WM_KEYDOWN;
+  msg.wParam = nChar;
+  PreTranslateMessage( &msg);
 }
 
 BOOL CCustomComboWnd::PreTranslateMessage(MSG* pMsg) 
@@ -306,10 +266,9 @@ BOOL CCustomComboWnd::PreTranslateMessage(MSG* pMsg)
   if( pMsg->message==WM_KEYDOWN && pMsg->wParam==VK_ESCAPE)
   {
     DestroyWindow();
-    DeleteTempMap();
     return TRUE;
   }
-	return CWnd::PreTranslateMessage(pMsg);
+	return FALSE;
 }
 
 void CCustomComboWnd::OnLButtonUp(UINT nFlags, CPoint point) 
@@ -326,7 +285,6 @@ void CCustomComboWnd::OnLButtonUp(UINT nFlags, CPoint point)
         *m_pfResult= m_dcComboLines[iLine].cl_ulValue;
         // destroy combo
         DestroyWindow();
-        DeleteTempMap();
         return;
       }
       if(m_pOnSelect!=NULL)
@@ -335,12 +293,10 @@ void CCustomComboWnd::OnLButtonUp(UINT nFlags, CPoint point)
         INDEX iValue=m_dcComboLines[iLine].cl_ulValue;
         // destroy combo
         DestroyWindow();
-        DeleteTempMap();
         pOnSelect(iValue);
         return;
       }
     }
   }
 	
-	CWnd::OnLButtonUp(nFlags, point);
 }

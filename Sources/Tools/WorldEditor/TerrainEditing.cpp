@@ -1329,7 +1329,7 @@ void TilePaintTool(void)
 
 }
 
-void EditTerrain(CTextureData *ptdBrush, FLOAT3D &vHitPoint, FLOAT fStrength, ETerrainEdit teTool)
+void EditTerrain(CTextureData *ptdBrush, const FLOAT3D &vHitPoint, FLOAT fStrength, ETerrainEdit teTool)
 {
   _ptdBrush=ptdBrush;
   _fStrength=fStrength;
@@ -1382,7 +1382,8 @@ void EditTerrain(CTextureData *ptdBrush, FLOAT3D &vHitPoint, FLOAT fStrength, ET
   }
 
   // extract source rectangle
-  Point pt=Calculate2dHitPoint(ptrTerrain, vHitPoint);
+  FLOAT3D vHit=vHitPoint;
+  Point pt=Calculate2dHitPoint(ptrTerrain, vHit);
   // perform operation on brush rect
   if(teTool==TE_TILE_PAINT)
   {

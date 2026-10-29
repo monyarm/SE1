@@ -51,12 +51,12 @@ CDlgWorldSettings::CDlgWorldSettings(CWnd* pParent /*=NULL*/)
 
 #define DDX_SPAWN_FLAG_GET(mask, ctrl) \
   if( ulSpawnFlags & (mask)) {\
-  ((CButton *)GetDlgItem( ctrl))->SetCheck( TRUE);\
+  EdCtl(EdGetDlgItem(#ctrl)).SetCheck( TRUE);\
   } else {\
-  ((CButton *)GetDlgItem( ctrl))->SetCheck( FALSE);}
+  EdCtl(EdGetDlgItem(#ctrl)).SetCheck( FALSE);}
 
 #define DDX_SPAWN_FLAG_SET(mask, ctrl) \
-  if( ((CButton *)GetDlgItem( ctrl) )->GetCheck() == 1) {\
+  if( EdCtl(EdGetDlgItem(#ctrl)).GetCheck() == 1) {\
   ulSpawnFlags |= (mask);\
   } else {\
   ulSpawnFlags &= ~(mask);\

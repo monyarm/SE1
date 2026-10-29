@@ -29,6 +29,8 @@ public:
   CPropertyComboBar(void) : CEdPropertyPage("CG_IDD_PROPERTYCOMBO") {}
   // loads the bar's template into the frame
   BOOL Create(wxWindow *pwndParent);
+  // places the controls for the bar's size
+  void Relayout(void);
   BOOL OnIdle(LONG lCount);
   // show/hide controls depending on editing property type
   void ArrangeControls();
@@ -39,14 +41,13 @@ public:
   void SelectNextProperty(void);
   void CircleTargetProperties(INDEX iDirection, BOOL bOnlyEmptyTargets);
   void SetIntersectingFileName();
-  void SelectAxisRadio(CWnd *pwndToSelect);
+  void SelectAxisRadio(CCtrlAxisRadio *pctrlToSelect);
   void SetColorPropertyToEntities( COLOR colNewColor);
   void SetFirstValidEmptyTargetProperty(CEntity *penTarget);
   void ClearAllTargets(CEntity *penClicked);
   void SelectProperty(CEntityProperty *penpToMatch);
 // Attributes
 public:
-  CSize m_Size;
 
   float m_fEditingFloat;
   float m_fEditingHeading;

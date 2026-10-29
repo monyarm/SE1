@@ -123,5 +123,5 @@ BOOL CDlgAllignVertices::PreTranslateMessage(MSG* pMsg)
     if( pMsg->wParam=='Y') OnAllignY();
     if( pMsg->wParam=='Z') OnAllignZ();
   }
-	return CDialog::PreTranslateMessage(pMsg);
+	return FALSE;
 }

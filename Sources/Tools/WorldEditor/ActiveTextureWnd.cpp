@@ -23,7 +23,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CActiveTextureWnd
 
-CActiveTextureWnd::CActiveTextureWnd()
+CActiveTextureWnd::CActiveTextureWnd(wxWindow *pwndParent)
+  : CEdMfcCanvas(pwndParent)
 {
   m_pDrawPort = NULL;
   m_pViewPort = NULL;
@@ -47,15 +48,6 @@ ED_END_COMMANDS()
 
 void CActiveTextureWnd::OnPaint() 
 {
-  {
-  CPaintDC dc(this);
-  }
-
-  if( (m_pViewPort == NULL) && (m_pDrawPort == NULL) )
-  {
-    // initialize canvas for active texture button
-    _pGfx->CreateWindowCanvas( m_hWnd, &m_pViewPort, &m_pDrawPort);
-  }
 
   // if there is a valid drawport, and the drawport can be locked
   if( (m_pDrawPort != NULL) && (m_pDrawPort->Lock()) )
@@ -97,24 +89,18 @@ void CActiveTextureWnd::OnPaint()
 void CActiveTextureWnd::OnLButtonDown(UINT nFlags, CPoint point) 
 {
   if( theApp.m_ptdActiveTexture == NULL) return;
-  HGLOBAL hglobal = CreateHDrop( theApp.m_ptdActiveTexture->GetName());
-  m_DataSource.CacheGlobalData( CF_HDROP, hglobal);
-  m_DataSource.DoDragDrop( DROPEFFECT_COPY);
-  CWnd::OnLButtonDown(nFlags, point);
+  EdDragFiles( this, { theApp.m_ptdActiveTexture->GetName()});
 }
 
 void CActiveTextureWnd::OnRButtonDown(UINT nFlags, CPoint point) 
 {
-	CWnd::OnRButtonDown(nFlags, point);
 }
 
 void CActiveTextureWnd::OnDestroy() 
 {
-	CWnd::OnDestroy();
 
   if( m_pViewPort != NULL)
   {
-    _pGfx->DestroyWindowCanvas( m_pViewPort);
     m_pViewPort = NULL;
   }
 

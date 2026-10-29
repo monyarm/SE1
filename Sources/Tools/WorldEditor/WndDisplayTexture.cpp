@@ -24,7 +24,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CWndDisplayTexture
 
-CWndDisplayTexture::CWndDisplayTexture()
+CWndDisplayTexture::CWndDisplayTexture(void)
+  : CEdPopupCanvas(theApp.m_pMainWnd)
 {
   m_ptd=NULL;
   m_pDrawPort = NULL;
@@ -35,7 +36,6 @@ CWndDisplayTexture::~CWndDisplayTexture()
 {
   if( m_pViewPort != NULL)
   {
-    _pGfx->DestroyWindowCanvas( m_pViewPort);
     m_pViewPort = NULL;
   }
 }
@@ -52,13 +52,9 @@ ED_END_COMMANDS()
 
 void CWndDisplayTexture::OnPaint() 
 {
-  {
-  CPaintDC dc(this); // device context for painting
-  }
 
-  POINT ptMouse;
-  GetCursorPos( &ptMouse); 
-  ScreenToClient( &ptMouse);
+  // the mouse in the drawable's pixels
+  const CPoint ptMouse = wxWindow::ScreenToClient( wxGetMousePosition())*GetContentScaleFactor();
 
   // if there is a valid drawport, and the drawport can be locked
   if( (m_pDrawPort != NULL) && (m_pDrawPort->Lock()) )
@@ -105,8 +101,8 @@ BOOL CWndDisplayTexture::Initialize(PIX pixX, PIX pixY, CTextureData *ptd,
   PIX pixWidth=ptd->GetPixWidth();
   PIX pixHeight=ptd->GetPixHeight();
 
-  PIX pixScreenWidth  = ::GetSystemMetrics(SM_CXSCREEN);
-  PIX pixScreenHeight = ::GetSystemMetrics(SM_CYSCREEN);
+  PIX pixScreenWidth  = CEdPopupCanvas::ScreenArea(theApp.m_pMainWnd).GetRight();
+  PIX pixScreenHeight = CEdPopupCanvas::ScreenArea(theApp.m_pMainWnd).GetBottom();
 
   if( pixX+pixWidth>pixScreenWidth)
   {
@@ -140,28 +136,7 @@ BOOL CWndDisplayTexture::Initialize(PIX pixX, PIX pixY, CTextureData *ptd,
     rectWindow.top = rectWindow.bottom - pixHeight;
   }
 
-  if( IsWindow(m_hWnd))
-  {
-    SetWindowPos( NULL, rectWindow.left, rectWindow.top,
-      rectWindow.right-rectWindow.left, rectWindow.top-rectWindow.bottom,
-      SWP_NOZORDER | SWP_NOACTIVATE);
-    ShowWindow(SW_SHOW);
-  }
-  else
-  {
-    // create window
-    CMainFrame *pMainFrame = theApp.m_pMainWnd;
-    BOOL bResult = CreateEx( WS_EX_TOOLWINDOW,
-      NULL, "Display texture", WS_CHILD|WS_POPUP|WS_VISIBLE,
-      rectWindow.left, rectWindow.top, rectWindow.Width(), rectWindow.Height(),
-      pMainFrame->m_hWnd, NULL, NULL);
-    if( !bResult)
-    {
-      EdMessageBox("Error: Failed to create display texture window!");
-      return FALSE;
-    }
-    _pGfx->CreateWindowCanvas( m_hWnd, &m_pViewPort, &m_pDrawPort);
-  }
+  Popup( rectWindow.TopLeft(), wxSize( rectWindow.Width(), rectWindow.Height()));
   return TRUE;
 }
 
@@ -171,8 +146,15 @@ void CWndDisplayTexture::OnKillFocus(CWnd* pNewWnd)
   if(pNewWnd!=pMainFrame->m_pwndToolTip && pNewWnd!=this)
   {
     DestroyWindow();
-    DeleteTempMap();
   }
+}
+
+void CWndDisplayTexture::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
+{
+  MSG msg;
+  msg.message = WM_KEYDOWN;
+  msg.wParam = nChar;
+  PreTranslateMessage( &msg);
 }
 
 BOOL CWndDisplayTexture::PreTranslateMessage(MSG* pMsg) 
@@ -180,8 +162,7 @@ BOOL CWndDisplayTexture::PreTranslateMessage(MSG* pMsg)
   if( pMsg->message==WM_KEYDOWN && pMsg->wParam==VK_ESCAPE)
   {
     DestroyWindow();
-    DeleteTempMap();
     return TRUE;
   }
-	return CWnd::PreTranslateMessage(pMsg);
+	return FALSE;
 }

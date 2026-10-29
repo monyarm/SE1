@@ -29,7 +29,7 @@ class CDlgGenerateFBM : public CEdDialog
 {
 // Construction
 public:
-  CWnd m_wndTexture;
+  CEdCallbackCanvas *m_pcanPreview = NULL;
   BOOL m_bCustomWindowCreated;
 
   CDrawPort *m_pdp;
@@ -57,7 +57,7 @@ public:
 protected:
 
 	// Generated message map functions
-	void OnPaint();
+	void RenderPreview( CDrawPort *pdp);
 	void OnFbmRandomize();
 	void OnChangeFbmHighFrequencyStep();
 	void OnChangeFbmMaxAltitude();

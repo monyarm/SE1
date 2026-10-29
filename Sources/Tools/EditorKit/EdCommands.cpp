@@ -5,6 +5,8 @@
 #include <map>
 #include <wx/checklst.h>
 #include <wx/combobox.h>
+#include <wx/listctrl.h>
+#include <wx/treectrl.h>
 #include <string>
 
 // the stock wx IDs the XRC uses for these names (as tools/rc2xrc.py's STOCK)
@@ -46,7 +48,9 @@ const std::vector<EdCommandEntry> &CEdCommandTarget::EdCommands(void) const
 }
 
 static const wxEventType _aetClicks[] = {wxEVT_MENU, wxEVT_TOOL, wxEVT_BUTTON, wxEVT_CHECKBOX, wxEVT_RADIOBUTTON};
-static const wxEventType _aetControls[] = {wxEVT_TEXT, wxEVT_CHOICE, wxEVT_COMBOBOX, wxEVT_LISTBOX, wxEVT_LISTBOX_DCLICK};
+static const wxEventType _aetControls[] = {wxEVT_TEXT, wxEVT_CHOICE, wxEVT_COMBOBOX, wxEVT_LISTBOX, wxEVT_LISTBOX_DCLICK,
+  wxEVT_LIST_ITEM_ACTIVATED, wxEVT_LIST_COL_CLICK, wxEVT_LIST_ITEM_RIGHT_CLICK, wxEVT_LIST_ITEM_SELECTED,
+  wxEVT_TREE_ITEM_ACTIVATED, wxEVT_TREE_SEL_CHANGED, wxEVT_SLIDER};
 
 void CEdCommandTarget::EdBindCommands(wxWindow *pwnd)
 {
@@ -62,6 +66,13 @@ void CEdCommandTarget::EdBindCommands(wxWindow *pwnd)
   pwnd->Bind(wxEVT_COMBOBOX, fn);
   pwnd->Bind(wxEVT_LISTBOX, fn);
   pwnd->Bind(wxEVT_LISTBOX_DCLICK, fn);
+  pwnd->Bind(wxEVT_LIST_ITEM_ACTIVATED, fn);
+  pwnd->Bind(wxEVT_LIST_COL_CLICK, fn);
+  pwnd->Bind(wxEVT_LIST_ITEM_RIGHT_CLICK, fn);
+  pwnd->Bind(wxEVT_LIST_ITEM_SELECTED, fn);
+  pwnd->Bind(wxEVT_TREE_ITEM_ACTIVATED, fn);
+  pwnd->Bind(wxEVT_TREE_SEL_CHANGED, fn);
+  pwnd->Bind(wxEVT_SLIDER, fn);
   pwnd->Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &ev) { if (!EdHandle(ev)) ev.Skip(); });
 }
 
@@ -105,7 +116,20 @@ bool CEdCommandTarget::EdHandle(wxEvent &ev)
     if (!ece.ece_aetControl.empty()) {
       if (!bControl || EdCommandId(ece.ece_strId) != ev.GetId()) continue;
       for (wxEventType e : ece.ece_aetControl) {
-        if (e == et) { ece.ece_fnCommand(this); return true; }
+        if (e != et) continue;
+        if (ece.ece_fnNotify) {
+          NMHDR nm;
+          nm.pev = &ev;
+          if (wxListEvent *plev = dynamic_cast<wxListEvent *>(&ev)) {
+            nm.iItem = plev->GetIndex();
+            nm.iSubItem = plev->GetColumn();
+          }
+          LRESULT lResult = 0;
+          ece.ece_fnNotify(this, &nm, &lResult);
+        } else {
+          ece.ece_fnCommand(this);
+        }
+        return true;
       }
       continue;
     }
@@ -183,4 +207,50 @@ UINT EdMouseFlags(const wxMouseState &ms)
   if (ms.ShiftDown()) ul |= MK_SHIFT;
   if (ms.ControlDown()) ul |= MK_CONTROL;
   return ul;
+}
+
+wxMenu *EdLoadPopupMenu(const char *strName)
+{
+  wxMenuBar *pmb = wxXmlResource::Get()->LoadMenuBar(strName);
+  if (pmb == NULL || pmb->GetMenuCount() == 0) {
+    delete pmb;
+    return NULL;
+  }
+  wxMenu *pmenu = pmb->Remove(0);
+  delete pmb;
+  return pmenu;
+}
+
+void EdEnableMenuItem(wxMenu *pmenu, const char *strId, BOOL bEnable)
+{
+  wxMenuItem *pitem = pmenu->FindItem(EdCommandId(strId));
+  if (pitem != NULL) pitem->Enable(bEnable != FALSE);
+}
+
+void EdCheckMenuItem(wxMenu *pmenu, const char *strId, BOOL bCheck)
+{
+  wxMenuItem *pitem = pmenu->FindItem(EdCommandId(strId));
+  if (pitem == NULL) return;
+  if (!pitem->IsCheckable()) pitem->SetCheckable(true);
+  pitem->Check(bCheck != FALSE);
+}
+
+void EdTrackPopupMenu(wxMenu *pmenu, wxWindow *pwnd, wxPoint pt, wxWindow *pwndRoute)
+{
+  const int iId = pwnd->GetPopupMenuSelectionFromUser(*pmenu, pt);
+  delete pmenu;
+  if (iId != wxID_NONE && pwndRoute != NULL) {
+    wxCommandEvent ev(wxEVT_MENU, iId);
+    // what the route doesn't take goes to the main frame's
+    if (!pwndRoute->GetEventHandler()->ProcessEvent(ev) && wxTheApp->GetTopWindow() != NULL && wxTheApp->GetTopWindow() != pwndRoute) {
+      wxCommandEvent ev2(wxEVT_MENU, iId);
+      wxTheApp->GetTopWindow()->GetEventHandler()->ProcessEvent(ev2);
+    }
+  }
+}
+
+void EdPostCommand(wxWindow *pwndRoute, const char *strId)
+{
+  wxCommandEvent *pev = new wxCommandEvent(wxEVT_MENU, EdCommandId(strId));
+  pwndRoute->GetEventHandler()->QueueEvent(pev);
 }

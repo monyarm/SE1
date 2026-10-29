@@ -25,11 +25,13 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CWndTerrainTilePalette window
 
-class CWndTerrainTilePalette : public CEdMfcCanvas
+class CWndTerrainTilePalette : public CEdPopupCanvas
 {
 // Construction
 public:
-	CWndTerrainTilePalette(wxWindow *pwndParent);
+	// it pops up (Initialize) on its own
+	CWndTerrainTilePalette(void);
+	void OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags) override;
 
 // Attributes
 public:

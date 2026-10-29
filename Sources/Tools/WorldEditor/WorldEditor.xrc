@@ -29,43 +29,43 @@
 
   <object class="wxPanel" name="CG_IDD_BROWSEDIALOGBAR">
     <size>114,268d</size>
-    <object class="wxTreeCtrl" name="IDC_VIRTUALTREE"><pos>7,12d</pos><size>100,11d</size><style>wxTR_HAS_BUTTONS|wxTR_LINES_AT_ROOT|wxTR_HIDE_ROOT</style></object>
+    <object class="wxTreeCtrl" name="IDC_VIRTUALTREE"><tooltip>Manage virtual directory tree</tooltip><pos>7,12d</pos><size>100,11d</size><style>wxTR_HAS_BUTTONS|wxTR_LINES_AT_ROOT|wxTR_HIDE_ROOT</style></object>
   </object>
 
   <object class="wxPanel" name="CG_IDD_PROPERTYCOMBO">
     <size>113,323d</size>
-    <object class="wxChoice" name="IDC_PROPERTYCOMBO"><pos>6,3d</pos><size>103,-1d</size><style>wxCB_SORT</style><enabled>0</enabled></object>
-    <object class="wxCheckBox" name="IDC_EASY"><label></label><pos>6,55d</pos><size>8,8d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style><enabled>0</enabled></object>
-    <object class="wxCheckBox" name="IDC_NORMAL"><label></label><pos>17,55d</pos><size>8,8d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style><enabled>0</enabled></object>
-    <object class="wxCheckBox" name="IDC_HARD"><label></label><pos>28,55d</pos><size>8,8d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style><enabled>0</enabled></object>
-    <object class="wxCheckBox" name="IDC_EXTREME"><label></label><pos>39,55d</pos><size>8,8d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style><enabled>0</enabled></object>
+    <object class="wxChoice" name="IDC_PROPERTYCOMBO"><tooltip>Entity properties</tooltip><pos>6,3d</pos><size>103,-1d</size><style>wxCB_SORT</style><enabled>0</enabled></object>
+    <object class="wxCheckBox" name="IDC_EASY"><tooltip>If entity exists in easy game mode</tooltip><label></label><pos>6,55d</pos><size>8,8d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style><enabled>0</enabled></object>
+    <object class="wxCheckBox" name="IDC_NORMAL"><tooltip>If entity exists in normal game mode</tooltip><label></label><pos>17,55d</pos><size>8,8d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style><enabled>0</enabled></object>
+    <object class="wxCheckBox" name="IDC_HARD"><tooltip>If entity exists in hard game mode</tooltip><label></label><pos>28,55d</pos><size>8,8d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style><enabled>0</enabled></object>
+    <object class="wxCheckBox" name="IDC_EXTREME"><tooltip>If entity exists in extreme game mode</tooltip><label></label><pos>39,55d</pos><size>8,8d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style><enabled>0</enabled></object>
     <object class="wxStaticText" name="IDC_EASY_T"><label>E</label><pos>6,47d</pos><size>8,8d</size><style>wxST_NO_AUTORESIZE</style><enabled>0</enabled></object>
     <object class="wxStaticText" name="IDC_NORMAL_T"><label>N</label><pos>17,47d</pos><size>8,8d</size><style>wxST_NO_AUTORESIZE</style><enabled>0</enabled></object>
     <object class="wxStaticText" name="IDC_HARD_T"><label>H</label><pos>28,47d</pos><size>8,8d</size><style>wxST_NO_AUTORESIZE</style><enabled>0</enabled></object>
     <object class="wxStaticText" name="IDC_EXTREME_T"><label>X</label><pos>41,47d</pos><size>8,8d</size><style>wxST_NO_AUTORESIZE</style><enabled>0</enabled></object>
-    <object class="wxCheckBox" name="IDC_SINGLE"><label></label><pos>6,72d</pos><size>8,8d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style><enabled>0</enabled></object>
-    <object class="wxCheckBox" name="IDC_COOPERATIVE"><label></label><pos>17,72d</pos><size>8,8d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style><enabled>0</enabled></object>
-    <object class="wxCheckBox" name="IDC_DEATHMATCH"><label></label><pos>28,72d</pos><size>9,8d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style><enabled>0</enabled></object>
+    <object class="wxCheckBox" name="IDC_SINGLE"><tooltip>If entity exists in single player game</tooltip><label></label><pos>6,72d</pos><size>8,8d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style><enabled>0</enabled></object>
+    <object class="wxCheckBox" name="IDC_COOPERATIVE"><tooltip>If entity exists in cooperative game</tooltip><label></label><pos>17,72d</pos><size>8,8d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style><enabled>0</enabled></object>
+    <object class="wxCheckBox" name="IDC_DEATHMATCH"><tooltip>If entity exists in deathmatch game</tooltip><label></label><pos>28,72d</pos><size>9,8d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style><enabled>0</enabled></object>
     <object class="wxStaticText" name="IDC_SINGLE_T"><label>S</label><pos>6,64d</pos><size>8,8d</size><style>wxST_NO_AUTORESIZE</style><enabled>0</enabled></object>
     <object class="wxStaticText" name="IDC_COOPERATIVE_T"><label>C</label><pos>17,64d</pos><size>8,8d</size><style>wxST_NO_AUTORESIZE</style><enabled>0</enabled></object>
     <object class="wxStaticText" name="IDC_DEATHMATCH_T"><label>D</label><pos>28,64d</pos><size>8,8d</size><style>wxST_NO_AUTORESIZE</style><enabled>0</enabled></object>
-    <object class="wxChoice" name="IDC_EDIT_ENUM"><pos>6,84d</pos><size>103,-1d</size><style>wxCB_SORT</style><hidden>1</hidden></object>
-    <object class="wxCheckBox" name="IDC_EDIT_BOOL"><label>Value (Yes/No)</label><pos>6,100d</pos><size>103,9d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style><hidden>1</hidden></object>
-    <object class="wxTextCtrl" name="IDC_EDIT_STRING"><pos>6,112d</pos><size>103,12d</size><style>wxTE_PROCESS_ENTER</style><hidden>1</hidden></object>
-    <object class="wxTextCtrl" name="IDC_EDIT_FLOAT"><pos>6,126d</pos><size>54,12d</size><style>wxTE_PROCESS_ENTER</style><hidden>1</hidden></object>
+    <object class="wxChoice" name="IDC_EDIT_ENUM"><tooltip>Enumeration property</tooltip><pos>6,84d</pos><size>103,-1d</size><style>wxCB_SORT</style><hidden>1</hidden></object>
+    <object class="wxCheckBox" name="IDC_EDIT_BOOL"><tooltip>Boolean property</tooltip><label>Value (Yes/No)</label><pos>6,100d</pos><size>103,9d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style><hidden>1</hidden></object>
+    <object class="wxTextCtrl" name="IDC_EDIT_STRING"><tooltip>String property</tooltip><pos>6,112d</pos><size>103,12d</size><style>wxTE_PROCESS_ENTER</style><hidden>1</hidden></object>
+    <object class="wxTextCtrl" name="IDC_EDIT_FLOAT"><tooltip>Number property</tooltip><pos>6,126d</pos><size>54,12d</size><style>wxTE_PROCESS_ENTER</style><hidden>1</hidden></object>
     <object class="wxStaticText" name="IDC_FLOAT_RANGE_T"><label>Float range text</label><pos>6,204d</pos><size>64,8d</size><style>wxST_NO_AUTORESIZE</style><hidden>1</hidden></object>
-    <object class="unknown" name="IDC_EDIT_COLOR"><pos>82,268d</pos><size>28,10d</size><hidden>1</hidden></object>
-    <object class="wxButton" name="IDC_BROWSE_FILE"><label>...</label><pos>6,156d</pos><size>19,13d</size><hidden>1</hidden></object>
+    <object class="unknown" name="IDC_EDIT_COLOR"><tooltip>Color type</tooltip><pos>82,268d</pos><size>28,10d</size><hidden>1</hidden></object>
+    <object class="wxButton" name="IDC_BROWSE_FILE"><tooltip>File name property</tooltip><label>...</label><pos>6,156d</pos><size>19,13d</size><hidden>1</hidden></object>
     <object class="wxStaticText" name="IDC_CHOOSE_COLOR_T"><label>Choose color text</label><pos>6,268d</pos><size>64,8d</size><style>wxST_NO_AUTORESIZE</style><hidden>1</hidden></object>
     <object class="wxStaticText" name="IDC_FILE_NAME_T"><label>File name text</label><pos>6,214d</pos><size>64,8d</size><style>wxST_NO_AUTORESIZE</style><hidden>1</hidden></object>
     <object class="wxTextCtrl" name="IDC_EDIT_INDEX"><pos>6,141d</pos><size>54,12d</size><style>wxTE_PROCESS_ENTER</style><hidden>1</hidden></object>
     <object class="wxStaticText" name="IDC_INDEX_RANGE_T"><label>Index range text</label><pos>6,225d</pos><size>64,8d</size><style>wxST_NO_AUTORESIZE</style><hidden>1</hidden></object>
-    <object class="wxTextCtrl" name="IDC_EDIT_BBOX_MIN"><pos>6,190d</pos><size>36,12d</size><style>wxTE_PROCESS_ENTER</style><hidden>1</hidden></object>
-    <object class="wxTextCtrl" name="IDC_EDIT_BBOX_MAX"><pos>42,190d</pos><size>36,12d</size><style>wxTE_PROCESS_ENTER</style><hidden>1</hidden></object>
-    <object class="wxRadioButton" name="IDC_AXIS_X"><label>X</label><pos>6,175d</pos><size>21,10d</size><style>wxRB_GROUP</style><hidden>1</hidden></object>
-    <object class="wxRadioButton" name="IDC_AXIS_Y"><label>Y</label><pos>30,175d</pos><size>21,10d</size><hidden>1</hidden></object>
-    <object class="wxRadioButton" name="IDC_AXIS_Z"><label>Z</label><pos>52,175d</pos><size>21,10d</size><hidden>1</hidden></object>
-    <object class="wxStaticText" name="IDC_ENTITY_CLASS"><label>Entity class</label><pos>6,238d</pos><size>103,8d</size><style>wxST_NO_AUTORESIZE|wxST_ELLIPSIZE_END</style><hidden>1</hidden></object>
+    <object class="wxTextCtrl" name="IDC_EDIT_BBOX_MIN"><tooltip>Selected axis's minimum</tooltip><pos>6,190d</pos><size>36,12d</size><style>wxTE_PROCESS_ENTER</style><hidden>1</hidden></object>
+    <object class="wxTextCtrl" name="IDC_EDIT_BBOX_MAX"><tooltip>Selected axis's maximum</tooltip><pos>42,190d</pos><size>36,12d</size><style>wxTE_PROCESS_ENTER</style><hidden>1</hidden></object>
+    <object class="wxRadioButton" name="IDC_AXIS_X"><tooltip>Edit X axis</tooltip><label>X</label><pos>6,175d</pos><size>21,10d</size><style>wxRB_GROUP</style><hidden>1</hidden></object>
+    <object class="wxRadioButton" name="IDC_AXIS_Y"><tooltip>Edit Y axis</tooltip><label>Y</label><pos>30,175d</pos><size>21,10d</size><hidden>1</hidden></object>
+    <object class="wxRadioButton" name="IDC_AXIS_Z"><tooltip>Edit Z axis</tooltip><label>Z</label><pos>52,175d</pos><size>21,10d</size><hidden>1</hidden></object>
+    <object class="wxStaticText" name="IDC_ENTITY_CLASS"><tooltip>Entity's class</tooltip><label>Entity class</label><pos>6,238d</pos><size>103,8d</size><style>wxST_NO_AUTORESIZE|wxST_ELLIPSIZE_END</style><hidden>1</hidden></object>
     <object class="wxStaticText" name="IDC_ENTITY_NAME"><label>Entity name</label><pos>6,247d</pos><size>103,8d</size><style>wxST_NO_AUTORESIZE|wxST_ELLIPSIZE_END</style><hidden>1</hidden></object>
     <object class="wxStaticText" name="IDC_ENTITY_DESCRIPTION"><label>Entity description</label><pos>6,256d</pos><size>103,8d</size><style>wxST_NO_AUTORESIZE|wxST_ELLIPSIZE_END</style><hidden>1</hidden></object>
     <object class="wxTextCtrl" name="IDC_EDIT_HEADING"><pos>38,282d</pos><size>20,12d</size><style>wxTE_PROCESS_ENTER</style><hidden>1</hidden></object>
@@ -280,7 +280,7 @@
     <title>Select entities by name</title>
     <size>260,148d</size>
     <style>wxDEFAULT_DIALOG_STYLE</style>
-    <object class="unknown" name="IDC_ENTITY_LIST"><pos>7,7d</pos><size>179,134d</size></object>
+    <object class="wxCheckListBox" name="IDC_ENTITY_LIST"><pos>7,7d</pos><size>179,134d</size><style>wxLB_SORT</style></object>
     <object class="wxButton" name="wxID_OK"><label>OK</label><pos>202,107d</pos><size>50,14d</size><default>1</default></object>
     <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>202,127d</pos><size>50,14d</size></object>
     <object class="wxButton" name="ID_SELECT_ALL"><label>&amp;Select all</label><pos>202,7d</pos><size>50,14d</size></object>
@@ -339,13 +339,13 @@
     <object class="wxStaticText"><label>Level name:</label><pos>14,200d</pos><size>46,8d</size><style>wxST_NO_AUTORESIZE</style></object>
     <object class="wxTextCtrl" name="IDC_EDIT_LEVEL_NAME"><pos>74,196d</pos><size>256,12d</size><style>wxTE_PROCESS_ENTER</style></object>
     <object class="wxStaticText"><label>Spawn flags:</label><pos>14,219d</pos><size>60,8d</size><style>wxST_NO_AUTORESIZE</style></object>
-    <object class="wxCheckBox" name="IDC_EASY"><label></label><pos>75,219d</pos><size>8,8d</size></object>
+    <object class="wxCheckBox" name="IDC_EASY"><tooltip>If entity exists in easy game mode</tooltip><label></label><pos>75,219d</pos><size>8,8d</size></object>
     <object class="wxStaticText" name="IDC_EASY_T"><label>E</label><pos>75,211d</pos><size>8,8d</size><style>wxST_NO_AUTORESIZE</style></object>
-    <object class="wxCheckBox" name="IDC_NORMAL"><label></label><pos>86,219d</pos><size>8,8d</size></object>
+    <object class="wxCheckBox" name="IDC_NORMAL"><tooltip>If entity exists in normal game mode</tooltip><label></label><pos>86,219d</pos><size>8,8d</size></object>
     <object class="wxStaticText" name="IDC_NORMAL_T"><label>N</label><pos>86,211d</pos><size>8,8d</size><style>wxST_NO_AUTORESIZE</style></object>
-    <object class="wxCheckBox" name="IDC_HARD"><label></label><pos>97,219d</pos><size>8,8d</size></object>
+    <object class="wxCheckBox" name="IDC_HARD"><tooltip>If entity exists in hard game mode</tooltip><label></label><pos>97,219d</pos><size>8,8d</size></object>
     <object class="wxStaticText" name="IDC_HARD_T"><label>H</label><pos>97,211d</pos><size>8,8d</size><style>wxST_NO_AUTORESIZE</style></object>
-    <object class="wxCheckBox" name="IDC_EXTREME"><label></label><pos>108,219d</pos><size>8,8d</size></object>
+    <object class="wxCheckBox" name="IDC_EXTREME"><tooltip>If entity exists in extreme game mode</tooltip><label></label><pos>108,219d</pos><size>8,8d</size></object>
     <object class="wxCheckBox" name="IDC_DIFFICULTY_1B"><label></label><pos>119,219d</pos><size>8,8d</size></object>
     <object class="wxStaticText" name="IDC_EXTREME_T"><label>X</label><pos>110,211d</pos><size>8,8d</size><style>wxST_NO_AUTORESIZE</style></object>
     <object class="wxStaticText" name="IDC_DIFFICULTY_1_T2"><label>1</label><pos>121,211d</pos><size>8,8d</size><style>wxST_NO_AUTORESIZE</style></object>
@@ -357,11 +357,11 @@
     <object class="wxStaticText" name="IDC_DIFFICULTY_4_T2"><label>4</label><pos>153,211d</pos><size>8,8d</size><style>wxST_NO_AUTORESIZE</style></object>
     <object class="wxCheckBox" name="IDC_DIFFICULTY_5B"><label></label><pos>162,219d</pos><size>8,8d</size></object>
     <object class="wxStaticText" name="IDC_DIFFICULTY_5_T2"><label>5</label><pos>164,211d</pos><size>8,8d</size><style>wxST_NO_AUTORESIZE</style></object>
-    <object class="wxCheckBox" name="IDC_SINGLE"><label></label><pos>183,219d</pos><size>8,8d</size></object>
+    <object class="wxCheckBox" name="IDC_SINGLE"><tooltip>If entity exists in single player game</tooltip><label></label><pos>183,219d</pos><size>8,8d</size></object>
     <object class="wxStaticText" name="IDC_SINGLE_T"><label>S</label><pos>183,211d</pos><size>8,8d</size><style>wxST_NO_AUTORESIZE</style></object>
-    <object class="wxCheckBox" name="IDC_COOPERATIVE"><label></label><pos>194,219d</pos><size>8,8d</size></object>
+    <object class="wxCheckBox" name="IDC_COOPERATIVE"><tooltip>If entity exists in cooperative game</tooltip><label></label><pos>194,219d</pos><size>8,8d</size></object>
     <object class="wxStaticText" name="IDC_COOPERATIVE_T"><label>C</label><pos>194,211d</pos><size>8,8d</size><style>wxST_NO_AUTORESIZE</style></object>
-    <object class="wxCheckBox" name="IDC_DEATHMATCH"><label></label><pos>205,219d</pos><size>9,8d</size></object>
+    <object class="wxCheckBox" name="IDC_DEATHMATCH"><tooltip>If entity exists in deathmatch game</tooltip><label></label><pos>205,219d</pos><size>9,8d</size></object>
     <object class="wxStaticText" name="IDC_DEATHMATCH_T"><label>D</label><pos>205,211d</pos><size>8,8d</size><style>wxST_NO_AUTORESIZE</style></object>
     <object class="wxCheckBox" name="IDC_GAME_MODE_1B"><label></label><pos>216,219d</pos><size>8,8d</size></object>
     <object class="wxStaticText" name="IDC_GAME_MODE_1_T2"><label>1</label><pos>218,211d</pos><size>8,8d</size><style>wxST_NO_AUTORESIZE</style></object>
@@ -486,28 +486,41 @@
     <object class="wxButton" name="IDC_SHORTCUT10"><label>Shortcut</label><pos>7,112d</pos><size>155,11d</size></object>
     <object class="wxStaticText"><label>Press numbers to choose directory</label><pos>7,133d</pos><size>162,9d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
     <object class="wxStaticText"><label>Press CTRL+numbers to store directory</label><pos>7,142d</pos><size>162,9d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
-    <object class="unknown" name="unnamed"><pos>7,129d</pos><size>155,25d</size></object>
   </object>
 
   <object class="wxDialog" name="IDD_BROWSE_BY_CLASS">
     <title>Select entities</title>
-    <size>531,223d</size>
-    <style>wxDEFAULT_DIALOG_STYLE</style>
-    <object class="wxStaticText" name="IDC_ENTITIES_IN_VOLUME_T"><label>Entities in volume: 4</label><pos>7,7d</pos><size>185,8d</size><style>wxST_NO_AUTORESIZE</style></object>
-    <object class="wxListCtrl" name="IDC_ENTITY_LIST"><pos>7,18d</pos><size>474,172d</size><style>wxLC_REPORT</style></object>
-    <object class="wxCheckBox" name="IDC_DISPLAY_VOLUME"><label>&amp;Volume</label><pos>199,7d</pos><size>44,11d</size></object>
-    <object class="wxCheckBox" name="IDC_DISPLAY_IMPORTANTS"><label>&amp;Importants</label><pos>251,7d</pos><size>47,11d</size></object>
-    <object class="wxStaticText" name="IDC_PLUGGINS_T"><label>Pluggins:</label><pos>325,7d</pos><size>31,8d</size><style>wxST_NO_AUTORESIZE</style></object>
-    <object class="wxChoice" name="IDC_PLUGGINS"><pos>358,3d</pos><size>120,-1d</size></object>
-    <object class="wxButton" name="ID_DELETE_BROWSE_BY_CLASS"><label>&amp;Delete</label><pos>14,198d</pos><size>46,14d</size></object>
-    <object class="wxButton" name="ID_REMOVE"><label>&amp;Remove</label><pos>71,198d</pos><size>46,14d</size></object>
-    <object class="wxButton" name="ID_LEAVE"><label>&amp;Leave</label><pos>128,198d</pos><size>46,14d</size></object>
-    <object class="wxButton" name="ID_SELECT_ALL"><label>Select &amp;all</label><pos>185,198d</pos><size>46,14d</size></object>
-    <object class="wxButton" name="ID_FEED_VOLUME"><label>&amp;Feed volume</label><pos>242,198d</pos><size>46,14d</size></object>
-    <object class="wxButton" name="ID_REVERT"><label>R&amp;evert</label><pos>299,198d</pos><size>46,14d</size></object>
-    <object class="wxButton" name="ID_SELECT_SECTORS"><label>&amp;Sel. sectors</label><pos>356,198d</pos><size>46,14d</size></object>
-    <object class="wxButton" name="wxID_OK"><label>OK</label><pos>413,198d</pos><size>46,14d</size><default>1</default></object>
-    <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>470,199d</pos><size>46,14d</size></object>
+    <style>wxDEFAULT_DIALOG_STYLE|wxRESIZE_BORDER|wxMAXIMIZE_BOX</style>
+    <object class="wxBoxSizer">
+      <orient>wxVERTICAL</orient>
+      <object class="sizeritem"><flag>wxEXPAND</flag>
+       <object class="wxBoxSizer">
+        <orient>wxHORIZONTAL</orient>
+        <object class="sizeritem"><option>1</option><flag>wxALL|wxALIGN_CENTER_VERTICAL</flag><border>4</border><object class="wxStaticText" name="IDC_ENTITIES_IN_VOLUME_T"><label>Entities in volume: 4</label><style>wxST_NO_AUTORESIZE</style></object></object>
+        <object class="sizeritem"><flag>wxALL|wxALIGN_CENTER_VERTICAL</flag><border>4</border><object class="wxCheckBox" name="IDC_DISPLAY_VOLUME"><label>&amp;Volume</label></object></object>
+        <object class="sizeritem"><flag>wxALL|wxALIGN_CENTER_VERTICAL</flag><border>4</border><object class="wxCheckBox" name="IDC_DISPLAY_IMPORTANTS"><label>&amp;Importants</label></object></object>
+        <object class="sizeritem"><flag>wxALL|wxALIGN_CENTER_VERTICAL</flag><border>4</border><object class="wxStaticText" name="IDC_PLUGGINS_T"><label>Pluggins:</label></object></object>
+        <object class="sizeritem"><flag>wxALL|wxALIGN_CENTER_VERTICAL</flag><border>4</border><object class="wxChoice" name="IDC_PLUGGINS"><size>120,-1d</size></object></object>
+       </object>
+      </object>
+      <object class="sizeritem"><option>1</option><flag>wxEXPAND|wxLEFT|wxRIGHT</flag><border>4</border>
+        <object class="wxListCtrl" name="IDC_ENTITY_LIST"><size>474,172d</size><style>wxLC_REPORT</style></object>
+      </object>
+      <object class="sizeritem"><flag>wxEXPAND</flag>
+       <object class="wxGridSizer">
+        <rows>1</rows><cols>9</cols><hgap>8</hgap>
+        <object class="sizeritem"><flag>wxALL|wxEXPAND</flag><border>4</border><object class="wxButton" name="ID_DELETE_BROWSE_BY_CLASS"><label>&amp;Delete</label></object></object>
+        <object class="sizeritem"><flag>wxALL|wxEXPAND</flag><border>4</border><object class="wxButton" name="ID_REMOVE"><label>&amp;Remove</label></object></object>
+        <object class="sizeritem"><flag>wxALL|wxEXPAND</flag><border>4</border><object class="wxButton" name="ID_LEAVE"><label>&amp;Leave</label></object></object>
+        <object class="sizeritem"><flag>wxALL|wxEXPAND</flag><border>4</border><object class="wxButton" name="ID_SELECT_ALL"><label>Select &amp;all</label></object></object>
+        <object class="sizeritem"><flag>wxALL|wxEXPAND</flag><border>4</border><object class="wxButton" name="ID_FEED_VOLUME"><label>&amp;Feed volume</label></object></object>
+        <object class="sizeritem"><flag>wxALL|wxEXPAND</flag><border>4</border><object class="wxButton" name="ID_REVERT"><label>R&amp;evert</label></object></object>
+        <object class="sizeritem"><flag>wxALL|wxEXPAND</flag><border>4</border><object class="wxButton" name="ID_SELECT_SECTORS"><label>&amp;Sel. sectors</label></object></object>
+        <object class="sizeritem"><flag>wxALL|wxEXPAND</flag><border>4</border><object class="wxButton" name="wxID_OK"><label>OK</label><default>1</default></object></object>
+        <object class="sizeritem"><flag>wxALL|wxEXPAND</flag><border>4</border><object class="wxButton" name="wxID_CANCEL"><label>Cancel</label></object></object>
+       </object>
+      </object>
+    </object>
   </object>
 
   <object class="wxPanel" name="IDD_FILE_REQUESTER">
@@ -589,16 +602,16 @@
   <object class="wxPanel" name="IDD_PG_SHADOW">
     <title>Shadow</title>
     <size>208,82d</size>
-    <object class="wxCheckBox" name="IDC_IS_LIGHT_BEAM_PASSABLLE"><label>Don't &amp;cast</label><pos>4,4d</pos><size>71,10d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style></object>
-    <object class="wxCheckBox" name="IDC_IS_RECEIVING_SHADOWS"><label>Don't &amp;receive</label><pos>4,12d</pos><size>71,10d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style></object>
-    <object class="wxCheckBox" name="IDC_HAS_PRECISE_SHADOWS"><label>&amp;Accurate</label><pos>4,20d</pos><size>65,10d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style></object>
-    <object class="wxCheckBox" name="IDC_DARK_CORNERS"><label>&amp;Dark corners</label><pos>4,29d</pos><size>65,10d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style></object>
-    <object class="wxCheckBox" name="IDC_NO_SHADOW"><label>Full &amp;bright</label><pos>75,4d</pos><size>65,10d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style></object>
-    <object class="wxCheckBox" name="IDC_DYNAMIC_LIGHTS_ONLY"><label>D&amp;ynamic only</label><pos>75,12d</pos><size>65,10d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style></object>
-    <object class="wxCheckBox" name="IDC_NO_DYNAMIC_LIGHTS"><label>&amp;No dynamic</label><pos>75,22d</pos><size>65,10d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style></object>
-    <object class="wxCheckBox" name="IDC_HAS_DIRECTIONAL_SHADOWS"><label>&amp;Directional</label><pos>146,4d</pos><size>58,10d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style></object>
-    <object class="wxCheckBox" name="IDC_HAS_DIRECTIONAL_AMBIENT"><label>Dir. a&amp;mbient</label><pos>146,12d</pos><size>58,10d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style></object>
-    <object class="wxCheckBox" name="IDC_NO_PLANE_DIFFUSION"><label>No di&amp;ffusion</label><pos>146,20d</pos><size>58,10d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style></object>
+    <object class="wxCheckBox" name="IDC_IS_LIGHT_BEAM_PASSABLLE"><tooltip>Don't cast shadows</tooltip><label>Don't &amp;cast</label><pos>4,4d</pos><size>71,10d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style></object>
+    <object class="wxCheckBox" name="IDC_IS_RECEIVING_SHADOWS"><tooltip>If polygons receives shadows</tooltip><label>Don't &amp;receive</label><pos>4,12d</pos><size>71,10d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style></object>
+    <object class="wxCheckBox" name="IDC_HAS_PRECISE_SHADOWS"><tooltip>Use precise shadow calculation</tooltip><label>&amp;Accurate</label><pos>4,20d</pos><size>65,10d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style></object>
+    <object class="wxCheckBox" name="IDC_DARK_CORNERS"><tooltip>Apply "dark corners" to shadows</tooltip><label>&amp;Dark corners</label><pos>4,29d</pos><size>65,10d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style></object>
+    <object class="wxCheckBox" name="IDC_NO_SHADOW"><tooltip>If polygon is full bright (has no shadow)</tooltip><label>Full &amp;bright</label><pos>75,4d</pos><size>65,10d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style></object>
+    <object class="wxCheckBox" name="IDC_DYNAMIC_LIGHTS_ONLY"><tooltip>Apply only dynamic lights</tooltip><label>D&amp;ynamic only</label><pos>75,12d</pos><size>65,10d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style></object>
+    <object class="wxCheckBox" name="IDC_NO_DYNAMIC_LIGHTS"><tooltip>Don't apply dynamic lights</tooltip><label>&amp;No dynamic</label><pos>75,22d</pos><size>65,10d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style></object>
+    <object class="wxCheckBox" name="IDC_HAS_DIRECTIONAL_SHADOWS"><tooltip>If polygon is lighted with directional light</tooltip><label>&amp;Directional</label><pos>146,4d</pos><size>58,10d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style></object>
+    <object class="wxCheckBox" name="IDC_HAS_DIRECTIONAL_AMBIENT"><tooltip>If polygon receives ambient component of directional light</tooltip><label>Dir. a&amp;mbient</label><pos>146,12d</pos><size>58,10d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style></object>
+    <object class="wxCheckBox" name="IDC_NO_PLANE_DIFFUSION"><tooltip>Don't calculate plane diffusion</tooltip><label>No di&amp;ffusion</label><pos>146,20d</pos><size>58,10d</size><style>wxCHK_3STATE|wxCHK_ALLOW_3RD_STATE_FOR_USER</style></object>
     <object class="wxStaticText" name="IDC_STATIC_GRADIENT"><label>Gradient:</label><pos>11,42d</pos><size>30,8d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
     <object class="wxChoice" name="IDC_GRADIENT_COMBO"><pos>43,39d</pos><size>51,-1d</size></object>
     <object class="wxStaticText" name="IDC_STATIC_ILLUMINATION"><label>Illumination:</label><pos>1,55d</pos><size>40,8d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
@@ -695,8 +708,7 @@
     <object class="wxButton" name="IDC_NEXTTIP"><label>&amp;Next Tip</label><pos>169,138d</pos><size>50,14d</size></object>
     <object class="wxButton" name="IDC_PREVTIP"><label>&amp;Previous Tip</label><pos>115,138d</pos><size>50,14d</size></object>
     <object class="wxCheckBox" name="IDC_SHOWTIPSATSTARTUP"><label>&amp;Show tips at startup</label><pos>7,142d</pos><size>79,10d</size></object>
-    <object class="unknown" name="unnamed"><pos>7,7d</pos><size>38,121d</size></object>
-    <object class="wxStaticBitmap"><pos>15,14d</pos><size>21,20d</size><bitmap stock_id="wxART_MISSING_IMAGE"/></object>
+    <object class="wxStaticBitmap"><pos>15,14d</pos><size>21,20d</size><bitmap>memory:WorldEditor/IDB_TIPOFTHEDAY.png</bitmap></object>
     <object class="unknown" name="IDC_TIPTEXT"><pos>45,7d</pos><size>228,121d</size></object>
   </object>
 
@@ -817,7 +829,7 @@
     <size>160,54d</size>
     <style>wxDEFAULT_DIALOG_STYLE</style>
     <object class="wxStaticText" name="IDC_EDIT_FLOAT_T"><label>Edited value</label><pos>13,10d</pos><size>76,9d</size><style>wxALIGN_RIGHT|wxST_NO_AUTORESIZE</style></object>
-    <object class="wxTextCtrl" name="IDC_EDIT_FLOAT"><pos>97,7d</pos><size>56,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxTextCtrl" name="IDC_EDIT_FLOAT"><tooltip>Number property</tooltip><pos>97,7d</pos><size>56,12d</size><style>wxTE_PROCESS_ENTER</style></object>
     <object class="wxButton" name="wxID_OK"><label>OK</label><pos>103,33d</pos><size>50,14d</size><default>1</default></object>
   </object>
 
@@ -1027,7 +1039,7 @@
       <object class="separator"/>
       <object class="wxMenuItem" name="ID_VIEW_BROWSEDIALOGBAR"><label>&amp;Browse window</label><help>Show or hide Browse window</help></object>
       <object class="wxMenuItem" name="ID_VIEW_PROPERTYCOMBO"><label>&amp;Property combo</label><help>Toggle visibility of property dialog</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_INFOWINDOW"><label>&amp;Info window</label><accel>Q, Ctrl+I</accel><help>Toggle visibility of info window (Q, Ctrl+I)</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_INFOWINDOW"><label>&amp;Info window</label><accel>Ctrl+I</accel><help>Toggle visibility of info window (Q, Ctrl+I)</help></object>
     </object>
     <object class="wxMenu"><label>&amp;Help</label>
       <object class="wxMenuItem" name="ID_HELP_SHOWTIPOFTHEDAY"><label>Ti&amp;p of the Day</label><help>Displays Tip of the Day</help></object>
@@ -1098,7 +1110,7 @@
       <object class="separator"/>
       <object class="wxMenuItem" name="ID_VIEW_BROWSEDIALOGBAR"><label>&amp;Browse window</label><help>Show or hide Browse window</help></object>
       <object class="wxMenuItem" name="ID_VIEW_PROPERTYCOMBO"><label>&amp;Property combo</label><help>Toggle visibility of property dialog</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_INFOWINDOW"><label>&amp;Info window</label><accel>Q, Ctrl+I</accel><help>Toggle visibility of info window (Q, Ctrl+I)</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_INFOWINDOW"><label>&amp;Info window</label><accel>Ctrl+I</accel><help>Toggle visibility of info window (Q, Ctrl+I)</help></object>
     </object>
     <object class="wxMenu"><label>&amp;Window</label>
       <object class="wxMenuItem" name="ID_WINDOW_NEW"><label>&amp;New Window</label><help>Open another window for the active document</help></object>

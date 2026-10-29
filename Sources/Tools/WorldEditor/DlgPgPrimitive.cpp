@@ -413,7 +413,7 @@ BOOL CDlgPgPrimitive::OnIdle(LONG lCount)
   {
     // view the color change
     UpdateData(TRUE);
-    GetDlgItem( ID_SECTOR_COLOR)->Invalidate();
+    GetDlgItem( ID_SECTOR_COLOR)->Refresh( false);
   }
   // set new sector color
   m_colLastSectorColor = colSectorColor;
@@ -425,8 +425,8 @@ BOOL CDlgPgPrimitive::OnIdle(LONG lCount)
     m_SectorColor.SetColor( m_PolygonColor.GetColor());
     // view the color change
     UpdateData(TRUE);
-    GetDlgItem( ID_POLYGON_COLOR)->Invalidate();
-    GetDlgItem( ID_SECTOR_COLOR)->Invalidate();
+    GetDlgItem( ID_POLYGON_COLOR)->Refresh( false);
+    GetDlgItem( ID_SECTOR_COLOR)->Refresh( false);
   }
   // set new Polygon color
   m_colLastPolygonColor = colPolygonColor;
@@ -459,7 +459,7 @@ BOOL CDlgPgPrimitive::PreTranslateMessage(MSG* pMsg)
     // the message is handled
     return TRUE;
   }
-	return CPropertyPage::PreTranslateMessage(pMsg);
+	return FALSE;
 }
 
 BOOL CDlgPgPrimitive::OnInitDialog()
@@ -544,7 +544,7 @@ BOOL CDlgPgPrimitive::OnInitDialog()
          if( itPrim->pihb_vfpPrimitive.vfp_fnDisplacement != "")
          {
            strDescription.PrintF( "%s, Displ.: \"%s\", Amp. %g", strDescription,
-             (CTString&)(itPrim->pihb_vfpPrimitive.vfp_fnDisplacement.FileName()+
+             (const char *)(itPrim->pihb_vfpPrimitive.vfp_fnDisplacement.FileName()+
              itPrim->pihb_vfpPrimitive.vfp_fnDisplacement.FileExt()),
              itPrim->pihb_vfpPrimitive.vfp_fAmplitude);
          }
@@ -672,10 +672,7 @@ void CDlgPgPrimitive::OnSelchangePrimitiveHistory()
 
 void CDlgPgPrimitive::OnDropdownPrimitiveHistory()
 {
-  CRect rectCombo;
-  m_comboPrimitiveHistory.GetWindowRect( &rectCombo);
-  PIX pixScreenWidth = ::GetSystemMetrics(SM_CXSCREEN);
-  m_comboPrimitiveHistory.SetDroppedWidth( pixScreenWidth-rectCombo.left);
+  // (the list is as wide as its items)
 }
 
 void CDlgPgPrimitive::OnDisplaceBrowse()
@@ -706,12 +703,10 @@ void CDlgPgPrimitive::OnDisplaceNone()
 
 void CDlgPgPrimitive::OnContextMenu(CWnd* pWnd, CPoint point)
 {
-  CMenu menu;
-  if( menu.LoadMenu(IDR_PRIMITIVE_SETTINGS))
+  wxMenu *pPopup = NULL;
+  if( (pPopup = EdLoadPopupMenu( "IDR_PRIMITIVE_SETTINGS")) != NULL)
   {
-		CMenu* pPopup = menu.GetSubMenu(0);
-    pPopup->TrackPopupMenu(TPM_LEFTBUTTON | TPM_RIGHTBUTTON | TPM_LEFTALIGN,
-								 point.x, point.y, this);
+    EdTrackPopupMenu( pPopup, this, wxWindow::ScreenToClient( point), this);
   }
 }
 

@@ -35,11 +35,12 @@ public:
   COLOR cl_colText;
 };
 
-class CCustomComboWnd : public CEdMfcCanvas
+class CCustomComboWnd : public CEdPopupCanvas
 {
 // Construction
 public:
-	CCustomComboWnd(wxWindow *pwndParent);
+	// the combo pops up (Initialize) in a popup of its own, and goes with it
+	CCustomComboWnd(void);
 
 // Attributes
 public:
@@ -77,8 +78,8 @@ protected:
 	void OnKillFocus(CWnd* pNewWnd);
 	void OnLButtonDown(UINT nFlags, CPoint point);
 	void OnMouseMove(UINT nFlags, CPoint point);
-	void OnDestroy();
 	void OnTimer(UINT_PTR nIDEvent);
+	void OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags) override;
 	void OnLButtonUp(UINT nFlags, CPoint point);
 	ED_DECLARE_COMMANDS()
 };

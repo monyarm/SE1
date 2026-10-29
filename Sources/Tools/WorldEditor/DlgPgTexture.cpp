@@ -287,10 +287,10 @@ void CDlgPgTexture::DoDataExchange(CDataExchange* pDX)
   // set file name of texture for thumbnail window
   CString strWindowText;
   EdCtl(GetDlgItem( IDC_TEXTURE_FILE_T)).GetWindowText( strWindowText);
-  m_wndViewTexture.m_strTexture = CStringA(strWindowText);
-  if( IsWindow( m_wndViewTexture.m_hWnd))
+  m_pwndViewTexture->m_strTexture = CStringA(strWindowText);
+  if( m_pwndViewTexture != NULL)
   {
-    m_wndViewTexture.Invalidate( FALSE);
+    m_pwndViewTexture->Invalidate( FALSE);
   }
 }
 
@@ -302,7 +302,6 @@ ED_BEGIN_COMMANDS(CDlgPgTexture)
 	ED_COMMAND(IDC_TEXTURE_3, OnTexture3)
 	ED_COMMAND(IDC_REMOVE_TEXTURE, OnRemoveTexture)
 	ED_SELCHANGE(IDC_SCROLL_COMBO, OnSelchangeScrollCombo)
-	// ED_WM ON_WM_DROPFILES()
 	ED_SELCHANGE(IDC_BLEND_TYPE, OnSelchangeBlendType)
 	// ED_WM ON_CBN_DROPDOWN(IDC_SCROLL_COMBO, OnDropdownScrollCombo)
 	// ED_WM ON_CBN_DROPDOWN(IDC_BLEND_TYPE, OnDropdownBlendType)
@@ -323,10 +322,10 @@ BOOL CDlgPgTexture::OnInitDialog()
 
   PIX pixLeft = 0;
   PIX pixTop = 30;
-  m_wndViewTexture.Create(NULL, NULL, WS_BORDER|WS_VISIBLE,
-                          CRect( pixLeft, pixTop, pixLeft+64, pixTop+64),
-                          this, IDW_SHOW_TEXTURE);
-  DragAcceptFiles();
+  m_pwndViewTexture = new CViewTexture( this);
+  m_pwndViewTexture->SetSize( wxRect( CRect( pixLeft, pixTop, pixLeft+64, pixTop+64)));
+  EdAcceptFiles( m_pwndViewTexture, [this]( const wxArrayString &astr) { OnDropFiles( astr); });
+  EdAcceptFiles( this, [this]( const wxArrayString &astr) { OnDropFiles( astr); });
   if( pDoc == NULL)
   {
     m_radioTexture = 0;
@@ -416,14 +415,14 @@ void CDlgPgTexture::OnSelchangeBlendType()
   UpdateData( TRUE);
 }
 
-void CDlgPgTexture::OnDropFiles(HDROP hDropInfo)
+void CDlgPgTexture::OnDropFiles(const wxArrayString &astrFiles)
 {
   if( m_strTextureFile == NO_SELECTION)
   {
     return;
   }
 
-  INDEX iNoOfFiles = DragQueryFile( hDropInfo, 0xFFFFFFFF, NULL, 0);
+  INDEX iNoOfFiles = astrFiles.size();
 
   if( iNoOfFiles != 1)
   {
@@ -431,12 +430,8 @@ void CDlgPgTexture::OnDropFiles(HDROP hDropInfo)
     return;
   }
 
-	// buffer for dropped file name
-  char chrFile[ 256];
-  // place dropped file name into buffer
-  DragQueryFileA( hDropInfo, 0, chrFile, 256);
-  // create file name from buffer
-  CTFileName fnDropped = CTString(chrFile);
+  // (game-relative)
+  CTFileName fnDropped = EdCT( astrFiles[0]);
   // if it is not texture, report error
   if( fnDropped.FileExt() != ".tex" )
   {
@@ -445,7 +440,7 @@ void CDlgPgTexture::OnDropFiles(HDROP hDropInfo)
   }
   try
   {
-    fnDropped.RemoveApplicationPath_t();
+    fnDropped.RemovePrefix(_fnmApplicationPath);  // (game-relative already, mostly)
     EdCtl(GetDlgItem( IDC_TEXTURE_FILE_T)).SetWindowText( CString(fnDropped));
     // apply data change
 	  UpdateData( TRUE);
@@ -465,7 +460,7 @@ BOOL CDlgPgTexture::PreTranslateMessage(MSG* pMsg)
     // the message is handled
     return TRUE;
   }
-	return CPropertyPage::PreTranslateMessage(pMsg);
+	return FALSE;
 }
 
 void CDlgPgTexture::OnDropdownScrollCombo()

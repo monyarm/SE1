@@ -23,7 +23,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #define STRING_HEIGHT 16
 
-HGLOBAL CreateHDrop( const CTFileName &fnToDrag, BOOL bAddAppPath=TRUE);
 
 class CBrowseWindow : public CEdMfcCanvas
 {
@@ -46,6 +45,15 @@ public:
   PIX m_IconHeight;
   PIX m_BrowseWndWidth;
   PIX m_BrowseWndHeight;
+  // its vertical scroll bar (beside it) and MFC's calls on it
+  wxScrollBar *m_psbVert = NULL;
+  int GetScrollPos( int iBar) const;
+  void SetScrollPos( int iBar, int iPos);
+  void GetScrollRange( int iBar, int *piMin, int *piMax) const;
+  void SetScrollRange( int iBar, int iMin, int iMax);
+  // the item a click may drag out, and where the click was; where files dropped
+  CTFileName m_fnDrag;
+  CPoint m_ptDragStart, m_ptDrop;
 
 // Operations
 public:

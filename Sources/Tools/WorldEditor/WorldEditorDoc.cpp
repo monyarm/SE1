@@ -22,9 +22,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include <Engine/Base/Profiling.h>
 #include <Engine/Build.h>
-#include <direct.h>
-
-
 #pragma optimize("p", on) // this is in effect for entire file!
 extern COLOR acol_ColorizePallete[];
 
@@ -230,7 +227,7 @@ void CWorldEditorDoc::SetStatusLineModeInfoMessage( void)
   // initialy, we are in polygon edit mode
   CMainFrame *pMainFrame = theApp.m_pMainWnd;
   
-  HICON hIcon;
+  wxBitmap hIcon;
 
   char strModeName[ 32];
   // write mode change on status line
@@ -239,13 +236,13 @@ void CWorldEditorDoc::SetStatusLineModeInfoMessage( void)
   case POLYGON_MODE:
     {
       sprintf( strModeName, "%d polys, layer %d", m_selPolygonSelection.Count(), m_iTexture+1);
-      hIcon = theApp.LoadIcon( IDR_ICON_PANE_POLYGON);
+      hIcon = WedIcon( "IDR_ICON_PANE_POLYGON");
       break;
     };
   case SECTOR_MODE:
     {
       sprintf( strModeName, "%d sectors", m_selSectorSelection.Count());
-      hIcon = theApp.LoadIcon( IDR_ICON_PANE_SECTOR);
+      hIcon = WedIcon( "IDR_ICON_PANE_SECTOR");
       break;
     };
   case ENTITY_MODE:
@@ -258,19 +255,19 @@ void CWorldEditorDoc::SetStatusLineModeInfoMessage( void)
       {
         sprintf( strModeName, "%d entities", m_selEntitySelection.Count());
       };
-      hIcon = theApp.LoadIcon( IDR_ICON_PANE_ENTITY);
+      hIcon = WedIcon( "IDR_ICON_PANE_ENTITY");
       break;
     }
   case CSG_MODE: 
     {
       sprintf( strModeName, "CSG mode");
-      hIcon = theApp.LoadIcon( IDR_ICON_PANE_CSG);
+      hIcon = WedIcon( "IDR_ICON_PANE_CSG");
       break;
     };
   case VERTEX_MODE: 
     {
       sprintf( strModeName, "%d vertices", m_selVertexSelection.Count());
-      hIcon = theApp.LoadIcon( IDR_ICON_PANE_VERTEX);
+      hIcon = WedIcon( "IDR_ICON_PANE_VERTEX");
       break;
     };
   case TERRAIN_MODE:
@@ -304,12 +301,12 @@ void CWorldEditorDoc::SetStatusLineModeInfoMessage( void)
       {
         sprintf( strModeName, "Layer %d", GetLayerIndex());
       }
-      hIcon = theApp.LoadIcon( IDR_ICON_PANE_TERRAIN);
+      hIcon = WedIcon( "IDR_ICON_PANE_TERRAIN");
       break;
     };
   default: { FatalError("Unknown editing mode."); break;};
   }
-  pMainFrame->m_wndStatusBar.GetStatusBarCtrl().SetIcon( EDITING_MODE_ICON_PANE, hIcon);
+  pMainFrame->m_wndStatusBar.SetPaneIcon( EDITING_MODE_ICON_PANE, hIcon);
   pMainFrame->m_wndStatusBar.SetPaneText( EDITING_MODE_PANE, CString(strModeName), TRUE);
 }
 
@@ -339,14 +336,17 @@ void CWorldEditorDoc::SetEditingMode( INDEX iNewMode)
   SetStatusLineModeInfoMessage();
 
   UpdateAllViews( NULL);
-  // send message for mode change
-  PostThreadMessage( GetCurrentThreadId(), WM_CHANGE_EDITING_MODE, TRUE, 0);
+  // the active view tells the mode change on the status line
+  CWorldEditorView *pView = theApp.GetActiveView();
+  if( pView != NULL) pView->CallAfter( [pView]() {
+    MSG msg;
+    msg.message = WM_CHANGE_EDITING_MODE;
+    pView->PreTranslateMessage( &msg);
+  });
 }
 
 BOOL CWorldEditorDoc::OnNewDocument()
 {
-	if (!CDocument::OnNewDocument())
-		return FALSE;
 
   // create the World entity
   CPlacement3D plWorld;
@@ -372,29 +372,6 @@ BOOL CWorldEditorDoc::OnNewDocument()
 	return TRUE;
 }
 
-/////////////////////////////////////////////////////////////////////////////
-// CWorldEditorDoc serialization
-
-void CWorldEditorDoc::Serialize(CArchive& ar)
-{
-  // must not get here
-  ASSERT(FALSE);
-}
-
-/////////////////////////////////////////////////////////////////////////////
-// CWorldEditorDoc diagnostics
-
-#ifdef _DEBUG
-void CWorldEditorDoc::AssertValid() const
-{
-	CDocument::AssertValid();
-}
-
-void CWorldEditorDoc::Dump(CDumpContext& dc) const
-{
-	CDocument::Dump(dc);
-}
-#endif //_DEBUG
 
 /////////////////////////////////////////////////////////////////////////////
 // CWorldEditorDoc commands
@@ -425,15 +402,14 @@ void CWorldEditorDoc::SetupBackdropTextureObject( CTFileName fnPicture, CTexture
   }
 }
 
-BOOL CWorldEditorDoc::OnOpenDocument(LPCTSTR lpszPathName) 
+BOOL CWorldEditorDoc::OnOpenDocument(const CTFileName &fnm) 
 {
-  CTFileName fnOpenFileName;
-  // open the world
-  fnOpenFileName = CTString(CStringA(lpszPathName));
+  // open the world (game-relative)
+  CTFileName fnOpenFileName = fnm;
   if( fnOpenFileName.FileExt()!=".wld") return FALSE;
+  SetPathName( fnOpenFileName);
   try
   {
-    fnOpenFileName.RemoveApplicationPath_t();
 
     // if the file is read only
     if(IsFileReadOnly(fnOpenFileName))
@@ -464,13 +440,7 @@ BOOL CWorldEditorDoc::OnOpenDocument(LPCTSTR lpszPathName)
     {
       SetupBackdropTextureObject( m_woWorld.wo_strBackdropRt, m_toBackdropRt);
     }
-    POSITION pos = GetFirstViewPosition();
-    CWorldEditorView *pWedView = (CWorldEditorView *) GetNextView(pos);
-    ASSERT( pWedView != NULL);
-    CChildFrame *pWedChild = pWedView->GetChildFrame();
-    ASSERT( pWedChild != NULL);
-    pWedChild->m_mvViewer.mv_plViewer = m_woWorld.wo_plFocus;
-    pWedChild->m_mvViewer.mv_fTargetDistance = m_woWorld.wo_fTargetDistance;
+    // (the views, made after this, start at the world's focus: CWorldEditorApp::OpenDocument)
   }
   catch (const char *strError)
   {
@@ -511,7 +481,7 @@ BOOL CWorldEditorDoc::OnOpenDocument(LPCTSTR lpszPathName)
 void CWorldEditorDoc::SetModifiedFlag( BOOL bModified /*= TRUE*/ )
 {
   CMainFrame *pMainFrame = theApp.m_pMainWnd;
-  CDocument::SetModifiedFlag(bModified);
+  CEdDocument::SetModifiedFlag(bModified);
 
   if (!bModified) {
     return;
@@ -538,14 +508,12 @@ void CWorldEditorDoc::SetModifiedFlag( BOOL bModified /*= TRUE*/ )
   }
 }
 
-BOOL CWorldEditorDoc::OnSaveDocument(LPCTSTR lpszPathName) 
+BOOL CWorldEditorDoc::OnSaveDocument(const CTFileName &fnm) 
 {
-  CTFileName fnSaveFileName;
-  // save the world
-  fnSaveFileName = CTString(CStringA(lpszPathName));
+  // save the world (game-relative)
+  CTFileName fnSaveFileName = fnm;
   try
   {
-    fnSaveFileName.RemoveApplicationPath_t();
     // if the file is read only
     if(IsFileReadOnly(fnSaveFileName))
     {
@@ -800,7 +768,8 @@ void CWorldEditorDoc::ApplyCSG(enum CSGType CSGType)
 
   theApp.m_vfpCurrent.vfp_plPrimitive = m_plSecondLayer;
   // calculate width, height, sheer,... delta to be able to use it for next clone CSG
-  theApp.m_vfpDelta = theApp.m_vfpCurrent - theApp.m_vfpLast;
+  CValuesForPrimitive vfpDelta = theApp.m_vfpCurrent - theApp.m_vfpLast;
+  theApp.m_vfpDelta = vfpDelta;
   // remember last values for primitive as prelast used ones
   theApp.m_vfpPreLast = theApp.m_vfpLast;
   // remember current values for primitive as last used ones
@@ -3798,7 +3767,7 @@ void CWorldEditorDoc::SaveThumbnail()
     // try to
     try {
       // remove application path
-      fnThumbnail.RemoveApplicationPath_t();
+      fnThumbnail.RemovePrefix(_fnmApplicationPath);  // (game-relative already, mostly)
       // create image info from texture
       TD.Create_t( &II, 128, MAX_MEX_LOG2, FALSE);
       // save the thumbnail

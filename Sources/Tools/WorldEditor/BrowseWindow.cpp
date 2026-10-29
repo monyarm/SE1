@@ -18,7 +18,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include "StdH.h"
 #include "BrowseWindow.h"
-#include <shlobj.h>
 #include <Engine/Templates/Stock_CTextureData.h>
 #include <Engine/Templates/Stock_CEntityClass.h>
 
@@ -29,7 +28,8 @@ static BOOL _bRightClickedIsSelected;
 /////////////////////////////////////////////////////////////////////////////
 // CBrowseWindow
 
-CBrowseWindow::CBrowseWindow()
+CBrowseWindow::CBrowseWindow(wxWindow *pwndParent)
+  : CEdMfcCanvas(pwndParent)
 {
   m_pDrawPort = NULL;
   m_pViewPort = NULL;
@@ -42,7 +42,6 @@ CBrowseWindow::~CBrowseWindow()
 {
   if( m_pViewPort != NULL)
   {
-    _pGfx->DestroyWindowCanvas( m_pViewPort);
     m_pViewPort = NULL;
   }
 }
@@ -82,16 +81,48 @@ ED_END_COMMANDS()
 // CBrowseWindow message handlers
 BOOL CBrowseWindow::AttachToControl( CWnd *pwndParent)
 {
-  BOOL bResult = TRUE;
-  bResult = Create( NULL, NULL, WS_BORDER|WS_VISIBLE|WS_VSCROLL, CRect(0,0,10,10),
-                    pwndParent, IDW_BROWSER);
-  if( bResult)
-  {
-    DragAcceptFiles();
-  }
+  // its scroll bar is beside it (the browser lays them out)
+  m_psbVert = new wxScrollBar( pwndParent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxSB_VERTICAL);
+  m_psbVert->SetScrollbar( 0, 1, 1, 1);
+  m_psbVert->Bind( wxEVT_SCROLL_CHANGED, [this]( wxScrollEvent &) { Invalidate( FALSE); });
+  m_psbVert->Bind( wxEVT_SCROLL_THUMBTRACK, [this]( wxScrollEvent &) { Invalidate( FALSE); });
+  m_psbVert->Bind( wxEVT_SCROLL_LINEDOWN, [this]( wxScrollEvent &) { OnVScroll( SB_LINEDOWN, 0, NULL); });
+  m_psbVert->Bind( wxEVT_SCROLL_LINEUP, [this]( wxScrollEvent &) { OnVScroll( SB_LINEUP, 0, NULL); });
+  m_psbVert->Bind( wxEVT_SCROLL_PAGEDOWN, [this]( wxScrollEvent &) { OnVScroll( SB_PAGEDOWN, 0, NULL); });
+  m_psbVert->Bind( wxEVT_SCROLL_PAGEUP, [this]( wxScrollEvent &) { OnVScroll( SB_PAGEUP, 0, NULL); });
+  // files and content dropped on the thumbnails
+  SetDropTarget( new CEdFileDropTarget( this, [this]( const std::vector<CTFileName> &afnm, wxPoint pt) {
+    wxArrayString astr;
+    for( const CTFileName &fnm : afnm) astr.Add( EdWx( fnm));
+    m_ptDrop = pt*GetContentScaleFactor();
+    OnDropFiles( astr);
+  }));
   SetFocus();
-  EnableToolTips( TRUE);
-  return bResult;
+  return TRUE;
+}
+
+int CBrowseWindow::GetScrollPos( int iBar) const
+{
+  return m_psbVert != NULL ? m_psbVert->GetThumbPosition() : 0;
+}
+
+void CBrowseWindow::SetScrollPos( int iBar, int iPos)
+{
+  if( m_psbVert != NULL) m_psbVert->SetThumbPosition( iPos);
+}
+
+void CBrowseWindow::GetScrollRange( int iBar, int *piMin, int *piMax) const
+{
+  *piMin = 0;
+  *piMax = m_psbVert != NULL ? m_psbVert->GetRange()-m_psbVert->GetThumbSize() : 0;
+}
+
+void CBrowseWindow::SetScrollRange( int iBar, int iMin, int iMax)
+{
+  if( m_psbVert == NULL) return;
+  // a page is what the window shows
+  const int iPage = Max( 1, (int)m_BrowseWndHeight);
+  m_psbVert->SetScrollbar( Min( m_psbVert->GetThumbPosition(), iMax), iPage, iMax+iPage, iPage);
 }
 
 void CBrowseWindow::SetBrowserPtr( CBrowser *pBrowser)
@@ -108,12 +139,6 @@ void CBrowseWindow::OnVScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar)
   INDEX iMax = intMax;
 	switch( nSBCode )
   {
-    case SB_THUMBTRACK:
-    case SB_THUMBPOSITION:
-    {
-      SetScrollPos(SB_VERT, nPos);
-      break;
-    }
     case SB_LINEDOWN:
     {
       iPosition = Clamp( iPosition+m_IconHeight, iMin, iMax);
@@ -140,7 +165,6 @@ void CBrowseWindow::OnVScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar)
     }
   }
 
-  CWnd::OnVScroll(nSBCode, nPos, pScrollBar);
   Invalidate(FALSE);
 }
 
@@ -154,9 +178,6 @@ void CBrowseWindow::OnVScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar)
 #define ICONS_TRAY_HEIGHT 16
 void CBrowseWindow::OnPaint()
 {
-  {
-  CPaintDC dc(this); // device context for painting (does BeginPaint()/EndPaint()!)
-  }
   CWorldEditorApp *pApp = (CWorldEditorApp *)AfxGetApp();
   PIXaabbox2D rectPict;
   INDEX i;
@@ -176,6 +197,7 @@ void CBrowseWindow::OnPaint()
   CVirtualTreeNode *pVTNDir = m_pBrowser->GetSelectedDirectory();
   if (pVTNDir==NULL) {
     m_pDrawPort->Unlock();
+    if (m_pViewPort!=NULL) m_pViewPort->SwapBuffers();
     return;
   }
   
@@ -372,62 +394,61 @@ void CBrowseWindow::OnContextMenu( CPoint point)
     _bRightClickedIsSelected = pVTN->vtn_bSelected;
   }
 
-  CMenu menu;
-  if( menu.LoadMenu(IDR_BROWSERPOPUP))
+  wxMenu *pPopup = EdLoadPopupMenu( "IDR_BROWSERPOPUP");
+  if( pPopup != NULL)
   {
-    CMenu* pPopup = menu.GetSubMenu(0);
-    UINT iRecreateTextureCommandState = MF_DISABLED|MF_GRAYED;
+    UINT iRecreateTextureCommandState = FALSE;
     if( _fnRightClickedItemFileName.FileExt()==CTString(".tex") ||
         _fnRightClickedItemFileName.FileExt()==CTString(".tbn") )
     {
-      iRecreateTextureCommandState = MF_ENABLED;
+      iRecreateTextureCommandState = TRUE;
     }
     // enable recreate texture and set as current texture commands if texture right-clicked
-    pPopup->EnableMenuItem(ID_RECREATE_TEXTURE, iRecreateTextureCommandState);
-    pPopup->EnableMenuItem(ID_SET_AS_CURRENT_TEXTURE, iRecreateTextureCommandState);
-    pPopup->EnableMenuItem(ID_EXPORT_TEXTURE, iRecreateTextureCommandState);
+    EdEnableMenuItem( pPopup, "ID_RECREATE_TEXTURE", iRecreateTextureCommandState);
+    EdEnableMenuItem( pPopup, "ID_SET_AS_CURRENT_TEXTURE", iRecreateTextureCommandState);
+    EdEnableMenuItem( pPopup, "ID_EXPORT_TEXTURE", iRecreateTextureCommandState);
 
-    UINT iSelectForDropMarkerCommandState = MF_DISABLED|MF_GRAYED;
+    UINT iSelectForDropMarkerCommandState = FALSE;
     if( _fnRightClickedItemFileName.FileExt()==CTString(".ecl"))
     {
-      iSelectForDropMarkerCommandState = MF_ENABLED;
+      iSelectForDropMarkerCommandState = TRUE;
     }
     // enable recreate texture command if texture right-clicked
-    pPopup->EnableMenuItem(ID_SELECT_FOR_DROP_MARKER, iSelectForDropMarkerCommandState);
+    EdEnableMenuItem( pPopup, "ID_SELECT_FOR_DROP_MARKER", iSelectForDropMarkerCommandState);
     if( pDoc == NULL)
     {
-      pPopup->EnableMenuItem(ID_ADD_TEXTURES_FROM_WORLD, MF_DISABLED|MF_GRAYED);
-      pPopup->EnableMenuItem(ID_SELECT_EXCEPT_TEXTURES, MF_DISABLED|MF_GRAYED);
+      EdEnableMenuItem( pPopup, "ID_ADD_TEXTURES_FROM_WORLD", FALSE);
+      EdEnableMenuItem( pPopup, "ID_SELECT_EXCEPT_TEXTURES", FALSE);
     }
 
     // enable select by texture commands only if texture is right-clicked and document exists
-    UINT iSelectByTextureCommandState = MF_DISABLED|MF_GRAYED;
+    UINT iSelectByTextureCommandState = FALSE;
     if( (_fnRightClickedItemFileName.FileExt()==CTString(".tex")) && (pDoc!=NULL))
     {
-      iSelectByTextureCommandState = MF_ENABLED;
+      iSelectByTextureCommandState = TRUE;
     }
 
-    UINT iConvertClassCommandState = MF_DISABLED|MF_GRAYED;
+    UINT iConvertClassCommandState = FALSE;
     if( (_fnRightClickedItemFileName.FileExt()==CTString(".ecl")) &&
         (pDoc!=NULL) &&
         (pDoc->m_selEntitySelection.Count() != 0) &&
         (pDoc->m_iMode == ENTITY_MODE) )
     {
-      iConvertClassCommandState = MF_ENABLED;
+      iConvertClassCommandState = TRUE;
     }
-    pPopup->EnableMenuItem(ID_SELECT_BY_TEXTURE_IN_SELECTED_SECTORS, iSelectByTextureCommandState);
-    pPopup->EnableMenuItem(ID_SELECT_BY_TEXTURE_IN_WORLD, iSelectByTextureCommandState);
-    pPopup->EnableMenuItem(ID_CONVERT_CLASS, iConvertClassCommandState);
+    EdEnableMenuItem( pPopup, "ID_SELECT_BY_TEXTURE_IN_SELECTED_SECTORS", iSelectByTextureCommandState);
+    EdEnableMenuItem( pPopup, "ID_SELECT_BY_TEXTURE_IN_WORLD", iSelectByTextureCommandState);
+    EdEnableMenuItem( pPopup, "ID_CONVERT_CLASS", iConvertClassCommandState);
     
-    UINT iClassHelp = MF_DISABLED|MF_GRAYED;
+    UINT iClassHelp = FALSE;
     if( _fnRightClickedItemFileName.FileExt()==CTString(".ecl"))
     {
-      iClassHelp = MF_ENABLED;
+      iClassHelp = TRUE;
     }
-    pPopup->EnableMenuItem(ID_BROWSER_CONTEXT_HELP, iClassHelp);
+    EdEnableMenuItem( pPopup, "ID_BROWSER_CONTEXT_HELP", iClassHelp);
 
-    pPopup->TrackPopupMenu(TPM_LEFTBUTTON | TPM_RIGHTBUTTON | TPM_LEFTALIGN,
-								 point.x, point.y, this);
+    // the chosen command runs here
+    EdTrackPopupMenu( pPopup, this, wxWindow::ScreenToClient( point), this);
   }
 }
 
@@ -460,41 +481,7 @@ INDEX CBrowseWindow::HitItem( CPoint point, FLOAT &fHitXOffset, FLOAT &fHitYOffs
   return -1;
 }
 
-HGLOBAL CreateHDrop( const CTFileName &fnToDrag, BOOL bAddAppPath/*=TRUE*/)
-{
-  CTFileName fnFullToDrag;
-  if( bAddAppPath)
-  {
-    fnFullToDrag = _fnmApplicationPath + fnToDrag;
-  }
-  else
-  {
-    fnFullToDrag = fnToDrag;
-  }
 
-  HGLOBAL hGlobal;
-	// allocate space for DROPFILE structure plus the number of file and one extra byte for final NULL terminator
-	hGlobal = GlobalAlloc(GHND|GMEM_SHARE,(DWORD) (sizeof(DROPFILES)+strlen(fnFullToDrag)+2));
-	if(hGlobal == NULL)
-			return hGlobal;
-
-	LPDROPFILES pDropFiles;
-  char *pchDropFileName;
-	pDropFiles = (LPDROPFILES)GlobalLock(hGlobal);
-  pchDropFileName = ((char *)pDropFiles)+sizeof(DROPFILES);
-  // set the offset where the starting point of the file start
-  pDropFiles->pFiles = sizeof(DROPFILES);
-	// filename does not contain wide characters
-  pDropFiles->fWide = FALSE;
-  // we want drop point's coordinates in client area
-  pDropFiles->fNC = FALSE;
-
-	strcpy(pchDropFileName, (const char *)fnFullToDrag);
-	// final null terminator as per CF_HDROP Format specs.
-	pchDropFileName[strlen(pchDropFileName)+1]=0;
-	GlobalUnlock(hGlobal);
- 	return hGlobal;
-}
 
 
 void CBrowseWindow::OnLButtonDown(UINT nFlags, CPoint point)
@@ -571,22 +558,20 @@ void CBrowseWindow::OnLButtonDown(UINT nFlags, CPoint point)
   }
   if( !bShift) m_iLastHittedItem = iHittedItem;
 
+  // the item drags out once the mouse moves with the button held (OnMouseMove)
   CVirtualTreeNode *pVTNHit = GetItem( iHittedItem);
-  HGLOBAL hglobal = CreateHDrop( pVTNHit->vtn_fnItem);
-  m_DataSource.CacheGlobalData( CF_HDROP, hglobal);
-  m_DataSource.DoDragDrop( DROPEFFECT_COPY);
+  m_fnDrag = pVTNHit->vtn_fnItem;
+  m_ptDragStart = point;
   Invalidate( FALSE);
 }
 
-void CBrowseWindow::OnDropFiles(HDROP hDropInfo)
+void CBrowseWindow::OnDropFiles(const wxArrayString &astrFiles)
 {
 	CMainFrame *pMainFrame = theApp.m_pMainWnd;
-  INDEX iNoOfFiles = DragQueryFile( hDropInfo, 0xFFFFFFFF, NULL, 0);
-	char chrFile[ 256];
+  INDEX iNoOfFiles = astrFiles.size();
 
   // get dropped coordinates
-  CPoint point;
-  DragQueryPoint( hDropInfo, &point);
+  CPoint point = m_ptDrop;
 
   CVirtualTreeNode *pVTN = m_pBrowser->GetSelectedDirectory();
   if( pVTN != NULL)
@@ -594,13 +579,12 @@ void CBrowseWindow::OnDropFiles(HDROP hDropInfo)
     CloseDirectory( pVTN);
     for( INDEX i=0; i<iNoOfFiles; i++)
     {
-      DragQueryFileA( hDropInfo, i, chrFile, 256);
-      CTFileName fnDroped = CTString(chrFile);
+      // (the names are game-relative)
+      CTFileName fnDroped = EdCT( astrFiles[i]);
       if( fnDroped != CTString("") )
       {
         try
         {
-          fnDroped.RemoveApplicationPath_t();
           InsertItem( fnDroped, point);
         }
         catch (const char *err_str)
@@ -615,7 +599,6 @@ void CBrowseWindow::OnDropFiles(HDROP hDropInfo)
   {
     EdMessageBox("ERROR: Virtual tree doesn't exist.");
   }
-  CWnd::OnDropFiles(hDropInfo);
 }
 
 CVirtualTreeNode *CBrowseWindow::GetItem( INDEX iItem) const
@@ -914,9 +897,8 @@ void CBrowseWindow::OpenDirectory( CVirtualTreeNode *pVTNDir)
   ASSERT( pVTNDir != NULL);
   // remember name of last opened virtual tree
   theApp.m_strOpenedVTDirectory = theApp.GetNameForVirtualTreeNode( pVTNDir);
-  wchar_t achrOpenedDirectoryMessage[ 256];
-  swprintf( achrOpenedDirectoryMessage, "Opened directory: \"%s\"",
-    CString(theApp.m_strOpenedVTDirectory));
+  CTString achrOpenedDirectoryMessage( 0, "Opened directory: \"%s\"",
+    (const char *)theApp.m_strOpenedVTDirectory);
   // put selected directory name into status line
   pMainFrame->m_wndStatusBar.SetPaneText( STATUS_LINE_PANE, achrOpenedDirectoryMessage, TRUE);
 
@@ -1024,7 +1006,8 @@ void CBrowseWindow::CloseDirectory( CVirtualTreeNode *pVTN)
 
 void CBrowseWindow::OnSize(UINT nType, int cx, int cy)
 {
-	CWnd::OnSize(nType, cx, cy);
+  m_BrowseWndWidth = cx;
+  m_BrowseWndHeight = cy;
 
   // if window canvas is valid
   if( m_pViewPort!=NULL)
@@ -1176,7 +1159,7 @@ void CBrowseWindow::OnLButtonDblClk(UINT nFlags, CPoint point)
   else if( fnItem.FileExt() == ".wld")
   {
   	// open document with item's file name
-    theApp.m_pDocTemplate->OpenDocumentFile( CString(_fnmApplicationPath + fnItem));
+    theApp.OpenDocument( fnItem);
   }
 }
 
@@ -1328,9 +1311,19 @@ void CBrowseWindow::GetToolTipText( char *pToolTipText)
 
 void CBrowseWindow::OnMouseMove(UINT nFlags, CPoint point)
 {
-  theApp.m_cttToolTips.MouseMoveNotify( m_hWnd, 500, &::GetToolTipText, this);
+  theApp.m_cttToolTips.MouseMoveNotify( this, 500, &::GetToolTipText, this);
+  // a clicked item drags out once the mouse moves far enough
+  if( m_fnDrag != "" && (nFlags & MK_LBUTTON)) {
+    const CPoint ptDelta = point - m_ptDragStart;
+    if( Abs( ptDelta.x) > 4 || Abs( ptDelta.y) > 4) {
+      const CTFileName fnDrag = m_fnDrag;
+      m_fnDrag = CTString("");
+      EdDragFiles( this, { fnDrag});
+    }
+  } else {
+    m_fnDrag = CTString("");
+  }
 
-	CWnd::OnMouseMove(nFlags, point);
 }
 
 void CBrowseWindow::OnSelectByTextureInWorld()
@@ -1519,6 +1512,6 @@ void CBrowseWindow::OnBrowserContextHelp()
 {
   if( _fnRightClickedItemFileName.FileExt()==CTString(".ecl"))
   {
-    theApp.DisplayHelp(_fnRightClickedItemFileName, HH_DISPLAY_TOPIC, NULL);
+    theApp.DisplayHelp(_fnRightClickedItemFileName);
   }
 }

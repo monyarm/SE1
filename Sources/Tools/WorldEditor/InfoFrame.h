@@ -35,6 +35,7 @@ public:
 // Operations
 public:
 	CInfoFrame(wxWindow *pwndParent);
+  void Invalidate(BOOL bErase = TRUE) { Refresh(false); }
 	virtual ~CInfoFrame();
 
 // Overrides

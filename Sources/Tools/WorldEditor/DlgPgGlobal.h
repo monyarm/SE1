@@ -28,7 +28,7 @@ public:
 	CDlgPgGlobal();
 	~CDlgPgGlobal();
   BOOL OnIdle(LONG lCount);
-	CActiveTextureWnd	m_wndActiveTexture;
+	CActiveTextureWnd *m_pwndActiveTexture = NULL;
 
   CUpdateableRT m_udSelectionCounts;
 

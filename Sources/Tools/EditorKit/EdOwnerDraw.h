@@ -2,10 +2,14 @@
 #define SE_INCL_EDOWNERDRAW_H
 
 #include "EditorKit.h"
+#include "EdWindowCalls.h"
 
 // An owner-drawn button (MFC's BS_OWNERDRAW): it paints itself in DrawItem and gets
 // the mouse as the old handlers did. It is a member of its dialog and takes the place
 // of the dialog's XRC placeholder of its name (DDX_Control attaches it).
+// a wx colour as a Windows COLORREF (0x00BBGGRR)
+inline COLORREF EdColorRef(const wxColour &col) { return (COLORREF)(col.Red() | (col.Green()<<8) | (col.Blue()<<16)); }
+
 class CEdOwnerDrawButton : public wxControl {
 public:
   CEdOwnerDrawButton(void) {}
@@ -32,7 +36,8 @@ public:
   // the button's place in a numbered set (IDC_..._BUTTON1 is 0), from its name
   INDEX GetButtonIndex(void) const { return eodb_iIndex; }
 
-  void Invalidate(BOOL bErase = TRUE) { Refresh(false); }
+  ED_MFC_WINDOW_CALLS()
+  ED_MFC_CLIENT_RECT()
 
   // drawing as the MFC code did: a solid rectangle (a Windows COLORREF, 0x00BBGGRR),
   // a raised, sunken or bump edge

@@ -261,7 +261,8 @@ void CInput::Initialize( void )
 
 void CInput::EnableInput(CViewPort *pvp)
 {
-  EnableInput(pvp->vp_hWnd);
+  // (a host feeding the input may have no viewport)
+  EnableInput(pvp != NULL ? pvp->vp_hWnd : NULL);
 }
 
 

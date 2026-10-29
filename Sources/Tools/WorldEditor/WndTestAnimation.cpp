@@ -24,7 +24,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CWndTestAnimation
 
-CWndTestAnimation::CWndTestAnimation()
+CWndTestAnimation::CWndTestAnimation(wxWindow *pwndParent)
+  : CEdMfcCanvas(pwndParent)
 {
   m_pDrawPort = NULL;
   m_pViewPort = NULL;
@@ -49,19 +50,10 @@ ED_END_COMMANDS()
 
 void CWndTestAnimation::OnPaint() 
 {
-  {
-  CPaintDC dc(this); // device context for painting
-  }
 
   if( m_iTimerID == -1)
   {
     m_iTimerID = (int) SetTimer( 1, 50, NULL);
-  }
-
-  if( (m_pViewPort == NULL) && (m_pDrawPort == NULL) )
-  {
-    // initialize canvas for active texture button
-    _pGfx->CreateWindowCanvas( m_hWnd, &m_pViewPort, &m_pDrawPort);
   }
 
   // if there is a valid drawport, and the drawport can be locked
@@ -109,18 +101,15 @@ void CWndTestAnimation::OnTimer(UINT_PTR nIDEvent)
     Invalidate(FALSE);	
   }
 
-	CWnd::OnTimer(nIDEvent);
 }
 
 void CWndTestAnimation::OnDestroy() 
 {
   KillTimer( m_iTimerID);
   _pTimer->SetCurrentTick( 0.0f);
-	CWnd::OnDestroy();
 
   if( m_pViewPort != NULL)
   {
-    _pGfx->DestroyWindowCanvas( m_pViewPort);
     m_pViewPort = NULL;
   }
 

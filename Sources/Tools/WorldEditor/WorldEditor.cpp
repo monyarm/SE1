@@ -23,11 +23,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Templates/Stock_CModelData.h>
 
 #include <sys/stat.h>
-#include <sys/utime.h>
-#include <process.h>
-
-
-
+#include <utime.h>
 UINT _uiMessengerMsg=-1;
 UINT _uiMessengerForcePopup=-1;
 
@@ -35,10 +31,12 @@ extern FLOAT _fFlyModeSpeedMultiplier = 1.0f;
 FLOAT _fLastMipBrushingOptionUsed = -10000.0f;
 extern INDEX wed_iMaxFPSActive = 500;
 extern FLOAT wed_fFrontClipDistance = 0.5f;
-extern struct GameGUI_interface *_pGameGUI = NULL;
-extern INDEX wed_bUseGenericTextureReplacement = FALSE;
+struct GameGUI_interface *_pGameGUI = NULL;
+// (wed_bUseGenericTextureReplacement is the engine's, declared with the network)
 
-CTFileName fnmPersistentSymbols = CTString("Scripts\\PersistentSymbols.ini");
+// (static: the game module has its own of the name, and a shared one would be
+// constructed and destroyed twice)
+static CTFileName fnmPersistentSymbols = CTString("Scripts\\PersistentSymbols.ini");
 
 // Macros used for ini i/o operations
 #define INI_PRIMITIVE_READ( strname, default_val)                               \
@@ -78,30 +76,38 @@ CTFileName fnmPersistentSymbols = CTString("Scripts\\PersistentSymbols.ini");
 #define INI_WRITE( strname)                                   \
   theApp.WriteProfileString( "World editor prefs", CString( strname ), CString(strIni))
 
+wxVector<wxBitmapBundle> WedDirectoryIcons(void)
+{
+  wxBitmap bmIcons = EdLoadBitmap( "memory:WorldEditor/IDB_DIRECTORY_ICONS.png");
+  wxVector<wxBitmapBundle> abb;
+  for( INDEX i=0; bmIcons.IsOk() && (i+1)*16<=bmIcons.GetWidth(); i++) {
+    abb.push_back( wxBitmapBundle( bmIcons.GetSubBitmap( wxRect( i*16, 0, 16, 16))));
+  }
+  return abb;
+}
+
+wxBitmap WedIcon(const char *strIDR)
+{
+  wxBitmap bm = EdLoadBitmap( wxString::Format( "memory:WorldEditor/%s.png", strIDR));
+  return bm.IsOk() ? bm : wxBitmap( 16, 16);
+}
+
+wxCursor WedCursor(const char *strIDC)
+{
+  wxImage im = EdLoadBitmap( wxString::Format( "memory:WorldEditor/%s.png", strIDC)).ConvertToImage();
+  if( !im.IsOk()) return wxCursor( wxCURSOR_ARROW);
+  // the old cursors' hot spots: the mirror's is at 2,2, the others' at 5,5
+  const int iHot = strcmp( strIDC, "IDC_MIRROR") == 0 ? 2 : 5;
+  im.SetOption( wxIMAGE_OPTION_CUR_HOTSPOT_X, iHot);
+  im.SetOption( wxIMAGE_OPTION_CUR_HOTSPOT_Y, iHot);
+  return wxCursor( im);
+}
+
+struct GameGUI_interface *GAMEGUI_Create(void);  // GameGUIMP, built in
+
 void InitializeGame(void)
 {
-  try {
-    #ifndef NDEBUG 
-      #define GAMEDLL _fnmApplicationExe.FileDir()+"GameGUI"+_strModExt+"D.dll"
-    #else
-      #define GAMEDLL _fnmApplicationExe.FileDir()+"GameGUI"+_strModExt+".dll"
-    #endif
-    CTFileName fnmExpanded;
-    ExpandFilePath(EFP_READ, CTString(GAMEDLL), fnmExpanded);
-
-    HMODULE hGame = LoadLibraryA(fnmExpanded);
-    if (hGame==NULL) {
-      ThrowF_t("%s", GetWindowsError(GetLastError()));
-    }
-    GameGUI_interface* (*GAMEGUI_Create)(void) = (GameGUI_interface* (*)(void))GetProcAddress(hGame, "GAMEGUI_Create");
-    if (GAMEGUI_Create==NULL) {
-      ThrowF_t("%s", GetWindowsError(GetLastError()));
-    }
-    _pGameGUI = GAMEGUI_Create();
-
-  } catch (const char *strError) {
-    FatalError("%s", strError);
-  }
+  _pGameGUI = GAMEGUI_Create();
   _pGameGUI->Initialize(CTString("Data\\WorldEditor.gms"));
 }
 
@@ -118,9 +124,7 @@ ED_BEGIN_COMMANDS(CWorldEditorApp)
 	ED_COMMAND(ID_CONVERT_WORLDS, OnConvertWorlds)
 	ED_COMMAND(ID_SET_AS_DEFAULT, OnSetAsDefault)
 	ED_COMMAND(ID_HELP_SHOWTIPOFTHEDAY, OnHelpShowTipOfTheDay)
-	// Standard file based document commands
 	ED_COMMAND(ID_FILE_NEW, OnFileNew)
-	ED_COMMAND(ID_FILE_OPEN, CWinApp::OnFileOpen)
 ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
@@ -227,8 +231,8 @@ CValuesForPrimitive::CValuesForPrimitive()
 CWorldEditorApp::CWorldEditorApp()
 {
   // register message
-  _uiMessengerMsg = RegisterWindowMessageA("Croteam Messenger: Incoming Message");
-  _uiMessengerForcePopup = RegisterWindowMessageA("Croteam Messenger: Force Popup Message");
+  _uiMessengerMsg = EdRegisterWindowMessage("Croteam Messenger: Incoming Message");
+  _uiMessengerForcePopup = EdRegisterWindowMessage("Croteam Messenger: Force Popup Message");
 
   m_fnClassForDropMarker = CTFILENAME("Classes\\Marker.ecl");
   m_bChangeDisplayModeInProgress = FALSE;
@@ -398,290 +402,115 @@ CWorldEditorDoc* CWorldEditorApp::GetActiveDocument(void)
 
 CWorldEditorView* CWorldEditorApp::GetActiveView(void)
 {
-  CWorldEditorView *res;
-  CMainFrame *pMainFrame = theApp.m_pMainWnd;
-  res = DYNAMIC_DOWNCAST(CWorldEditorView, pMainFrame->GetActiveFrame()->GetActiveView());
-  return res;
+  if( m_pMainWnd == NULL) return NULL;
+  CChildFrame *pChild = m_pMainWnd->GetActiveFrame();
+  return pChild != NULL ? pChild->GetActiveView() : NULL;
 }
 
-/////////////////////////////////////////////////////////////////////////////
-// The one and only CWorldEditorApp object
+extern void SE1Embed_WorldEditor(void);
+ED_IMPLEMENT_APP(CWorldEditorApp, "WorldEditor");
 
-CWorldEditorApp theApp;
-
-/////////////////////////////////////////////////////////////////////////////
-// CWorldEditorApp initialization
-
-BOOL CWorldEditorApp::InitInstance()
+// The preferences start from the defaults the WorldEditor ships (Data\Defaults\
+// WorldEditor.reg, which the old one fed to the registry): its string and dword values
+// of each "...\WorldEditor\<section>" key.
+static void ReadDefaultPreferences(void)
 {
-  _CrtSetBreakAlloc(55);
-  BOOL bResult;
-  CTSTREAM_BEGIN {
-    bResult = SubInitInstance();
-  } CTSTREAM_END;
-  return bResult;
-}
-
-static CTString _strCmd;
-static CString _strCmdW;
-static CTString cmd_strOutput;
-static CTString cmd_strMod;
-
-// get first next word or quoted string
-static CTString GetNextParam(void)
-{
-  // strip leading spaces/tabs
-  _strCmd.TrimSpacesLeft();
-  // if nothing left
-  if (_strCmd=="") {
-    // no word to return
-    return "";
-  }
-
-  // if the first char is quote
-  if (_strCmd[0]=='"') {
-    // find first next quote
-    const char *pchClosingQuote = strchr(_strCmd+1, '"');
-    // if not found
-    if (pchClosingQuote==NULL) {
-      // error in command line
-      cmd_strOutput+=CTString(0, TRANS("Command line error!\n"));
-      // finish parsing
-      _strCmd = "";
-      return "";
-    }
-    INDEX iQuote = pchClosingQuote-_strCmd;
-
-    // get the quoted string
-    CTString strWord;
-    CTString strRest;
-    _strCmd.Split(iQuote, strWord, strRest);
-    // remove the quotes
-    strWord.DeleteChar(0);
-    strRest.DeleteChar(0);
-    // get the word
-    _strCmd = strRest;
-    return strWord;
-
-  // if the first char is not quote
-  } else {
-    // find first next space
-    size_t iSpace;
-    size_t ctChars = strlen(_strCmd);
-    for(iSpace=0; iSpace<ctChars; iSpace++) {
-      if (isspace(_strCmd[iSpace])) {
-        break;
-      }
-    }
-    // get the word string
-    CTString strWord;
-    CTString strRest;
-    _strCmd.Split(iSpace, strWord, strRest);
-    // remove the space
-    strRest.DeleteChar(0);
-    // get the word
-    _strCmd = strRest;
-    return strWord;
-  }
-}
-
-// check for custom parameters
-void CWorldEditorApp::MyParseCommandLine(void)
-{
-  _strCmd = CStringA(m_lpCmdLine);
-  cmd_strOutput = "";
-  cmd_strOutput+=CTString(0, TRANS("Command line: '%s'\n"), _strCmd);
-  // if no command line
-  if (strlen(_strCmd) == 0) {
-    // do nothing
+  CTString strReg;
+  try {
+    strReg.Load_t(CTString("Data\\Defaults\\WorldEditor.reg"));
+  } catch( const char *strError) {
+    CPrintF("%s\n", strError);
     return;
   }
-
-  FOREVER {
-    CTString strWord = GetNextParam();
-    if (strWord=="") {
-      cmd_strOutput+="\n";
-      _strCmdW = CString(_strCmd);
-      m_lpCmdLine = (LPWSTR)(LPCWSTR)_strCmdW;
-      return;
-    } else if (strWord=="+game") {
-      CTString strMod = GetNextParam();
-      if (strMod!="SeriousSam") { // (we ignore default mod - always use base dir in that case)
-        cmd_strMod = strMod;
-        _fnmMod = "Mods\\"+strMod+"\\";
+  CTString strSection;
+  const char *pch = strReg;
+  while( *pch != 0) {
+    const char *pchEnd = strchr( pch, '\n');
+    if( pchEnd == NULL) pchEnd = pch+strlen( pch);
+    std::string strLine( pch, pchEnd);
+    pch = *pchEnd != 0 ? pchEnd+1 : pchEnd;
+    while( !strLine.empty() && (strLine.back() == '\r' || strLine.back() == ' ')) strLine.pop_back();
+    if( strLine.size() > 2 && strLine[0] == '[') {
+      const size_t iSlash = strLine.rfind( '\\');
+      strSection = iSlash != std::string::npos ? strLine.substr( iSlash+1, strLine.size()-iSlash-2).c_str() : "";
+      continue;
+    }
+    if( strLine.size() < 4 || strLine[0] != '"' || strSection == "") continue;
+    const size_t iKeyEnd = strLine.find( "\"=", 1);
+    if( iKeyEnd == std::string::npos) continue;
+    const std::string strKey = strLine.substr( 1, iKeyEnd-1);
+    std::string strValue = strLine.substr( iKeyEnd+2);
+    if( strValue.rfind( "dword:", 0) == 0) {
+      theApp.WriteProfileInt( strSection, strKey.c_str(), (INDEX)strtoul( strValue.c_str()+6, NULL, 16));
+    } else if( strValue.size() >= 2 && strValue[0] == '"') {
+      strValue = strValue.substr( 1, strValue.size()-2);
+      std::string strUnescaped;
+      for( size_t i=0; i<strValue.size(); i++) {
+        if( strValue[i] == '\\' && i+1 < strValue.size()) i++;
+        strUnescaped += strValue[i];
       }
-    } else {
-      _strCmdW = CString(_strCmd);
-      m_lpCmdLine = (LPWSTR)(LPCWSTR)_strCmdW;
-      return;
+      theApp.WriteProfileString( strSection, strKey.c_str(), strUnescaped.c_str());
     }
   }
-  
 }
 
-BOOL CWorldEditorApp::SubInitInstance()
+static void LoadEditorModel_t( const char *strModel, const char *strTexture,
+  CModelData *&pmd, CModelObject *&pmo, CTextureData *&ptd)
 {
-  // required for visual styles
-  InitCommonControls();
+  pmd = _pModelStock->Obtain_t( CTString(strModel));
+  pmo = new CModelObject;
+  pmo->SetData( pmd);
+  pmo->SetAnim( 0);
+  ptd = _pTextureStock->Obtain_t( CTString(strTexture));
+  pmo->mo_toTexture.SetData( ptd);
+}
 
- 	// Standard initialization
-	// If you are not using these features and wish to reduce the size
-	//  of your final executable, you should remove from the following
-	//  the specific initialization routines you do not need.
+bool CWorldEditorApp::EdInit(void)
+{
+  if( !EdLoadResources( SE1Embed_WorldEditor, "WorldEditor", "WorldEditor.xrc")) return false;
+  wxXmlResource::Get()->Load( "memory:WorldEditor/GameGUI.xrc");
 
-	// Initialize OLE 2.0 libraries
-	if (!AfxOleInit())
-	{
-    EdMessageBox("ERROR: Failed to initialize OLE 2.0 libraries");
-		return FALSE;
-	}
-	AfxEnableControlContainer();
+  // the preferences start from the shipped defaults
+  if( GetProfileString( "World editor prefs", "Default primitive texture", "") == "") ReadDefaultPreferences();
 
-  // check for custom parameters
-  MyParseCommandLine();
+  // the windows' fonts
+  m_Font = wxFont( wxFontInfo( 8).Family( wxFONTFAMILY_ROMAN).FaceName( "Arial").Italic());
+  m_FixedFont = wxFont( wxFontInfo( 8).Family( wxFONTFAMILY_MODERN).FaceName( "Courier New"));
 
-#ifdef _AFXDLL
-	Enable3dControls();			// Call this when using MFC in a shared DLL
-#else
-	Enable3dControlsStatic();	// Call this when linking to MFC statically
-#endif
-
-  // initialize entire engine
-  SE_InitEngine("SeriousEditor");
-  SE_LoadDefaultFonts();
-
-  // settings will be saved into registry instead of ini file
-  if (_strModExt=="") {
-    SetRegistryKey( CString("CroTeam"));
-  } else {
-    SetRegistryKey( CString("CroTeam\\"+_strModExt));
-  }
-
-  CPrintF("%s", cmd_strOutput);
-
-  // if the registry is not set yet
-  CString strDefaultTexture = GetProfileString( "World editor prefs", "Default primitive texture", "");
-  if (strDefaultTexture == "") {
-    // load registry from the ini file
-    CTString strCommand;
-    strCommand.PrintF("regedit.exe -s \"%s%s\"",
-      (const CTString&)_fnmApplicationPath,
-      (const CTString&)CTString("Data\\Defaults\\WorldEditor.reg"));
-    system(strCommand);
-/*    _spawnlp(_P_WAIT, "regedit.exe", 
-      "-s",
-      (const CTString&)(_fnmApplicationPath+CTString("Data\\Defaults\\WorldEditor.reg")),
-      NULL);
-    */
-  }
-
-	LoadStdProfileSettings(8);  // Load standard INI file options (including MRU)
-
-	// Register the application's document templates.  Document templates
-	//  serve as the connection between documents, frame windows and views.
-
-	m_pDocTemplate = new CMultiDocTemplate(
-		IDR_WEDTYPE,
-		RUNTIME_CLASS(CWorldEditorDoc),
-		RUNTIME_CLASS(CChildFrame), // custom MDI child frame
-		RUNTIME_CLASS(CWorldEditorView));
-	AddDocTemplate(m_pDocTemplate);
-
-  //  create application windows font
-	LOGFONT logFont;
-	memset(&logFont, 0, sizeof(logFont));
-	if( !::GetSystemMetrics(SM_DBCSENABLED)){
-		logFont.lfHeight = -11;
-		logFont.lfWeight = FW_REGULAR;
-		logFont.lfPitchAndFamily = FF_ROMAN;
-    logFont.lfOrientation = 10;
-    logFont.lfQuality = PROOF_QUALITY;
-    logFont.lfItalic = TRUE;
-		lstrcpy(logFont.lfFaceName, "Arial");
-    if( !m_Font.CreateFontIndirect(&logFont))
-			TRACE0("Could Not create font for combo\n");
-	}	else {
-    m_Font.Attach(::GetStockObject(SYSTEM_FONT));
-	}
-
-	memset(&logFont, 0, sizeof(logFont));
-	if( !::GetSystemMetrics(SM_DBCSENABLED)){
-		logFont.lfHeight = -11;
-		logFont.lfWeight = FW_REGULAR;
-		logFont.lfPitchAndFamily = FF_MODERN;
-    logFont.lfOrientation = 10;
-    logFont.lfQuality = PROOF_QUALITY;
-    logFont.lfItalic = FALSE;
-		lstrcpy(logFont.lfFaceName, "Courier New");
-    if( !m_FixedFont.CreateFontIndirect(&logFont))
-			TRACE0("Could Not create fixed font\n");
-	}	else {
-    m_FixedFont.Attach(::GetStockObject(SYSTEM_FONT));
-	}
-
-	// create main MDI Frame window
-	CMainFrame* pMainFrame = new CMainFrame;
-	if( !pMainFrame->LoadFrame(IDR_MAINFRAME)) return FALSE;
-	m_pMainWnd = pMainFrame;
-
-  // set main window for engine
-  SE_UpdateWindowHandle( m_pMainWnd->m_hWnd);
-
-  // Enable drag/drop open
-	m_pMainWnd->DragAcceptFiles();
-
-	// Enable DDE Execute open
-	EnableShellOpen();
-	RegisterShellFileTypes(TRUE);
-
-	// Parse command line for standard shell commands, DDE, file open
-	CCommandLineInfo cmdInfo;
-	ParseCommandLine(cmdInfo);
-
-  // add console variables
+  // console variables
   extern INDEX wed_bSaveTestGameFirstTime;
   _pShell->DeclareSymbol("user INDEX wed_bSaveTestGameFirstTime;", &wed_bSaveTestGameFirstTime);
   _pShell->DeclareSymbol("persistent user INDEX wed_iMaxFPSActive;", &wed_iMaxFPSActive);
   _pShell->DeclareSymbol("persistent user FLOAT wed_fFrontClipDistance;", &wed_fFrontClipDistance);
-  _pShell->DeclareSymbol("persistent user INDEX wed_bUseGenericTextureReplacement;", &wed_bUseGenericTextureReplacement);
-
-  // functions that are used to change rendering preferences while testing game
-  _pShell->DeclareSymbol("user void WED_ApplyChildSettings0(void);", &WED_ApplyChildSettings0);
-  _pShell->DeclareSymbol("user void WED_ApplyChildSettings1(void);", &WED_ApplyChildSettings1);
-  _pShell->DeclareSymbol("user void WED_ApplyChildSettings2(void);", &WED_ApplyChildSettings2);
-  _pShell->DeclareSymbol("user void WED_ApplyChildSettings3(void);", &WED_ApplyChildSettings3);
-  _pShell->DeclareSymbol("user void WED_ApplyChildSettings4(void);", &WED_ApplyChildSettings4);
-  _pShell->DeclareSymbol("user void WED_ApplyChildSettings5(void);", &WED_ApplyChildSettings5);
-  _pShell->DeclareSymbol("user void WED_ApplyChildSettings6(void);", &WED_ApplyChildSettings6);
-  _pShell->DeclareSymbol("user void WED_ApplyChildSettings7(void);", &WED_ApplyChildSettings7);
-  _pShell->DeclareSymbol("user void WED_ApplyChildSettings8(void);", &WED_ApplyChildSettings8);
-  _pShell->DeclareSymbol("user void WED_ApplyChildSettings9(void);", &WED_ApplyChildSettings9);
-
-  _pShell->DeclareSymbol("user void WED_ApplyRenderingSettings0(void);", &WED_ApplyRenderingSettings0);
-  _pShell->DeclareSymbol("user void WED_ApplyRenderingSettings1(void);", &WED_ApplyRenderingSettings1);
-  _pShell->DeclareSymbol("user void WED_ApplyRenderingSettings2(void);", &WED_ApplyRenderingSettings2);
-  _pShell->DeclareSymbol("user void WED_ApplyRenderingSettings3(void);", &WED_ApplyRenderingSettings3);
-  _pShell->DeclareSymbol("user void WED_ApplyRenderingSettings4(void);", &WED_ApplyRenderingSettings4);
-  _pShell->DeclareSymbol("user void WED_ApplyRenderingSettings5(void);", &WED_ApplyRenderingSettings5);
-  _pShell->DeclareSymbol("user void WED_ApplyRenderingSettings6(void);", &WED_ApplyRenderingSettings6);
-  _pShell->DeclareSymbol("user void WED_ApplyRenderingSettings7(void);", &WED_ApplyRenderingSettings7);
-  _pShell->DeclareSymbol("user void WED_ApplyRenderingSettings8(void);", &WED_ApplyRenderingSettings8);
-  _pShell->DeclareSymbol("user void WED_ApplyRenderingSettings9(void);", &WED_ApplyRenderingSettings9);
-  
-  _pShell->DeclareSymbol("user void WED_FindEmptyBrush(void);", &WED_FindEmptyBrushes);
-
+  // functions that change rendering preferences while testing the game
+  _pShell->DeclareSymbol("user void WED_ApplyChildSettings0(void);", (void *)&WED_ApplyChildSettings0);
+  _pShell->DeclareSymbol("user void WED_ApplyChildSettings1(void);", (void *)&WED_ApplyChildSettings1);
+  _pShell->DeclareSymbol("user void WED_ApplyChildSettings2(void);", (void *)&WED_ApplyChildSettings2);
+  _pShell->DeclareSymbol("user void WED_ApplyChildSettings3(void);", (void *)&WED_ApplyChildSettings3);
+  _pShell->DeclareSymbol("user void WED_ApplyChildSettings4(void);", (void *)&WED_ApplyChildSettings4);
+  _pShell->DeclareSymbol("user void WED_ApplyChildSettings5(void);", (void *)&WED_ApplyChildSettings5);
+  _pShell->DeclareSymbol("user void WED_ApplyChildSettings6(void);", (void *)&WED_ApplyChildSettings6);
+  _pShell->DeclareSymbol("user void WED_ApplyChildSettings7(void);", (void *)&WED_ApplyChildSettings7);
+  _pShell->DeclareSymbol("user void WED_ApplyChildSettings8(void);", (void *)&WED_ApplyChildSettings8);
+  _pShell->DeclareSymbol("user void WED_ApplyChildSettings9(void);", (void *)&WED_ApplyChildSettings9);
+  _pShell->DeclareSymbol("user void WED_ApplyRenderingSettings0(void);", (void *)&WED_ApplyRenderingSettings0);
+  _pShell->DeclareSymbol("user void WED_ApplyRenderingSettings1(void);", (void *)&WED_ApplyRenderingSettings1);
+  _pShell->DeclareSymbol("user void WED_ApplyRenderingSettings2(void);", (void *)&WED_ApplyRenderingSettings2);
+  _pShell->DeclareSymbol("user void WED_ApplyRenderingSettings3(void);", (void *)&WED_ApplyRenderingSettings3);
+  _pShell->DeclareSymbol("user void WED_ApplyRenderingSettings4(void);", (void *)&WED_ApplyRenderingSettings4);
+  _pShell->DeclareSymbol("user void WED_ApplyRenderingSettings5(void);", (void *)&WED_ApplyRenderingSettings5);
+  _pShell->DeclareSymbol("user void WED_ApplyRenderingSettings6(void);", (void *)&WED_ApplyRenderingSettings6);
+  _pShell->DeclareSymbol("user void WED_ApplyRenderingSettings7(void);", (void *)&WED_ApplyRenderingSettings7);
+  _pShell->DeclareSymbol("user void WED_ApplyRenderingSettings8(void);", (void *)&WED_ApplyRenderingSettings8);
+  _pShell->DeclareSymbol("user void WED_ApplyRenderingSettings9(void);", (void *)&WED_ApplyRenderingSettings9);
+  _pShell->DeclareSymbol("user void WED_FindEmptyBrush(void);", (void *)&WED_FindEmptyBrushes);
   // load persistent symbols
   _pShell->Execute(CTString("include \""+fnmPersistentSymbols+"\";"));
 
   // prepare full screen mode
   _EngineGUI.GetFullScreenModeFromRegistry( "Display modes", m_dmFullScreen, m_gatFullScreen);
   _EngineGUI.SetFullScreenModeToRegistry(   "Display modes", m_dmFullScreen, m_gatFullScreen);
-
-  m_iApi=GAT_OGL;
-  m_iApi=AfxGetApp()->GetProfileInt("Display modes", "SED Gfx API", GAT_OGL);
-
-  // (re)set default display mode
-  _pGfx->ResetDisplayMode((enum GfxAPIType) m_iApi);
+  m_iApi = GAT_OGL;
 
   // initialize game itself (GameShell interface) and load settings
   InitializeGame();
@@ -713,186 +542,158 @@ BOOL CWorldEditorApp::SubInitInstance()
       WarningMessage( strError);
     }
   }
-
   m_bDecadicGrid = !m_Preferences.ap_BinaryGrid;
 
-  // don't start new document automatically
-  cmdInfo.m_nShellCommand = CCommandLineInfo::FileNothing;
-
-  // create temporary directory to contain undo files
-  CreateDirectoryA( _fnmApplicationPath + "Temp\\", NULL);
-
-  // try to
   try
   {
-    // load error texture
-  	DECLARE_CTFILENAME( fnErrorTexture, "Textures\\Editor\\Error.tex");
-    m_ptdError = _pTextureStock->Obtain_t( fnErrorTexture);
-    // load error texture
-  	DECLARE_CTFILENAME( fnViewIcons, "Models\\Editor\\ViewIcons.tex");
-    m_pViewIconsTD = _pTextureStock->Obtain_t( fnViewIcons);
-    // load icon tray texture
-  	DECLARE_CTFILENAME( fnIconTrayTexture, "Textures\\Editor\\IconsTray.tex");
-    m_ptdIconsTray = _pTextureStock->Obtain_t( fnIconTrayTexture);
+    m_ptdError = _pTextureStock->Obtain_t( CTString("Textures\\Editor\\Error.tex"));
+    m_pViewIconsTD = _pTextureStock->Obtain_t( CTString("Models\\Editor\\ViewIcons.tex"));
+    m_ptdIconsTray = _pTextureStock->Obtain_t( CTString("Textures\\Editor\\IconsTray.tex"));
   }
   catch (const char *err_str)
   {
     EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
-		return FALSE;
+    return false;
   }
   m_ptoError = new CTextureObject;
   m_ptoError->SetData( m_ptdError);
-
   // assign system font
   m_pfntSystem = _pfdDisplayFont;
-  
+
   try
   {
-    // load entity selection marker model
-  	DECLARE_CTFILENAME( fnEntityMarker, "Models\\Editor\\EntityMarker.mdl");
-    m_pEntityMarkerModelData = _pModelStock->Obtain_t( fnEntityMarker);
-    m_pEntityMarkerModelObject = new CModelObject;
-    m_pEntityMarkerModelObject->SetData(m_pEntityMarkerModelData);
-    m_pEntityMarkerModelObject->SetAnim( 0);
-    // load entity selection marker model's texture
-    DECLARE_CTFILENAME( fnEntityMarkerTex, "Models\\Editor\\EntityMarker.tex");
-    m_ptdEntityMarkerTexture = _pTextureStock->Obtain_t( fnEntityMarkerTex);
-    m_pEntityMarkerModelObject->mo_toTexture.SetData( m_ptdEntityMarkerTexture);
-
-    // load portal selection marker model
-  	DECLARE_CTFILENAME( fnPortalMarker, "Models\\Editor\\PortalMarker.mdl");
-    m_pPortalMarkerModelData = _pModelStock->Obtain_t( fnPortalMarker);
-    m_pPortalMarkerModelObject = new CModelObject;
-    m_pPortalMarkerModelObject->SetData(m_pPortalMarkerModelData);
-    m_pPortalMarkerModelObject->SetAnim( 0);
-    // load portal selection marker model's texture
-    DECLARE_CTFILENAME( fnPortalMarkerTex, "Models\\Editor\\PortalMarker.tex");
-    m_ptdPortalMarkerTexture = _pTextureStock->Obtain_t( fnPortalMarkerTex);
-    m_pPortalMarkerModelObject->mo_toTexture.SetData( m_ptdPortalMarkerTexture);
-
-    // load empty brush model
-  	DECLARE_CTFILENAME( fnEmptyBrush, "Models\\Editor\\EmptyBrush.mdl");
-    m_pEmptyBrushModelData = _pModelStock->Obtain_t( fnEmptyBrush);
-    m_pEmptyBrushModelObject = new CModelObject;
-    m_pEmptyBrushModelObject->SetData(m_pEmptyBrushModelData);
-    m_pEmptyBrushModelObject->SetAnim( 0);
-    // load empty brush model's texture
-    DECLARE_CTFILENAME( fnEmptyBrushTex, "Models\\Editor\\EmptyBrush.tex");
-    m_ptdEmptyBrushTexture = _pTextureStock->Obtain_t( fnEmptyBrushTex);
-    m_pEmptyBrushModelObject->mo_toTexture.SetData( m_ptdEmptyBrushTexture);
-
-    // load range sphere
-  	DECLARE_CTFILENAME( fnRangeSphere, "Models\\Editor\\RangeSphere.mdl");
-    m_pRangeSphereModelData = _pModelStock->Obtain_t( fnRangeSphere);
-    m_pRangeSphereModelObject = new CModelObject;
-    m_pRangeSphereModelObject->SetData(m_pRangeSphereModelData);
-    m_pRangeSphereModelObject->SetAnim( 0);
-    // load range sphere model's texture
-    DECLARE_CTFILENAME( fnRangeSphereTex, "Models\\Editor\\RangeSphere.tex");
-    m_ptdRangeSphereTexture = _pTextureStock->Obtain_t( fnRangeSphereTex);
-    m_pRangeSphereModelObject->mo_toTexture.SetData( m_ptdRangeSphereTexture);
-
-    // load angle 3d model
-  	DECLARE_CTFILENAME( fnAngle3D, "Models\\Editor\\AngleVector.mdl");
-    m_pAngle3DModelData = _pModelStock->Obtain_t( fnAngle3D);
-    m_pAngle3DModelObject = new CModelObject;
-    m_pAngle3DModelObject->SetData(m_pAngle3DModelData);
-    m_pAngle3DModelObject->SetAnim( 0);
-    // load angle 3d model's texture
-    DECLARE_CTFILENAME( fnAngle3DTex, "Models\\Editor\\Vector.tex");
-    m_ptdAngle3DTexture = _pTextureStock->Obtain_t( fnAngle3DTex);
-    m_pAngle3DModelObject->mo_toTexture.SetData( m_ptdAngle3DTexture);
-
-    // load bounding box
-  	DECLARE_CTFILENAME( fnBoundingBox, "Models\\Editor\\BoundingBox.mdl");
-    m_pBoundingBoxModelData = _pModelStock->Obtain_t( fnBoundingBox);
-    m_pBoundingBoxModelObject = new CModelObject;
-    m_pBoundingBoxModelObject->SetData(m_pBoundingBoxModelData);
-    m_pBoundingBoxModelObject->SetAnim( 0);
-    // load bounding box model's texture
-    DECLARE_CTFILENAME( fnBoundingBoxTex, "Models\\Editor\\BoundingBox.tex");
-    m_ptdBoundingBoxTexture = _pTextureStock->Obtain_t( fnBoundingBoxTex);
-    m_pBoundingBoxModelObject->mo_toTexture.SetData( m_ptdBoundingBoxTexture);
+    LoadEditorModel_t( "Models\\Editor\\EntityMarker.mdl", "Models\\Editor\\EntityMarker.tex",
+      m_pEntityMarkerModelData, m_pEntityMarkerModelObject, m_ptdEntityMarkerTexture);
+    LoadEditorModel_t( "Models\\Editor\\PortalMarker.mdl", "Models\\Editor\\PortalMarker.tex",
+      m_pPortalMarkerModelData, m_pPortalMarkerModelObject, m_ptdPortalMarkerTexture);
+    LoadEditorModel_t( "Models\\Editor\\EmptyBrush.mdl", "Models\\Editor\\EmptyBrush.tex",
+      m_pEmptyBrushModelData, m_pEmptyBrushModelObject, m_ptdEmptyBrushTexture);
+    LoadEditorModel_t( "Models\\Editor\\RangeSphere.mdl", "Models\\Editor\\RangeSphere.tex",
+      m_pRangeSphereModelData, m_pRangeSphereModelObject, m_ptdRangeSphereTexture);
+    LoadEditorModel_t( "Models\\Editor\\AngleVector.mdl", "Models\\Editor\\Vector.tex",
+      m_pAngle3DModelData, m_pAngle3DModelObject, m_ptdAngle3DTexture);
+    LoadEditorModel_t( "Models\\Editor\\BoundingBox.mdl", "Models\\Editor\\BoundingBox.tex",
+      m_pBoundingBoxModelData, m_pBoundingBoxModelObject, m_ptdBoundingBoxTexture);
   }
   catch (const char *error)
   {
-    FatalError("Cannot load one of entity selection model components: %s", error);
-    return FALSE;
+    EdMessageBox( EdWx( CTString(0, "Cannot load one of entity selection model components: %s", error)), wxOK|wxICON_ERROR);
+    return false;
   }
 
-  // initialize browsing window's view port
-  CBrowseWindow *pBrowseWindow = &pMainFrame->m_Browser.m_BrowseWindow;
-  _pGfx->CreateWindowCanvas( pMainFrame->m_Browser.m_BrowseWindow->m_hWnd, &pBrowseWindow->m_pViewPort,
-                             &pBrowseWindow->m_pDrawPort);
-  pMainFrame->m_Browser.OpenSelectedDirectory();
-
+  // the main window
+  m_pMainWnd = new CMainFrame;
+  SetTopWindow( m_pMainWnd);
+  m_pMainWnd->m_Browser.OpenSelectedDirectory();
   // assure that terrain brushes exist
   GenerateNonExistingTerrainEditBrushes();
+  m_pMainWnd->Maximize( !ed_bSelfTest);
+  m_pMainWnd->Show();
+  Bind( wxEVT_IDLE, &CWorldEditorApp::OnIdle, this);
 
-  // Dispatch commands specified on the command line
-	if (!ProcessShellCommand(cmdInfo))
-		return FALSE;
-
-	// The main window has been initialized, so show and update it.
-	pMainFrame->ShowWindow(SW_SHOWMAXIMIZED);
-	pMainFrame->UpdateWindow();
-
-  // show tip of the day
-  if (m_bShowTipOfTheDay) {
-    OnHelpShowTipOfTheDay();
+  // the worlds on the command line
+  for( const std::string &strFile : EdFlagValues( "--open")) OpenDocument( CTString(strFile.c_str()));
+  if( !ed_bSelfTest) {
+    // show tip of the day
+    if (m_bShowTipOfTheDay) CallAfter( [this]() { OnHelpShowTipOfTheDay(); });
+    // the preferences, the first time the WorldEditor starts
+    if( m_bFirstTimeStarted) CallAfter( [this]() { OnFilePreferences(); });
   }
+  return true;
+}
 
-  // if we should automatically call preferences dialog (because WED is first time started)
-  if( m_bFirstTimeStarted) OnFilePreferences();
-
-  CTString strCmdLine=CTString(CStringA(m_lpCmdLine));
-  if(strCmdLine[0]=='\"' && strCmdLine[strCmdLine.Length()-1]=='\"')
-  {
-    strCmdLine.DeleteChar(0);
-    strCmdLine.DeleteChar(strCmdLine.Length()-1);
+// --self-test: each --open world is loaded and shown (the canvas test renders its
+// views), saved into the scratch --folder and loaded again
+int CWorldEditorApp::EdSelfTest(void)
+{
+  const size_t ctAsked = EdFlagValues( "--open").size();
+  if( ctAsked != m_apDocuments.size()) {
+    fprintf( stderr, "WorldEditor self-test: %d of %d worlds opened\n", (int)m_apDocuments.size(), (int)ctAsked);
+    return 1;
   }
-
-  if (strCmdLine != "" && !strCmdLine.RemovePrefix("/dde"))
-  {
-    // Open a file passed as the first command line parameter.
-    OpenDocumentFile(m_lpCmdLine);
+  INDEX iFailed = 0;
+  for( CWorldEditorDoc *pDoc : m_apDocuments) {
+    CWorld &wo = pDoc->m_woWorld;
+    const INDEX ctEntities = wo.wo_cenEntities.Count();
+    printf( "WorldEditor self-test: %s, %d entities\n", (const char *)pDoc->GetPathName(), ctEntities);
+    if( !EdSelfTestCanWrite()) continue;
+    try {
+      const CTFileName fnmTemp = CTString( "Temp\\WorldEditorSelfTest.wld");
+      wo.Save_t( fnmTemp);
+      CWorld woLoaded;
+      woLoaded.Load_t( fnmTemp);
+      if( woLoaded.wo_cenEntities.Count() != ctEntities) {
+        fprintf( stderr, "WorldEditor self-test: %s has %d entities after saving and loading it\n",
+                 (const char *)pDoc->GetPathName(), woLoaded.wo_cenEntities.Count());
+        iFailed++;
+      }
+    } catch( const char *strError) {
+      fprintf( stderr, "WorldEditor self-test: %s\n", strError);
+      iFailed++;
+    }
   }
+  return iFailed;
+}
 
+CChildFrame *CWorldEditorApp::ShowDocument( CWorldEditorDoc *pDoc)
+{
+  m_apDocuments.push_back( pDoc);
+  CChildFrame *pChild = new CChildFrame( m_pMainWnd->m_pNotebook, pDoc);
+  m_pMainWnd->AddDocumentPage( pChild);
+  ActivateDocument( pDoc);
+  return pChild;
+}
+
+BOOL CWorldEditorApp::CloseDocument( CWorldEditorDoc *pDoc, BOOL bAsk)
+{
+  if( bAsk && pDoc->IsModified()) {
+    const int iAnswer = EdMessageBoxA( CTString(0, "Save changes to %s?", (const char *)pDoc->GetTitle()),
+                                       NULL, MB_YESNOCANCEL|MB_ICONQUESTION);
+    if( iAnswer == IDCANCEL) return FALSE;
+    if( iAnswer == IDYES && !pDoc->DoFileSave()) return FALSE;
+  }
+  // its page (and views) go first
+  for( CChildFrame *pChild : m_pMainWnd->GetFrames()) {
+    if( pChild->m_pDoc == pDoc) m_pMainWnd->RemoveDocumentPage( pChild);
+  }
+  m_apDocuments.erase( std::remove( m_apDocuments.begin(), m_apDocuments.end(), pDoc), m_apDocuments.end());
+  if( m_pLastActivatedDocument == pDoc) m_pLastActivatedDocument = NULL;
+  delete pDoc;
+  return TRUE;
+}
+
+BOOL CWorldEditorApp::OpenDocument( const CTFileName &fnWorld)
+{
+  // a world already open is shown
+  for( CWorldEditorDoc *pDoc : m_apDocuments) {
+    if( pDoc->GetPathName() == fnWorld) {
+      for( CChildFrame *pChild : m_pMainWnd->GetFrames()) {
+        if( pChild->m_pDoc == pDoc) m_pMainWnd->ActivatePage( pChild);
+      }
+      return TRUE;
+    }
+  }
+  CWorldEditorDoc *pDoc = new CWorldEditorDoc;
+  if( !pDoc->OnOpenDocument( fnWorld)) {
+    delete pDoc;
+    return FALSE;
+  }
+  // the views start at the world's focus
+  CChildFrame *pChild = ShowDocument( pDoc);
+  pChild->m_mvViewer.mv_plViewer = pDoc->m_woWorld.wo_plFocus;
+  pChild->m_mvViewer.mv_fTargetDistance = pDoc->m_woWorld.wo_fTargetDistance;
   return TRUE;
 }
 
 /////////////////////////////////////////////////////////////////////////////
+// CAboutDlg dialog used for App About/////////////////////////////////////////////////////////////////////////////
 // CAboutDlg dialog used for App About
 
-class CAboutDlg : public CDialog
+class CAboutDlg : public CEdDialog
 {
 public:
-	CAboutDlg();
-
-// Dialog Data
-	enum { IDD = IDD_ABOUTBOX };
-
-	// ClassWizard generated virtual function overrides
-	protected:
-	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-
-// Implementation
-protected:
-		// No message handlers
-	ED_DECLARE_COMMANDS()
+	CAboutDlg() : CEdDialog("IDD_ABOUTBOX") {}
 };
-
-CAboutDlg::CAboutDlg() : CEdDialog("CAboutDlg_IDD")
-{
-}
-
-void CAboutDlg::DoDataExchange(CDataExchange* pDX)
-{
-}
-
-ED_BEGIN_COMMANDS(CAboutDlg)
-		// No message handlers
-ED_END_COMMANDS()
 
 // App command to run the dialog
 void CWorldEditorApp::OnAppAbout()
@@ -906,27 +707,29 @@ void CWorldEditorApp::OnAppAbout()
 
 BOOL CWorldEditorApp::SaveAllModified()
 {
-	CMainFrame* pMainFrame = (CMainFrame *) m_pMainWnd;
-
+	CMainFrame* pMainFrame = m_pMainWnd;
 	if( (pMainFrame != NULL) && (pMainFrame->m_Browser.m_bVirtualTreeChanged) )
   {
     switch(EdMessageBoxA(
       "Virtual tree changed but not saved. Do You want to save it?", "Warning !",
-      MB_YESNOCANCEL | MB_ICONWARNING | MB_DEFBUTTON1 | MB_TASKMODAL | MB_TOPMOST) )
+      MB_YESNOCANCEL | MB_ICONWARNING))
     {
     case IDYES:
-      {
-        pMainFrame->m_Browser.SaveVirtualTree(pMainFrame->m_fnLastVirtualTree, &pMainFrame->m_Browser.m_VirtualTree);
-        break;
-      }
+      pMainFrame->m_Browser.SaveVirtualTree(pMainFrame->m_fnLastVirtualTree, &pMainFrame->m_Browser.m_VirtualTree);
+      break;
     case IDCANCEL:
-      {
-        return FALSE;
-      }
+      return FALSE;
     }
   }
-
-	return CWinApp::SaveAllModified();
+  // each modified world
+  for( CWorldEditorDoc *pDoc : m_apDocuments) {
+    if( !pDoc->IsModified()) continue;
+    const int iAnswer = EdMessageBoxA( CTString(0, "Save changes to %s?", (const char *)pDoc->GetTitle()),
+                                       NULL, MB_YESNOCANCEL|MB_ICONQUESTION);
+    if( iAnswer == IDCANCEL) return FALSE;
+    if( iAnswer == IDYES && !pDoc->DoFileSave()) return FALSE;
+  }
+  return TRUE;
 }
 
 void CWorldEditorApp::ReadFromIniFileOnInit(void)
@@ -1897,10 +1700,11 @@ void CWorldEditorApp::ClearInvalidConfigPointers(void)
   }
 }
 
-int CWorldEditorApp::ExitInstance()
+void CWorldEditorApp::EdExit(void)
 {
-  // cleanup game library
-  _pGameGUI->End();
+  // the worlds go before what they use
+  while( !m_apDocuments.empty()) CloseDocument( m_apDocuments.back(), FALSE);
+  if( _pGameGUI != NULL) _pGameGUI->End();
 
   // delete clipboard file
   RemoveFile( CTString("Temp\\ClipboardWorld.wld"));
@@ -2032,12 +1836,6 @@ int CWorldEditorApp::ExitInstance()
   }
 
   delete m_pbpoClipboardPolygon;
-
-  // end entire engine
-  SE_EndEngine();
-
-  int iResult = CWinApp::ExitInstance();
-  return iResult;
 }
 
 
@@ -2055,51 +1853,29 @@ void CWorldEditorApp::OnFilePreferences()
   }
 }
 
-BOOL CWorldEditorApp::OnIdle(LONG lCount)
+void CWorldEditorApp::OnIdle(wxIdleEvent &ev)
 {
-  // if game is on
-  if( _pInput->IsInputEnabled())
-  {
-    ASSERT(FALSE); //!!!!!
-    return FALSE;
-  }
-  // if game is on, everithing else is off (don't execute this)
-  else if( !(lCount&0xF))
-  {
-    POSITION pos = m_pDocTemplate->GetFirstDocPosition();
-    while (pos!=NULL) {
-      CWorldEditorDoc *pdocCurrent = (CWorldEditorDoc *)m_pDocTemplate->GetNextDoc(pos);
-      pdocCurrent->OnIdle();
+  ev.Skip();
+  // while the game is tested, it has the input and everything else waits
+  if( _pInput->IsInputEnabled() || m_pMainWnd == NULL) return;
+  for( CWorldEditorDoc *pdocCurrent : m_apDocuments) pdocCurrent->OnIdle();
+  // remember the world pointer of current document
+  CWorldEditorView *pvCurrent = GetActiveView();
+  if (pvCurrent!=NULL) {
+    CWorldEditorDoc *pdocCurrent = pvCurrent->GetDocument();
+    if (pdocCurrent!=NULL) {
+      _pShell->SetCurrentWorld(&pdocCurrent->m_woWorld);
     }
-
-    // remember the world pointer of current document
-    CWorldEditorView *pvCurrent = GetActiveView();
-    if (pvCurrent!=NULL) {
-      CWorldEditorDoc *pdocCurrent = pvCurrent->GetDocument();
-      if (pdocCurrent!=NULL) {
-        _pShell->SetCurrentWorld(&pdocCurrent->m_woWorld);
-      }
-    }
-
-    ((CMainFrame *)m_pMainWnd)->OnIdle( lCount);
   }
-  BOOL bLMB = (GetKeyState( VK_LBUTTON)&0x8000) != 0;
-  BOOL bRMB = (GetKeyState( VK_RBUTTON)&0x8000) != 0;
-
-  BOOL bResult=CWinApp::OnIdle(lCount);
-  return bResult||bLMB||bRMB;
+  m_pMainWnd->OnIdle( 0);
+  // dragging keeps the idle ticks coming
+  if( EdGetKeyState( VK_LBUTTON)&0x8000 || EdGetKeyState( VK_RBUTTON)&0x8000) ev.RequestMore();
 }
 
 // force all documents to repaint thir views
 void CWorldEditorApp::RefreshAllDocuments( void)
 {
-  POSITION pos = m_pDocTemplate->GetFirstDocPosition();
-
-  while (pos!=NULL)
-  {
-    CWorldEditorDoc *pdocCurrent = (CWorldEditorDoc *)m_pDocTemplate->GetNextDoc(pos);
-    pdocCurrent->UpdateAllViews( NULL);
-  }
+  for( CWorldEditorDoc *pdocCurrent : m_apDocuments) pdocCurrent->UpdateAllViews( NULL);
 }
 
 // sets new active texture for primitive's default material
@@ -2114,7 +1890,7 @@ void CWorldEditorApp::SetNewActiveTexture( CTFileName fnFullTexName)
   try
   {
     // obtain the new texture
-    fnTexName.RemoveApplicationPath_t();
+    fnTexName.RemovePrefix(_fnmApplicationPath);  // (game-relative already, mostly)
     pdtNewTexture = _pTextureStock->Obtain_t( fnTexName);
   }
   // if failed
@@ -2135,7 +1911,7 @@ void CWorldEditorApp::SetNewActiveTexture( CTFileName fnFullTexName)
   // remember the new texture
   m_ptdActiveTexture = pdtNewTexture;
   // if info frame exists, update it
-  if( pMainFrame->m_pInfoFrame != NULL)
+  if( pMainFrame != NULL && pMainFrame->m_pInfoFrame != NULL)
   {
     CInfoSheet *pSheet = pMainFrame->m_pInfoFrame->m_pInfoSheet;
     // redraw info frame
@@ -2207,7 +1983,7 @@ void CWorldEditorApp::OnFileOpen()
   FOREACHINDYNAMICARRAY( afnOpenedWorlds, CTFileName, itWorld)
   {
     // try to load document
-    m_pDocTemplate->OpenDocumentFile( CString(_fnmApplicationPath+itWorld.Current()));
+    OpenDocument( itWorld.Current());
   }
 }
 
@@ -2244,7 +2020,7 @@ void CWorldEditorApp::OnConvertWorlds()
   // process list file
   CMainFrame *pMainFrame = theApp.m_pMainWnd;
   CDlgProgress dlgProgressDialog( pMainFrame, TRUE);
-  dlgProgressDialog.Create( IDD_PROGRESS_DIALOG); // create progress dialog
+  dlgProgressDialog.Create( pMainFrame); // create progress dialog
   dlgProgressDialog.SetWindowText( "Convert files");
   dlgProgressDialog.ShowWindow( SW_SHOW); // show progress window
   dlgProgressDialog.CenterWindow(); // center window
@@ -2280,8 +2056,8 @@ void CWorldEditorApp::OnConvertWorlds()
       fnmFile = CTString( achrLine);
       fnmFileFull = _fnmApplicationPath+fnmFile;
       fnmExt  = fnmFile.FileExt();
-      struct _stat    FileStat;
-      struct _utimbuf FileTime;
+      struct stat    FileStat;
+      struct utimbuf FileTime;
 
       // convert world?
       if( fnmExt == ".wld")
@@ -2301,7 +2077,7 @@ void CWorldEditorApp::OnConvertWorlds()
         woWorld.CalculateDirectionalShadows();
         woWorld.CalculateNonDirectionalShadows();
         // get original file date
-        if( _stat( fnmFileFull, &FileStat)) throw "Error getting file date.";
+        if( stat( fnmFileFull, &FileStat)) throw "Error getting file date.";
         // save world in new format
         woWorld.Save_t(fnmFile);
         _pShell->Execute( CTString( "bReinitializeShadowLayers=0;"));
@@ -2309,7 +2085,7 @@ void CWorldEditorApp::OnConvertWorlds()
         // revert to original file date
         FileTime.actime  = FileStat.st_atime;
         FileTime.modtime = FileStat.st_mtime;
-        if( _utime( fnmFileFull, &FileTime)) throw "Error setting file date.";
+        if( utime( fnmFileFull, &FileTime)) throw "Error setting file date.";
       }
       // convert texture?
       else if( fnmExt == ".tex" || fnmExt == ".tbn")
@@ -2322,13 +2098,13 @@ void CWorldEditorApp::OnConvertWorlds()
           // cannost convert mangled textures
           if( tdTex.td_ptegEffect==NULL && tdTex.IsModified()) throw( TRANS("Cannot write texture that has modified frames."));
           // get original file date
-          if( _stat( fnmFileFull, &FileStat)) throw "Error getting file date.";
+          if( stat( fnmFileFull, &FileStat)) throw "Error getting file date.";
           // save texture in new format
           tdTex.Save_t( fnmFile);
           // revert to original file date
           FileTime.actime  = FileStat.st_atime;
           FileTime.modtime = FileStat.st_mtime;
-          if( _utime( fnmFileFull, &FileTime)) throw "Error setting file date.";
+          if( utime( fnmFileFull, &FileTime)) throw "Error setting file date.";
         }
       }
       // convert WHAT?
@@ -2480,7 +2256,7 @@ BOOL CWorldEditorApp::Add3DObject(CWorldEditorDoc *pDoc, CEntity *penwb, CTFileN
 void CWorldEditorApp::OnImport3DObject()
 {
   // try to load document
-  CWorldEditorDoc *pDoc = (CWorldEditorDoc *) m_pDocTemplate->CreateNewDocument();
+  CWorldEditorDoc *pDoc = new CWorldEditorDoc;
 
   // create the World entity
   CEntity *pwb=CreateWorldBaseEntity(pDoc->m_woWorld, TRUE);
@@ -2498,32 +2274,8 @@ void CWorldEditorApp::OnImport3DObject()
     return;
   }
 
-  // finish creating document
- 	if (pDoc == NULL)
-	{
-		TRACE0("CDocTemplate::CreateNewDocument returned NULL.\n");
-		AfxMessageBox(AFX_IDP_FAILED_TO_CREATE_DOC);
-		return;
-	}
-	ASSERT_VALID(pDoc);
-
-  BOOL bAutoDelete = pDoc->m_bAutoDelete;
-	pDoc->m_bAutoDelete = FALSE;   // don't destroy if something goes wrong
-	CFrameWnd* pFrame = m_pDocTemplate->CreateNewFrame(pDoc, NULL);
-	pDoc->m_bAutoDelete = bAutoDelete;
-	if (pFrame == NULL)
-	{
-		AfxMessageBox(AFX_IDP_FAILED_TO_CREATE_DOC);
-		delete pDoc;       // explicit delete on error
-		return;
-	}
-	ASSERT_VALID(pFrame);
-
-  pDoc->SetModifiedFlag();
-  // set document name and don't add it into MRU
-  //pDoc->SetPathName( _fnmApplicationPath+"Worlds\\"+"Untitled.wld", FALSE);
-  //pDoc->SetTitle( fn3D.FileName() + ".wld");
-	m_pDocTemplate->InitialUpdateFrame(pFrame, pDoc, TRUE);
+  // the new world's page
+  ShowDocument( pDoc);
   pDoc->SetModifiedFlag( TRUE);
 }
 
@@ -2616,9 +2368,12 @@ CWorldEditorDoc *CWorldEditorApp::GetDocument()
 
 void CWorldEditorApp::OnFileNew()
 {
-  CWinApp::OnFileNew();
-  // obtain new document ptr
-  CWorldEditorDoc *pDoc = GetDocument();
+  CWorldEditorDoc *pDoc = new CWorldEditorDoc;
+  if( !pDoc->OnNewDocument()) {
+    delete pDoc;
+    return;
+  }
+  ShowDocument( pDoc);
 
   CTFileName fnDefaultBcg = CTString(CStringA(theApp.GetProfileString(
     "World editor prefs", "Default background picture",
@@ -2655,24 +2410,15 @@ void CWorldEditorApp::OnFileNew()
 
   CString strOpenPath;
   strOpenPath = CStringA(theApp.GetProfileString("World editor", "Open directory", ""));
-  // set default document's name and don't set it into MRU
-  pDoc->SetPathName( strOpenPath + "Untitled.wld", FALSE);
+  // set default document's name
+  pDoc->SetPathName( strOpenPath + "Untitled.wld");
   pDoc->SetTitle( "Untitled.wld");
+  m_pMainWnd->UpdatePageTitles();
 }
 
-int CWorldEditorApp::Run()
-{
-	int iResult;
-  CTSTREAM_BEGIN {
-    iResult=CWinApp::Run();
-  } CTSTREAM_END;
-	return iResult;
-}
 
-BOOL CWorldEditorApp::PreTranslateMessage(MSG* pMsg)
-{
-	return CWinApp::PreTranslateMessage(pMsg);
-}
+
+
 
 CTString CWorldEditorApp::GetNameForVirtualTreeNode( CVirtualTreeNode *pvtnNode)
 {
@@ -2724,7 +2470,7 @@ void CCustomToolTip::ManualOn( PIX pixManualX, PIX pixManualY, TTCFunction_type 
 void CCustomToolTip::ManualOff( void)
 {
   CMainFrame *pMainFrame = theApp.m_pMainWnd;
-  pMainFrame->m_pwndToolTip->ManualOff();
+  if( pMainFrame->m_pwndToolTip != NULL) pMainFrame->m_pwndToolTip->ManualOff();
   pMainFrame->m_pwndToolTip = NULL;
 }
 
@@ -2734,15 +2480,14 @@ void CCustomToolTip::ManualUpdate(void)
   pMainFrame->ManualToolTipUpdate();
 }
 
-void CCustomToolTip::MouseMoveNotify( HWND hwndCaller, ULONG ulTime, TTCFunction_type *pCallBack, void *pThis)
+void CCustomToolTip::MouseMoveNotify( wxWindow *hwndCaller, ULONG ulTime, TTCFunction_type *pCallBack, void *pThis)
 {
   cct_hwndCaller = hwndCaller;
   cct_pCallback = pCallBack;
   cct_pThis = pThis;
 
   CMainFrame *pMainFrame = theApp.m_pMainWnd;
-  pMainFrame->KillTimer( 0);
-  pMainFrame->SetTimer( 0, ulTime, NULL);
+  pMainFrame->m_tmToolTip.StartOnce( ulTime);
 }
 
 void CWorldEditorApp::OnSetAsDefault() 
@@ -2831,16 +2576,7 @@ void FindEmptyBrushes( void)
   }
 }
 
-void CWorldEditorApp::WinHelp(DWORD dwData, UINT nCmd) 
-{
-	// TODO: Add your specialized code here and/or call the base class
 
-  if (nCmd == HELP_CONTEXT) {
-    DisplayHelp(CTFILENAME("Help\\SeriousEditorContext.hlk"), HH_HELP_CONTEXT, dwData);
-  } else {
-  	CWinApp::WinHelp(dwData, nCmd);
-  }
-}
 
 void CWorldEditorApp::DisplayHelp(const CTFileName &fnHlk, UINT uCommand, DWORD dwData)
 {
@@ -2870,31 +2606,26 @@ void CWorldEditorApp::DisplayHelp(const CTFileName &fnHlk, UINT uCommand, DWORD 
   {
     if( strHelpFormatID=="HTM" || strHelpFormatID=="HTML" || strHelpFormatID=="TXT")
     {
-      // obtain iexplore path
-      CTString strKey = "HKEY_CLASSES_ROOT\\.htm\\";
-      CTString strString;
-      REG_GetString(strKey, strString);
-      strKey = "HKEY_CLASSES_ROOT\\"+strString+"\\shell\\open\\command\\";
-      REG_GetString(strKey, strString);
-
-      // now extract file path between two "
-      char aExePath[PATH_MAX];
-      sscanf( strString, "\"%1024[^\"]\"", aExePath);
-
-      CTString strCommand = "\""+CTString(aExePath)+"\"";
-      CTString strInputParam = "\""+_fnmApplicationPath+strHelpPath+"\"";
-      const char *argv[4];
-      argv[0] = strCommand;
-      argv[1] = strInputParam;
-      argv[2] = NULL;
-      _spawnvp(_P_NOWAIT, aExePath, argv);
+      // the page in the browser
+      CTFileName fnmFull;
+      if( ExpandFilePath( EFP_READ|EFP_NOZIPS, CTString(strHelpPath), fnmFull) == EFP_FILE) {
+        wxLaunchDefaultBrowser( wxFileName( EdWx(fnmFull)).GetFullPath());
+      } else {
+        WarningMessage("Help page '%s' not found.", (const char *)strHelpPath);
+      }
       return;
     }
     else if( strHelpFormatID=="CHM")
     {
-      HtmlHelp(dwData);
-      //HtmlHelp(NULL, 
-      //  _fnmApplicationPath+strHelpPath, uCommand, dwData);
+      // a CHM viewer, where there is one
+      CTString strChm = strHelpPath;
+      const char *pchPage = strstr( strChm, "::");
+      if( pchPage != NULL) strChm.TrimRight( pchPage-(const char *)strChm);
+      CTFileName fnmFull;
+      if( ExpandFilePath( EFP_READ|EFP_NOZIPS, strChm, fnmFull) != EFP_FILE
+       || !wxLaunchDefaultApplication( EdWx(fnmFull))) {
+        WarningMessage("Can't show help '%s'.", (const char *)strHelpPath);
+      }
       return;
     }
     else
@@ -2902,9 +2633,6 @@ void CWorldEditorApp::DisplayHelp(const CTFileName &fnHlk, UINT uCommand, DWORD 
       WarningMessage("Expected TXT, HTM, HTML, or CHM help format indentifier.");
     }
   }
-  HtmlHelp(dwData);
-  //HtmlHelp(NULL, 
-  //  _fnmApplicationPath+"Help\\ToolsHelp.chm::/SeriousEditor/Overview.htm", uCommand, dwData);
 }
 
 CEntity *GetTerrainEntity(void)

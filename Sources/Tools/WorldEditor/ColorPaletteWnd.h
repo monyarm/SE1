@@ -32,6 +32,10 @@ public:
 // Attributes
 public:
   INDEX m_iSelectedColor;
+  // the palette in a popup at ptScreen (its upper left corner), over pwndOwner
+  static CColorPaletteWnd *Popup( wxPoint ptScreen, wxWindow *pwndOwner);
+  // closes the popup (and the palette with it)
+  void ClosePopup(void);
 
 
 // Operations
@@ -49,9 +53,9 @@ public:
 	// Generated message map functions
 protected:
 	void OnPaint() override;
-	void OnLButtonDown(UINT nFlags, CPoint point);
-	void OnKillFocus(CWnd* pNewWnd);
-	void OnRButtonDown(UINT nFlags, CPoint point);
+	void OnLButtonDown(UINT nFlags, CPoint point) override;
+	void OnKillFocus(CWnd* pNewWnd) override;
+	void OnRButtonDown(UINT nFlags, CPoint point) override;
 	ED_DECLARE_COMMANDS()
 };
 

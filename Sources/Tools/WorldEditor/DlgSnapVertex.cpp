@@ -121,5 +121,5 @@ BOOL CDlgSnapVertex::PreTranslateMessage(MSG* pMsg)
     }
   }
 	
-	return CDialog::PreTranslateMessage(pMsg);
+	return FALSE;
 }

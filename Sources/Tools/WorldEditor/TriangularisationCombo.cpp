@@ -104,16 +104,5 @@ void CTriangularisationCombo::OnDropdown()
   INDEX ctItems = GetCount();
   if( ctItems == CB_ERR) return;
   
-  CRect rectCombo;
-  GetWindowRect( &rectCombo);
-  
-  PIX pixScreenHeight = ::GetSystemMetrics(SM_CYSCREEN);
-  PIX pixMaxHeight = pixScreenHeight - rectCombo.top;
-
-  CWnd *pwndParent = GetParent();
-  if( pwndParent == NULL) return;
-  pwndParent->ScreenToClient( &rectCombo);
-  PIX pixNewHeight = GetItemHeight(0)*(ctItems+2);
-  rectCombo.bottom = rectCombo.top + ClampUp( pixNewHeight, pixMaxHeight);
-  MoveWindow( rectCombo);
+  // (the list drops down as high as the screen lets it)
 }

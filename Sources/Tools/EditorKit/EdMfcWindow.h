@@ -58,15 +58,10 @@ public:
     return TRUE;
   }
   // the window calls of the old code
-  void Invalidate(BOOL bErase = TRUE) { this->Refresh(false); }
+  ED_MFC_WINDOW_CALLS()
   void SetCapture(void) { if (!this->HasCapture()) this->CaptureMouse(); }
   void ReleaseCapture(void) { if (this->HasCapture()) this->ReleaseMouse(); }
-  BOOL IsWindowVisible(void) const { return this->IsShown(); }
-  void ShowWindow(int iShow) { this->Show(iShow != 0); }
   void GetClientRect(CRect *prc) const { *prc = CRect(wxPoint(0, 0), ClientPixels()); }
-  void GetWindowRect(CRect *prc) const { *prc = CRect(this->GetScreenPosition(), this->GetSize()); }
-  void ClientToScreen(wxPoint *ppt) const { *ppt = this->wxWindow::ClientToScreen(*ppt); }
-  void ScreenToClient(wxPoint *ppt) const { *ppt = this->wxWindow::ScreenToClient(*ppt); }
 
 protected:
   // the client size in the units handlers get (a canvas's drawable pixels)
@@ -144,9 +139,28 @@ public:
   // code's OnPaint did that itself
   virtual void OnPaint(void);
   bool Redraw(void) override;
+  // client points in the drawable's pixels, as the handlers get them
+  void ClientToScreen(wxPoint *ppt) const { *ppt = wxWindow::ClientToScreen(*ppt/GetContentScaleFactor()); }
+  void ScreenToClient(wxPoint *ppt) const { *ppt = wxWindow::ScreenToClient(*ppt)*GetContentScaleFactor(); }
+  using CEdMfcHandlers::ClientToScreen;
+  using CEdMfcHandlers::ScreenToClient;
 protected:
   wxSize ClientPixels(void) const override { PIX w, h; GetPixelSize(w, h); return wxSize(w, h); }
   wxPoint ToPixels(const wxPoint &pt) const override { return pt*GetContentScaleFactor(); }
+};
+
+// A canvas that pops up over the editor on its own, as MFC's WS_POPUP tool windows
+// did (a palette, a texture shown big, a custom combo): a click elsewhere or
+// DestroyWindow closes it, and it deletes itself. Positions and sizes are the
+// screen's DIPs.
+class CEdPopupCanvas : public CEdMfcCanvas {
+public:
+  CEdPopupCanvas(wxWindow *pwndOwner);
+  // shows it with its top left at ptScreen
+  void Popup(wxPoint ptScreen, wxSize sz);
+  void DestroyWindow(void);
+  // the work area of the display pwnd is on (where a popup should stay)
+  static wxRect ScreenArea(wxWindow *pwnd);
 };
 
 // A dialog's control as a class of its own (MFC: a CEdit, CComboBox, CButton or
@@ -166,6 +180,8 @@ public:
   virtual void OnMouseMove(UINT nFlags, wxPoint point) {}
   // point on the screen; false gives the control its own menu
   virtual BOOL OnContextMenu(wxWindow *pwnd, wxPoint point) { return FALSE; }
+  // a key down on the control first (MFC's PreTranslateMessage); true takes it
+  virtual BOOL PreTranslateMessage(MSG *pMsg) { return FALSE; }
   void OnAttached(void) override;
   // the control's text, as the old GetWindowText did
   void GetWindowText(CTString &str) const { str = CEdCtrl::GetWindowText(); }

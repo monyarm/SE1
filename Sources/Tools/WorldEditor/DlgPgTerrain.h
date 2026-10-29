@@ -33,7 +33,7 @@ public:
 	~CDlgPgTerrain();  
 
   BOOL OnIdle(LONG lCount);
-	CTerrainInterface	m_wndTerrainInterface;
+	CTerrainInterface *m_pwndTerrainInterface = NULL;
 
 // Dialog Data
 		// NOTE - ClassWizard will add data members here.

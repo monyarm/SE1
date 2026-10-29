@@ -10,6 +10,8 @@
 class CEdPropertySheet : public wxNotebook {
 public:
   CEdPropertySheet(wxWindow *pwndParent, wxWindowID id = wxID_ANY);
+  ED_MFC_WINDOW_CALLS()
+  ED_MFC_CLIENT_RECT()
   void AddPage(CEdPropertyPage *ppg);
   void RemovePage(int iPage);
   void RemovePage(CEdPropertyPage *ppg);

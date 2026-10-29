@@ -75,7 +75,6 @@ void CDlgEditTerrainBrush::OnImportTerrainBrush()
     "Terrain brush directory", "Textures\\");
 
   SetFocus();
-  SetActiveWindow();
 
   if( fnBrush== "") return;
 

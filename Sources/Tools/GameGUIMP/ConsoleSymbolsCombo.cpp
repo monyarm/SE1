@@ -73,7 +73,7 @@ BOOL CConsoleSymbolsCombo::PreTranslateMessage(MSG* pMsg)
       return TRUE;
     }
   }
-	return CComboBox::PreTranslateMessage(pMsg);
+	return FALSE;
 }
 
 void CConsoleSymbolsCombo::OnSelchange() 

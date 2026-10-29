@@ -27,7 +27,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CWndTerrainTilePalette
 
-CWndTerrainTilePalette::CWndTerrainTilePalette()
+CWndTerrainTilePalette::CWndTerrainTilePalette(void)
+  : CEdPopupCanvas(theApp.m_pMainWnd)
 {
   m_ptd=NULL;
   m_pDrawPort = NULL;
@@ -46,7 +47,6 @@ CWndTerrainTilePalette::~CWndTerrainTilePalette()
 
   if( m_pViewPort != NULL)
   {
-    _pGfx->DestroyWindowCanvas( m_pViewPort);
     m_pViewPort = NULL;
   }
 }
@@ -80,18 +80,14 @@ void CWndTerrainTilePalette::OnPaint()
   CTerrainLayer *ptlLayer=GetLayer();
   if(ptlLayer==NULL) return;
 
-  {
-  CPaintDC dc(this); // device context for painting
-  }
 
   if( m_iTimerID == -1)
   {
     m_iTimerID = (int) SetTimer( 1, 10, NULL);
   }
 
-  POINT ptMouse;
-  GetCursorPos( &ptMouse); 
-  ScreenToClient( &ptMouse);
+  // the mouse in the drawable's pixels
+  const CPoint ptMouse = wxWindow::ScreenToClient( wxGetMousePosition())*GetContentScaleFactor();
 
   // if there is a valid drawport, and the drawport can be locked
   if( (m_pDrawPort != NULL) && (m_pDrawPort->Lock()) )
@@ -241,8 +237,8 @@ BOOL CWndTerrainTilePalette::Initialize(PIX pixX, PIX pixY, CTextureData *ptd, B
     rectWindow.top = pixY;
   }
 
-  PIX pixScreenWidth  = ::GetSystemMetrics(SM_CXSCREEN);
-  PIX pixScreenHeight = ::GetSystemMetrics(SM_CYSCREEN);
+  PIX pixScreenWidth  = CEdPopupCanvas::ScreenArea(theApp.m_pMainWnd).GetRight();
+  PIX pixScreenHeight = CEdPopupCanvas::ScreenArea(theApp.m_pMainWnd).GetBottom();
 
   if( rectWindow.left+pixWidth>pixScreenWidth)
   {
@@ -256,28 +252,7 @@ BOOL CWndTerrainTilePalette::Initialize(PIX pixX, PIX pixY, CTextureData *ptd, B
   rectWindow.right = rectWindow.left + pixWidth+2;
   rectWindow.bottom = rectWindow.top + pixHeight+2;
 
-  if( IsWindow(m_hWnd))
-  {
-    SetWindowPos( NULL, rectWindow.left, rectWindow.top,
-      rectWindow.right-rectWindow.left, rectWindow.top-rectWindow.bottom,
-      SWP_NOZORDER | SWP_NOACTIVATE);
-    ShowWindow(SW_SHOW);
-  }
-  else
-  {
-    // create window
-    CMainFrame *pMainFrame = theApp.m_pMainWnd;
-    BOOL bResult = CreateEx( WS_EX_TOOLWINDOW,
-      NULL, "Terrain tile palette", WS_CHILD|WS_POPUP|WS_VISIBLE,
-      rectWindow.left, rectWindow.top, rectWindow.Width(), rectWindow.Height(),
-      pMainFrame->m_hWnd, NULL, NULL);
-    if( !bResult)
-    {
-      EdMessageBox("Error: Failed to create terrain tile palette window!");
-      return FALSE;
-    }
-    _pGfx->CreateWindowCanvas( m_hWnd, &m_pViewPort, &m_pDrawPort);
-  }
+  Popup( rectWindow.TopLeft(), wxSize( rectWindow.Width(), rectWindow.Height()));
   return TRUE;
 }
 
@@ -287,8 +262,15 @@ void CWndTerrainTilePalette::OnKillFocus(CWnd* pNewWnd)
   if(pNewWnd!=pMainFrame->m_pwndToolTip && pNewWnd!=this)
   {
     DestroyWindow();
-    DeleteTempMap();
   }
+}
+
+void CWndTerrainTilePalette::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
+{
+  MSG msg;
+  msg.message = WM_KEYDOWN;
+  msg.wParam = nChar;
+  PreTranslateMessage( &msg);
 }
 
 BOOL CWndTerrainTilePalette::PreTranslateMessage(MSG* pMsg) 
@@ -296,10 +278,9 @@ BOOL CWndTerrainTilePalette::PreTranslateMessage(MSG* pMsg)
   if( pMsg->message==WM_KEYDOWN && pMsg->wParam==VK_ESCAPE)
   {
     DestroyWindow();
-    DeleteTempMap();
     return TRUE;
   }
-	return CWnd::PreTranslateMessage(pMsg);
+	return FALSE;
 }
 
 void CWndTerrainTilePalette::OnLButtonDown(UINT nFlags, CPoint point) 
@@ -308,20 +289,18 @@ void CWndTerrainTilePalette::OnLButtonDown(UINT nFlags, CPoint point)
 
 void CWndTerrainTilePalette::OnTimer(UINT_PTR nIDEvent)
 {
-  POINT pt;
+  CPoint pt;
   GetCursorPos( &pt);
   CRect rectWnd;
-  GetWindowRect(rectWnd);
+  GetWindowRect(&rectWnd);
   if(pt.x<rectWnd.left || pt.x>rectWnd.right ||
      pt.y<rectWnd.top  || pt.y>rectWnd.bottom)
   {
     DestroyWindow();
-    DeleteTempMap();
     return;
   }
 
   Invalidate(FALSE);	
-	CWnd::OnTimer(nIDEvent);
 }
 
 void CWndTerrainTilePalette::OnLButtonUp(UINT nFlags, CPoint point) 
@@ -342,5 +321,4 @@ void CWndTerrainTilePalette::OnLButtonUp(UINT nFlags, CPoint point)
     }
   }
   DestroyWindow();
-  DeleteTempMap();
 }

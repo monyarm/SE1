@@ -1,6 +1,10 @@
 #include "EdCtrl.h"
+#include "EdWindowCalls.h"
 #include "EdDialog.h"
 #include <wx/sizer.h>
+#include <wx/checklst.h>
+#include <wx/textctrl.h>
+#include <wx/combobox.h>
 #include <wx/slider.h>
 #include <wx/spinbutt.h>
 #include <wx/gauge.h>
@@ -44,6 +48,12 @@ void CEdCtrl::SetIcon(const wxBitmap &bm)
 }
 
 int CEdCtrl::AddString(const char *str) { return Items() != NULL ? Items()->Append(EdWx(str)) : -1; }
+int CEdCtrl::InsertString(int iItem, const char *str)
+{
+  if (Items() == NULL) return -1;
+  if (iItem < 0 || iItem >= (int)Items()->GetCount()) return Items()->Append(EdWx(str));
+  return Items()->Insert(EdWx(str), iItem);
+}
 int CEdCtrl::GetCurSel(void) const { return Items() != NULL ? Items()->GetSelection() : -1; }
 void CEdCtrl::SetCurSel(int iItem) { if (Items() != NULL) Items()->SetSelection(iItem); }
 void CEdCtrl::ResetContent(void) { if (Items() != NULL) Items()->Clear(); }
@@ -119,4 +129,80 @@ wxWindow *EdReplaceControl(wxWindow *pwndOld, wxWindow *pwndNew)
   else pwndNew->SetSize(pwndOld->GetRect());
   pwndOld->Destroy();
   return pwndNew;
+}
+
+void CEdCtrl::GetWindowRect(CRect *prc) const
+{
+  *prc = m_hWnd != NULL ? CRect(m_hWnd->GetScreenPosition(), m_hWnd->GetSize()) : CRect();
+}
+
+void CEdCtrl::GetClientRect(CRect *prc) const
+{
+  *prc = m_hWnd != NULL ? CRect(wxPoint(0, 0), m_hWnd->GetClientSize()) : CRect();
+}
+
+void CEdCtrl::ShowDropDown(BOOL bShow)
+{
+  wxComboBox *pcb = wxDynamicCast(m_hWnd, wxComboBox);
+  if (pcb == NULL) return;
+  if (bShow) pcb->Popup(); else pcb->Dismiss();
+}
+
+void CEdCtrl::ReplaceSel(const char *str, BOOL bCanUndo)
+{
+  wxTextCtrl *ptc = wxDynamicCast(m_hWnd, wxTextCtrl);
+  if (ptc != NULL) ptc->WriteText(EdWx(str));
+}
+
+int CEdCtrl::LineFromChar(int iChar) const
+{
+  wxTextCtrl *ptc = wxDynamicCast(m_hWnd, wxTextCtrl);
+  if (ptc == NULL) return -1;
+  long lX = 0, lY = 0;
+  if (!ptc->PositionToXY(iChar < 0 ? ptc->GetInsertionPoint() : iChar, &lX, &lY)) return -1;
+  return (int)lY;
+}
+
+int CEdCtrl::GetLineCount(void) const
+{
+  wxTextCtrl *ptc = wxDynamicCast(m_hWnd, wxTextCtrl);
+  return ptc != NULL ? ptc->GetNumberOfLines() : 0;
+}
+
+CTString CEdCtrl::GetLine(int iLine) const
+{
+  wxTextCtrl *ptc = wxDynamicCast(m_hWnd, wxTextCtrl);
+  return ptc != NULL ? EdCT(ptc->GetLineText(iLine)) : CTString("");
+}
+
+void CEdCtrl::LineScroll(int iLines, int iChars)
+{
+  // (the old code scrolled to the end)
+  wxTextCtrl *ptc = wxDynamicCast(m_hWnd, wxTextCtrl);
+  if (ptc != NULL) ptc->ShowPosition(ptc->GetLastPosition());
+}
+
+void CEdCtrl::MoveWindow(const CRect &rc, BOOL bRepaint)
+{
+  if (m_hWnd != NULL) m_hWnd->SetSize(wxRect(rc));
+}
+
+int CEdCtrl::GetCheck(int iItem) const
+{
+  wxCheckListBox *pclb = wxDynamicCast(m_hWnd, wxCheckListBox);
+  return pclb != NULL && iItem >= 0 && iItem < (int)pclb->GetCount() && pclb->IsChecked(iItem) ? 1 : 0;
+}
+
+void CEdCtrl::SetCheck(int iItem, int iCheck)
+{
+  wxCheckListBox *pclb = wxDynamicCast(m_hWnd, wxCheckListBox);
+  if (pclb != NULL && iItem >= 0 && iItem < (int)pclb->GetCount()) pclb->Check(iItem, iCheck != 0);
+}
+
+void CEdCtrl::SetSel(int iStart, int iEnd)
+{
+  wxTextEntry *pte = dynamic_cast<wxTextEntry *>(m_hWnd);
+  if (pte == NULL) return;
+  if (iStart < 0) pte->SetInsertionPointEnd();
+  else pte->SetSelection(iStart, iEnd < 0 ? -1 : iEnd);
 }

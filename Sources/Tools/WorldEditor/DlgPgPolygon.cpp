@@ -333,7 +333,7 @@ BOOL CDlgPgPolygon::PreTranslateMessage(MSG* pMsg)
     // the message is handled
     return TRUE;
   }
-	return CPropertyPage::PreTranslateMessage(pMsg);
+	return FALSE;
 }
 
 BOOL CDlgPgPolygon::OnInitDialog() 
@@ -381,19 +381,17 @@ void CDlgPgPolygon::OnContextMenu(CWnd* pWnd, CPoint point)
 {
   CWorldEditorDoc* pDoc = theApp.GetActiveDocument();
   
-  CMenu menu;
+  wxMenu *pPopup = NULL;
   if( pDoc->GetEditingMode() == POLYGON_MODE)
   {
-    if( menu.LoadMenu(IDR_INFO_POLYGON_POPUP))
+    if( (pPopup = EdLoadPopupMenu( "IDR_INFO_POLYGON_POPUP")) != NULL)
     {
-		  CMenu* pPopup = menu.GetSubMenu(0);
       if( pDoc->m_selPolygonSelection.Count() != 1)
       {
-        menu.EnableMenuItem(ID_SET_AS_DEFAULT, MF_DISABLED|MF_GRAYED);
+        EdEnableMenuItem( pPopup, "ID_SET_AS_DEFAULT", FALSE);
       }
 
-      pPopup->TrackPopupMenu(TPM_LEFTBUTTON | TPM_RIGHTBUTTON | TPM_LEFTALIGN,
-								   point.x, point.y, this);
+      EdTrackPopupMenu( pPopup, this, wxWindow::ScreenToClient( point), this);
     }
   }
 }

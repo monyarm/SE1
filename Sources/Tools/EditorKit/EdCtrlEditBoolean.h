@@ -12,6 +12,8 @@ class CEdCtrlEditBoolean {
 public:
   virtual ~CEdCtrlEditBoolean(void) {}
   wxCheckBox *m_pCheck = NULL;
+  // (the old code tested the box's window handle)
+  wxCheckBox *&m_hWnd = m_pCheck;
   // the dialog whose data the box changes
   wxWindow *m_pDialog = NULL;
   void SetDialogPtr(wxWindow *pDialog) { m_pDialog = pDialog; }
@@ -20,6 +22,10 @@ public:
   int GetCheck(void) const;
   void SetCheck(int iCheck);
   void EnableWindow(BOOL bEnable = TRUE) { if (m_pCheck != NULL) m_pCheck->Enable(bEnable != FALSE); }
+  void MoveWindow(const struct CRect &rc, BOOL bRepaint = TRUE);
+  void ShowWindow(BOOL bShow) { if (m_pCheck != NULL) m_pCheck->Show(bShow != FALSE); }
+  BOOL IsWindowVisible(void) const { return m_pCheck != NULL && m_pCheck->IsShown(); }
+  void SetWindowText(const char *str) { if (m_pCheck != NULL) m_pCheck->SetLabel(EdWx(str)); }
   void OnClicked(void);
 protected:
   // after a click changed the value; false when there is nothing to change (no document)

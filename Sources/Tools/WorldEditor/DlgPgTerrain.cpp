@@ -48,21 +48,18 @@ BOOL CDlgPgTerrain::OnIdle(LONG lCount)
 {
   CWorldEditorDoc* pDoc = theApp.GetDocument();
   if( (pDoc == NULL) || !IsWindow(m_hWnd)) return FALSE;
-  m_wndTerrainInterface.OnIdle();
+  m_pwndTerrainInterface->OnIdle();
   return TRUE;
 }
 
 
 BOOL CDlgPgTerrain::OnInitDialog() 
 {
-  CRect rect;
-  GetClientRect(rect);
-
   // create window for active default primitive texture
-  m_wndTerrainInterface.Create( NULL, NULL, WS_BORDER|WS_VISIBLE,
-    CRect( rect.left, rect.top, rect.right+8, rect.bottom+16),
-    this, IDW_TERRAIN_INTERFACE);
+  m_pwndTerrainInterface = new CTerrainInterface( this);
+  // it fills the page
+  m_pwndTerrainInterface->SetSize( GetClientSize());
+  Bind( wxEVT_SIZE, [this]( wxSizeEvent &ev) { m_pwndTerrainInterface->SetSize( GetClientSize()); ev.Skip(); });
 
-  DragAcceptFiles();
 	return TRUE;
 }

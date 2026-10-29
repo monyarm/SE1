@@ -19,6 +19,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "StdH.h"
 #include "WorldEditor.h"
 #include "CtrlEditFlags.h"
+#include <wx/settings.h>
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -58,7 +59,7 @@ void CCtrlEditFlags::SetEditableMask(ULONG ulEditable)
 {
   m_ulEditable=ulEditable;
   SetFirstEditableBank();
-  if( ::IsWindow(m_hWnd)) Invalidate( FALSE);
+  if( IsAttached()) Invalidate( FALSE);
 }
 
 void CCtrlEditFlags::SetDefaultValue(ULONG ulDefault)
@@ -70,13 +71,13 @@ void CCtrlEditFlags::SetFlags(ULONG ulFlags)
 {
   m_ulValue=ulFlags;
   m_ulDefined=-1;
-  if( ::IsWindow(m_hWnd)) Invalidate( FALSE);
+  if( IsAttached()) Invalidate( FALSE);
 }
 
 void CCtrlEditFlags::MergeFlags(ULONG ulFlags)
 {
   m_ulDefined&=~(ulFlags^m_ulValue);
-  if( ::IsWindow(m_hWnd)) Invalidate( FALSE);
+  if( IsAttached()) Invalidate( FALSE);
 }
 
 void CCtrlEditFlags::ApplyChange(ULONG &ulOldFlags)
@@ -118,10 +119,6 @@ void CCtrlEditFlags::SetFirstEditableBank( void)
 }
 
 ED_BEGIN_COMMANDS(CCtrlEditFlags)
-	// ED_WM ON_WM_LBUTTONDOWN()
-	// ED_WM ON_WM_MOUSEMOVE()
-	// ED_WM ON_WM_LBUTTONUP()
-	// ED_WM ON_WM_KILLFOCUS()
 ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
@@ -136,13 +133,11 @@ RECT CCtrlEditFlags::GetRectForArea(INDEX iArea) const
   return rect;
 }
 
-void CCtrlEditFlags::DrawItem(LPDRAWITEMSTRUCT lpDrawItemStruct) 
+void CCtrlEditFlags::DrawItem(wxDC &dc, const wxRect &rc) 
 {
-  EnableToolTips( TRUE);
-  CDC *pDC = GetDC();
-  m_rectButton = lpDrawItemStruct->rcItem;
-  COLORREF clrrefBcg=GetSysColor(COLOR_MENU);
-  pDC->FillSolidRect(&m_rectButton, clrrefBcg);
+  m_rectButton = CRect( rc);
+  const COLORREF clrrefBcg = EdColorRef( wxSystemSettings::GetColour( wxSYS_COLOUR_MENU));
+  FillSolidRect( dc, rc, clrrefBcg);
   m_rectButton.top+=2;
   m_rectButton.bottom-=2;
   m_dx = (m_rectButton.right-m_rectButton.left)/9;
@@ -150,7 +145,7 @@ void CCtrlEditFlags::DrawItem(LPDRAWITEMSTRUCT lpDrawItemStruct)
   INDEX ix=0;
   for( INDEX iBit=(m_iCurrentBank+1)*8-1; iBit>=m_iCurrentBank*8; iBit--)
   {
-    RECT rectToFill=GetRectForArea(ix);
+    const wxRect rectToFill=CRect( GetRectForArea(ix));
     ULONG ulBit=(1<<iBit);
     COLORREF clrfColor=CLRF_CLR( C_GRAY);
     // if is editable
@@ -178,25 +173,23 @@ void CCtrlEditFlags::DrawItem(LPDRAWITEMSTRUCT lpDrawItemStruct)
       {
         clrfColor=clrrefBcg;
       }
-      pDC->FillSolidRect( &rectToFill, clrfColor);
-      pDC->DrawEdge( &rectToFill, EDGE_SUNKEN, BF_RECT);
+      FillSolidRect( dc, rectToFill, clrfColor);
+      DrawEdge( dc, rectToFill, EE_SUNKEN);
     }
     else
     {
-      pDC->DrawEdge( &rectToFill, EDGE_ETCHED, BF_RECT);
+      DrawEdge( dc, rectToFill, EE_BUMP);
     }
     ix++;
   }
   
   if( IsWindowEnabled())
   {
-    RECT rectText=GetRectForArea(8);
-    CTString strCTBankNo;
-    strCTBankNo.PrintF("%d",m_iCurrentBank);
-    CString strBankNo=strCTBankNo;
-    pDC->SetBkMode( TRANSPARENT);
-    pDC->SetTextAlign(TA_CENTER);
-    pDC->ExtTextOut( (rectText.left+rectText.right)/2, rectText.top, ETO_CLIPPED, &rectText, strBankNo, 1, NULL);
+    const wxRect rectText=CRect( GetRectForArea(8));
+    CTString strBankNo;
+    strBankNo.PrintF("%d",m_iCurrentBank);
+    dc.SetTextForeground( wxSystemSettings::GetColour( wxSYS_COLOUR_MENUTEXT));
+    dc.DrawLabel( EdWx( strBankNo), rectText, wxALIGN_CENTER_HORIZONTAL|wxALIGN_TOP);
   }
 }
 
@@ -205,8 +198,8 @@ INDEX CCtrlEditFlags::GetAreaUnderMouse( CPoint point) const
   INDEX iResult=-1;
   for( INDEX iArea=0; iArea<=8; iArea++)
   {
-    RECT rectToTest=GetRectForArea(iArea);
-    if( PtInRect( &rectToTest, point))
+    CRect rectToTest=GetRectForArea(iArea);
+    if( rectToTest.PtInRect( point))
     {
       iResult=iArea;
       break;;
@@ -240,32 +233,13 @@ CTString CCtrlEditFlags::GetTipForArea(INDEX iArea) const
   return "Not available";
 }
 
-INT_PTR CCtrlEditFlags::OnToolHitTest( CPoint point, TOOLINFO* pTI ) const
-{
-  INDEX iArea=GetAreaUnderMouse( point);
-  if( iArea==-1) return 0;
 
-  CTString strToolTip=GetTipForArea(iArea);
-  pTI->lpszText = (wchar_t *)malloc( sizeof(wchar_t) * (strlen(strToolTip)+1));
-  wcscpy( pTI->lpszText, CString(strToolTip));
-  RECT rectToolTip;
-  rectToolTip.left = 50;
-  rectToolTip.right = 60;
-  rectToolTip.top = 50;
-  rectToolTip.bottom = 60;
-  pTI->hwnd = GetParent()->m_hWnd;
-  pTI->uId = (DWORD_PTR) m_hWnd;
-  pTI->rect = rectToolTip;
-  pTI->uFlags = TTF_IDISHWND;
-  return 1;
-}
 
 void CCtrlEditFlags::OnLButtonDown(UINT nFlags, CPoint point) 
 {
   INDEX iArea=GetAreaUnderMouse( point);
   m_iMouseDownArea=iArea;
 
-	CButton::OnLButtonDown(nFlags, point);
 }
 
 void CCtrlEditFlags::OnLButtonUp(UINT nFlags, CPoint point) 
@@ -293,22 +267,26 @@ void CCtrlEditFlags::OnLButtonUp(UINT nFlags, CPoint point)
     // note change
     if( m_pDialog!=NULL)
     {
-      m_pDialog->UpdateData(TRUE);
+      EdUpdateData( m_pDialog, TRUE);
     }
     m_ulDefined|=ulBit;
   }
   Invalidate(FALSE);
 
-	CButton::OnLButtonUp(nFlags, point);
 }
 
 void CCtrlEditFlags::OnMouseMove(UINT nFlags, CPoint point) 
 {
-  m_iLastArea=GetAreaUnderMouse( point);
-	CButton::OnMouseMove(nFlags, point);
+  // the area's tip
+  const INDEX iArea=GetAreaUnderMouse( point);
+  if( iArea!=m_iLastArea || GetToolTipText().IsEmpty())
+  {
+    if( iArea==-1) UnsetToolTip();
+    else SetToolTip( EdWx( GetTipForArea(iArea)));
+  }
+  m_iLastArea=iArea;
 }
 
 void CCtrlEditFlags::OnKillFocus(CWnd* pNewWnd) 
 {
-	CButton::OnKillFocus(pNewWnd);
 }

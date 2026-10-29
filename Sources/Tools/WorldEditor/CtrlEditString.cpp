@@ -62,11 +62,10 @@ BOOL CCtrlEditString::PreTranslateMessage(MSG* pMsg)
       // update dialog data (to reflect data change)
 	    m_pDialog->UpdateData( TRUE);
     } else {
-      TranslateMessage(pMsg);
-      SendMessage( WM_KEYDOWN, pMsg->wParam, pMsg->lParam);
+      return FALSE;
     }    
     return TRUE;
   }
 
-	return CEdit::PreTranslateMessage(pMsg);
+	return FALSE;
 }

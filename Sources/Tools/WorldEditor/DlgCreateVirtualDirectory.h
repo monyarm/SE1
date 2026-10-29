@@ -30,7 +30,6 @@ public:
 
   CTString m_strTitle;
   CTString m_strCreatedDirName;
-  CImageList m_IconsImageList;
   INDEX m_iSelectedIconType;
 
 // Dialog Data

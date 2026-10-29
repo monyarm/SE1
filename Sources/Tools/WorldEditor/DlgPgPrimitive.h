@@ -73,7 +73,7 @@ protected:
 	void OnDropdownPrimitiveHistory();
 	void OnDisplaceBrowse();
 	void OnDisplaceNone();
-	void OnContextMenu(CWnd* pWnd, CPoint point);
+	void OnContextMenu(CWnd* pWnd, CPoint point) override;
 	void OnLoadPrimitiveSettings();
 	void OnSavePrimitiveSettings();
 	void OnSaveAsPrimitiveSettings();

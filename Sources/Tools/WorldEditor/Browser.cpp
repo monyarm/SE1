@@ -24,6 +24,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // CBrowser Construction/Destruction
  
 CBrowser::CBrowser(void)
+  : CEdPropertyPage(NULL)
 {
   // set default number of subdirectories (none)
   for( INDEX i=0; i<DIRECTORY_SHORTCT_CT; i++)
@@ -32,101 +33,49 @@ CBrowser::CBrowser(void)
   }
 }
 
-BOOL CBrowser::Create( CWnd* pParentWnd, UINT nIDTemplate,
-                               UINT nStyle, UINT nID, BOOL bChange)
+BOOL CBrowser::Create( wxWindow *pwndParent)
 {
-  if(!CDialogBar::Create(pParentWnd,nIDTemplate,nStyle,nID))
-  {
-    return FALSE;
-  }
-
+  if( !wxPanel::Create( pwndParent, wxID_ANY)) return FALSE;
   m_bVirtualTreeChanged = FALSE;
-
   m_TreeHeight = CLOSED_TREE;
-  m_Size = m_sizeDefault;
 
+  // the tree over the thumbnails and their scroll bar
+  m_TreeCtrl = new CVirtualTreeCtrl( this);
+  m_TreeCtrl->SetBrowserPtr( this);
+  m_BrowseWindow = new CBrowseWindow( this);
   m_BrowseWindow->AttachToControl( this);
   m_BrowseWindow->SetBrowserPtr( this);
-  
-  m_TreeCtrl->SetBrowserPtr( this);
-  m_TreeCtrl->SubclassDlgItem(IDC_VIRTUALTREE, this);
-  m_TreeCtrl->DragAcceptFiles();
-  
-  m_IconsImageList.Create( IDB_DIRECTORY_ICONS, 16, 1, CLR_NONE);
-  m_TreeCtrl->SetImageList( &m_IconsImageList, TVSIL_NORMAL);
-	
+  m_BrowseWindow->EdBindCommands( m_BrowseWindow);
+
+  wxBoxSizer *psizer = new wxBoxSizer( wxVERTICAL);
+  psizer->Add( m_TreeCtrl, 0, wxEXPAND|wxALL, FromDIP( 2));
+  wxBoxSizer *psizerThumbs = new wxBoxSizer( wxHORIZONTAL);
+  psizerThumbs->Add( m_BrowseWindow, 1, wxEXPAND);
+  psizerThumbs->Add( m_BrowseWindow->m_psbVert, 0, wxEXPAND);
+  psizer->Add( psizerThumbs, 1, wxEXPAND|wxLEFT|wxRIGHT|wxBOTTOM, FromDIP( 2));
+  SetSizer( psizer);
+  Relayout();
+
+  // the directory icons
+  m_TreeCtrl->SetImages( WedDirectoryIcons());
+
+  // the popups' commands
+  EdBindCommands( this);
+  Bind( wxEVT_CONTEXT_MENU, [this]( wxContextMenuEvent &ev) { OnContextMenu( this, ev.GetPosition()); });
   return TRUE;
+}
+
+void CBrowser::Relayout(void)
+{
+  if( m_TreeCtrl == NULL) return;
+  m_TreeCtrl->SetMinSize( wxSize( -1, FromDIP( (int)m_TreeHeight)));
+  Layout();
 }
  
 ////////////////////////////////////////////////////////////////////
 // Overloaded functions
  
-CSize CBrowser::CalcDynamicLayout(int nLength, DWORD nMode)
-{
-  CSize csResult;
-  // Return default if it is being docked or floated
-  if ((nMode & LM_VERTDOCK) || (nMode & LM_HORZDOCK))
-  {
-    if (nMode & LM_STRETCH) // if not docked stretch to fit
-    {
-      csResult = CSize((nMode & LM_HORZ) ? 32767 : m_Size.cx,
-                       (nMode & LM_HORZ) ? m_Size.cy : 32767);
-    }
-    else
-    {
-      csResult = m_Size;
-    }
-  }
-  else if (nMode & LM_MRUWIDTH)
-  {
-    csResult = m_Size;
-  }
-  // In all other cases, accept the dynamic length
-  else
-  {
-    if (nMode & LM_LENGTHY)
-    {
-      csResult = CSize( m_Size.cx, m_Size.cy = nLength);
-    }
-    else
-    {
-      csResult = CSize( m_Size.cx = nLength, m_Size.cy);
-    }
-  }
-  
-  CRect NewBrowserPos;
-  CRect NewTreePos;
-  
-  ULONG ulNewTreeHeight = m_TreeHeight;
-  if( csResult.cy < (m_TreeHeight + V_BORDER*2 + 10) )
-  {
-    ulNewTreeHeight = csResult.cy - +V_BORDER*2 - 10;
-  }
-  
-  // First we calculate and set browsing window position
-  NewBrowserPos = CRect( H_BORDER,
-                         V_BORDER + ulNewTreeHeight,
-                         csResult.cx - H_BORDER,
-                         csResult.cy - V_BORDER);
-  m_BrowseWindow->MoveWindow( NewBrowserPos);
 
-  // Finaly we set new virtual tree control size
-  NewTreePos = CRect(  H_BORDER,
-                       V_BORDER,
-                       csResult.cx - H_BORDER,
-                       V_BORDER + ulNewTreeHeight);
-  CWnd *pwndTree = GetDlgItem( IDC_VIRTUALTREE);
-  pwndTree->MoveWindow( NewTreePos);
-
-  m_boxBrowseWnd = PIXaabbox2D( PIX2D(NewBrowserPos.TopLeft().x, NewBrowserPos.TopLeft().y),
-                      PIX2D(NewBrowserPos.BottomRight().x, NewBrowserPos.BottomRight().y) );
-  m_BrowseWindow->m_BrowseWndWidth = NewBrowserPos.Width();
-  m_BrowseWindow->m_BrowseWndHeight = NewBrowserPos.Height();
-  m_boxTreeWnd = PIXaabbox2D( PIX2D(NewTreePos.TopLeft().x, NewTreePos.TopLeft().y),
-                      PIX2D(NewTreePos.BottomRight().x, NewTreePos.BottomRight().y) );
-
-  return csResult;
-}
  
 ED_BEGIN_COMMANDS(CBrowser)
 	ED_COMMAND(ID_CREATE_DIRECTORY, OnCreateDirectory)
@@ -151,14 +100,11 @@ void CBrowser::AddDirectoryRecursiv(CVirtualTreeNode *pOneDirectory, HTREEITEM h
 {
   // Insert one entry into virtual directory tree
   HTREEITEM InsertedDir;
-  InsertedDir = m_TreeCtrl->InsertItem( 0, "", 0, 0, TVIS_SELECTED, TVIF_STATE, 0,
-                                       hParent, TVI_SORT );
+  InsertedDir = m_TreeCtrl->InsertItem( pOneDirectory->vtn_strName, pOneDirectory->vtn_itIconType,
+                                        pOneDirectory->vtn_itIconType + NO_OF_ICONS, hParent);
 
   pOneDirectory->vtn_Handle = (HTREEITEM) InsertedDir;
-  m_TreeCtrl->SetItemData( InsertedDir, (DWORD_PTR)(pOneDirectory));
-  m_TreeCtrl->SetItemText( InsertedDir, CString(pOneDirectory->vtn_strName));
-  m_TreeCtrl->SetItemImage( InsertedDir, pOneDirectory->vtn_itIconType,
-                           pOneDirectory->vtn_itIconType + NO_OF_ICONS);
+  m_TreeCtrl->SetData( InsertedDir, (size_t)(pOneDirectory));
 
   // Now add this directory's subdirectories recursively
   FOREACHINLIST( CVirtualTreeNode, vtn_lnInDirectory, pOneDirectory->vtn_lhChildren, it)
@@ -441,54 +387,16 @@ CTFileName CBrowser::GetIOFileName(CTString strTitle, BOOL bSave)
   if( bSave && m_TreeCtrl->GetCount()==0)
     return CTString("");
 
-  CWorldEditorApp *pApp = (CWorldEditorApp *)AfxGetApp();
   CMainFrame *pMainFrame = theApp.m_pMainWnd;
-  char chrChoosedFileName[ 256];
-
-  OPENFILENAMEA ofnSaveVirtualTree;
-  const char *pFilters = "Virtual tree files (*.vrt)\0*.vrt\0\0";
-  
-  strcpy( chrChoosedFileName, pMainFrame->m_fnLastVirtualTree.FileName());
-  strcat( chrChoosedFileName, pMainFrame->m_fnLastVirtualTree.FileExt());
-
-  memset( &ofnSaveVirtualTree, 0, sizeof( OPENFILENAME));
-  ofnSaveVirtualTree.lStructSize = sizeof(OPENFILENAME);
-  ofnSaveVirtualTree.lpstrFilter = pFilters;
-  ofnSaveVirtualTree.lpstrFile = chrChoosedFileName;
-  ofnSaveVirtualTree.nMaxFile = 256;
-
-  char strInitDir[ 256];
-  strcpy( strInitDir, _fnmApplicationPath + pMainFrame->m_fnLastVirtualTree.FileDir());
-  ofnSaveVirtualTree.lpstrInitialDir = strInitDir;
-  ofnSaveVirtualTree.lpstrTitle = strTitle;
-  ofnSaveVirtualTree.Flags = OFN_EXPLORER | OFN_ENABLEHOOK;
-  ofnSaveVirtualTree.lpstrDefExt = "vrt";
-  ofnSaveVirtualTree.hwndOwner = pMainFrame->m_hWnd;
-  BOOL bResult=FALSE;
-  if( bSave)
-  {
-    bResult=GetSaveFileNameA( &ofnSaveVirtualTree);
-  }
-  else
-  {
-    bResult=GetOpenFileNameA( &ofnSaveVirtualTree);
-  }
-  if( !bResult)
+  CTFileName fnTree = _EngineGUI.FileRequester( strTitle, "Virtual tree files (*.vrt)\0*.vrt\0" FILTER_END,
+    "Virtual tree directory", pMainFrame->m_fnLastVirtualTree.FileDir(),
+    pMainFrame->m_fnLastVirtualTree.FileName()+pMainFrame->m_fnLastVirtualTree.FileExt(), NULL, !bSave);
+  if( fnTree == "")
   {
     m_TreeCtrl->SetFocus();
     return CTString("");
   }
-  CTFileName fnTree = CTString(chrChoosedFileName);
-  try
-  {
-    fnTree.RemoveApplicationPath_t();
-  }
-  catch (const char *str_err)
-  {
-    EdMessageBox(EdWx(str_err), wxOK|wxICON_ERROR);
-    return CTString("");
-  }
-
+  if( bSave && fnTree.FileExt() == "") fnTree += ".vrt";
   return fnTree;
 }
 
@@ -763,7 +671,7 @@ void CBrowser::OnRenameDirectory()
     {
       pVTN->vtn_itIconType = dlg.m_iSelectedIconType;
       pVTN->vtn_strName = CTString( CStringA(dlg.m_strDirectoryName));
-      m_TreeCtrl->SetItemImage( pSelectedItem, pVTN->vtn_itIconType,
+      m_TreeCtrl->SetItemImages( pSelectedItem, pVTN->vtn_itIconType,
                                               pVTN->vtn_itIconType + NO_OF_ICONS);
       m_TreeCtrl->SetItemText( pSelectedItem, CString(pVTN->vtn_strName));
       m_bVirtualTreeChanged = TRUE;
@@ -774,18 +682,13 @@ void CBrowser::OnRenameDirectory()
 
 void CBrowser::OnContextMenu(CWnd* pWnd, CPoint point) 
 {
-	CRect rectBrowser;
-  
-  GetWindowRect( &rectBrowser);
-  CPoint ptInBrowser = CPoint( point.x - rectBrowser.TopLeft().x, 
-                               point.y - rectBrowser.TopLeft().y);
-  PIXaabbox2D boxPoint = PIXaabbox2D( PIX2D(ptInBrowser.x, ptInBrowser.y) );
-  
-  if( (m_boxBrowseWnd & boxPoint) == boxPoint)
+  // the thumbnails' or the tree's popup, as the mouse is over one (point on the screen)
+  wxWindow *pwndUnder = wxFindWindowAtPoint( point);
+  if( pwndUnder == m_BrowseWindow)
   {
     m_BrowseWindow->OnContextMenu( point);
   }	
-  else if( (m_boxTreeWnd & boxPoint) == boxPoint)
+  else if( pwndUnder == m_TreeCtrl)
   {
     m_TreeCtrl->OnContextMenu( point);
   }	
@@ -798,7 +701,7 @@ CVirtualTreeNode *CBrowser::GetSelectedDirectory(void)
 		HTREEITEM pSelectedItem = m_TreeCtrl->GetSelectedItem();
 		if (pSelectedItem != NULL)
 		{
-			DWORD_PTR hItem = m_TreeCtrl->GetItemData(pSelectedItem);
+			size_t hItem = m_TreeCtrl->GetData(pSelectedItem);
 			CVirtualTreeNode * cthItem = reinterpret_cast<CVirtualTreeNode *>(hItem);
 			return cthItem;
 			//return (CVirtualTreeNode *)m_TreeCtrl->GetItemData(pSelectedItem);

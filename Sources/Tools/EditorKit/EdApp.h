@@ -18,6 +18,9 @@ public:
   // whether it works on a game's content (false: no game selection, positionals are
   // its own, as RCon's host and port)
   virtual bool EdUsesGame(void) { return true; }
+  // the engine's game ID: an editor that runs the game (WorldEditor) has one, and
+  // the engine starts its network and loads the entity classes then
+  virtual const char *EdGameID(void) { return ""; }
   // its own flags that take a value (NULL-terminated), besides the startup ones
   virtual const char *const *EdValueFlags(void) { return NULL; }
   // after the engine started: make and show the main window

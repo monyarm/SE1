@@ -43,7 +43,6 @@ void CPropertyComboBox::SetDialogPtr( CPropertyComboBar *pDialog)
 }
 
 ED_BEGIN_COMMANDS(CPropertyComboBox)
-	// ED_WM ON_WM_CONTEXTMENU()
 	ED_REFLECT(CBN_SELCHANGE, OnSelchange)
 	ED_REFLECT(CBN_DROPDOWN, OnDropdown)
 ED_END_COMMANDS()
@@ -51,9 +50,9 @@ ED_END_COMMANDS()
 /////////////////////////////////////////////////////////////////////////////
 // CPropertyComboBox message handlers
 
-void CPropertyComboBox::OnContextMenu(CWnd* pWnd, CPoint point) 
+BOOL CPropertyComboBox::OnContextMenu(CWnd* pWnd, CPoint point) 
 {
-	INDEX i=0;
+	return FALSE;
 }
 
 void CPropertyComboBox::JoinProperties( CEntity *penEntity, BOOL bIntersect)
@@ -346,14 +345,5 @@ void CPropertyComboBox::OnDropdown()
   INDEX ctItems = GetCount();
   if( ctItems == CB_ERR) return;
   
-  CRect rectCombo;
-  GetWindowRect( &rectCombo);
-  
-  PIX pixScreenHeight = ::GetSystemMetrics(SM_CYSCREEN);
-  PIX pixMaxHeight = pixScreenHeight - rectCombo.top;
-
-  m_pDialog->ScreenToClient( &rectCombo);
-  PIX pixNewHeight = GetItemHeight(0)*(ctItems+2);
-  rectCombo.bottom = rectCombo.top + ClampUp( pixNewHeight, pixMaxHeight);
-  MoveWindow( rectCombo);
+  // (the list drops down as high as the screen lets it)
 }

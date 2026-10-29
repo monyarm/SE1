@@ -85,8 +85,19 @@ ED_END_COMMANDS()
 /////////////////////////////////////////////////////////////////////////////
 // CChildFrame construction/destruction
 
-CChildFrame::CChildFrame()
+CChildFrame::CChildFrame(wxWindow *pwndParent, CWorldEditorDoc *pDoc)
+  : wxPanel(pwndParent, wxID_ANY),
+    m_pDoc(pDoc),
+    m_wndSplitter(*new CViewSplitter(this, [this](wxWindow *pwndSplitter) -> wxWindow * {
+      CWorldEditorView *pView = new CWorldEditorView(pwndSplitter, m_pDoc);
+      if( m_pActiveView == NULL) m_pActiveView = pView;
+      return pView;
+    }))
 {
+  wxBoxSizer *psz = new wxBoxSizer(wxVERTICAL);
+  psz->Add(&m_wndSplitter, 1, wxEXPAND);
+  SetSizer(psz);
+  m_tmAnchoredReset.Bind(wxEVT_TIMER, [this](wxTimerEvent &) { OnTimer(); });
   m_bShowVisibilityTweaks=FALSE;
   m_bDisableVisibilityTweaks=FALSE;
   m_bTestGameOn = FALSE;
@@ -113,7 +124,6 @@ CChildFrame::CChildFrame()
     m_bShadowsCalculate = TRUE;
   }
 
-  m_iAnchoredResetTimerID = -1;
   m_bInfoVisible = 0;
   m_bSelectionVisible = TRUE;
   m_bViewFromEntity = FALSE;
@@ -132,50 +142,6 @@ CChildFrame::~CChildFrame()
 {
 }
 
-BOOL CChildFrame::OnCreateClient( LPCREATESTRUCT /*lpcs*/,
-	CCreateContext* pContext)
-{
-	return m_wndSplitter.Create( this,
-		2, 2,                 // TODO: adjust the number of rows, columns
-		CSize( 10, 10 ),      // TODO: adjust the minimum pane size
-		pContext, WS_CHILD | WS_VISIBLE | SPLS_DYNAMIC_SPLIT);
-}
-
-BOOL CChildFrame::PreCreateWindow(CREATESTRUCT& cs)
-{
-	// TODO: Modify the Window class or styles here by modifying
-	//  the CREATESTRUCT cs
-
-  BOOL bMaximized = FALSE;
-  CMDIFrameWnd *pFrame = (CMDIFrameWnd *)AfxGetApp()->m_pMainWnd;
-  if( ((pFrame->MDIGetActive( &bMaximized) == NULL) || (bMaximized)) && 
-      (theApp.m_Preferences.ap_AutoMaximizeWindow) )
-  {
-    cs.style |= WS_VISIBLE | WS_MAXIMIZE;
-  }
-
-	return CMDIChildWnd::PreCreateWindow(cs);
-}
-
-/////////////////////////////////////////////////////////////////////////////
-// CChildFrame diagnostics
-
-#ifdef _DEBUG
-void CChildFrame::AssertValid() const
-{
-	CMDIChildWnd::AssertValid();
-}
-
-void CChildFrame::Dump(CDumpContext& dc) const
-{
-	CMDIChildWnd::Dump(dc);
-}
-
-#endif //_DEBUG
-
-/////////////////////////////////////////////////////////////////////////////
-// CChildFrame message handlers
-
 /*
  * Set new child's configuration
  */
@@ -183,8 +149,7 @@ void CChildFrame::RememberChildConfiguration( INDEX iViewConfiguration)
 {
   INDEX i, j;
   // get client size
-  CRect rectClient;
-  GetClientRect( &rectClient);
+  CRect rectClient( wxPoint( 0, 0), m_wndSplitter.GetClientSize());
   PIX pixClientWidth, pixClientHeight;
   pixClientWidth = rectClient.Width();
   pixClientHeight = rectClient.Height();
@@ -201,8 +166,7 @@ void CChildFrame::RememberChildConfiguration( INDEX iViewConfiguration)
   int iCurWidth, iCurHeight;
   // get width and height of splitter windows
   CWnd *pWnd = m_wndSplitter.GetPane( 0, 0);
-  CRect rectLU;
-  pWnd->GetClientRect( &rectLU);
+  CRect rectLU( wxPoint( 0, 0), pWnd->GetClientSize());
   iCurWidth = rectLU.Width();
   iCurHeight = rectLU.Height();
   // if window is splitted vericaly
@@ -253,8 +217,7 @@ void CChildFrame::SetChildConfiguration( INDEX iViewConfiguration)
 {
   INDEX i, j;
   // get client size
-  CRect rectClient;
-  GetClientRect( &rectClient);
+  CRect rectClient( wxPoint( 0, 0), m_wndSplitter.GetClientSize());
   PIX pixClientWidth, pixClientHeight;
   pixClientWidth = rectClient.Width();
   pixClientHeight = rectClient.Height();
@@ -309,7 +272,7 @@ void CChildFrame::SetChildConfiguration( INDEX iViewConfiguration)
   CWorldEditorView *pWEDView = (CWorldEditorView *) m_wndSplitter.GetPane( 0, 0);
   // redraw all views, child configuration changed
   pWEDView->GetDocument()->UpdateAllViews( NULL);
-  RecalcLayout();
+  m_wndSplitter.RecalcLayout();
 }
 
 void CChildFrame::KeyPressed(UINT nChar, UINT nRepCnt, UINT nFlags) 
@@ -346,12 +309,24 @@ void CChildFrame::KeyPressed(UINT nChar, UINT nRepCnt, UINT nFlags)
   }
 }
 
-void CChildFrame::ActivateFrame(int nCmdShow) 
+void CChildFrame::ActivateFrame(void)
 {
-	CMDIChildWnd::ActivateFrame(nCmdShow);
-
-  // set default child's configuration
   SetChildConfiguration( theApp.m_Preferences.ap_iStartupWindowSetup);
+}
+
+void CChildFrame::SetWindowText(const char *str)
+{
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
+  if( pMainFrame != NULL) pMainFrame->UpdatePageTitles();
+}
+
+void CChildFrame::Invalidate(BOOL bErase)
+{
+  for( INDEX iRow=0; iRow<m_wndSplitter.GetRowCount(); iRow++) {
+    for( INDEX iCol=0; iCol<m_wndSplitter.GetColumnCount(); iCol++) {
+      if( wxWindow *pwnd = m_wndSplitter.GetPane( iRow, iCol)) pwnd->Refresh( false);
+    }
+  }
 }
 
 void CChildFrame::OnGridOnOff() 
@@ -446,7 +421,7 @@ void CChildFrame::TestGame( BOOL bFullScreen)
 
   CWorldEditorView *pPerspectiveView = GetPerspectiveView();
   ASSERT( pPerspectiveView != NULL);
-  SetActiveView( pPerspectiveView, FALSE);
+  SetActiveView( pPerspectiveView);
 	CWorldEditorDoc* pDoc = pPerspectiveView->GetDocument();
 
   CTFileName fnmWorldToPlay;
@@ -461,7 +436,6 @@ void CChildFrame::TestGame( BOOL bFullScreen)
       fnmWorldToPlay = fnmTempWorld;
     } catch (const char *strError) {
       EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
-      pPerspectiveView->EnableToolTips(TRUE);
       return;
     }
   // if the world is not modified (it is saved on disk)
@@ -469,10 +443,9 @@ void CChildFrame::TestGame( BOOL bFullScreen)
   { // use the saved world
     fnmWorldToPlay = pDoc->GetPathName();
     try {
-      fnmWorldToPlay.RemoveApplicationPath_t();
+      fnmWorldToPlay.RemovePrefix(_fnmApplicationPath);  // (game-relative already, mostly)
     } catch (const char *strError) {
       EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
-      pPerspectiveView->EnableToolTips(TRUE);
       return;
     }
   }
@@ -498,11 +471,8 @@ void CChildFrame::TestGame( BOOL bFullScreen)
   CDrawPort *pdp = pPerspectiveView->m_pdpDrawPort;
   pdp->SetOverlappedRendering(FALSE); // we are not rendering scene over already rendered scene (used for CSG layer)
 
-  // if full screen mode is required
-  HWND hWndFullScreen=NULL;
-  HINSTANCE hInstanceFullScreen;
-  WNDCLASSEX wcFullScreen;
-  char achWindowTitle[256]; // current window title
+  // full screen: a frame of its own, filled with a view the game renders into
+  wxFrame *pfrFullScreen = NULL;
 
   // Set Adjusters for HUD and FOV
   FLOAT ratio;
@@ -511,87 +481,26 @@ void CChildFrame::TestGame( BOOL bFullScreen)
   } else {
 	ratio = (FLOAT)pdp->GetWidth() / (FLOAT)pdp->GetHeight();
   }
-  /*
-  CPrintF("[WorlEditor] pdp->GetWidth: %d pdp->GetHeight: %d  Ratio: %f\n",pdp->GetWidth(), pdp->GetHeight(), ratio);
-  */ // For Debug
   SetAdjusters(ratio);
 
-  if( bFullScreen) 
+  if( bFullScreen)
   {
-    // get full screen display mode info
-    const PIX pixSizeI = theApp.m_dmFullScreen.dm_pixSizeI;
-    const PIX pixSizeJ = theApp.m_dmFullScreen.dm_pixSizeJ;
-    const DisplayDepth dd = theApp.m_dmFullScreen.dm_ddDepth;
-    const GfxAPIType gat  = theApp.m_gatFullScreen;
-    // set OpenGL fullscreen (before window)
-    if( gat==GAT_OGL) {
-      const BOOL bRes = _pGfx->SetDisplayMode( gat, 0, pixSizeI, pixSizeJ, dd);
-      if( !bRes) {
-        WarningMessage( "Unable to setup full screen display.");
-        return;
-      }
-    } // register the window class
-    hInstanceFullScreen = AfxGetInstanceHandle();
-    ASSERT( hInstanceFullScreen!=NULL);
-    wcFullScreen.cbSize = sizeof(wcFullScreen);
-    wcFullScreen.style = CS_HREDRAW | CS_VREDRAW;
-    wcFullScreen.lpfnWndProc = ::DefWindowProc;
-    wcFullScreen.cbClsExtra = 0;
-    wcFullScreen.cbWndExtra = 0;
-    wcFullScreen.hInstance = hInstanceFullScreen;
-    wcFullScreen.hIcon = LoadIcon( hInstanceFullScreen, (LPCTSTR)IDR_MAINFRAME );
-    wcFullScreen.hCursor = NULL;
-    wcFullScreen.hbrBackground = NULL;
-    wcFullScreen.lpszMenuName  = CString(APPLICATION_NAME);
-    wcFullScreen.lpszClassName = CString(APPLICATION_NAME);
-    wcFullScreen.hIconSm = NULL;
-    RegisterClassEx(&wcFullScreen);
-
-    // create a window, invisible initially
-    hWndFullScreen = CreateWindowExA(
-      WS_EX_TOPMOST,
-      APPLICATION_NAME,
-      "Serious Editor - Full Screen Test Game",   // title
-      WS_POPUP,
-      0,0,
-      pixSizeI, pixSizeJ,  // window size
-      NULL,
-      NULL,
-      hInstanceFullScreen,
-      NULL);
-    // didn't make it?
-    ASSERT( hWndFullScreen!=NULL);
-    if( hWndFullScreen==NULL) {
-      if( gat==GAT_OGL) _pGfx->ResetDisplayMode( (enum GfxAPIType)theApp.m_iApi);
-      WarningMessage( "Unable to setup window for full screen display.");
-      return;
+    pfrFullScreen = new wxFrame( theApp.m_pMainWnd, wxID_ANY, "Serious Editor - Full Screen Test Game");
+    CEdCanvas *pecFullScreen = new CEdCanvas( pfrFullScreen);
+    pfrFullScreen->ShowFullScreen( true);
+    // the view starts drawing once it is on screen
+    for( INDEX iTry=0; iTry<100 && !pecFullScreen->Redraw(); iTry++) {
+      wxYield();
+      wxMilliSleep( 10);
     }
-    // set windows for engine
-    CMainFrame *pMainFrame = theApp.m_pMainWnd;
-    SE_UpdateWindowHandle( hWndFullScreen);
-
-    // set window title and show it
-    sprintf( achWindowTitle, "Serious Editor - Test Game (FullScreen %dx%d)", pixSizeI, pixSizeJ);
-    ::SetWindowTextA( hWndFullScreen, achWindowTitle);
-    ::ShowWindow(    hWndFullScreen, SW_SHOWNORMAL);
-
-    // create canvas
-    _pGfx->CreateWindowCanvas( hWndFullScreen, &pvp, &pdp);
-    // initial screen fill and swap, just to get context running
-    BOOL bSuccess = FALSE;
-    if( pdp!=NULL && pdp->Lock()) {
-      pdp->Fill(C_dGREEN|CT_OPAQUE);
-      pdp->Unlock();
-      pvp->SwapBuffers();
-      bSuccess = TRUE;
-    }
-    // must succeed!
-    ASSERT( bSuccess);
-    if( !bSuccess) {
-      _pGfx->ResetDisplayMode( (enum GfxAPIType)theApp.m_iApi);
+    pvp = pecFullScreen->ec_pvp;
+    pdp = pecFullScreen->ec_pdp;
+    if( pdp==NULL) {
+      pfrFullScreen->Destroy();
       WarningMessage( "Unable to setup canvas for full screen display.");
       return;
     }
+    pdp->SetOverlappedRendering(FALSE);
   }
 
   // enable sound
@@ -607,15 +516,10 @@ void CChildFrame::TestGame( BOOL bFullScreen)
   // disable sound
   _pSound->SetFormat( CSoundLibrary::SF_NONE);
 
-  // restore default display mode and close test full screen window
-  if( hWndFullScreen!=NULL) {
-    _pGfx->ResetDisplayMode( (enum GfxAPIType)theApp.m_iApi);
-    ::DestroyWindow( hWndFullScreen);
-    SE_UpdateWindowHandle( pMainFrame->m_hWnd);
-  }
+  // close the full screen frame
+  if( pfrFullScreen!=NULL) pfrFullScreen->Destroy();
   // redraw all views
   pDoc->UpdateAllViews( NULL);
-  pPerspectiveView->EnableToolTips( TRUE);
 }
 
 
@@ -717,7 +621,7 @@ void CChildFrame::DeleteViewsExcept( CWnd *pwndViewToLeave)
   }
 
   // activate view that we want to leave
-  SetActiveView( (CView*)pwndViewToLeave, FALSE);
+  SetActiveView( (CWorldEditorView *)pwndViewToLeave);
 }
 
 
@@ -735,7 +639,7 @@ void CChildFrame::OnUpdateSceneRenderingTime(EdCmdUI* pCmdUI)
 void CChildFrame::OnMoveAnchored() 
 {
   m_bAncoredMovingAllowed	= !m_bAncoredMovingAllowed;
-  m_iAnchoredResetTimerID = SetTimer( 1, 60000*5, NULL);
+  m_tmAnchoredReset.StartOnce( 60000*5);
 }
 
 void CChildFrame::OnUpdateMoveAnchored(EdCmdUI* pCmdUI) 
@@ -743,19 +647,10 @@ void CChildFrame::OnUpdateMoveAnchored(EdCmdUI* pCmdUI)
   pCmdUI->SetCheck( m_bAncoredMovingAllowed);
 }
 
-void CChildFrame::OnTimer(UINT_PTR nIDEvent) 
+// the anchored moving switches itself off after five minutes
+void CChildFrame::OnTimer(void)
 {
-  // if anchored reset happend
-  if( nIDEvent == m_iAnchoredResetTimerID)
-  {
-    m_bAncoredMovingAllowed = FALSE;
-    // refresh "enable anchored moving" tool button
-    CMainFrame *pMainFrame = theApp.m_pMainWnd;
-    pMainFrame->RecalcLayout();
-    KillTimer( m_iAnchoredResetTimerID);
-  }
-    
-	CMDIChildWnd::OnTimer(nIDEvent);
+  m_bAncoredMovingAllowed = FALSE;
 }
 
 
@@ -782,7 +677,8 @@ void CChildFrame::OnUpdateAutoMipLeveling(EdCmdUI* pCmdUI)
 
 void CChildFrame::OnWindowClose() 
 {
-  OnClose();
+  CWorldEditorDoc *pDoc = m_pDoc;
+  CallAfter( [pDoc]() { theApp.CloseDocument( pDoc); });
 }
 
 void CChildFrame::OnViewSelection() 
@@ -905,19 +801,16 @@ void CChildFrame::OnViewShadowsOnoff()
 void CChildFrame::OnUpdateViewShadowsOnoff(EdCmdUI* pCmdUI) 
 {
   CMainFrame *pMainFrame = theApp.m_pMainWnd;
-  UINT nIDView, nStyleView;
-  int iViewImage;
-  pMainFrame->m_wndShadowsAndTexture.GetButtonInfo( 3, nIDView, nStyleView, iViewImage);
   // if shadows are visible
   if( m_bShadowsVisible)
   {
-    pMainFrame->m_wndShadowsAndTexture.SetButtonInfo( 3, nIDView, nStyleView, 3);
+    pMainFrame->SetToolImage( pMainFrame->m_wndShadowsAndTexture, 3, "IDR_SHADOWS_AND_TEXTURE", 3);
     pCmdUI->SetCheck( TRUE);
   }
   // if shadows are not visible
   else
   {
-    pMainFrame->m_wndShadowsAndTexture.SetButtonInfo( 3, nIDView, nStyleView, 5);
+    pMainFrame->SetToolImage( pMainFrame->m_wndShadowsAndTexture, 3, "IDR_SHADOWS_AND_TEXTURE", 5);
     pCmdUI->SetCheck( FALSE);
   }
 }
@@ -960,21 +853,18 @@ void CChildFrame::OnCalculateShadowsOnoff()
 void CChildFrame::OnUpdateCalculateShadowsOnoff(EdCmdUI* pCmdUI) 
 {
   CMainFrame *pMainFrame = theApp.m_pMainWnd;
-  UINT nIDCalculate, nStyleCalculate;
-  int iCalculateImage;
-  pMainFrame->m_wndShadowsAndTexture.GetButtonInfo( 4, nIDCalculate, nStyleCalculate, iCalculateImage);
   // if shadows are calculating
   if( m_bShadowsCalculate)
   {
     // if shadows are visible
     if( m_bShadowsVisible)
     {
-      pMainFrame->m_wndShadowsAndTexture.SetButtonInfo( 4, nIDCalculate, nStyleCalculate, 4);
+      pMainFrame->SetToolImage( pMainFrame->m_wndShadowsAndTexture, 4, "IDR_SHADOWS_AND_TEXTURE", 4);
     }
     // if shadows are not visible
     else
     {
-      pMainFrame->m_wndShadowsAndTexture.SetButtonInfo( 4, nIDCalculate, nStyleCalculate, 7);
+      pMainFrame->SetToolImage( pMainFrame->m_wndShadowsAndTexture, 4, "IDR_SHADOWS_AND_TEXTURE", 7);
     }
     pCmdUI->SetCheck( TRUE);
   }
@@ -984,12 +874,12 @@ void CChildFrame::OnUpdateCalculateShadowsOnoff(EdCmdUI* pCmdUI)
     // if shadows are visible
     if( m_bShadowsVisible)
     {
-      pMainFrame->m_wndShadowsAndTexture.SetButtonInfo( 4, nIDCalculate, nStyleCalculate, 5);
+      pMainFrame->SetToolImage( pMainFrame->m_wndShadowsAndTexture, 4, "IDR_SHADOWS_AND_TEXTURE", 5);
     }
     // if shadows are not visible
     else
     {
-      pMainFrame->m_wndShadowsAndTexture.SetButtonInfo( 4, nIDCalculate, nStyleCalculate, 8);
+      pMainFrame->SetToolImage( pMainFrame->m_wndShadowsAndTexture, 4, "IDR_SHADOWS_AND_TEXTURE", 8);
     }
     pCmdUI->SetCheck( FALSE);
   }

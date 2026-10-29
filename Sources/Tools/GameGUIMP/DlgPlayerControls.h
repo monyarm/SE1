@@ -21,6 +21,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPlayerControls dialog
 
+class CEdEngineInput;
 class CDlgPlayerControls : public CEdDialog
 {
 // Construction
@@ -30,6 +31,12 @@ public:
   
   CDlgPlayerControls( CControls &ctrlControls, CWnd* pParent = NULL);   // standard constructor
   void ActivatePressKey( char *pFirstOrSecond);
+  // a key being bound: the engine's input has the edit, polled by the timer
+  CEdEngineInput *m_pPressKeyInput = NULL;
+  wxTimer m_tmPressKey;
+  CTString m_strPressKeyFor;
+  void PollPressKey(void);
+  void StopPressKey(void);
   void FillActionsList(void);
   void FillAxisList(void);
   void SetFirstAndSecondButtonNames(void);

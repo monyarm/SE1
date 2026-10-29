@@ -100,6 +100,15 @@ public:
   void EnableInput(HWND hWnd);
   // Disable input
   void DisableInput(void);
+  // An embedding host (the editors' views) feeds the input instead of SDL: while it
+  // is on, EnableInput and GetInput leave SDL's keyboard and mouse alone and use what
+  // the host reports. Keys are SDL keycodes (as the key table has them); buttons are
+  // SDL's (1 left, 2 middle, 3 right).
+  void SetHostInput(BOOL bOn);
+  void HostKey(SLONG slSDLKey, BOOL bDown);
+  void HostMouseButton(INDEX iButton, BOOL bDown);
+  void HostMouseMotion(SLONG slDX, SLONG slDY);
+  void HostMouseWheel(INDEX iNotches);
   // enable/disable joystick polling (it can be slow to poll if user doesn't realy use the joystick)
   void SetJoyPolling(BOOL bPoll);
   // Test input activity

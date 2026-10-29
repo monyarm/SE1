@@ -34,7 +34,7 @@ public:
 
   BOOL OnIdle(LONG lCount);
 
-  CViewTexture m_wndViewTexture;
+  CViewTexture *m_pwndViewTexture = NULL;
   CUpdateableRT m_udTextureData;
 
 // Dialog Data

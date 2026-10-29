@@ -560,7 +560,7 @@ public:
   CWorldEditorDoc *GetDocument();
   // gets name for given virtual tree node
   CTString GetNameForVirtualTreeNode( CVirtualTreeNode *pvtnNode);
-  void DisplayHelp(const CTFileName &fnHlk, UINT uCommand, DWORD dwData);
+  void DisplayHelp(const CTFileName &fnHlk, UINT uCommand = 0, DWORD dwData = 0);
   void ApplyTerrainEditing(CCastRay &crRayHit);
   
   // asks to save each modified document; FALSE when cancelled
@@ -568,6 +568,7 @@ public:
 
   // CEdApp
   const char *EdName(void) override { return "WorldEditor"; }
+  const char *EdGameID(void) override { return "SeriousEditor"; }
   bool EdInit(void) override;
   void EdExit(void) override;
   int EdSelfTest(void) override;
@@ -684,6 +685,13 @@ inline void CValuesForPrimitive::CorrectInvalidValues(void)
 
 /////////////////////////////////////////////////////////////////////////////
 #define theApp (*(CWorldEditorApp *)wxTheApp)
+#define AfxGetApp() (&theApp)
+// a cursor of the WorldEditor's resources, by its old name (res/png/<IDC_...>.png)
+wxCursor WedCursor(const char *strIDC);
+// an icon of the WorldEditor's resources, by its old name (res/png/<IDR_ICON_...>.png)
+wxBitmap WedIcon(const char *strIDR);
+// the virtual directories' icons: NO_OF_ICONS, then as many for a selected one
+wxVector<wxBitmapBundle> WedDirectoryIcons(void);
 
 #include "CtrlEnumCombo.h"
 #include "CtrlEditString.h"

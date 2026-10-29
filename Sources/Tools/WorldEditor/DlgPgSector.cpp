@@ -29,7 +29,7 @@ CDlgPgSector::CDlgPgSector() : CEdPropertyPage("IDD_PG_SECTOR")
 	m_radioInclude = -1;
   
   if( 
-    CTString( CStringA(theApp.GetProfileString("World editor", "Color browsing mode (info)"))) ==
+    CTString( CStringA(theApp.GetProfileString("World editor", "Color browsing mode (info)", ""))) ==
     CTString("RGB"))
   {
 	  m_iBrowseModeRadio = 0;
@@ -353,7 +353,7 @@ BOOL CDlgPgSector::OnIdle(LONG lCount)
   {
     // view the color change
     UpdateData(TRUE);
-    GetDlgItem( ID_SECTOR_COLOR)->Invalidate();
+    GetDlgItem( ID_SECTOR_COLOR)->Refresh( false);
     // set new sector color
     m_colLastSectorAmbientColor = colSectorAmbientColor;
     m_bLastSectorAmbientColorMixed = FALSE;
@@ -370,7 +370,6 @@ BOOL CDlgPgSector::OnIdle(LONG lCount)
 
 void CDlgPgSector::OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar) 
 {
-	CPropertyPage::OnHScroll(nSBCode, nPos, pScrollBar);
   UpdateData( TRUE);
   m_colLastSectorAmbientColor = m_SectorAmbientColor.GetColor();
   m_bLastSectorAmbientColorMixed = FALSE;
@@ -417,7 +416,7 @@ BOOL CDlgPgSector::PreTranslateMessage(MSG* pMsg)
     // the message is handled
     return TRUE;
   }
-	return CPropertyPage::PreTranslateMessage(pMsg);
+	return FALSE;
 }
 
 

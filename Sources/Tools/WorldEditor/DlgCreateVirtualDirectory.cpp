@@ -63,7 +63,7 @@ void CDlgCreateVirtualDirectory::DoDataExchange(CDataExchange* pDX)
 
 
 ED_BEGIN_COMMANDS(CDlgCreateVirtualDirectory)
-	// ED_WM ON_NOTIFY(NM_DBLCLK, IDC_DIRECTORY_ICON_LIST, OnDblclkDirectoryIconList)
+	ED_NOTIFY(IDC_DIRECTORY_ICON_LIST, OnDblclkDirectoryIconList, wxEVT_LIST_ITEM_ACTIVATED)
 ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
@@ -73,8 +73,7 @@ BOOL CDlgCreateVirtualDirectory::OnInitDialog()
 {
   SetWindowText( CString(m_strTitle));
 
-  m_IconsImageList.Create( IDB_DIRECTORY_ICONS, 16, 1, CLR_NONE);
-  m_DirectoryIconsList.SetImageList( &m_IconsImageList, LVSIL_SMALL);
+  m_DirectoryIconsList.SetImages( WedDirectoryIcons());
 
   for( INDEX i=0; i<NO_OF_ICONS; i++)
   {

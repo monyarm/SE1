@@ -101,14 +101,13 @@ BOOL CEditMipSwitchDistance::PreTranslateMessage(MSG* pMsg)
     }
     else
     {
-      TranslateMessage(pMsg);
-      SendMessage( WM_KEYDOWN, pMsg->wParam, pMsg->lParam);
+      return FALSE;
     }
 
     return TRUE;
   }
 	
-	return CEdit::PreTranslateMessage(pMsg);
+	return FALSE;
 }
 
 BOOL CEditMipSwitchDistance::OnIdle(LONG lCount)

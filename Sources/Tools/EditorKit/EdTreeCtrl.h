@@ -2,6 +2,7 @@
 #define SE_INCL_EDTREECTRL_H
 
 #include "EditorKit.h"
+#include "EdWindowCalls.h"
 #include <wx/treectrl.h>
 
 // A tree with the calls the MFC editors made on their CTreeCtrl, on wx's tree. It can
@@ -26,6 +27,8 @@ typedef wxTreeItemId HTREEITEM;
 class CEdTreeCtrl : public wxTreeCtrl {
 public:
   CEdTreeCtrl(wxWindow *pwndParent, wxWindowID id = wxID_ANY, long lStyle = wxTR_HAS_BUTTONS|wxTR_LINES_AT_ROOT);
+  ED_MFC_WINDOW_CALLS()
+  ED_MFC_CLIENT_RECT()
 
   // a new last child of hParent (a top-level item for TVI_ROOT), with its icon
   HTREEITEM InsertItem(const char *strText, int iImage, HTREEITEM hParent);

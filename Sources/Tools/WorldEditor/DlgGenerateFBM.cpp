@@ -98,7 +98,6 @@ void CDlgGenerateFBM::DoDataExchange(CDataExchange* pDX)
 
 
 ED_BEGIN_COMMANDS(CDlgGenerateFBM)
-	// ED_WM ON_WM_PAINT()
 	ED_COMMAND(IDC_FBM_RANDOMIZE, OnFbmRandomize)
 	ED_TEXT_CHANGE(IDC_FBM_HIGH_FREQUENCY_STEP, OnChangeFbmHighFrequencyStep)
 	ED_TEXT_CHANGE(IDC_FBM_MAX_ALTITUDE, OnChangeFbmMaxAltitude)
@@ -161,29 +160,10 @@ BOOL CreateFBMTexture(PIX pixW, PIX pixH, CTFileName fnFBMFile)
 }
 
 
-void CDlgGenerateFBM::OnPaint() 
+void CDlgGenerateFBM::RenderPreview( CDrawPort *pdp) 
 {
-	CPaintDC dc(this); // device context for painting
-
-  if( !m_bCustomWindowCreated)
-  {
-    // obtain window position
-    CWnd *pwndTexture = GetDlgItem(IDC_FBM_PREVIEW_FRAME);
-    ASSERT(pwndTexture!= NULL);
-    CRect rect;
-    pwndTexture->GetWindowRect(&rect);
-    ScreenToClient(&rect);
-    m_wndTexture.Create( NULL, NULL, WS_BORDER|WS_VISIBLE, rect, this, IDW_FBM_PREVIEW);
-    // mark that custom window is created
-    m_bCustomWindowCreated = TRUE;
-  }
-
-  // ******** Render preview texture
-  if (m_pdp==NULL)
-  {
-    _pGfx->CreateWindowCanvas( m_wndTexture.m_hWnd, &m_pvp, &m_pdp);
-  }
-  if( (m_pdp!=NULL) && (m_pdp->Lock()) )
+  // ******** Render preview texture (the canvas has locked its drawport)
+  m_pdp = pdp;
   {
     PIX pixW=256;
     PIX pixH=256;
@@ -204,49 +184,44 @@ void CDlgGenerateFBM::OnPaint()
         (void) strError;
         WarningMessage("Unable to create FBM preview texture!");
       }
-      m_pdp->Unlock();
     }
-  }
-  if (m_pvp!=NULL)
-  {
-    m_pvp->SwapBuffers();
   }
 }
 
 void CDlgGenerateFBM::OnFbmRandomize() 
 {
   RandomizeWhiteNoise();
-  Invalidate(FALSE);
+  if( m_pcanPreview != NULL) m_pcanPreview->Refresh( false);
 }
 
 void CDlgGenerateFBM::OnChangeFbmHighFrequencyStep() 
 {
   UpdateData(TRUE);
-  Invalidate(FALSE);
+  if( m_pcanPreview != NULL) m_pcanPreview->Refresh( false);
 }
 
 void CDlgGenerateFBM::OnChangeFbmMaxAltitude() 
 {
   UpdateData(TRUE);
-  Invalidate(FALSE);
+  if( m_pcanPreview != NULL) m_pcanPreview->Refresh( false);
 }
 
 void CDlgGenerateFBM::OnChangeFbmOctaveAmplitudeDecrease() 
 {
   UpdateData(TRUE);
-  Invalidate(FALSE);
+  if( m_pcanPreview != NULL) m_pcanPreview->Refresh( false);
 }
 
 void CDlgGenerateFBM::OnChangeFbmOctaveStep() 
 {
   UpdateData(TRUE);
-  Invalidate(FALSE);
+  if( m_pcanPreview != NULL) m_pcanPreview->Refresh( false);
 }
 
 void CDlgGenerateFBM::OnChangeFbmOctaves() 
 {
   UpdateData(TRUE);
-  Invalidate(FALSE);
+  if( m_pcanPreview != NULL) m_pcanPreview->Refresh( false);
 }
 
 void CDlgGenerateFBM::OnOK() 
@@ -266,6 +241,8 @@ BOOL CDlgGenerateFBM::OnInitDialog()
 {
 	m_ctrlCtOctavesSpin.SetRange(0,16);
   m_ctrlCtOctavesSpin.SetPos(_iFBMOctaves);
+  // the preview in its placeholder
+  m_pcanPreview = CEdCallbackCanvas::Attach( this, "IDC_FBM_PREVIEW_FRAME", [this]( CDrawPort *pdp) { RenderPreview( pdp); });
 
   return TRUE;
 }
@@ -274,14 +251,14 @@ void CDlgGenerateFBM::OnAddNegativeValues()
 {
   _bFBMAddNegativeValues=!_bFBMAddNegativeValues;
   UpdateData(TRUE);
-  Invalidate(FALSE);
+  if( m_pcanPreview != NULL) m_pcanPreview->Refresh( false);
 }
 
 void CDlgGenerateFBM::OnRandomOffset() 
 {
   _bFBMRandomOffset=!_bFBMRandomOffset;
   UpdateData(TRUE);
-  Invalidate(FALSE);
+  if( m_pcanPreview != NULL) m_pcanPreview->Refresh( false);
 }
 
 

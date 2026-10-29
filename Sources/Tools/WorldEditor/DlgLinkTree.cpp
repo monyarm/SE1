@@ -54,8 +54,7 @@ void CDlgLinkTree::DoDataExchange(CDataExchange* pDX)
 
 
 ED_BEGIN_COMMANDS(CDlgLinkTree)
-	// ED_WM ON_NOTIFY(NM_DBLCLK, IDC_LINK_TREE, OnDblclkLinkTree)
-	// ED_WM ON_WM_RBUTTONDOWN()
+	ED_NOTIFY(IDC_LINK_TREE, OnDblclkLinkTree, wxEVT_TREE_ITEM_ACTIVATED)
 	ED_COMMAND(ID_LT_CONTRACT_ALL, OnLtContractAll)
 	ED_COMMAND(ID_LT_CONTRACT_BRANCH, OnLtContractBranch)
 	ED_COMMAND(ID_LT_EXPAND_ALL, OnLtExpandAll)
@@ -66,8 +65,6 @@ ED_BEGIN_COMMANDS(CDlgLinkTree)
 	ED_COMMAND(IDC_LT_NAME, OnLtName)
 	ED_COMMAND(IDC_LT_PROPERTY, OnLtProperty)
 	ED_COMMAND(IDC_LT_WHO, OnLtWho)
-	// ED_WM ON_WM_LBUTTONDOWN()
-	// ED_WM ON_WM_MOUSEMOVE()
 ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
@@ -76,6 +73,7 @@ ED_END_COMMANDS()
 CDynamicContainer<CEntity> _penAdded;
 BOOL CDlgLinkTree::OnInitDialog() 
 {
+  BindTreeMouse();
   InitializeTree();
 	return TRUE;
 }
@@ -100,14 +98,15 @@ void CDlgLinkTree::InitializeTree(void)
 
   // get dlg wnd - tree ctrl wnd before resizing
   CRect rectdlg, recttree;
-  GetClientRect(recttree);
-  GetWindowRect(rectdlg);
+  GetClientRect(&recttree);
+  GetWindowRect(&rectdlg);
   PIX dW=rectdlg.Width()-recttree.Width();
   PIX dH=rectdlg.Height()-recttree.Height();
 #define PIX_FLAG_LINE PIX(18)
   // get screen size
-  int iScrW = ::GetSystemMetrics(SM_CXSCREEN);	// screen size
-	int iScrH = ::GetSystemMetrics(SM_CYSCREEN) - 32;
+  const wxRect rectScreen = CEdPopupCanvas::ScreenArea( theApp.m_pMainWnd);
+  int iScrW = rectScreen.GetRight();	// screen size
+	int iScrH = rectScreen.GetBottom();
 
   // expand all nodes
   HTREEITEM pRootItem = m_ctrTree->GetFirstRootItem();
@@ -150,7 +149,7 @@ void CDlgLinkTree::InitializeTree(void)
   rectFlag.bottom=newTreePos.bottom+PIX_FLAG_LINE;\
   rectFlag.left=no*32;\
   rectFlag.right=(no+1)*32;\
-  GetDlgItem(id)->MoveWindow(rectFlag);
+  EdCtl(EdGetDlgItem(#id)).MoveWindow(rectFlag);
   
   CRect rectFlag;
   MOVE_FLAG(IDC_LT_CLASS, 0);
@@ -165,9 +164,8 @@ void CDlgLinkTree::AddEntityPtrsRecursiv(CEntity *pen, HTREEITEM hParent, CTStri
   if( _penAdded.IsMember( pen)) return;
   // Insert entity's ptrs into directory tree
   HTREEITEM InsertedEntity;
-  InsertedEntity = m_ctrTree->InsertItem( 0, "", 0, 0,
-    TVIS_SELECTED, TVIF_STATE, 0, hParent, 0);
-  m_ctrTree->SetItemData( InsertedEntity, (DWORD_PTR)(pen));
+  InsertedEntity = m_ctrTree->InsertItem( "", -1, hParent);
+  m_ctrTree->SetData( InsertedEntity, (size_t)(pen));
   CTString strText="";
   if( m_bClass)
   {
@@ -253,9 +251,12 @@ void CDlgLinkTree::AddEntityPtrsRecursiv(CEntity *pen, HTREEITEM hParent, CTStri
 }
 void CDlgLinkTree::CalculateOccupiedSpace(HTREEITEM hItem, CRect &rect)
 {
-  CRect rectThis;
-  m_ctrTree->GetItemRect( hItem, &rectThis, TRUE);
-  rect|=rectThis;
+  wxRect rcThis;
+  if( !m_ctrTree->GetBoundingRect( hItem, rcThis, true)) return;
+  CRect rectThis = rcThis;
+  if( rect.IsRectEmpty()) rect = rectThis;
+  else rect = CRect( Min(rect.left, rectThis.left), Min(rect.top, rectThis.top),
+                     Max(rect.right, rectThis.right), Max(rect.bottom, rectThis.bottom));
   HTREEITEM pNext=m_ctrTree->GetNextItem( hItem, TVGN_NEXTVISIBLE);
   if( pNext!=NULL)
   {
@@ -308,7 +309,7 @@ void CDlgLinkTree::OnDblclkLinkTree(NMHDR* pNMHDR, LRESULT* pResult)
   {
     CWorldEditorDoc *pDoc = theApp.GetDocument();
     pDoc->m_selEntitySelection.Clear();
-    CEntity *pen=(CEntity *) m_ctrTree->GetItemData(item);
+    CEntity *pen=(CEntity *) m_ctrTree->GetData(item);
     pDoc->m_selEntitySelection.Select( *pen);
     pDoc->m_chSelections.MarkChanged();
     EndDialog( IDOK);
@@ -318,49 +319,29 @@ void CDlgLinkTree::OnDblclkLinkTree(NMHDR* pNMHDR, LRESULT* pResult)
 
 BOOL CDlgLinkTree::PreTranslateMessage(MSG* pMsg) 
 {
-  if( (pMsg->message==WM_KEYDOWN) && ((int)pMsg->wParam==192))
+  // the key under Esc (` on a US keyboard) closes the tree
+  if( (pMsg->message==WM_KEYDOWN) && ((int)pMsg->wParam=='`'))
   {
     EndDialog( IDOK);
-  }
-  /*
-  if( pMsg->message==WM_MOUSEMOVE)
-  {
-    UINT nKeys = pMsg->wParam;
-    PIX xPos = LOWORD(pMsg->lParam);  // horizontal position of cursor 
-    PIX yPos = HIWORD(pMsg->lParam);  // vertical position of cursor 
-    CPoint point=CPoint(xPos, yPos);
-    OnMouseMove(nKeys, point);
     return TRUE;
   }
-  */
-  if( pMsg->message==WM_LBUTTONDOWN)
-  {
-    PIX xPos = LOWORD(pMsg->lParam);  // horizontal position of cursor 
-    PIX yPos = HIWORD(pMsg->lParam);  // vertical position of cursor 
-    CPoint pt=CPoint(xPos, yPos);
-    
-    GetWindowRect(m_rectWndOnMouseDown);
-    m_ptMouseDown=pt;
+	return FALSE;
+}
 
-    UINT nFlags=(int)pMsg->wParam;
-    BOOL bShift = nFlags & MK_SHIFT;
-    BOOL bCtrl = nFlags & MK_CONTROL;
-    if( bShift||bCtrl)
-    {
-      OnLButtonDown((int)pMsg->wParam, pt);
-      return TRUE;
-    }
-  }
-  if( pMsg->message==WM_RBUTTONDOWN)
-  {
-    PIX xPos = LOWORD(pMsg->lParam);  // horizontal position of cursor 
-    PIX yPos = HIWORD(pMsg->lParam);  // vertical position of cursor 
-    CPoint pt=CPoint(xPos, yPos);
-    OnRButtonDown((int)pMsg->wParam, pt);
-    return TRUE;
-  }
-  
-	return CDialog::PreTranslateMessage(pMsg);
+void CDlgLinkTree::BindTreeMouse(void)
+{
+  // shift or ctrl clicks and right clicks on the tree are the dialog's
+  m_ctrTree->Bind( wxEVT_LEFT_DOWN, [this]( wxMouseEvent &ev) {
+    GetWindowRect(&m_rectWndOnMouseDown);
+    m_ptMouseDown=ev.GetPosition();
+    if( ev.ShiftDown() || ev.ControlDown()) OnLButtonDown( EdMouseFlags( ev), ev.GetPosition());
+    else ev.Skip();
+  });
+  m_ctrTree->Bind( wxEVT_RIGHT_DOWN, [this]( wxMouseEvent &ev) { OnRButtonDown( EdMouseFlags( ev), ev.GetPosition()); });
+  m_ctrTree->Bind( wxEVT_KEY_DOWN, [this]( wxKeyEvent &ev) {
+    MSG msg = EdMessageOf( ev);
+    if( !PreTranslateMessage( &msg)) ev.Skip();
+  });
 }
 
 void CDlgLinkTree::OnLButtonDown(UINT nFlags, CPoint point) 
@@ -368,13 +349,12 @@ void CDlgLinkTree::OnLButtonDown(UINT nFlags, CPoint point)
   BOOL bShift = nFlags & MK_SHIFT;
   BOOL bCtrl = nFlags & MK_CONTROL;
 	
-  TVHITTESTINFO testinfo;
-  testinfo.pt=point;
-  HTREEITEM item=m_ctrTree->HitTest( &testinfo);
+  int iFlags=0;
+  HTREEITEM item=m_ctrTree->HitTest( point, iFlags);
   // allow only string clicks
-  if( !(testinfo.flags&TVHT_ONITEMLABEL))
+  if( !(iFlags&wxTREE_HITTEST_ONITEMLABEL))
   {
-    item=NULL;
+    item=HTREEITEM();
   }
   m_HitItem=item;
 
@@ -394,7 +374,6 @@ void CDlgLinkTree::OnLButtonDown(UINT nFlags, CPoint point)
     }
   }
 
-	CDialog::OnLButtonDown(nFlags, point);
 }
 
 void CDlgLinkTree::OnRButtonDown(UINT nFlags, CPoint point) 
@@ -402,13 +381,12 @@ void CDlgLinkTree::OnRButtonDown(UINT nFlags, CPoint point)
   BOOL bShift = nFlags & MK_SHIFT;
   BOOL bCtrl = nFlags & MK_CONTROL;
 
-  TVHITTESTINFO testinfo;
-  testinfo.pt=point;
-  HTREEITEM item=m_ctrTree->HitTest( &testinfo);
+  int iFlags=0;
+  HTREEITEM item=m_ctrTree->HitTest( point, iFlags);
   // allow only string clicks
-  if( !(testinfo.flags&TVHT_ONITEMLABEL))
+  if( !(iFlags&wxTREE_HITTEST_ONITEMLABEL))
   {
-    item=NULL;
+    item=HTREEITEM();
   }
   m_HitItem=item;
 
@@ -430,23 +408,20 @@ void CDlgLinkTree::OnRButtonDown(UINT nFlags, CPoint point)
   }
   if(!bShift&&!bCtrl)
   {
-    CMenu menu;
-    if( menu.LoadMenu(IDR_LINK_TREE_POPUP))
+    wxMenu *pPopup = EdLoadPopupMenu( "IDR_LINK_TREE_POPUP");
+    if( pPopup != NULL)
     {
-      CMenu* pPopup = menu.GetSubMenu(0);
-      if( item==NULL)
+      if( !item.IsOk())
       {
-        pPopup->EnableMenuItem(ID_LT_CONTRACT_BRANCH, MF_DISABLED|MF_GRAYED);
-        pPopup->EnableMenuItem(ID_LT_EXPAND_BRANCH, MF_DISABLED|MF_GRAYED);
-        pPopup->EnableMenuItem(ID_LT_LAST_LEVEL, MF_DISABLED|MF_GRAYED);
-        pPopup->EnableMenuItem(ID_LT_LEAVE_BRANCH, MF_DISABLED|MF_GRAYED);
+        EdEnableMenuItem( pPopup, "ID_LT_CONTRACT_BRANCH", FALSE);
+        EdEnableMenuItem( pPopup, "ID_LT_EXPAND_BRANCH", FALSE);
+        EdEnableMenuItem( pPopup, "ID_LT_LAST_LEVEL", FALSE);
+        EdEnableMenuItem( pPopup, "ID_LT_LEAVE_BRANCH", FALSE);
       }
-      ClientToScreen(&point);
-      pPopup->TrackPopupMenu(TPM_LEFTBUTTON | TPM_RIGHTBUTTON | TPM_LEFTALIGN,
-								   point.x, point.y, this);
+      // (point is the tree's)
+      EdTrackPopupMenu( pPopup, m_ctrTree, point, this);
     }
   }
-	CDialog::OnRButtonDown(nFlags, point);
 }
 
 void CDlgLinkTree::OnLtExpandAll() 
@@ -512,7 +487,7 @@ INDEX CDlgLinkTree::GetItemLevel(HTREEITEM item)
 void CDlgLinkTree::SetNewWindowOrigin(void)
 {
   CRect rectWnd;
-  GetWindowRect(rectWnd);
+  GetWindowRect(&rectWnd);
   m_pt.x=rectWnd.left;
   m_pt.y=rectWnd.top;
 }
@@ -571,5 +546,4 @@ void CDlgLinkTree::OnMouseMove(UINT nFlags, CPoint point)
 
   m_ptLastMouse = point;
 */
-	CDialog::OnMouseMove(nFlags, point);
 }

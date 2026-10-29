@@ -84,7 +84,6 @@ void CDlgPgGlobal::DoDataExchange(CDataExchange* pDX)
 
 
 ED_BEGIN_COMMANDS(CDlgPgGlobal)
-	// ED_WM ON_WM_DROPFILES()
 ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
@@ -96,11 +95,11 @@ BOOL CDlgPgGlobal::OnInitDialog()
   PIX pixTop = 10;
 
   // create window for active default primitive texture
-  m_wndActiveTexture.Create( NULL, NULL, WS_BORDER|WS_VISIBLE,
-    CRect( pixLeft, pixTop, pixLeft+96, pixTop+96), 
-    this, IDW_ACTIVE_TEXTURE);
+  m_pwndActiveTexture = new CActiveTextureWnd( this);
+  m_pwndActiveTexture->SetSize( wxRect( CRect( pixLeft, pixTop, pixLeft+96, pixTop+96)));
+  EdAcceptFiles( m_pwndActiveTexture, [this]( const wxArrayString &astr) { OnDropFiles( astr); });
 
-  DragAcceptFiles();
+  EdAcceptFiles( this, [this]( const wxArrayString &astr) { OnDropFiles( astr); });
   return TRUE;  // return TRUE unless you set the focus to a control
 	              // EXCEPTION: OCX Property Pages should return FALSE
 }
@@ -127,9 +126,9 @@ BOOL CDlgPgGlobal::OnIdle(LONG lCount)
   return TRUE;
 }
 
-void CDlgPgGlobal::OnDropFiles(HDROP hDropInfo) 
+void CDlgPgGlobal::OnDropFiles(const wxArrayString &astrFiles) 
 {
-  INDEX iNoOfFiles = DragQueryFile( hDropInfo, 0xFFFFFFFF, NULL, 0);
+  INDEX iNoOfFiles = astrFiles.size();
   
   if( iNoOfFiles != 1)
   {
@@ -137,12 +136,8 @@ void CDlgPgGlobal::OnDropFiles(HDROP hDropInfo)
     return;
   }
 
-	// buffer for dropped file name
-  char chrFile[ 256];
-  // place dropped file name into buffer
-  DragQueryFileA( hDropInfo, 0, chrFile, 256);
-  // create file name from buffer
-  CTFileName fnDropped = CTString(chrFile);
+  // (game-relative)
+  CTFileName fnDropped = EdCT( astrFiles[0]);
   // if it is not texture, report error
   if( fnDropped.FileExt() != ".tex" )
   {

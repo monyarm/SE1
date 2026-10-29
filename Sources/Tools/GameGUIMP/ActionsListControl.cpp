@@ -32,12 +32,6 @@ CActionsListControl::~CActionsListControl()
 
 
 ED_BEGIN_COMMANDS(CActionsListControl)
-	// ED_WM ON_WM_LBUTTONDOWN()
-	// ED_WM ON_WM_KEYUP()
-	// ED_WM ON_WM_KEYDOWN()
-	// ED_WM ON_WM_SETFOCUS()
-	// ED_WM ON_WM_KILLFOCUS()
-	// ED_WM ON_WM_CONTEXTMENU()
 	ED_COMMAND(ID_BUTTON_ACTION_ADD, OnButtonActionAdd)
 	ED_COMMAND(ID_BUTTON_ACTION_EDIT, OnButtonActionEdit)
 	ED_COMMAND(ID_BUTTON_ACTION_REMOVE, OnButtonActionRemove)
@@ -50,6 +44,8 @@ ED_END_COMMANDS()
 
 void CActionsListControl::OnLButtonDown(UINT nFlags, CPoint point) 
 {
+  // (the list selects the clicked item after this)
+  m_hWnd->CallAfter( [this]() { ((CDlgPlayerControls *)GetParent())->SetFirstAndSecondButtonNames(); });
   // get no of items
   INDEX iButtonsCt = ((CDlgPlayerControls *)GetParent())->m_listButtonActions.GetItemCount();
   // get no of items
@@ -57,8 +53,6 @@ void CActionsListControl::OnLButtonDown(UINT nFlags, CPoint point)
   {
     ((CDlgPlayerControls *)GetParent())->m_listButtonActions.SetItemState( iListItem, 0, LVIS_FOCUSED|LVIS_SELECTED|LVIS_DROPHILITED);
   }
-
-  CEdListCtrl::OnLButtonDown(nFlags, point);
 
   /*
   // select wanted item
@@ -72,14 +66,14 @@ void CActionsListControl::OnLButtonDown(UINT nFlags, CPoint point)
 
 void CActionsListControl::OnKeyUp(UINT nChar, UINT nRepCnt, UINT nFlags) 
 {
-	CEdListCtrl::OnKeyUp(nChar, nRepCnt, nFlags);
 	((CDlgPlayerControls *)GetParent())->SetFirstAndSecondButtonNames();
 }
 
-void CActionsListControl::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags) 
+BOOL CActionsListControl::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags) 
 {
-	CEdListCtrl::OnKeyDown(nChar, nRepCnt, nFlags);
-	((CDlgPlayerControls *)GetParent())->SetFirstAndSecondButtonNames();
+  // after the list has moved its selection
+  m_hWnd->CallAfter( [this]() { ((CDlgPlayerControls *)GetParent())->SetFirstAndSecondButtonNames(); });
+  return FALSE;
 }
 
 
@@ -98,13 +92,10 @@ void CActionsListControl::OnSetFocus(CWnd* pOldWnd)
     // clear hilighted state
     SetItemState( iSelectedAction, 0, LVIS_DROPHILITED);
   }
-
-	CEdListCtrl::OnSetFocus(pOldWnd);
 }
 
 void CActionsListControl::OnKillFocus(CWnd* pNewWnd) 
 {
-	CEdListCtrl::OnKillFocus(pNewWnd);
 
   // get selected action
   INDEX iSelectedAction = GetNextItem( -1, LVNI_SELECTED);
@@ -122,19 +113,21 @@ BOOL CActionsListControl::PreTranslateMessage(MSG* pMsg)
     // don't translate messages
     return TRUE;
   }
-	return CEdListCtrl::PreTranslateMessage(pMsg);
+	return FALSE;
 }
 
-void CActionsListControl::OnContextMenu(CWnd* pWnd, CPoint point) 
+BOOL CActionsListControl::OnContextMenu(CWnd* pWnd, CPoint point) 
 {
-  CMenu menu;
-  if( menu.LoadMenu( IDR_BUTTON_ACTION_POPUP))
-  {
-		CMenu* pPopup = menu.GetSubMenu(0);
-		ASSERT(pPopup != NULL);
-    pPopup->TrackPopupMenu( TPM_LEFTBUTTON | TPM_RIGHTBUTTON | TPM_LEFTALIGN,
-          								  point.x, point.y, this);
+  wxMenu *pPopup = EdLoadPopupMenu( "IDR_BUTTON_ACTION_POPUP");
+  if( pPopup == NULL) return FALSE;
+  // its commands are this list's (ED_COMMAND above)
+  const int iId = m_hWnd->GetPopupMenuSelectionFromUser( *pPopup, m_hWnd->ScreenToClient( point));
+  delete pPopup;
+  if( iId != wxID_NONE) {
+    wxCommandEvent ev( wxEVT_MENU, iId);
+    EdHandle( ev);
   }
+  return TRUE;
 }
 
 

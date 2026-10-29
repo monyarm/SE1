@@ -187,5 +187,5 @@ BOOL CDlgPgPosition::PreTranslateMessage(MSG* pMsg)
     // the message is handled
     return TRUE;
   }
-	return CPropertyPage::PreTranslateMessage(pMsg);
+	return FALSE;
 }

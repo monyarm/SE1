@@ -129,6 +129,7 @@ bool CEdDialog::LoadTemplate(wxWindow *pwndParent)
   if (ed_bLoaded) return true;
   if (pwndParent == NULL) pwndParent = wxTheApp != NULL ? wxTheApp->GetTopWindow() : NULL;
   ed_bLoaded = EdLoadDialog(this, pwndParent, ed_strTemplate);
+  if (ed_bLoaded) m_hWnd = this;
   if (!ed_bLoaded) {
     fprintf(stderr, "no dialog %s\n", ed_strTemplate);
     return false;
@@ -213,6 +214,12 @@ bool CEdPropertyPage::LoadTemplate(wxWindow *pwndParent)
     fprintf(stderr, "no page %s\n", ed_strTemplate);
     return false;
   }
+  m_hWnd = this;
+  Bind(wxEVT_CONTEXT_MENU, [this](wxContextMenuEvent &ev) {
+    wxPoint pt = ev.GetPosition();
+    if (pt == wxDefaultPosition) pt = ClientToScreen(wxPoint(0, 0));
+    OnContextMenu(this, pt);
+  });
   SetName(ed_strTemplate);
   // the template's caption names its tab
   if (const wxXmlNode *pnode = wxXmlResource::Get()->GetResourceNode(ed_strTemplate)) {
@@ -251,4 +258,11 @@ wxWindow *CEdPropertyPage::EdGetDlgItem(const char *strName) const
   wxWindow *pwnd = FindWindow(EdCommandId(strName));
   if (pwnd == NULL) pwnd = FindWindow(wxString(strName) + "_container");
   return pwnd;
+}
+
+BOOL EdUpdateData(wxWindow *pwnd, BOOL bSave)
+{
+  if (CEdDialog *pdlg = dynamic_cast<CEdDialog *>(pwnd)) return pdlg->UpdateData(bSave);
+  if (CEdPropertyPage *ppg = dynamic_cast<CEdPropertyPage *>(pwnd)) return ppg->UpdateData(bSave);
+  return FALSE;
 }

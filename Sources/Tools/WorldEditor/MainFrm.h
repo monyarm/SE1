@@ -45,6 +45,11 @@ public:
   wxStatusBar *sb_psb = NULL;
   void SetPaneText(int iPane, const char *strText, BOOL bUpdate = TRUE);
   CTString GetPaneText(int iPane) const;
+  // an icon in a pane (the editing mode's), kept in place as the bar resizes
+  void SetPaneIcon(int iPane, const wxBitmap &bm);
+private:
+  wxStaticBitmap *sb_pIcon = NULL;
+  int sb_iIconPane = -1;
 };
 
 // The main window: the documents' pages in a notebook, the browser and the entity
@@ -60,12 +65,16 @@ public:
   void RemoveDocumentPage(class CChildFrame *pChild);
   void ActivatePage(class CChildFrame *pChild);
   class CChildFrame *GetActiveFrame(void);
+  // every document's page
+  std::vector<class CChildFrame *> GetFrames(void);
   // the page titles follow their documents' names and modified state
   void UpdatePageTitles(void);
   void RecalcLayout(void) { m_mgr.Update(); }
   BOOL IsBarShown(wxWindow *pwnd);
   void ShowPane(wxWindow *pwnd, BOOL bShow);
   void ToggleBar(wxWindow *pwnd);
+  // the tool at iTool shows image iImage of its bar's strip (<strIDR>_<iImage>.png)
+  void SetToolImage(wxAuiToolBar *ptb, int iTool, const char *strIDR, int iImage);
 
   CWedStatusBar m_wndStatusBar;
 	wxAuiToolBar *m_wndToolBar;
@@ -127,8 +136,11 @@ public:
 // Generated message map functions
 public:
 	void OnVirtualTree();
+	void OnViewPropertyCombo();
+	void OnUpdateViewPropertyCombo(EdCmdUI* pCmdUI);
+	void OnViewBrowser();
+	void OnUpdateViewBrowser(EdCmdUI* pCmdUI);
 	void OnClose();
-	void OnCancelMode();
 	void OnViewInfowindow();
 	void OnUpdateViewInfowindow(EdCmdUI* pCmdUI);
 	void OnViewCsgtools();
@@ -184,6 +196,8 @@ public:
 	void OnLightAnimation();
 	void OnTimer(void);
   wxTimer m_tmStatus;
+  // when it fires, the tooltip of what the mouse is over shows
+  wxTimer m_tmToolTip;
 	void OnHelpFinder();
 	ED_DECLARE_COMMANDS()
 };

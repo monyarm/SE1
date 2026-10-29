@@ -62,7 +62,7 @@ void CDlgTerrainProperties::DoDataExchange(CDataExchange* pDX)
   if(ptrTerrain==NULL) return;
 
   // if dialog is recieving data
-  if( pDX->m_bSaveAndValidate == FALSE && IsWindow(m_ctrlShadowMapSlider))
+  if( pDX->m_bSaveAndValidate == FALSE && IsWindow(m_ctrlShadowMapSlider.m_hWnd))
   {
     m_fTerrainWidth =ptrTerrain->tr_vTerrainSize(1);
     m_fTerrainHeight=ptrTerrain->tr_vTerrainSize(2);

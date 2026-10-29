@@ -29,6 +29,16 @@ public:
   {
     for (wxWindow *pwnd : ed_apwndViews) pwnd->Refresh(false);
   }
+  // MFC's walk over them: pos = GetFirstViewPosition(), then GetNextView(pos) until
+  // it gives NULL
+  void *GetFirstViewPosition(void) const { return ed_apwndViews.empty() ? NULL : (void *)1; }
+  wxWindow *GetNextView(void *&pos) const
+  {
+    const size_t i = (size_t)pos;
+    if (i == 0 || i > ed_apwndViews.size()) { pos = NULL; return NULL; }
+    pos = i < ed_apwndViews.size() ? (void *)(i+1) : NULL;
+    return ed_apwndViews[i-1];
+  }
 
 protected:
   CTFileName ed_fnmPath;

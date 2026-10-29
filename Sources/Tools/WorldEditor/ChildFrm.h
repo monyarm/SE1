@@ -35,6 +35,8 @@ public:
   void SetActiveView(CWorldEditorView *pView) { m_pActiveView = pView; }
   // the page's title follows its document
   void SetWindowText(const char *str);
+  // repaints the views
+  void Invalidate(BOOL bErase = TRUE);
 
 // Attributes
 protected:

@@ -17,6 +17,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 //
 
 #include "StdH.h"
+#include <wx/display.h>
 #include "DlgBrowseByClass.h"
 
 
@@ -338,7 +339,7 @@ CTString GetItemValue(CEntity *pen, INDEX iColumn, INDEX &iFormat)
   return strResult;
 }
 
-int CALLBACK SortEntities(LPARAM lParam1, LPARAM lParam2, LPARAM lParamSort)
+int SortEntities(size_t lParam1, size_t lParam2, size_t lParamSort)
 {
   int iResult = 0;
   CEntity *pen1 = (CEntity *) lParam1;
@@ -406,7 +407,7 @@ void CDlgBrowseByClass::DoDataExchange(CDataExchange* pDX)
   CWorldEditorDoc *pDoc = theApp.GetDocument();
 
   // if dialog is recieving data
-  if( (pDX->m_bSaveAndValidate == FALSE) && (::IsWindow(m_listEntities.m_hWnd)) )
+  if( (pDX->m_bSaveAndValidate == FALSE) && (m_listEntities.m_hWnd != NULL) )
   {
     INDEX ctEntities = m_listEntities.GetItemCount();
     INDEX ctSelectedEntities = m_listEntities.GetSelectedCount();
@@ -456,10 +457,10 @@ void CDlgBrowseByClass::DoDataExchange(CDataExchange* pDX)
 
 
 ED_BEGIN_COMMANDS(CDlgBrowseByClass)
-	// ED_WM ON_NOTIFY(NM_DBLCLK, IDC_ENTITY_LIST, OnDblclkEntityList)
-	// ED_WM ON_NOTIFY(LVN_COLUMNCLICK, IDC_ENTITY_LIST, OnColumnclickEntityList)
-	// ED_WM ON_NOTIFY(NM_RCLICK, IDC_ENTITY_LIST, OnRclickEntityList)
-	// ED_WM ON_NOTIFY(NM_CLICK, IDC_ENTITY_LIST, OnClickEntityList)
+	ED_NOTIFY(IDC_ENTITY_LIST, OnDblclkEntityList, wxEVT_LIST_ITEM_ACTIVATED)
+	ED_NOTIFY(IDC_ENTITY_LIST, OnColumnclickEntityList, wxEVT_LIST_COL_CLICK)
+	ED_NOTIFY(IDC_ENTITY_LIST, OnRclickEntityList, wxEVT_LIST_ITEM_RIGHT_CLICK)
+	ED_NOTIFY(IDC_ENTITY_LIST, OnClickEntityList, wxEVT_LIST_ITEM_SELECTED)
 	ED_COMMAND(ID_REMOVE, OnRemove)
 	ED_COMMAND(ID_LEAVE, OnLeave)
 	ED_COMMAND(ID_SELECT_ALL, OnSelectAll)
@@ -468,7 +469,7 @@ ED_BEGIN_COMMANDS(CDlgBrowseByClass)
 	ED_COMMAND(ID_SELECT_SECTORS, OnSelectSectors)
 	ED_COMMAND(ID_DELETE_BROWSE_BY_CLASS, OnDeleteBrowseByClass)
 	ED_COMMAND(IDC_DISPLAY_VOLUME, OnDisplayVolume)
-	// ED_WM ON_CBN_SELENDOK(IDC_PLUGGINS, OnSelendokPluggins)
+	ED_CONTROL(IDC_PLUGGINS, OnSelendokPluggins, CBN_SELENDOK)
 	ED_COMMAND(IDC_DISPLAY_IMPORTANTS, OnDisplayImportants)
 ED_END_COMMANDS()
 
@@ -486,28 +487,15 @@ ED_END_COMMANDS()
 void CDlgBrowseByClass::AddEntity( CEntity *pen)
 {
   dcEntities.Add( pen);
-  // one item to serve for all entities
-  LV_ITEM itItem;
-  memset(&itItem, 0, sizeof(itItem));
-  // all items will be of text type
-  itItem.mask = LVIF_TEXT;
-
   // add entity
-  wchar_t achrTemp[256];
-  INDEX iEntity = m_listEntities.GetItemCount();
-  itItem.iSubItem = COLUMN_CLASS;
-  itItem.pszText = achrTemp;
-  itItem.iItem = m_listEntities.InsertItem( &itItem);
-  m_listEntities.SetItemData( itItem.iItem, (DWORD_PTR) pen);
+  INDEX iItem = m_listEntities.InsertItem( m_listEntities.GetItemCount(), "");
+  m_listEntities.SetItemData( iItem, (size_t) pen);
 
   for( INDEX iColumn=COLUMN_CLASS; iColumn<COLUMN_PROPERTY_START+_ctProperties; iColumn++)
   {
-    itItem.iSubItem = iColumn;
     INDEX iFormat;
     CTString strValue=::GetItemValue(pen, iColumn, iFormat);
-    swprintf( achrTemp, "%s", CString(strValue));
-    itItem.pszText = achrTemp;
-    m_listEntities.SetItem( &itItem);
+    m_listEntities.SetItemText( iItem, iColumn, strValue);
   }
 }
 
@@ -607,7 +595,7 @@ void CDlgBrowseByClass::InitializeListColumns(void)
   while( m_listEntities.DeleteColumn(0)) {};
   // initialize list headers
   CRect rectListControl;
-  m_listEntities.GetClientRect( rectListControl);
+  m_listEntities.GetClientRect( &rectListControl);
   PIX pixEntityClassName  = rectListControl.Width()*CLASS_PERCENTAGE/100;
   PIX pixInstanceName     = rectListControl.Width()*NAME_PERCENTAGE/100;
   PIX pixDescription      = rectListControl.Width()*DESCRIPTION_PERCENTAGE/100;
@@ -649,8 +637,7 @@ void CDlgBrowseByClass::InitializeListColumns(void)
         CEntityProperty *pepProperty = &pdecDLLClass->dec_aepProperties[iProperty];
         if( pepProperty->ep_strName!=CTString(""))
         {
-          CSize szText=GetDC()->GetTextExtent(pepProperty->ep_strName);
-          PIX pixProperty=szText.cx+8;
+          PIX pixProperty=m_listEntities.m_hWnd->GetTextExtent(EdWx(pepProperty->ep_strName)).x+8;
           m_listEntities.InsertColumn( COLUMN_PROPERTY_START+_ctProperties, CString(pepProperty->ep_strName), LVCFMT_LEFT, pixProperty);
           _ctProperties++;
         }
@@ -661,50 +648,8 @@ void CDlgBrowseByClass::InitializeListColumns(void)
 
 BOOL CDlgBrowseByClass::OnInitDialog() 
 {
-  int iScreenX = ::GetSystemMetrics(SM_CXSCREEN);	// screen size
-	int iScreenY = ::GetSystemMetrics(SM_CYSCREEN) - 32;
-  
-  PIX pixSX = 8;
-  PIX pixSY = 16;
-  
-  PIX pixButtonsY = iScreenY-64;
-  PIX pixButtonSpacing = 16;
-  PIX pixButtonOccupies = (iScreenX-pixSX*2)/9;
-  PIX pixButtonHeight = 24;
-
-  MoveWindow( 0, 0, iScreenX, iScreenY);
-
-  // obtain placement of selected entities text ctrl' window
-  WINDOWPLACEMENT wpl;
-  GetDlgItem( IDC_ENTITIES_IN_VOLUME_T)->GetWindowPlacement( &wpl);
-  CRect rect=wpl.rcNormalPosition;
-
-  PIX pixx=rect.left;
-  PIX pixw=(iScreenX-pixx-pixSX*2)/4;
-  GetDlgItem( IDC_ENTITIES_IN_VOLUME_T)->MoveWindow(pixx, rect.top, pixw, rect.bottom);
-  GetDlgItem( IDC_DISPLAY_VOLUME)->MoveWindow(pixx+pixw*1, rect.top, pixw, rect.bottom);
-  GetDlgItem( IDC_DISPLAY_IMPORTANTS)->MoveWindow(pixx+pixw*2, rect.top, pixw, rect.bottom);
-  GetDlgItem( IDC_PLUGGINS_T)->MoveWindow(pixx+pixw*3, rect.top, pixw/4, rect.bottom);
-  GetDlgItem( IDC_PLUGGINS)->MoveWindow(pixx+pixw*3+pixw/4, rect.top-4, pixw*3/4, rect.bottom-4);
-  
-  pixSY+=24;
-  
-  m_listEntities.MoveWindow(pixSX, pixSY, iScreenX-pixSX*2, (pixButtonsY-16)-pixSY);
-
-#define MOVE_BUTTON( id, button_collumn)\
-  GetDlgItem( id)->MoveWindow( \
-  iScreenX-pixButtonOccupies*button_collumn, pixButtonsY,\
-  pixButtonOccupies-pixButtonSpacing, pixButtonHeight);
-  
-  MOVE_BUTTON( ID_DELETE_BROWSE_BY_CLASS, 9);
-  MOVE_BUTTON( ID_REMOVE, 8);
-  MOVE_BUTTON( ID_LEAVE, 7);
-  MOVE_BUTTON( ID_SELECT_ALL, 6);
-  MOVE_BUTTON( ID_FEED_VOLUME, 5);
-  MOVE_BUTTON( ID_REVERT, 4);
-  MOVE_BUTTON( ID_SELECT_SECTORS, 3);
-  MOVE_BUTTON( IDOK, 2);
-  MOVE_BUTTON( IDCANCEL, 1);
+  // the dialog fills the screen (its sizers lay the controls out)
+  SetSize( wxDisplay( theApp.m_pMainWnd).GetClientArea());
 
   FillListWithEntities();
   InitializePluggins();
@@ -713,14 +658,12 @@ BOOL CDlgBrowseByClass::OnInitDialog()
 
 void CDlgBrowseByClass::OnDblclkEntityList(NMHDR* pNMHDR, LRESULT* pResult) 
 {
-  CRect rcItem;
-  POINT ptMouse;
+  CPoint ptMouse;
   GetCursorPos( &ptMouse); 
   m_listEntities.ScreenToClient( &ptMouse);
   
-  LVHITTESTINFO htInfo;
-  htInfo.pt = ptMouse;
-  m_listEntities.SubItemHitTest( &htInfo);
+  struct { int iItem, iSubItem; } htInfo;
+  htInfo.iItem = m_listEntities.SubItemHitTest( ptMouse, &htInfo.iSubItem);
   if( htInfo.iItem != -1)
   {
     m_listEntities.SetItemState( htInfo.iItem, LVIS_SELECTED, LVIS_SELECTED);
@@ -757,9 +700,7 @@ void CDlgBrowseByClass::OnColumnclickEntityList(NMHDR* pNMHDR, LRESULT* pResult)
         FLOAT3D vCurrentOrigin = penEntity->GetPlacement().pl_PositionVector;
         FLOAT3D fDistance = vSelectedOrigin-vCurrentOrigin;
         
-        char achrNumber[16];
-        itoa( (int)fDistance.Length(), achrNumber, 10);
-        m_listEntities.SetItemText( iItem, COLUMN_DISTANCE, CString(achrNumber));
+        m_listEntities.SetItemText( iItem, COLUMN_DISTANCE, CTString(0, "%d", (int)fDistance.Length()));
       }
     }
     else
@@ -781,14 +722,12 @@ void CDlgBrowseByClass::OnRclickEntityList(NMHDR* pNMHDR, LRESULT* pResult)
 
 	*pResult = 0;
   
-  CRect rcItem;
-  POINT ptMouse;
+  CPoint ptMouse;
   GetCursorPos( &ptMouse); 
   m_listEntities.ScreenToClient( &ptMouse);
   
-  LVHITTESTINFO htInfo;
-  htInfo.pt = ptMouse;
-  m_listEntities.SubItemHitTest( &htInfo);
+  struct { int iItem, iSubItem; } htInfo;
+  htInfo.iItem = m_listEntities.SubItemHitTest( ptMouse, &htInfo.iSubItem);
   if( htInfo.iItem != -1)
   {
     CString strText = m_listEntities.GetItemText( htInfo.iItem, htInfo.iSubItem);
@@ -817,14 +756,12 @@ void CDlgBrowseByClass::OnRclickEntityList(NMHDR* pNMHDR, LRESULT* pResult)
 
 void CDlgBrowseByClass::OnClickEntityList(NMHDR* pNMHDR, LRESULT* pResult) 
 {
-  CRect rcItem;
-  POINT ptMouse;
+  CPoint ptMouse;
   GetCursorPos( &ptMouse); 
   m_listEntities.ScreenToClient( &ptMouse);
   
-  LVHITTESTINFO htInfo;
-  htInfo.pt = ptMouse;
-  m_listEntities.SubItemHitTest( &htInfo);
+  struct { int iItem, iSubItem; } htInfo;
+  htInfo.iItem = m_listEntities.SubItemHitTest( ptMouse, &htInfo.iSubItem);
   if( htInfo.iItem != -1)
   {
     m_listEntities.SetItemState( htInfo.iItem, LVIS_SELECTED, LVIS_SELECTED);
@@ -953,7 +890,7 @@ BOOL CDlgBrowseByClass::PreTranslateMessage(MSG* pMsg)
   {
     OnSelectAll();
   }
-	return CDialog::PreTranslateMessage(pMsg);
+	return FALSE;
 }
 
 void CDlgBrowseByClass::OnDeleteBrowseByClass() 

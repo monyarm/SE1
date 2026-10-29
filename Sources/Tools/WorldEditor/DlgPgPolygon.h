@@ -65,7 +65,7 @@ protected:
 	void OnDropdownFrictionCombo();
 	void OnSelchangeMirrorCombo();
 	void OnDropdownMirrorCombo();
-	void OnContextMenu(CWnd* pWnd, CPoint point);
+	void OnContextMenu(CWnd* pWnd, CPoint point) override;
 	ED_DECLARE_COMMANDS()
 
 };

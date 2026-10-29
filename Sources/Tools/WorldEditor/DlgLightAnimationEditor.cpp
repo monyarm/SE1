@@ -81,14 +81,14 @@ CDlgLightAnimationEditor::CDlgLightAnimationEditor(CWnd* pParent /*=NULL*/)
   }
 
   // set animation data
-  m_wndTestAnimation.m_aoAnimObject.SetData( m_padAnimData);
+  m_pwndTestAnimation->m_aoAnimObject.SetData( m_padAnimData);
   m_bChanged = FALSE;
 }
 
 CDlgLightAnimationEditor::~CDlgLightAnimationEditor()
 {
   theApp.WriteProfileString("World editor", "Last edited light animation", CString(m_padAnimData->GetName()));
-  m_wndTestAnimation.m_aoAnimObject.SetData( NULL);
+  m_pwndTestAnimation->m_aoAnimObject.SetData( NULL);
   _pAnimStock->Release( m_padAnimData);
 }
 
@@ -116,7 +116,6 @@ void CDlgLightAnimationEditor::DoDataExchange(CDataExchange* pDX)
 
 
 ED_BEGIN_COMMANDS(CDlgLightAnimationEditor)
-	// ED_WM ON_WM_PAINT()
 	ED_COMMAND(IDC_DELETE_MARKER, OnDeleteMarker)
 	ED_TEXT_CHANGE(IDC_LIGHT_ANIMATION_FRAMES, OnChangeLightAnimationFrames)
 	ED_SELCHANGE(IDC_LIGHT_ANIMATION_NAME_COMBO, OnSelchangeLightAnimationNameCombo)
@@ -154,7 +153,7 @@ void CDlgLightAnimationEditor::InitializeData(void)
   INDEX iLightAnimation = m_LightAnimationCombo.GetCurSel();
   if( iLightAnimation != CB_ERR)
   {
-    m_wndTestAnimation.m_aoAnimObject.StartAnim( iLightAnimation);
+    m_pwndTestAnimation->m_aoAnimObject.StartAnim( iLightAnimation);
     // obtain information about animation
     CAnimInfo aiInfo;
     m_padAnimData->GetAnimInfo(iLightAnimation, aiInfo);
@@ -165,15 +164,15 @@ void CDlgLightAnimationEditor::InitializeData(void)
 
     // set current frame text
     char achrFrame[ 64];
-    sprintf( achrFrame, "Frame: %d", m_wndAnimationFrames.m_iSelectedFrame);
+    sprintf( achrFrame, "Frame: %d", m_pwndAnimationFrames->m_iSelectedFrame);
     m_strCurrentFrame = achrFrame;
     // redraw frames
-    if( IsWindow(m_wndAnimationFrames.m_hWnd))
+    if( m_pwndAnimationFrames != NULL)
     {
       // enable/disable delete key-frame button
       EdCtl(GetDlgItem(IDC_DELETE_MARKER)).EnableWindow(
-        m_wndAnimationFrames.IsSelectedFrameKeyFrame() );
-      m_wndAnimationFrames.Invalidate( FALSE);
+        m_pwndAnimationFrames->IsSelectedFrameKeyFrame() );
+      m_pwndAnimationFrames->Invalidate( FALSE);
     }
   }
 }
@@ -310,48 +309,23 @@ void CDlgLightAnimationEditor::SpreadFrames(void)
   // delete allocated array
   delete piFrames;
   // redraw frames
-  if( IsWindow(m_wndAnimationFrames.m_hWnd))
+  if( m_pwndAnimationFrames != NULL)
   {
-    m_wndAnimationFrames.Invalidate( FALSE);
+    m_pwndAnimationFrames->Invalidate( FALSE);
   }
 }
-void CDlgLightAnimationEditor::OnPaint()
-{
-  {
-  CPaintDC dc(this); // device context for painting
-  }
 
-  if( !m_bCustomWindowsCreated)
-  {
-    // ---------------- Create custom window that will hold graphical representation of frames
-    // obtain frames area window
-    CWnd *pWndFramesArea = GetDlgItem(IDC_FRAMES_AREA);
-    ASSERT(pWndFramesArea != NULL);
-    // obtain frames area frame control's rectangle
-    CRect rectFramesArea;
-    pWndFramesArea->GetWindowRect(&rectFramesArea);
-    ScreenToClient(&rectFramesArea);
-    // create window for area to contain frames
-    m_wndAnimationFrames.Create( NULL, NULL, WS_BORDER|WS_VISIBLE, rectFramesArea,
-                                 this, IDW_ANIMATION_FRAMES);
-    m_wndAnimationFrames.SetParentDlg( this);
-    // ---------------- Create custom window that show how light animation looks like
-    CWnd *pWndTestArea = GetDlgItem(IDC_TEST_AREA);
-    ASSERT(pWndTestArea != NULL);
-    CRect rectTestArea;
-    pWndTestArea->GetWindowRect(&rectTestArea);
-    ScreenToClient(&rectTestArea);
-    // create window for for animation testing
-    m_wndTestAnimation.Create( NULL, NULL, WS_BORDER|WS_VISIBLE, rectTestArea,
-                               this, IDW_ANIMATION_FRAMES);
-    m_wndTestAnimation.SetParentDlg( this);
-    // mark that custom windows are created
-    m_bCustomWindowsCreated = TRUE;
-  }
-}
 
 BOOL CDlgLightAnimationEditor::OnInitDialog()
 {
+  // the frames and the test windows in their placeholders
+  m_pwndAnimationFrames = new CWndAnimationFrames( this);
+  EdReplaceControl( GetDlgItem( IDC_FRAMES_AREA), m_pwndAnimationFrames);
+  m_pwndAnimationFrames->SetParentDlg( this);
+  m_pwndTestAnimation = new CWndTestAnimation( this);
+  EdReplaceControl( GetDlgItem( IDC_TEST_AREA), m_pwndTestAnimation);
+  m_pwndTestAnimation->SetParentDlg( this);
+  m_bCustomWindowsCreated = TRUE;
   // initialize light animation combo
   InitLightAnimationCombo();
   m_LightAnimationCombo.SetCurSel(0);
@@ -364,7 +338,7 @@ BOOL CDlgLightAnimationEditor::OnInitDialog()
 void CDlgLightAnimationEditor::OnDeleteMarker()
 {
   // delete selected frame
-  m_wndAnimationFrames.DeleteSelectedFrame();
+  m_pwndAnimationFrames->DeleteSelectedFrame();
 }
 
 void CDlgLightAnimationEditor::OnChangeLightAnimationFrames()
@@ -373,8 +347,8 @@ void CDlgLightAnimationEditor::OnChangeLightAnimationFrames()
   if( IsWindow(m_LightAnimationCombo.m_hWnd))
   {
     // reset starting and selected frames
-    m_wndAnimationFrames.m_iStartingFrame = 0;
-    m_wndAnimationFrames.m_iSelectedFrame = 0;
+    m_pwndAnimationFrames->m_iStartingFrame = 0;
+    m_pwndAnimationFrames->m_iSelectedFrame = 0;
     UpdateData( TRUE);
   }
 }
@@ -384,7 +358,6 @@ void CDlgLightAnimationEditor::InitLightAnimationCombo(void)
   // clear combo box
   m_LightAnimationCombo.ResetContent();
   // limit animation lenght
-  m_LightAnimationCombo.LimitText(NAME_SIZE);
   // initialize light animations combo box
   for(INDEX iAnimation=0;iAnimation<m_padAnimData->GetAnimsCt(); iAnimation++)
   {
@@ -398,29 +371,29 @@ void CDlgLightAnimationEditor::InitLightAnimationCombo(void)
 
 void CDlgLightAnimationEditor::OnScrollLeft()
 {
-	m_wndAnimationFrames.ScrollLeft();
+	m_pwndAnimationFrames->ScrollLeft();
 }
 
 void CDlgLightAnimationEditor::OnScrollRight()
 {
-	m_wndAnimationFrames.ScrollRight();
+	m_pwndAnimationFrames->ScrollRight();
 }
 
 void CDlgLightAnimationEditor::OnScrollPgLeft()
 {
-	m_wndAnimationFrames.ScrollPgLeft();
+	m_pwndAnimationFrames->ScrollPgLeft();
 }
 
 void CDlgLightAnimationEditor::OnScrollPgRight()
 {
-	m_wndAnimationFrames.ScrollPgRight();
+	m_pwndAnimationFrames->ScrollPgRight();
 }
 
 void CDlgLightAnimationEditor::OnSelchangeLightAnimationNameCombo()
 {
   // reset starting and selected frames
-  m_wndAnimationFrames.m_iStartingFrame = 0;
-  m_wndAnimationFrames.m_iSelectedFrame = 0;
+  m_pwndAnimationFrames->m_iStartingFrame = 0;
+  m_pwndAnimationFrames->m_iSelectedFrame = 0;
   UpdateData( FALSE);
 }
 
@@ -450,8 +423,8 @@ void CDlgLightAnimationEditor::OnAddAnimation()
   InitLightAnimationCombo();
   m_LightAnimationCombo.SetCurSel(m_padAnimData->GetAnimsCt()-1);
   // reset starting and selected frames
-  m_wndAnimationFrames.m_iStartingFrame = 0;
-  m_wndAnimationFrames.m_iSelectedFrame = 0;
+  m_pwndAnimationFrames->m_iStartingFrame = 0;
+  m_pwndAnimationFrames->m_iSelectedFrame = 0;
   UpdateData( FALSE);
 }
 
@@ -494,7 +467,7 @@ void CDlgLightAnimationEditor::OnLoadAnimation()
   // initialize light animation combo
   InitLightAnimationCombo();
   // set animation data
-  m_wndTestAnimation.m_aoAnimObject.SetData( m_padAnimData);
+  m_pwndTestAnimation->m_aoAnimObject.SetData( m_padAnimData);
   m_LightAnimationCombo.SetCurSel(0);
   UpdateData( FALSE);
 }
@@ -568,7 +541,6 @@ void CDlgLightAnimationEditor::OnCancel()
 void CDlgLightAnimationEditor::OnClose()
 {
   if( m_bChanged) OnSaveAnimation();
-	CDialog::OnClose();
 }
 
 void CDlgLightAnimationEditor::OnOK()

@@ -23,69 +23,80 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CPropertyComboBar dialog
 
-BOOL CPropertyComboBar::Create( CWnd* pParentWnd, UINT nIDTemplate,
-                                UINT nStyle, UINT nID, BOOL bChange)
+// MFC's SubclassDlgItem: the bar's control takes the class's place
+static void Subclass( CEdCtrl &ctrl, CEdPropertyPage *ppg, const char *strName)
 {
-  if(!CDialogBar::Create(pParentWnd,nIDTemplate,nStyle,nID))
+  if( ctrl.m_hWnd == NULL) ctrl.Attach( ppg->EdGetDlgItem( strName));
+}
+static void Subclass( CEdOwnerDrawButton &button, CEdPropertyPage *ppg, const char *strName)
+{
+  button.Attach( ppg, strName);
+}
+static void Subclass( CEdCtrlEditBoolean &ctrl, CEdPropertyPage *ppg, const char *strName)
+{
+  if( ctrl.m_pCheck == NULL) ctrl.Attach( wxDynamicCast( ppg->EdGetDlgItem( strName), wxCheckBox));
+}
+
+BOOL CPropertyComboBar::Create( wxWindow *pwndParent)
+{
+  if( !LoadTemplate( pwndParent))
   {
     return FALSE;
   }
-
-  m_Size = m_sizeDefault;
   
   // subclass property combo box
-  m_PropertyComboBox.SubclassDlgItem( IDC_PROPERTYCOMBO, this);
+  Subclass( m_PropertyComboBox, this, "IDC_PROPERTYCOMBO");
   // subclass enum combo box
-  m_EditEnumComboBox.SubclassDlgItem( IDC_EDIT_ENUM, this);
+  Subclass( m_EditEnumComboBox, this, "IDC_EDIT_ENUM");
   // subclass edit string control
-  m_EditStringCtrl.SubclassDlgItem( IDC_EDIT_STRING, this);
+  Subclass( m_EditStringCtrl, this, "IDC_EDIT_STRING");
   // subclass edit float control
-  m_EditFloatCtrl.SubclassDlgItem( IDC_EDIT_FLOAT, this);
+  Subclass( m_EditFloatCtrl, this, "IDC_EDIT_FLOAT");
   // for andgle 3D
-  m_EditHeading.SubclassDlgItem( IDC_EDIT_HEADING, this);
-  m_EditPitch.SubclassDlgItem( IDC_EDIT_PITCH, this);
-  m_EditBanking.SubclassDlgItem( IDC_EDIT_BANKING, this);
+  Subclass( m_EditHeading, this, "IDC_EDIT_HEADING");
+  Subclass( m_EditPitch, this, "IDC_EDIT_PITCH");
+  Subclass( m_EditBanking, this, "IDC_EDIT_BANKING");
   // subclass edit BBox control
-  m_XCtrlAxisRadio.SubclassDlgItem( IDC_AXIS_X, this);
-  m_YCtrlAxisRadio.SubclassDlgItem( IDC_AXIS_Y, this);
-  m_ZCtrlAxisRadio.SubclassDlgItem( IDC_AXIS_Z, this);
-  m_EditBBoxMinCtrl.SubclassDlgItem( IDC_EDIT_BBOX_MIN, this);
-  m_EditBBoxMaxCtrl.SubclassDlgItem( IDC_EDIT_BBOX_MAX, this);
+  Subclass( m_XCtrlAxisRadio, this, "IDC_AXIS_X");
+  Subclass( m_YCtrlAxisRadio, this, "IDC_AXIS_Y");
+  Subclass( m_ZCtrlAxisRadio, this, "IDC_AXIS_Z");
+  Subclass( m_EditBBoxMinCtrl, this, "IDC_EDIT_BBOX_MIN");
+  Subclass( m_EditBBoxMaxCtrl, this, "IDC_EDIT_BBOX_MAX");
   // subclass edit index control
-  m_EditIndexCtrl.SubclassDlgItem( IDC_EDIT_INDEX, this);
+  Subclass( m_EditIndexCtrl, this, "IDC_EDIT_INDEX");
   // subclass edit boolean control
-  m_EditBoolCtrl.SubclassDlgItem( IDC_EDIT_BOOL, this);
+  Subclass( m_EditBoolCtrl, this, "IDC_EDIT_BOOL");
   // subclass edit color control
   m_EditColorCtrl.SetPickerType( CColoredButton::PT_MFC);
-  m_EditColorCtrl.SubclassDlgItem( IDC_EDIT_COLOR, this);
+  Subclass( m_EditColorCtrl, this, "IDC_EDIT_COLOR");
 
   // subclass flag field property ctrl
-  m_ctrlEditFlags.SubclassDlgItem( ID_FLAGS_PROPERTY, this);
+  Subclass( m_ctrlEditFlags, this, "ID_FLAGS_PROPERTY");
 
   // subclass browse file control
-  m_BrowseFileCtrl.SubclassDlgItem( IDC_BROWSE_FILE, this);
+  Subclass( m_BrowseFileCtrl, this, "IDC_BROWSE_FILE");
 
   // subclass difficulty spawn flags
-  m_EditEasySpawn.SubclassDlgItem( IDC_EASY, this);
-  m_EditNormalSpawn.SubclassDlgItem( IDC_NORMAL, this);
-  m_EditHardSpawn.SubclassDlgItem( IDC_HARD, this);
-  m_EditExtremeSpawn.SubclassDlgItem( IDC_EXTREME, this);
-  m_EditDifficulty_1.SubclassDlgItem( IDC_DIFFICULTY_1, this);
-  m_EditDifficulty_2.SubclassDlgItem( IDC_DIFFICULTY_2, this);
-  m_EditDifficulty_3.SubclassDlgItem( IDC_DIFFICULTY_3, this);
-  m_EditDifficulty_4.SubclassDlgItem( IDC_DIFFICULTY_4, this);
-  m_EditDifficulty_5.SubclassDlgItem( IDC_DIFFICULTY_5, this);
+  Subclass( m_EditEasySpawn, this, "IDC_EASY");
+  Subclass( m_EditNormalSpawn, this, "IDC_NORMAL");
+  Subclass( m_EditHardSpawn, this, "IDC_HARD");
+  Subclass( m_EditExtremeSpawn, this, "IDC_EXTREME");
+  Subclass( m_EditDifficulty_1, this, "IDC_DIFFICULTY_1");
+  Subclass( m_EditDifficulty_2, this, "IDC_DIFFICULTY_2");
+  Subclass( m_EditDifficulty_3, this, "IDC_DIFFICULTY_3");
+  Subclass( m_EditDifficulty_4, this, "IDC_DIFFICULTY_4");
+  Subclass( m_EditDifficulty_5, this, "IDC_DIFFICULTY_5");
 
   // subclass game mode spawn flags
-  m_EditSingleSpawn.SubclassDlgItem( IDC_SINGLE, this);
-  m_EditCooperativeSpawn.SubclassDlgItem( IDC_COOPERATIVE, this);
-  m_EditDeathMatchSpawn.SubclassDlgItem( IDC_DEATHMATCH, this);
-  m_EditGameMode_1.SubclassDlgItem( IDC_GAME_MODE_1, this);
-  m_EditGameMode_2.SubclassDlgItem( IDC_GAME_MODE_2, this);
-  m_EditGameMode_3.SubclassDlgItem( IDC_GAME_MODE_3, this);
-  m_EditGameMode_4.SubclassDlgItem( IDC_GAME_MODE_4, this);
-  m_EditGameMode_5.SubclassDlgItem( IDC_GAME_MODE_5, this);
-  m_EditGameMode_6.SubclassDlgItem( IDC_GAME_MODE_6, this);
+  Subclass( m_EditSingleSpawn, this, "IDC_SINGLE");
+  Subclass( m_EditCooperativeSpawn, this, "IDC_COOPERATIVE");
+  Subclass( m_EditDeathMatchSpawn, this, "IDC_DEATHMATCH");
+  Subclass( m_EditGameMode_1, this, "IDC_GAME_MODE_1");
+  Subclass( m_EditGameMode_2, this, "IDC_GAME_MODE_2");
+  Subclass( m_EditGameMode_3, this, "IDC_GAME_MODE_3");
+  Subclass( m_EditGameMode_4, this, "IDC_GAME_MODE_4");
+  Subclass( m_EditGameMode_5, this, "IDC_GAME_MODE_5");
+  Subclass( m_EditGameMode_6, this, "IDC_GAME_MODE_6");
 
   // set dialog ptrs to controls
   m_PropertyComboBox.SetDialogPtr( this);
@@ -126,10 +137,13 @@ BOOL CPropertyComboBar::Create( CWnd* pParentWnd, UINT nIDTemplate,
   m_ctrlEditFlags.SetDialogPtr( this);
 
   // set font for properties combo
-  m_PropertyComboBox.SetFont(&theApp.m_Font);
+  m_PropertyComboBox.m_hWnd->SetFont(theApp.m_Font);
   // set font for enum combo
-  m_EditEnumComboBox.SetFont(&theApp.m_Font);
+  m_EditEnumComboBox.m_hWnd->SetFont(theApp.m_Font);
 
+  // the controls are laid out as the bar sizes
+  Bind( wxEVT_SIZE, [this]( wxSizeEvent &ev) { Relayout(); ev.Skip(); });
+  Relayout();
   return TRUE;
 }
 
@@ -148,7 +162,7 @@ ED_END_COMMANDS()
 // CPropertyComboBar message handlers
 
 //--------------------------------------------------------------------------------------------
-void CPropertyComboBar::SelectAxisRadio(CWnd *pwndToSelect)
+void CPropertyComboBar::SelectAxisRadio(CCtrlAxisRadio *pwndToSelect)
 {
   // deselect all three axis radios
   m_XCtrlAxisRadio.SetCheck( 0);
@@ -573,43 +587,14 @@ void CPropertyComboBar::DoDataExchange(CDataExchange* pDX)
     }
   }
 	
-	CDialogBar::DoDataExchange(pDX);
 }
 //--------------------------------------------------------------------------------------------
-CSize CPropertyComboBar::CalcDynamicLayout(int nLength, DWORD nMode)
+void CPropertyComboBar::Relayout(void)
 {
-  CSize csResult;
-  // Return default if it is being docked or floated
-  if ((nMode & LM_VERTDOCK) || (nMode & LM_HORZDOCK))
-  {
-    if (nMode & LM_STRETCH) // if not docked stretch to fit
-    {
-      csResult = CSize((nMode & LM_HORZ) ? 32767 : m_Size.cx,
-                       (nMode & LM_HORZ) ? m_Size.cy : 32767);
-    }
-    else
-    {
-      csResult = m_Size;
-    }
-  }
-  else if (nMode & LM_MRUWIDTH)
-  {
-    csResult = m_Size;
-  }
-  // In all other cases, accept the dynamic length
-  else
-  {
-    if (nMode & LM_LENGTHY)
-    {
-      // Note that we don't change m_Size.cy because we disabled vertical sizing
-      csResult = CSize( m_Size.cx, m_Size.cy = nLength);
-    }
-    else
-    {
-      csResult = CSize( m_Size.cx = nLength, m_Size.cy);
-    }
-  }
-  
+  // the controls across the bar's width (the layout of the old dialog bar, in its pixels)
+  const wxSize szClient = GetClientSize();
+  const CSize csResult( szClient.x, szClient.y);
+  if( csResult.cx <= 0 || m_PropertyComboBox.m_hWnd == NULL) return;
 #define CTRLS_LINE_H 22
 #define CTRLS_RW  40
 #define CTRLS_RH  44
@@ -625,11 +610,11 @@ CSize CPropertyComboBar::CalcDynamicLayout(int nLength, DWORD nMode)
 #define CTRLS_YNTE (CTRLS_YNTS+CTRLS_LINE_H)
 #define CTRLS_BUTTONW 40
   // set entity class text position
-  GetDlgItem( IDC_ENTITY_CLASS)->MoveWindow( CRect( 8, 4, csResult.cx - 8, 4+14));
+  EdCtl(GetDlgItem( IDC_ENTITY_CLASS)).MoveWindow( CRect( 8, 4, csResult.cx - 8, 4+14));
   // set entity name text position
-  GetDlgItem( IDC_ENTITY_NAME)->MoveWindow( CRect( 8, 18, csResult.cx - 8, 18+14));
+  EdCtl(GetDlgItem( IDC_ENTITY_NAME)).MoveWindow( CRect( 8, 18, csResult.cx - 8, 18+14));
   // set entity description text position
-  GetDlgItem( IDC_ENTITY_DESCRIPTION)->MoveWindow( CRect( 8, 32, csResult.cx - 8, 32+14));
+  EdCtl(GetDlgItem( IDC_ENTITY_DESCRIPTION)).MoveWindow( CRect( 8, 32, csResult.cx - 8, 32+14));
   // set property combo size and position
   m_PropertyComboBox.MoveWindow( CRect( 8, 5+CTRLS_RH, csResult.cx - 8, 120+CTRLS_RH));
   // set enum combo size and position
@@ -639,11 +624,11 @@ CSize CPropertyComboBar::CalcDynamicLayout(int nLength, DWORD nMode)
   // set edit float control size and position
   m_EditFloatCtrl.MoveWindow( CRect( csResult.cx/2, CTRLS_YS, csResult.cx - 8, CTRLS_YE));
   // set edit BBox controls size and position
-  GetDlgItem( IDC_AXIS_X)->MoveWindow( CRect( csResult.cx/2-CTRLS_RW*3/2, CTRLS_YRS,
+  EdCtl(GetDlgItem( IDC_AXIS_X)).MoveWindow( CRect( csResult.cx/2-CTRLS_RW*3/2, CTRLS_YRS,
                                               csResult.cx/2-CTRLS_RW/2, CTRLS_YRE));
-  GetDlgItem( IDC_AXIS_Y)->MoveWindow( CRect( csResult.cx/2-CTRLS_RW/2, CTRLS_YRS,
+  EdCtl(GetDlgItem( IDC_AXIS_Y)).MoveWindow( CRect( csResult.cx/2-CTRLS_RW/2, CTRLS_YRS,
                                               csResult.cx/2+CTRLS_RW/2, CTRLS_YRE) );
-  GetDlgItem( IDC_AXIS_Z)->MoveWindow( CRect( csResult.cx/2+CTRLS_RW/2, CTRLS_YRS,
+  EdCtl(GetDlgItem( IDC_AXIS_Z)).MoveWindow( CRect( csResult.cx/2+CTRLS_RW/2, CTRLS_YRS,
                                               csResult.cx/2+CTRLS_RW*3/2, CTRLS_YRE) );
   m_EditBBoxMinCtrl.MoveWindow( CRect( 8, CTRLS_YRE,
                                        csResult.cx/2-8, CTRLS_YRE+CTRLS_LINE_H) );
@@ -654,17 +639,17 @@ CSize CPropertyComboBar::CalcDynamicLayout(int nLength, DWORD nMode)
   // set edit index control size and position
   m_EditIndexCtrl.MoveWindow( CRect( csResult.cx/2, CTRLS_YS, csResult.cx - 8, CTRLS_YE));
   // set float range description message size and position
-  GetDlgItem( IDC_FLOAT_RANGE_T)->MoveWindow( CRect( 8, CTRLS_YTS, csResult.cx/2, CTRLS_YTE));
+  EdCtl(GetDlgItem( IDC_FLOAT_RANGE_T)).MoveWindow( CRect( 8, CTRLS_YTS, csResult.cx/2, CTRLS_YTE));
   // set index range description message size and position
-  GetDlgItem( IDC_INDEX_RANGE_T)->MoveWindow( CRect( 8, CTRLS_YTS, csResult.cx/2, csResult.cy));
+  EdCtl(GetDlgItem( IDC_INDEX_RANGE_T)).MoveWindow( CRect( 8, CTRLS_YTS, csResult.cx/2, csResult.cy));
   // set edit boolean control size and position
   m_EditBoolCtrl.MoveWindow( CRect( 8, CTRLS_YS, csResult.cx - 8, CTRLS_YE));
 
   // set float range description message size and position
-  GetDlgItem( IDC_ANGLE3D_T)->MoveWindow( CRect( 8, CTRLS_YTS+4, csResult.cx/4-4, CTRLS_YTE+4));
-  GetDlgItem( IDC_EDIT_HEADING)->MoveWindow( CRect( csResult.cx/4-4, CTRLS_YTS, csResult.cx/4*2-4, CTRLS_YTE));
-  GetDlgItem( IDC_EDIT_PITCH)->MoveWindow( CRect( csResult.cx/4*2-4, CTRLS_YTS, csResult.cx/4*3-4, CTRLS_YTE));
-  GetDlgItem( IDC_EDIT_BANKING)->MoveWindow( CRect( csResult.cx/4*3-4, CTRLS_YTS, csResult.cx-4, CTRLS_YTE));
+  EdCtl(GetDlgItem( IDC_ANGLE3D_T)).MoveWindow( CRect( 8, CTRLS_YTS+4, csResult.cx/4-4, CTRLS_YTE+4));
+  EdCtl(GetDlgItem( IDC_EDIT_HEADING)).MoveWindow( CRect( csResult.cx/4-4, CTRLS_YTS, csResult.cx/4*2-4, CTRLS_YTE));
+  EdCtl(GetDlgItem( IDC_EDIT_PITCH)).MoveWindow( CRect( csResult.cx/4*2-4, CTRLS_YTS, csResult.cx/4*3-4, CTRLS_YTE));
+  EdCtl(GetDlgItem( IDC_EDIT_BANKING)).MoveWindow( CRect( csResult.cx/4*3-4, CTRLS_YTS, csResult.cx-4, CTRLS_YTE));
   
   // set size and position of color picker
   m_EditColorCtrl.MoveWindow( CRect( 8, CTRLS_YCMRS, 128, CTRLS_YCMRS+(CTRLS_LINE_H*1.25)));
@@ -673,14 +658,13 @@ CSize CPropertyComboBar::CalcDynamicLayout(int nLength, DWORD nMode)
   m_ctrlEditFlags.MoveWindow( CRect( 8, CTRLS_YCMRS+12, csResult.cx-4, CTRLS_YCMRS+(CTRLS_LINE_H*1.0)+12));
 
   // set color description message size and position
-  GetDlgItem( IDC_CHOOSE_COLOR_T)->MoveWindow( CRect( 4, CTRLS_YCSS-4, 16, csResult.cy-4));
+  EdCtl(GetDlgItem( IDC_CHOOSE_COLOR_T)).MoveWindow( CRect( 4, CTRLS_YCSS-4, 16, csResult.cy-4));
   // set browse file button size and position
   m_BrowseFileCtrl.MoveWindow( CRect( csResult.cx-CTRLS_BUTTONW-16, CTRLS_YS, csResult.cx - 24, CTRLS_YE));
-  GetDlgItem( IDC_NO_FILE)->MoveWindow( CRect( csResult.cx-24, CTRLS_YS, csResult.cx - 8, CTRLS_YE));
-  GetDlgItem( IDC_NO_TARGET)->MoveWindow( CRect( 8, CTRLS_YNTS, csResult.cx - 8, CTRLS_YNTE));
+  EdCtl(GetDlgItem( IDC_NO_FILE)).MoveWindow( CRect( csResult.cx-24, CTRLS_YS, csResult.cx - 8, CTRLS_YE));
+  EdCtl(GetDlgItem( IDC_NO_TARGET)).MoveWindow( CRect( 8, CTRLS_YNTS, csResult.cx - 8, CTRLS_YNTE));
   // set browse file description message size and position
-  GetDlgItem( IDC_FILE_NAME_T)->MoveWindow( CRect( 8, CTRLS_YTS, csResult.cx - CTRLS_BUTTONW-16, CTRLS_YTE));
-  return csResult;
+  EdCtl(GetDlgItem( IDC_FILE_NAME_T)).MoveWindow( CRect( 8, CTRLS_YTS, csResult.cx - CTRLS_BUTTONW-16, CTRLS_YTE));
 }
 
 CPropertyID *CPropertyComboBar::GetSelectedProperty()
@@ -1825,7 +1809,6 @@ void CPropertyComboBar::SetIntersectingEntityClassName(void)
 
 void CPropertyComboBar::OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar) 
 {
-	CDialogBar::OnHScroll(nSBCode, nPos, pScrollBar);
   // copy color to selected entities
   SetColorPropertyToEntities( m_EditColorCtrl.GetColor());
 

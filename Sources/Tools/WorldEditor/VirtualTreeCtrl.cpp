@@ -24,9 +24,35 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CVirtualTreeCtrl
 
-CVirtualTreeCtrl::CVirtualTreeCtrl()
+CVirtualTreeCtrl::CVirtualTreeCtrl(wxWindow *pwndParent)
+  : CEdTreeCtrl(pwndParent, wxID_ANY, wxTR_HAS_BUTTONS|wxTR_LINES_AT_ROOT|wxTR_SINGLE)
 {
   m_bIsOpen = FALSE;
+  m_pBrowser = NULL;
+  SetName( "IDC_VIRTUALTREE");
+  // a click opens the tree, a double click closes it on the clicked directory
+  Bind( wxEVT_LEFT_DOWN, [this]( wxMouseEvent &ev) { OnLButtonDown( 0, ev.GetPosition()); ev.Skip(); });
+  Bind( wxEVT_LEFT_DCLICK, [this]( wxMouseEvent &ev) { ev.Skip(); CallAfter( [this]() { OnLButtonDblClk( 0, CPoint()); }); });
+  Bind( wxEVT_CONTEXT_MENU, [this]( wxContextMenuEvent &ev) {
+    wxPoint pt = ev.GetPosition();
+    if( pt == wxDefaultPosition) pt = ClientToScreen( wxPoint( 0, 0));
+    OnContextMenu( pt);
+  });
+  // directories move by dragging them onto another one
+  Bind( wxEVT_TREE_BEGIN_DRAG, [this]( wxTreeEvent &ev) {
+    CVirtualTreeNode *pVTN = (CVirtualTreeNode *)GetData( ev.GetItem());
+    // not the root
+    if( pVTN!=NULL && pVTN->vnt_pvtnParent!=NULL) {
+      m_pvtnDragged = pVTN;
+      ev.Allow();
+    }
+  });
+  Bind( wxEVT_TREE_END_DRAG, [this]( wxTreeEvent &ev) {
+    CVirtualTreeNode *pVTNSrc = m_pvtnDragged;
+    m_pvtnDragged = NULL;
+    if( pVTNSrc == NULL || !ev.GetItem().IsOk()) return;
+    MoveDirectory( pVTNSrc, (CVirtualTreeNode *)GetData( ev.GetItem()));
+  });
 }
 
 CVirtualTreeCtrl::~CVirtualTreeCtrl()
@@ -39,10 +65,6 @@ void CVirtualTreeCtrl::SetBrowserPtr( CBrowser *pBrowser)
 }
 
 ED_BEGIN_COMMANDS(CVirtualTreeCtrl)
-	// ED_WM ON_WM_LBUTTONDBLCLK()
-	// ED_WM ON_WM_KEYDOWN()
-	// ED_WM ON_WM_LBUTTONDOWN()
-	// ED_WM ON_WM_DROPFILES()
 ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
@@ -53,7 +75,7 @@ void CVirtualTreeCtrl::CloseTreeCtrl(void)
 	if( m_bIsOpen)
   {
     m_pBrowser->m_TreeHeight = CLOSED_TREE;
-    m_pBrowser->CalcDynamicLayout(0, LM_HORZDOCK);
+    m_pBrowser->Relayout();
 	  m_bIsOpen = FALSE;
 
     if( GetCount() != 0)
@@ -64,8 +86,6 @@ void CVirtualTreeCtrl::CloseTreeCtrl(void)
       m_pBrowser->OpenSelectedDirectory();
     }
   }
-  // Enable drag/drop open
-	DragAcceptFiles();
 }
 
 void CVirtualTreeCtrl::OpenTreeCtrl(void)
@@ -73,7 +93,7 @@ void CVirtualTreeCtrl::OpenTreeCtrl(void)
 	if( !m_bIsOpen)
   {
     m_pBrowser->m_TreeHeight = OPEN_TREE;
-    m_pBrowser->CalcDynamicLayout(0, LM_HORZDOCK);
+    m_pBrowser->Relayout();
     m_bIsOpen = TRUE;
     if( GetCount() != 0)
     {
@@ -86,36 +106,22 @@ void CVirtualTreeCtrl::OpenTreeCtrl(void)
 
 void CVirtualTreeCtrl::OnLButtonDown(UINT nFlags, CPoint point) 
 {
-  CVirtualTreeNode *pVTN = ItemForCoordinate(point);
-  // if is not null and not root
-  if( pVTN!=NULL && pVTN->vnt_pvtnParent!=NULL)
-  {
-    CTString strAddr;
-    strAddr.PrintF("VTN%d", pVTN);
-    HGLOBAL hglobal = CreateHDrop( strAddr, FALSE);
-    m_DataSource.CacheGlobalData( CF_HDROP, hglobal);
-    m_DataSource.DoDragDrop( DROPEFFECT_COPY);
-  }
-
   OpenTreeCtrl();
-	CTreeCtrl::OnLButtonDown(nFlags, point);
 }
 
 
 CVirtualTreeNode *CVirtualTreeCtrl::ItemForCoordinate(CPoint pt)
 {
-  UINT ulFlags;
-  HTREEITEM pItem=HitTest(pt, &ulFlags);
-  if( pItem==NULL || !(ulFlags&TVHT_ONITEMICON)) return NULL;
-  CVirtualTreeNode *pVTN = (CVirtualTreeNode *)GetItemData( pItem);
-  return pVTN;
+  int iFlags = 0;
+  HTREEITEM pItem=HitTest(pt, iFlags);
+  if( !pItem.IsOk() || !(iFlags&wxTREE_HITTEST_ONITEMICON)) return NULL;
+  return (CVirtualTreeNode *)GetData( pItem);
 }
 
 void CVirtualTreeCtrl::OnLButtonDblClk(UINT nFlags, CPoint point) 
 {
 	CloseTreeCtrl();
 	
-	CTreeCtrl::OnLButtonDblClk(nFlags, point);
 }
 
 void CVirtualTreeCtrl::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags) 
@@ -146,53 +152,24 @@ void CVirtualTreeCtrl::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
   }
   */
 	
-  CTreeCtrl::OnKeyDown(nChar, nRepCnt, nFlags);
 }
 
 void CVirtualTreeCtrl::OnContextMenu( CPoint point) 
 {
-  CMenu menu;
-  if( menu.LoadMenu(IDR_VTREEPOPUP))
-  {
-		CMenu* pPopup = menu.GetSubMenu(0);
-    pPopup->TrackPopupMenu(TPM_LEFTBUTTON | TPM_RIGHTBUTTON | TPM_LEFTALIGN,
-								 point.x, point.y, m_pBrowser);
-  }
+  // the browser runs its commands
+  wxMenu *pPopup = EdLoadPopupMenu( "IDR_VTREEPOPUP");
+  if( pPopup != NULL) EdTrackPopupMenu( pPopup, this, ScreenToClient( point), m_pBrowser);
 }
 
-void CVirtualTreeCtrl::OnDropFiles(HDROP hDropInfo) 
+void CVirtualTreeCtrl::MoveDirectory( CVirtualTreeNode *pVTNSrc, CVirtualTreeNode *pVTNDst)
 {
-	CMainFrame *pMainFrame = theApp.m_pMainWnd;
-  INDEX ctFiles = DragQueryFile( hDropInfo, 0xFFFFFFFF, NULL, 0);
-
-  // get dropped coordinates
-  CPoint point;
-  DragQueryPoint( hDropInfo, &point);
-  
-  CVirtualTreeNode *pVTNDst = ItemForCoordinate(point);
-  if( pVTNDst!=NULL)
-  {
-    for( INDEX i=0; i<ctFiles; i++)
-    {
-	    wchar_t chrFile[ 256];
-      DragQueryFile( hDropInfo, i, chrFile, 256);
-      CTString strAddr = CTString(CStringA(chrFile));
-      if( strAddr != "")
-      {
-        CVirtualTreeNode *pVTNSrc;
-        strAddr.ScanF("VTN%d", &pVTNSrc);
-        if(pVTNSrc==pVTNDst) return;
-        pVTNSrc->MoveToDirectory( pVTNDst);
-        // delete all items
-        DeleteAllItems();
-        m_pBrowser->AddDirectoryRecursiv( &m_pBrowser->m_VirtualTree, TVI_ROOT);   // Fill CTreeCtrl using recursion
-        SortChildren( NULL);
-        SelectItem( (HTREEITEM) pVTNSrc->vtn_Handle);
-        m_pBrowser->m_bVirtualTreeChanged = TRUE;
-        m_pBrowser->OpenSelectedDirectory();
-      }
-    }
-  }
-
-	CTreeCtrl::OnDropFiles(hDropInfo);
+  if( pVTNDst==NULL || pVTNSrc==pVTNDst) return;
+  pVTNSrc->MoveToDirectory( pVTNDst);
+  // delete all items
+  DeleteAllItems();
+  m_pBrowser->AddDirectoryRecursiv( &m_pBrowser->m_VirtualTree, TVI_ROOT);   // Fill CTreeCtrl using recursion
+  SortChildrenOf( HTREEITEM());
+  SelectItem( (HTREEITEM) pVTNSrc->vtn_Handle);
+  m_pBrowser->m_bVirtualTreeChanged = TRUE;
+  m_pBrowser->OpenSelectedDirectory();
 }

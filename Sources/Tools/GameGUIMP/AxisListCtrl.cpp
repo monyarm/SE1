@@ -32,11 +32,6 @@ CAxisListCtrl::~CAxisListCtrl()
 
 
 ED_BEGIN_COMMANDS(CAxisListCtrl)
-	// ED_WM ON_WM_LBUTTONDOWN()
-	// ED_WM ON_WM_KEYUP()
-	// ED_WM ON_WM_KEYDOWN()
-	// ED_WM ON_WM_SETFOCUS()
-	// ED_WM ON_WM_KILLFOCUS()
 ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
@@ -46,27 +41,25 @@ void CAxisListCtrl::OnLButtonDown(UINT nFlags, CPoint point)
 {
   // remember current state of controler's attributes
   ((CDlgPlayerControls *)GetParent())->UpdateData( TRUE);
-	CEdListCtrl::OnLButtonDown(nFlags, point);
-  // set state of new controler's attributes
-	((CDlgPlayerControls *)GetParent())->UpdateData(FALSE);
+  // set state of new controler's attributes (once the list has selected the item)
+  m_hWnd->CallAfter( [this]() { ((CDlgPlayerControls *)GetParent())->UpdateData(FALSE); });
 }
 
 void CAxisListCtrl::OnKeyUp(UINT nChar, UINT nRepCnt, UINT nFlags) 
 {
   // remember current state of controler's attributes
   ((CDlgPlayerControls *)GetParent())->UpdateData( TRUE);
-	CEdListCtrl::OnKeyUp(nChar, nRepCnt, nFlags);
   // set state of new controler's attributes
 	((CDlgPlayerControls *)GetParent())->UpdateData(FALSE);
 }
 
-void CAxisListCtrl::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags) 
+BOOL CAxisListCtrl::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags) 
 {
   // remember current state of controler's attributes
   ((CDlgPlayerControls *)GetParent())->UpdateData( TRUE);
-	CEdListCtrl::OnKeyDown(nChar, nRepCnt, nFlags);
-  // set state of new controler's attributes
-	((CDlgPlayerControls *)GetParent())->UpdateData(FALSE);
+  // set state of new controler's attributes (once the list has moved)
+  m_hWnd->CallAfter( [this]() { ((CDlgPlayerControls *)GetParent())->UpdateData(FALSE); });
+  return FALSE;
 }
 
 
@@ -85,13 +78,10 @@ void CAxisListCtrl::OnSetFocus(CWnd* pOldWnd)
     // clear hilighted state
     SetItemState( iSelectedAction, 0, LVIS_DROPHILITED);
   }
-
-  CEdListCtrl::OnSetFocus(pOldWnd);
 }
 
 void CAxisListCtrl::OnKillFocus(CWnd* pNewWnd) 
 {
-	CEdListCtrl::OnKillFocus(pNewWnd);
 
   // get selected action
   INDEX iSelectedAction = GetNextItem( -1, LVNI_SELECTED);
@@ -108,5 +98,5 @@ BOOL CAxisListCtrl::PreTranslateMessage(MSG* pMsg)
     // don't translate messages
     return TRUE;
   }
-	return CEdListCtrl::PreTranslateMessage(pMsg);
+	return FALSE;
 }

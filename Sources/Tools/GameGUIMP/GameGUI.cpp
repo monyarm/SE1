@@ -18,13 +18,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include "StdH.h"
 
-  #ifdef _DEBUG
-    #define GAMEGUI_DLL_NAME "GameGUID.dll"
-  #else
-    #define GAMEGUI_DLL_NAME "GameGUI.dll"
-  #endif
-
-extern CGame *_pGame = NULL;
+CGame *_pGame = NULL;
 // global game object
 CGameGUI _GameGUI;
 
@@ -34,13 +28,10 @@ static struct GameGUI_interface _Interface;
 void Initialize(const CTFileName &fnGameSettings)
 {
   try {
-    #ifndef NDEBUG 
-      #define GAMEDLL "Bin\\Debug\\GameD.dll"
-    #else
-      #define GAMEDLL "Bin\\Game.dll"
-    #endif
+    // the game module of the game type, beside the editor (as SE1 loads it)
+#ifdef PLATFORM_WIN32
     CTFileName fnmExpanded;
-    ExpandFilePath(EFP_READ, CTString(GAMEDLL), fnmExpanded);
+    ExpandFilePath(EFP_READ, _fnmApplicationExe.FileDir()+"Game"+_strModExt+".dll", fnmExpanded);
     HMODULE hGame = LoadLibraryA(fnmExpanded);
     if (hGame==NULL) {
       ThrowF_t("%s", GetWindowsError(GetLastError()));
@@ -49,6 +40,21 @@ void Initialize(const CTFileName &fnGameSettings)
     if (GAME_Create==NULL) {
       ThrowF_t("%s", GetWindowsError(GetLastError()));
     }
+#else
+    CTFileName fnmDLL = CDynamicLoader::ConvertLibNameToPlatform( CTString("Bin\\Game")+_strModExt+".dll");
+    CTFileName fnmExpanded;
+    ExpandFilePath(EFP_READ | EFP_NOZIPS, fnmDLL, fnmExpanded);
+    CPrintF("Loading game library '%s'...\n", (const char *)fnmExpanded);
+    const char *err;
+    CDynamicLoader *hGame = CDynamicLoader::GetInstance(fnmExpanded);
+    if ((err = hGame->GetError()) != NULL) {
+      ThrowF_t("%s", err);
+    }
+    CGame* (*GAME_Create)(void) = (CGame* (*)(void))hGame->FindSymbol("GAME_Create");
+    if ((err = hGame->GetError()) != NULL) {
+      ThrowF_t("%s", err);
+    }
+#endif
     _pGame = GAME_Create();
 
   } catch( const char *strError) {
@@ -100,7 +106,7 @@ void OnSelectPlayerAndControls(void)
   _GameGUI.OnSelectPlayerAndControls();
 }
 
-extern "C" _declspec(dllexport) struct GameGUI_interface *GAMEGUI_Create(void)
+struct GameGUI_interface *GAMEGUI_Create(void)
 {
   _Interface.Initialize                 = ::Initialize                 ;
   _Interface.End                        = ::End                        ;
@@ -123,11 +129,8 @@ static int iDialogResult;
   catch( const char *pError) {                                          \
     (void) pError;                                                \
   }                                                               \
-  HANDLE hOldResource = AfxGetResourceHandle();                   \
   class_name dlg_name;                                            \
-  AfxSetResourceHandle( GetModuleHandleA(GAMEGUI_DLL_NAME) );     \
   iDialogResult = dlg_name.DoModal();                             \
-  AfxSetResourceHandle( (HINSTANCE) hOldResource);                \
   if( iDialogResult == IDOK)                                      \
   try {                                                           \
     _pGame->Save_t();                                             \

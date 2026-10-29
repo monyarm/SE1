@@ -35,16 +35,14 @@ public:
   CBrowser();
   // loads the bar's template into the frame, with the tree and the thumbnails
   BOOL Create(wxWindow *pwndParent);
+  // lays the tree (m_TreeHeight high) and the thumbnails out
+  void Relayout(void);
  
 // Attributes
 public:
   CTString m_astrVTreeBuffer[DIRECTORY_SHORTCT_CT][32];
   INDEX m_aiSubDirectoriesCt[DIRECTORY_SHORTCT_CT];
-  CSize m_Size;
   SLONG m_TreeHeight;
-
-  PIXaabbox2D m_boxBrowseWnd;
-  PIXaabbox2D m_boxTreeWnd;
 
   CBrowseWindow *m_BrowseWindow = NULL;
   CVirtualTreeCtrl *m_TreeCtrl = NULL;

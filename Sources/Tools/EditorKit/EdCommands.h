@@ -15,6 +15,17 @@
 // one (tools/rc2xrc.py maps the same names), else its XRCID
 int EdCommandId(const char *strName);
 
+// an XRC popup menu (a menu bar whose first menu is the popup, as MFC's were): NULL
+// when there is none; EdTrackPopupMenu shows it at pt (pwnd's client coordinates),
+// deletes it and sends the chosen command to pwndRoute's route (then the main
+// frame's, if the route doesn't take it)
+wxMenu *EdLoadPopupMenu(const char *strName);
+void EdEnableMenuItem(wxMenu *pmenu, const char *strId, BOOL bEnable);
+void EdCheckMenuItem(wxMenu *pmenu, const char *strId, BOOL bCheck);
+void EdTrackPopupMenu(wxMenu *pmenu, wxWindow *pwnd, wxPoint pt, wxWindow *pwndRoute);
+// MFC's PostMessage(WM_COMMAND, ID): the command runs later through pwndRoute's route
+void EdPostCommand(wxWindow *pwndRoute, const char *strId);
+
 // what an ON_UPDATE_COMMAND_UI handler sets, on a menu item or a tool
 class EdCmdUI {
 public:
@@ -27,6 +38,17 @@ public:
   wxUpdateUIEvent &ecu_ev;
 };
 
+// a control's notification as MFC's ON_NOTIFY handlers took it (ED_NOTIFY): the
+// item and column of a list's event (NM_LISTVIEW's), and the wx event itself
+struct NMHDR {
+  UINT code = 0;
+  int iItem = -1, iSubItem = -1;
+  wxEvent *pev = NULL;
+};
+typedef NMHDR NM_LISTVIEW;
+typedef NMHDR NMLISTVIEW;
+typedef LONG LRESULT;
+
 class CEdCommandTarget;
 struct EdCommandEntry {
   const char *ece_strId;
@@ -36,6 +58,8 @@ struct EdCommandEntry {
   std::function<void(CEdCommandTarget *, int)> ece_fnRange;
   // ED_CONTROL: these event types run ece_fnCommand instead of a click
   std::vector<wxEventType> ece_aetControl;
+  // ED_NOTIFY: runs on those event types instead, with the notification
+  std::function<void(CEdCommandTarget *, NMHDR *, LRESULT *)> ece_fnNotify;
 };
 
 class CEdCommandTarget {
@@ -95,6 +119,12 @@ public:
   #define LBN_DBLCLK     wxEVT_LISTBOX_DCLICK
   #define CLBN_CHKCHANGE wxEVT_CHECKLISTBOX
 #endif
+// a list's or tree's notification, MFC's ON_NOTIFY: fn(NMHDR *, LRESULT *) on the
+// wx events given (NM_DBLCLK is wxEVT_LIST_ITEM_ACTIVATED or wxEVT_TREE_ITEM_ACTIVATED,
+// LVN_COLUMNCLICK wxEVT_LIST_COL_CLICK, NM_RCLICK wxEVT_LIST_ITEM_RIGHT_CLICK, ...)
+#define ED_NOTIFY(id, fn, ...) \
+      {#id, nullptr, nullptr, 0, -1, nullptr, {__VA_ARGS__}, \
+       [](CEdCommandTarget *p, NMHDR *pnm, LRESULT *pr) { static_cast<ThisClass *>(p)->fn(pnm, pr); }},
 #define ED_TEXT_CHANGE(id, fn) ED_CONTROL(id, fn, wxEVT_TEXT)
 #define ED_SELCHANGE(id, fn)   ED_CONTROL(id, fn, wxEVT_CHOICE, wxEVT_COMBOBOX, wxEVT_LISTBOX)
 #define ED_DBLCLK(id, fn)      ED_CONTROL(id, fn, wxEVT_LISTBOX_DCLICK)

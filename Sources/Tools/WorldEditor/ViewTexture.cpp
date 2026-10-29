@@ -24,7 +24,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CViewTexture
 
-CViewTexture::CViewTexture()
+CViewTexture::CViewTexture(wxWindow *pwndParent)
+  : CEdMfcCanvas(pwndParent)
 {
   m_pViewPort = NULL;
   m_pDrawPort = NULL;
@@ -36,12 +37,7 @@ CViewTexture::~CViewTexture()
 
 
 ED_BEGIN_COMMANDS(CViewTexture)
-	// ED_WM ON_WM_PAINT()
-	// ED_WM ON_WM_LBUTTONDOWN()
-	// ED_WM ON_WM_LBUTTONDBLCLK()
-	// ED_WM ON_WM_CONTEXTMENU()
 	ED_COMMAND(ID_RECREATE_TEXTURE, OnRecreateTexture)
-	// ED_WM ON_WM_DESTROY()
 ED_END_COMMANDS()
 
 
@@ -50,23 +46,12 @@ ED_END_COMMANDS()
 
 void CViewTexture::OnPaint()
 {
-  {
-  CPaintDC dc(this); // device context for painting
-  }
 
-  CWnd *pwndRect = GetParent()->GetDlgItem( IDC_PREVIEW_FRAME);
-  if( pwndRect != NULL)
+  // it sits in the page's preview frame
+  wxWindow *pwndRect = ((CEdPropertyPage *)GetParent())->GetDlgItem( IDC_PREVIEW_FRAME);
+  if( pwndRect != NULL && GetRect() != pwndRect->GetRect())
   {
-    CRect rectBorder;
-    pwndRect->GetWindowRect( rectBorder);
-    GetParent()->ScreenToClient( rectBorder);
-    MoveWindow( rectBorder);
-  }
-
-  if( (m_pViewPort == NULL) && (m_pDrawPort == NULL) )
-  {
-    // initialize canvas for active texture button
-    _pGfx->CreateWindowCanvas( m_hWnd, &m_pViewPort, &m_pDrawPort);
+    SetSize( pwndRect->GetRect());
   }
 
   // if there is a valid drawport, and the drawport can be locked
@@ -118,30 +103,25 @@ void CViewTexture::OnPaint()
 
 void CViewTexture::OnLButtonDown(UINT nFlags, CPoint point)
 {
-  if( !GetParent()->GetDlgItem( IDC_PREVIEW_FRAME)->IsWindowEnabled())
+  wxWindow *pwndRect = ((CEdPropertyPage *)GetParent())->GetDlgItem( IDC_PREVIEW_FRAME);
+  if( pwndRect == NULL || !pwndRect->IsEnabled())
   {
     return;
   }
-  HGLOBAL hglobal = CreateHDrop( m_strTexture);
-  m_DataSource.CacheGlobalData( CF_HDROP, hglobal);
-  m_DataSource.DoDragDrop( DROPEFFECT_COPY);
-  CWnd::OnLButtonDown(nFlags, point);
+  EdDragFiles( this, { CTFileName( m_strTexture)});
 }
 
 void CViewTexture::OnLButtonDblClk(UINT nFlags, CPoint point)
 {
   OnRecreateTexture();
-	CWnd::OnLButtonDblClk(nFlags, point);
 }
 
 void CViewTexture::OnContextMenu(CWnd* pWnd, CPoint point)
 {
-  CMenu menu;
-  if( menu.LoadMenu(IDR_THUMBNAIL_TEXTURE_POPUP))
+  wxMenu *pPopup = NULL;
+  if( (pPopup = EdLoadPopupMenu( "IDR_THUMBNAIL_TEXTURE_POPUP")) != NULL)
   {
-    CMenu* pPopup = menu.GetSubMenu(0);
-    pPopup->TrackPopupMenu( TPM_LEFTBUTTON | TPM_RIGHTBUTTON | TPM_LEFTALIGN,
-								            point.x, point.y, this);
+    EdTrackPopupMenu( pPopup, this, wxWindow::ScreenToClient( point), this);
   }
 }
 
@@ -170,11 +150,9 @@ void CViewTexture::OnRecreateTexture()
 
 void CViewTexture::OnDestroy()
 {
-	CWnd::OnDestroy();
 
   if( m_pViewPort != NULL)
   {
-    _pGfx->DestroyWindowCanvas( m_pViewPort);
     m_pViewPort = NULL;
   }
 

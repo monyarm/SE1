@@ -41,7 +41,8 @@ public:
 	virtual BOOL PreTranslateMessage(MSG* pMsg);
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-  void OnTreeShortcut(UINT nID);
+  void OnTreeShortcutNo(INDEX iShortcut);
+  void OnTreeShortcut10(void);
 
 // Implementation
 protected:

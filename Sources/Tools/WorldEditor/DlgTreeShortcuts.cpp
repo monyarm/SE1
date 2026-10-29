@@ -59,7 +59,7 @@ void CDlgTreeShortcuts::DoDataExchange(CDataExchange* pDX)
     for(INDEX iCtrl=0; iCtrl<10; iCtrl++)
     {
       // set names to buttons
-      GetDlgItem( IDC_SHORTCUT01+iCtrl)->SetWindowText( CString(astrShortcutNames[ iCtrl]));
+      EdCtl(EdGetDlgItem( CTString(0, "IDC_SHORTCUT%02d", iCtrl+1))).SetWindowText( astrShortcutNames[ iCtrl]);
     }
   }
 }
@@ -67,7 +67,8 @@ void CDlgTreeShortcuts::DoDataExchange(CDataExchange* pDX)
 
 ED_BEGIN_COMMANDS(CDlgTreeShortcuts)
 		// NOTE: the ClassWizard will add message map macros here
-  // ED_WM ON_COMMAND_RANGE(IDC_SHORTCUT01, IDC_SHORTCUT10, OnTreeShortcut)
+  ED_COMMAND_RANGE("IDC_SHORTCUT0", 1, 9, OnTreeShortcutNo)
+  ED_COMMAND(IDC_SHORTCUT10, OnTreeShortcut10)
 ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
@@ -103,12 +104,17 @@ BOOL CDlgTreeShortcuts::PreTranslateMessage(MSG* pMsg)
       EndDialog( 0);
     }
   }
-  return CDialog::PreTranslateMessage(pMsg);
+  return FALSE;
 }
 
-void CDlgTreeShortcuts::OnTreeShortcut(UINT nID)
+void CDlgTreeShortcuts::OnTreeShortcut10(void)
 {
-  m_iPressedShortcut = nID-IDC_SHORTCUT01;
+  OnTreeShortcutNo( 10);
+}
+
+void CDlgTreeShortcuts::OnTreeShortcutNo(INDEX iShortcut)
+{
+  m_iPressedShortcut = iShortcut-1;
   EndDialog( 0);
 }
 

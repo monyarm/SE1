@@ -273,6 +273,8 @@ CTCriticalSection csInput;
 
 // which keys are pressed, as recorded by message interception (by KIDs)
 static UBYTE _abKeysPressed[256];
+// set while a host (the editors) feeds the input
+static BOOL _bHostInput = FALSE;
 
 // set a key according to a keydown/keyup message
 static void SetKeyFromEvent(const SDL_Event *event, const BOOL bDown)
@@ -647,10 +649,51 @@ BOOL CInput::CheckJoystick(INDEX iJoy)
 }
 
 
+void CInput::SetHostInput(BOOL bOn)
+{
+  _bHostInput = bOn;
+}
+
+void CInput::HostKey(SLONG slSDLKey, BOOL bDown)
+{
+  for (INDEX iKey=0; iKey<static_cast<INDEX>(ARRAYCOUNT(_akcKeys)); iKey++) {
+    const KeyConversion &kc = _akcKeys[iKey];
+    if (kc.kc_iVirtKey != slSDLKey) continue;
+    if (kc.kc_iKID>=0 && kc.kc_iKID<static_cast<INDEX>(ARRAYCOUNT(_abKeysPressed))) {
+      _abKeysPressed[kc.kc_iKID] = bDown;
+    }
+  }
+}
+
+void CInput::HostMouseButton(INDEX iButton, BOOL bDown)
+{
+  _abKeysPressed[sdl_mouse_button_kid((Uint8)iButton)] = bDown;
+}
+
+void CInput::HostMouseMotion(SLONG slDX, SLONG slDY)
+{
+  mouse_relative_x += slDX;
+  mouse_relative_y += slDY;
+}
+
+void CInput::HostMouseWheel(INDEX iNotches)
+{
+  _iMouseZ = Clamp(_iMouseZ + iNotches*MOUSE_SCROLL_INTERVAL, -MOUSE_SCROLL_INTERVAL, MOUSE_SCROLL_INTERVAL);
+}
+
 void CInput::EnableInput(HWND hwnd)
 {
   // skip if already enabled
   if( inp_bInputEnabled) return;
+
+  // a host feeds the keys and the mouse: nothing of SDL's to set up
+  if (_bHostInput) {
+    memset(_abKeysPressed, 0, sizeof( _abKeysPressed));
+    mouse_relative_x = mouse_relative_y = 0;
+    inp_bInputEnabled = TRUE;
+    inp_bPollJoysticks = FALSE;
+    return;
+  }
 
   SDL_JoystickEventState(SDL_ENABLE);
 
@@ -717,6 +760,11 @@ void CInput::DisableInput( void)
 {
   // skip if allready disabled
   if( !inp_bInputEnabled) return;
+  if (_bHostInput) {
+    inp_bInputEnabled = FALSE;
+    inp_bPollJoysticks = FALSE;
+    return;
+  }
 
   SDL_JoystickEventState(SDL_DISABLE);
 
@@ -741,7 +789,7 @@ void CInput::DisableInput( void)
 void CInput::ClearRelativeMouseMotion(void)
 {
     #if USE_MOUSEWARP
-    SDL_GetRelativeMouseState(NULL, NULL);
+    if (!_bHostInput) SDL_GetRelativeMouseState(NULL, NULL);
     #endif
     mouse_relative_x = mouse_relative_y = 0;
 }
@@ -805,10 +853,13 @@ void CInput::GetInput(BOOL bPreScan)
 
   // read mouse position
   #ifdef USE_MOUSEWARP
-  int iMx, iMy;
-  SDL_GetRelativeMouseState(&iMx, &iMy);
-  mouse_relative_x = iMx;
-  mouse_relative_y = iMy;
+  // (a host has added its motion up since the last read)
+  if (!_bHostInput) {
+    int iMx, iMy;
+    SDL_GetRelativeMouseState(&iMx, &iMy);
+    mouse_relative_x = iMx;
+    mouse_relative_y = iMy;
+  }
   #else
   if ((mouse_relative_x != 0) || (mouse_relative_y != 0)) 
   #endif

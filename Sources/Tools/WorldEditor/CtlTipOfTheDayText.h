@@ -25,7 +25,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CCtlTipOfTheDayText window
 
-class CCtlTipOfTheDayText : public CStatic
+class CCtlTipOfTheDayText : public CEdOwnerDrawButton
 {
 // Construction
 public:
@@ -46,10 +46,8 @@ public:
 	virtual ~CCtlTipOfTheDayText();
 
 	// Generated message map functions
-protected:
-	void OnPaint();
-
-	ED_DECLARE_COMMANDS()
+	// the heading over the tip, on white
+	void DrawItem(wxDC &dc, const wxRect &rc) override;
 };
 
 /////////////////////////////////////////////////////////////////////////////

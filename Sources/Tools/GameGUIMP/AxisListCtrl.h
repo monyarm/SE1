@@ -45,11 +45,11 @@ public:
 
 	// Generated message map functions
 protected:
-	void OnLButtonDown(UINT nFlags, CPoint point);
+	void OnLButtonDown(UINT nFlags, CPoint point) override;
 	void OnKeyUp(UINT nChar, UINT nRepCnt, UINT nFlags);
-	void OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags);
-	void OnSetFocus(CWnd* pOldWnd);
-	void OnKillFocus(CWnd* pNewWnd);
+	BOOL OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags) override;
+	void OnSetFocus(CWnd* pOldWnd) override;
+	void OnKillFocus(CWnd* pNewWnd) override;
 
 	ED_DECLARE_COMMANDS()
 };

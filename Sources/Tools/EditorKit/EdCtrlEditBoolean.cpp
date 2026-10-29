@@ -1,4 +1,5 @@
 #include "EdCtrlEditBoolean.h"
+#include "EdWindowCalls.h"
 
 void EdDDX_Control(CEdDataExchange *pDX, const char *strId, CEdCtrlEditBoolean &ctrl)
 {
@@ -33,4 +34,9 @@ void CEdCtrlEditBoolean::OnClicked(void)
   OnChanged();
   // the dialog takes the value
   if (m_pDialog != NULL) m_pDialog->TransferDataFromWindow();
+}
+
+void CEdCtrlEditBoolean::MoveWindow(const CRect &rc, BOOL bRepaint)
+{
+  if (m_pCheck != NULL) m_pCheck->SetSize(wxRect(rc));
 }

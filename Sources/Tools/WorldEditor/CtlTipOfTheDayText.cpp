@@ -33,72 +33,44 @@ CCtlTipOfTheDayText::~CCtlTipOfTheDayText()
 }
 
 
-ED_BEGIN_COMMANDS(CCtlTipOfTheDayText)
-	// ED_WM ON_WM_PAINT()
-ED_END_COMMANDS()
-
 /////////////////////////////////////////////////////////////////////////////
 // CCtlTipOfTheDayText message handlers
-void CCtlTipOfTheDayText::OnPaint() 
+void CCtlTipOfTheDayText::DrawItem(wxDC &dc, const wxRect &rc) 
 {
-	CPaintDC dc(this); // device context for painting
-	
-  // get rectangle of the text area inside dialog
-  RECT rectWin;
-  GetWindowRect(&rectWin);
-  ScreenToClient(&rectWin);
-
   // calculate positions of the upper and left rectangle and separating line
-  int iy, ix0, ix1;
-  RECT rectUp;
-  RECT rectDn;
-  ix0 = rectUp.left = rectDn.left = rectWin.left;
-  ix1 = rectUp.right = rectDn.right = rectWin.right;
-  iy = rectUp.bottom = rectDn.top = int((rectWin.bottom+rectWin.top)*0.25f);
-  rectUp.top = rectWin.top;
-  rectDn.bottom = rectWin.bottom;
-  InflateRect(&rectDn, -5,-10);
-  InflateRect(&rectUp, -5,-10);
-  OffsetRect(&rectDn, 0,5);
-  OffsetRect(&rectUp, 0,5);
+  const int iy = rc.y + rc.height/4;
+  wxRect rectUp( rc.x, rc.y, rc.width, iy-rc.y);
+  wxRect rectDn( rc.x, iy, rc.width, rc.GetBottom()-iy);
+  rectUp.Deflate( 5, 10);
+  rectDn.Deflate( 5, 10);
+  rectUp.Offset( 0, 5);
+  rectDn.Offset( 0, 5);
 
   // draw white rectangle with sunken edge
-  CBrush brWhite;
-  brWhite.CreateStockObject(WHITE_BRUSH);
-  dc.FillRect(&rectWin, &brWhite);
-  dc.DrawEdge(&rectWin, BDR_SUNKENOUTER, BF_RIGHT|BF_BOTTOM|BF_TOP);
+  FillSolidRect( dc, rc, 0x00FFFFFF);
+  DrawEdge( dc, rc, EE_SUNKEN);
 
   // draw separating line
-  CBrush brGray;
-  brGray.CreateStockObject(GRAY_BRUSH);
-  dc.SelectObject(brGray);
-  dc.MoveTo(ix0-1, iy);
-  dc.LineTo(ix1, iy);
-
-  // create two fonts, big and small
-  LOGFONT lf;
-
-  ::ZeroMemory (&lf, sizeof (lf));
-  lf.lfHeight = 145;
-  lf.lfWeight = FW_BOLD;
-  lf.lfItalic = FALSE;
-  wcscpy(lf.lfFaceName, "Times New Roman");
-  CFont fontBig;
-  fontBig.CreatePointFontIndirect (&lf);
-
-  ::ZeroMemory (&lf, sizeof (lf));
-  lf.lfHeight = 100;
-  lf.lfWeight = FW_NORMAL;
-  lf.lfItalic = FALSE;
-  wcscpy(lf.lfFaceName, "Arial");
-  CFont fontSmall;
-  fontSmall.CreatePointFontIndirect (&lf);
+  dc.SetPen( *wxGREY_PEN);
+  dc.DrawLine( rc.x, iy, rc.GetRight(), iy);
 
   // print heading with big font
-  dc.SelectObject(&fontBig);
-  dc.DrawText("Did you know...", &rectUp, DT_VCENTER|DT_SINGLELINE);
+  dc.SetTextForeground( *wxBLACK);
+  dc.SetFont( wxFont( wxFontInfo( 14.5).Family( wxFONTFAMILY_ROMAN).Bold()));
+  dc.DrawLabel( "Did you know...", rectUp, wxALIGN_LEFT|wxALIGN_CENTER_VERTICAL);
 
-  // print text with small font
-  dc.SelectObject(&fontSmall);
-  dc.DrawText(m_strTipText, &rectDn, DT_WORDBREAK);
+  // print text with small font, wrapped
+  dc.SetFont( wxFont( wxFontInfo( 10).Family( wxFONTFAMILY_SWISS)));
+  wxString strWrapped, strLine;
+  for( const wxString &strWord : wxSplit( EdWx( m_strTipText), ' ', 0)) {
+    const wxString strTry = strLine.empty() ? strWord : strLine+" "+strWord;
+    if( !strLine.empty() && dc.GetTextExtent( strTry).x > rectDn.width) {
+      strWrapped += strLine+"\n";
+      strLine = strWord;
+    } else {
+      strLine = strTry;
+    }
+  }
+  strWrapped += strLine;
+  dc.DrawLabel( strWrapped, rectDn, wxALIGN_LEFT|wxALIGN_TOP);
 }

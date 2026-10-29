@@ -36,8 +36,8 @@ public:
   BOOL m_bChanged;
   BOOL m_bCustomWindowsCreated;
   CAnimData *m_padAnimData;
-  CWndAnimationFrames m_wndAnimationFrames;
-  CWndTestAnimation m_wndTestAnimation;
+  CWndAnimationFrames *m_pwndAnimationFrames = NULL;
+  CWndTestAnimation *m_pwndTestAnimation = NULL;
   void InitLightAnimationCombo(void);
   void SpreadFrames(void);
   void InitializeData(void);
@@ -64,7 +64,6 @@ public:
 protected:
 
 	// Generated message map functions
-	void OnPaint();
 	virtual BOOL OnInitDialog();
 	void OnDeleteMarker();
 	void OnChangeLightAnimationFrames();

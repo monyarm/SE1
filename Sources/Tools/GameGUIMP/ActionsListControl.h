@@ -46,12 +46,12 @@ public:
 	// Generated message map functions
 //protected:
 public:
-	void OnLButtonDown(UINT nFlags, CPoint point);
+	void OnLButtonDown(UINT nFlags, CPoint point) override;
 	void OnKeyUp(UINT nChar, UINT nRepCnt, UINT nFlags);
-	void OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags);
-	void OnSetFocus(CWnd* pOldWnd);
-	void OnKillFocus(CWnd* pNewWnd);
-	void OnContextMenu(CWnd* pWnd, CPoint point);
+	BOOL OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags) override;
+	void OnSetFocus(CWnd* pOldWnd) override;
+	void OnKillFocus(CWnd* pNewWnd) override;
+	BOOL OnContextMenu(CWnd* pWnd, CPoint point) override;
 	void OnButtonActionAdd();
 	void OnButtonActionEdit();
 	void OnButtonActionRemove();

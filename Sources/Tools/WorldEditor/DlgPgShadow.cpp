@@ -277,7 +277,6 @@ ED_BEGIN_COMMANDS(CDlgPgShadow)
 	// ED_WM ON_WM_CONTEXTMENU()
 	// ED_WM ON_CBN_DROPDOWN(IDC_GRADIENT_COMBO, OnDropdownGradientCombo)
 	ED_SELCHANGE(IDC_GRADIENT_COMBO, OnSelchangeGradientCombo)
-  // ED_WM ON_NOTIFY_EX( TTN_NEEDTEXT, 0, OnToolTipNotify )
 ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
@@ -390,12 +389,11 @@ BOOL CDlgPgShadow::PreTranslateMessage(MSG* pMsg)
     // the message is handled
     return TRUE;
   }
-	return CPropertyPage::PreTranslateMessage(pMsg);
+	return FALSE;
 }
 
 BOOL CDlgPgShadow::OnInitDialog() 
 {
-  EnableToolTips( TRUE);
   if( IsWindow( m_ComboIllumination.m_hWnd))
   {
     InitComboBoxes();
@@ -460,38 +458,19 @@ void CDlgPgShadow::OnContextMenu(CWnd* pWnd, CPoint point)
 {
   CWorldEditorDoc* pDoc = theApp.GetActiveDocument();
   
-  CMenu menu;
+  wxMenu *pPopup = NULL;
   if( pDoc->GetEditingMode() == POLYGON_MODE)
   {
-    if( menu.LoadMenu(IDR_INFO_POLYGON_POPUP))
+    if( (pPopup = EdLoadPopupMenu( "IDR_INFO_POLYGON_POPUP")) != NULL)
     {
-		  CMenu* pPopup = menu.GetSubMenu(0);
       if( pDoc->m_selPolygonSelection.Count() != 1)
       {
-        menu.EnableMenuItem(ID_SET_AS_DEFAULT, MF_DISABLED|MF_GRAYED);
+        EdEnableMenuItem( pPopup, "ID_SET_AS_DEFAULT", FALSE);
       }
 
-      pPopup->TrackPopupMenu(TPM_LEFTBUTTON | TPM_RIGHTBUTTON | TPM_LEFTALIGN,
-								   point.x, point.y, this);
+      EdTrackPopupMenu( pPopup, this, wxWindow::ScreenToClient( point), this);
     }
   }
 }
 
-BOOL CDlgPgShadow::OnToolTipNotify( UINT id, NMHDR * pNMHDR, LRESULT * pResult )
-{
-  TOOLTIPTEXT *pTTT = (TOOLTIPTEXT *)pNMHDR;
-  DWORD_PTR nID =pNMHDR->idFrom;
-  if (pTTT->uFlags & TTF_IDISHWND)
-  {
-    // idFrom is actually the HWND of the tool
-    nID = ::GetDlgCtrlID((HWND)nID);
-    if(nID)
-    {
-      pTTT->lpszText = MAKEINTRESOURCE(nID);
-      pTTT->hinst = AfxGetResourceHandle();
-      return(TRUE);
-    }
-  }
-  return(FALSE);
-}
 

@@ -55,7 +55,9 @@ protected:
 	void OnLButtonDblClk(UINT nFlags, CPoint point);
 	void OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags);
 	void OnLButtonDown(UINT nFlags, CPoint point);
-	void OnDropFiles(const wxArrayString &astrFiles);
+	// moves a directory into another (a drag in the tree)
+	void MoveDirectory( CVirtualTreeNode *pVTNSrc, CVirtualTreeNode *pVTNDst);
+	CVirtualTreeNode *m_pvtnDragged = NULL;
 
 	ED_DECLARE_COMMANDS()
 };

@@ -18,11 +18,11 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 //
 
 #include "StdH.h"
+#include <wx/stdpaths.h>
+#include <wx/filename.h>
+#include <wx/utils.h>
 #include "MainFrm.h"
 #include <Engine/Templates/Stock_CTextureData.h>
-#include <process.h>
-
-
 extern COLOR acol_ColorizePallete[];
 FLOAT _fLastNumKeyDownTime=-1;
 FLOAT _fLastTimePressureApplied=-1;
@@ -45,10 +45,10 @@ FLOAT _fLastTimePressureApplied=-1;
 /////////////////////////////////////////////////////////////////////////////
 // CMainFrame
 ED_BEGIN_COMMANDS(CMainFrame)
-	ON_COMMAND_EX(ID_VIEW_PROPERTYCOMBO, OnBarCheck)
-	ED_UPDATE(ID_VIEW_PROPERTYCOMBO, OnUpdateControlBarMenu)
-	ON_COMMAND_EX(ID_VIEW_BROWSEDIALOGBAR, OnBarCheck)
-	ED_UPDATE(ID_VIEW_BROWSEDIALOGBAR, OnUpdateControlBarMenu)
+	ED_COMMAND(ID_VIEW_PROPERTYCOMBO, OnViewPropertyCombo)
+	ED_UPDATE(ID_VIEW_PROPERTYCOMBO, OnUpdateViewPropertyCombo)
+	ED_COMMAND(ID_VIEW_BROWSEDIALOGBAR, OnViewBrowser)
+	ED_UPDATE(ID_VIEW_BROWSEDIALOGBAR, OnUpdateViewBrowser)
 	// ED_WM ON_WM_CREATE()
 	ED_COMMAND(ID_VIRTUAL_TREE, OnVirtualTree)
 	// ED_WM ON_WM_CLOSE()
@@ -112,34 +112,8 @@ ED_BEGIN_COMMANDS(CMainFrame)
 	// Global help commands - modified to use html-help
 	//ON_COMMAND(ID_HELP_FINDER, CMDIFrameWnd::OnHelpFinder)
 	//ON_COMMAND(ID_HELP, OnHelpFinder)
-	ED_COMMAND(ID_CONTEXT_HELP, CMDIFrameWnd::OnContextHelp)
+	ED_COMMAND(ID_CONTEXT_HELP, OnHelpFinder)
 ED_END_COMMANDS()
-
-static UINT indicators[] =
-{
-	ID_SEPARATOR,           // status line indicator
-	ID_SEPARATOR,
-	ID_SEPARATOR,
-	ID_SEPARATOR,
-	ID_SEPARATOR,
-};
-
-#define STD_BROWSER_WIDTH  162
-#define STD_BROWSER_HEIGHT 400
-#define STD_PROPERTYCOMBO_WIDTH  162
-#define STD_PROPERTYCOMBO_HEIGHT 144
-
-#define SET_BAR_SIZE( bar, dx, dy)   \
-	bar.m_Size.cx = dx;                 \
-	bar.m_Size.cy = dy;                 \
-  bar.CalcDynamicLayout(0, LM_HORZDOCK)
-#define LOAD_BAR_STATE( WName, HName, bar, dx, dy)                                      \
-	bar.m_Size.cx = (AfxGetApp()->GetProfileInt(_T("General"),_T(WName),dx));             \
-	bar.m_Size.cy = (AfxGetApp()->GetProfileInt(_T("General"),_T(HName),dy));             \
-  bar.CalcDynamicLayout(0, LM_HORZDOCK)
-#define SAVE_BAR_STATE( WName, HName, bar)                                              \
-  AfxGetApp()->WriteProfileInt( _T("General"),_T(WName), bar.m_Size.cx);                \
-	AfxGetApp()->WriteProfileInt( _T("General"),_T(HName), bar.m_Size.cy)
 
 // test buffer keys, return pressed buffer number
 extern INDEX TestKeyBuffers(void)
@@ -161,209 +135,108 @@ extern INDEX TestKeyBuffers(void)
 /////////////////////////////////////////////////////////////////////////////
 // CMainFrame construction/destruction
 
+// a toolbar of the XRC as a pane, in a row of the top dock
+static void AddBar( wxAuiManager &mgr, wxAuiToolBar *ptb, const char *strName, int iRow)
+{
+  if( ptb == NULL) return;
+  mgr.AddPane( ptb, wxAuiPaneInfo().Name( strName).Caption( strName).ToolbarPane().Top().Row( iRow));
+}
+
+void CWedStatusBar::SetPaneText(int iPane, const char *strText, BOOL bUpdate)
+{
+  if( sb_psb != NULL && iPane < sb_psb->GetFieldsCount()) sb_psb->SetStatusText( EdWx(strText), iPane);
+}
+
+void CWedStatusBar::SetPaneIcon(int iPane, const wxBitmap &bm)
+{
+  if( sb_psb == NULL || iPane >= sb_psb->GetFieldsCount()) return;
+  if( sb_pIcon == NULL) {
+    sb_pIcon = new wxStaticBitmap( sb_psb, wxID_ANY, bm);
+    sb_psb->Bind( wxEVT_SIZE, [this]( wxSizeEvent &ev) {
+      wxRect rc;
+      if( sb_iIconPane >= 0 && sb_psb->GetFieldRect( sb_iIconPane, rc)) {
+        const wxSize sz = sb_pIcon->GetSize();
+        sb_pIcon->Move( rc.x + (rc.width-sz.x)/2, rc.y + (rc.height-sz.y)/2);
+      }
+      ev.Skip();
+    });
+  } else {
+    sb_pIcon->SetBitmap( bm);
+  }
+  sb_iIconPane = iPane;
+  // place it now
+  wxSizeEvent ev( sb_psb->GetSize());
+  sb_psb->GetEventHandler()->ProcessEvent( ev);
+}
+
+CTString CWedStatusBar::GetPaneText(int iPane) const
+{
+  return sb_psb != NULL && iPane < sb_psb->GetFieldsCount() ? EdCT( sb_psb->GetStatusText( iPane)) : CTString("");
+}
+
 CMainFrame::CMainFrame()
+  : wxFrame( NULL, wxID_ANY, "WorldEditor", wxDefaultPosition, wxSize( 1280, 900)),
+    m_Browser( *new CBrowser), m_PropertyComboBar( *new CPropertyComboBar)
 {
   m_pInfoFrame = NULL;
   m_pColorPalette = NULL;
   m_pwndToolTip = NULL;
-}
+  CWorldEditorApp *pApp = &theApp;
 
-CMainFrame::~CMainFrame()
-{
-  // info frame window will be destroyed trough auto destroy object mechanism
+  m_mgr.SetManagedWindow( this);
+  m_pNotebook = new wxAuiNotebook( this, wxID_ANY, wxDefaultPosition, wxDefaultSize,
+    wxAUI_NB_DEFAULT_STYLE|wxAUI_NB_CLOSE_ON_ACTIVE_TAB);
+  m_mgr.AddPane( m_pNotebook, wxAuiPaneInfo().Name( "documents").CenterPane());
 
-  CWorldEditorApp *pApp = (CWorldEditorApp *)AfxGetApp();
-  pApp->WriteProfileString("World editor", "Last virtual tree", CString(m_fnLastVirtualTree));
+  // the toolbars; the CSG bar holds two combos, the mip bar an edit box
+  m_wndToolBar = EdLoadToolBar( this, "IDR_MAINFRAME");
+  m_wndWorkTools = EdLoadToolBar( this, "IDR_WORK_TOOLS");
+  m_wndCSGTools = EdLoadToolBar( this, "IDR_CSG_TOOLS", [this]( wxAuiToolBar *ptb, const char *strId) -> wxControl * {
+    if( strcmp( strId, "ID_CSG_DESTINATION") == 0) {
+      wxChoice *pch = new wxChoice( ptb, EdCommandId( strId), wxDefaultPosition, ptb->FromDIP( wxSize( 128, -1)));
+      m_pCSGDesitnationCombo = new CCSGDesitnationCombo;
+      m_pCSGDesitnationCombo->Attach( pch);
+      return pch;
+    }
+    if( strcmp( strId, "ID_TRIANGULARIZE") == 0) {
+      wxChoice *pch = new wxChoice( ptb, EdCommandId( strId), wxDefaultPosition, ptb->FromDIP( wxSize( 100, -1)));
+      m_pTriangularisationCombo = new CTriangularisationCombo;
+      m_pTriangularisationCombo->Attach( pch);
+      return pch;
+    }
+    return NULL;
+  });
+  m_wndMipTools = EdLoadToolBar( this, "IDR_MIP_TOOLS", [this]( wxAuiToolBar *ptb, const char *strId) -> wxControl * {
+    if( strcmp( strId, "ID_EDIT_MIP_SWITCH_DISTANCE") == 0) {
+      wxTextCtrl *pte = new wxTextCtrl( ptb, EdCommandId( strId), "", wxDefaultPosition,
+                                        ptb->FromDIP( wxSize( 64, -1)), wxTE_PROCESS_ENTER);
+      m_pctrlEditMipSwitchDistance = new CEditMipSwitchDistance;
+      m_pctrlEditMipSwitchDistance->Attach( pte);
+      return pte;
+    }
+    return NULL;
+  });
+  m_wndProjections = EdLoadToolBar( this, "IDR_PROJECTIONS");
+  m_wndSettingsAndUtility = EdLoadToolBar( this, "IDR_SETTINGS_AND_UTILITY");
+  m_wndShadowsAndTexture = EdLoadToolBar( this, "IDR_SHADOWS_AND_TEXTURE");
+  m_wndSelectEntity = EdLoadToolBar( this, "IDR_SELECT_ENTITY");
+  m_wndViewTools = EdLoadToolBar( this, "IDR_VIEW_TOOLS");
+  m_wndViewTools2 = EdLoadToolBar( this, "IDR_VIEW_TOOLS2");
+  AddBar( m_mgr, m_wndToolBar, "File tools", 0);
+  AddBar( m_mgr, m_wndWorkTools, "Work tools", 0);
+  AddBar( m_mgr, m_wndProjections, "Projections", 0);
+  AddBar( m_mgr, m_wndSettingsAndUtility, "Settings and utility", 0);
+  AddBar( m_mgr, m_wndShadowsAndTexture, "Shadows and texture", 1);
+  AddBar( m_mgr, m_wndSelectEntity, "Select entity", 1);
+  AddBar( m_mgr, m_wndViewTools, "View tools", 1);
+  AddBar( m_mgr, m_wndViewTools2, "View tools 2", 1);
+  AddBar( m_mgr, m_wndCSGTools, "CSG tools", 2);
+  AddBar( m_mgr, m_wndMipTools, "Mip tools", 2);
 
-  // destroy color palette
-  if( m_pColorPalette != NULL)
-  {
-    delete m_pColorPalette;
-    m_pColorPalette = NULL;
-  }
-
-  // destroy tool tip
-  if( m_pwndToolTip != NULL)
-  {
-    delete m_pwndToolTip;
-    m_pwndToolTip = NULL;
-  }
-}
-
-int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
-{
-  CWorldEditorApp *pApp = (CWorldEditorApp *)AfxGetApp();
-  if (CMDIFrameWnd::OnCreate(lpCreateStruct) == -1)
-		return -1;
-
-  // set same styles for use with all toolbars
-  DWORD dwToolBarStyles = WS_CHILD | WS_VISIBLE | CBRS_SIZE_DYNAMIC |
-			CBRS_TOP | CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_GRIPPER;
-  CRect rectDummy(0,0,0,0);
-
-	if (!m_wndToolBar.CreateEx(this, TBSTYLE_FLAT, dwToolBarStyles, rectDummy, IDW_TOOLBAR_MAIN) ||
-		!m_wndToolBar.LoadToolBar(IDR_MAINFRAME))
-	{
-		TRACE0("Failed to create toolbar\n");
-		return -1;      // fail to create
-	}
-
-	if (!m_wndWorkTools.CreateEx(this, TBSTYLE_FLAT, dwToolBarStyles, rectDummy, IDW_TOOLBAR_WORK) ||
-		!m_wndWorkTools.LoadToolBar(IDR_WORK_TOOLS))
-	{
-		TRACE0("Failed to create work toolbar\n");
-		return -1;      // fail to create
-	}
-
-  if (!m_wndStatusBar.Create(this, WS_CHILD|WS_VISIBLE|CBRS_BOTTOM, IDW_STATUSBAR) ||
-		!m_wndStatusBar.SetIndicators(indicators,
-		  sizeof(indicators)/sizeof(UINT)))
-	{
-		TRACE0("Failed to create status bar\n");
-		return -1;      // fail to create
-	}
-
-  // create pane for grid size
-  UINT nID;
-  UINT nStyle;
-  int cxWidth;
-  m_wndStatusBar.GetPaneInfo( GRID_PANE, nID, nStyle, cxWidth);
-  cxWidth = 70;
-  m_wndStatusBar.SetPaneInfo( GRID_PANE, nID, nStyle, cxWidth);
-
-  // create pane for mouse coordinate
-  m_wndStatusBar.GetPaneInfo( POSITION_PANE, nID, nStyle, cxWidth);
-  cxWidth = 180;
-  m_wndStatusBar.SetPaneInfo( POSITION_PANE, nID, nStyle, cxWidth);
-
-  // create pane for icon telling editing mode
-  m_wndStatusBar.GetPaneInfo( EDITING_MODE_ICON_PANE, nID, nStyle, cxWidth);
-  cxWidth = 32;
-  m_wndStatusBar.SetPaneInfo( EDITING_MODE_ICON_PANE, nID, nStyle, cxWidth);
-
-  // create pane for editing mode
-  m_wndStatusBar.GetPaneInfo( EDITING_MODE_PANE, nID, nStyle, cxWidth);
-  cxWidth = 90;
-  m_wndStatusBar.SetPaneInfo( EDITING_MODE_PANE, nID, nStyle, cxWidth);
-
-	if (!m_wndCSGTools.CreateEx(this, TBSTYLE_FLAT, dwToolBarStyles, rectDummy, IDW_TOOLBAR_CSG) ||
-		!m_wndCSGTools.LoadToolBar(IDR_CSG_TOOLS))
-	{
-		TRACE0("Failed to create CSG tools toolbar\n");
-		return -1;      // fail to create
-	}
-
-	if (!m_wndMipTools.CreateEx(this, TBSTYLE_FLAT, dwToolBarStyles, rectDummy, IDW_TOOLBAR_MIP) ||
-		!m_wndMipTools.LoadToolBar(IDR_MIP_TOOLS))
-	{
-		TRACE0("Failed to create mip tools toolbar\n");
-		return -1;      // fail to create
-	}
-
-	if (!m_wndProjections.CreateEx(this, TBSTYLE_FLAT, dwToolBarStyles, rectDummy, IDW_TOOLBAR_PROJECTIONS) ||
-		!m_wndProjections.LoadToolBar(IDR_PROJECTIONS))
-	{
-		TRACE0("Failed to create projections toolbar\n");
-		return -1;      // fail to create
-	}
-
-	if (!m_wndSettingsAndUtility.CreateEx(this, TBSTYLE_FLAT, dwToolBarStyles, rectDummy, IDW_TOOLBAR_SETTINGS_AND_UTILITY)
-     || !m_wndSettingsAndUtility.LoadToolBar(IDR_SETTINGS_AND_UTILITY) )
-	{
-		TRACE0("Failed to create settings and utility toolbar\n");
-		return -1;      // fail to create
-	}
-
-  if (!m_wndShadowsAndTexture.CreateEx(this, TBSTYLE_FLAT, dwToolBarStyles, rectDummy, IDW_TOOLBAR_SHADOWS_AND_TEXTURE)
-     || !m_wndShadowsAndTexture.LoadToolBar(IDR_SHADOWS_AND_TEXTURE) )
-	{
-		TRACE0("Failed to create shadow and texture toolbar\n");
-		return -1;
-	}
-  static UINT aidShadowsAndTextureToolBar[5] =
-  {ID_TEXTURE_1, ID_TEXTURE_2, ID_TEXTURE_3, ID_VIEW_SHADOWS_ONOFF, ID_CALCULATE_SHADOWS_ONOFF};
-  m_wndShadowsAndTexture.SetButtons( aidShadowsAndTextureToolBar, 5);
-
-  if (!m_wndSelectEntity.CreateEx(this, TBSTYLE_FLAT, dwToolBarStyles, rectDummy, IDW_TOOLBAR_SELECT_ENTITY)
-     || !m_wndSelectEntity.LoadToolBar(IDR_SELECT_ENTITY) )
-	{
-		TRACE0("Failed to create select entity toolbar\n");
-		return -1;
-	}
-
-	if (!m_wndViewTools.CreateEx(this, TBSTYLE_FLAT, dwToolBarStyles, rectDummy, IDW_TOOLBAR_VIEW_TOOLS)
-     || !m_wndViewTools.LoadToolBar(IDR_VIEW_TOOLS) )
-	{
-		TRACE0("Failed to create view tools toolbar\n");
-		return -1;      // fail to create
-	}
-
-	if (!m_wndViewTools2.CreateEx(this, TBSTYLE_FLAT, dwToolBarStyles, rectDummy, IDW_TOOLBAR_VIEW_TOOLS2)
-     || !m_wndViewTools2.LoadToolBar(IDR_VIEW_TOOLS2) )
-	{
-		TRACE0("Failed to create view tools 2 toolbar\n");
-		return -1;      // fail to create
-	}
-
-  // set horizontal size to item that will carry CSG destination combo box
-  m_wndCSGTools.SetButtonInfo(0, ID_CSG_DESTINATION, TBBS_SEPARATOR, 128);
-  CRect rect;
-  // get dimensions of item that will carry combo
-	m_wndCSGTools.GetItemRect(0, &rect);
-  rect.top = 2;
-	// set combo's drop down height
-  rect.bottom = rect.top + 100;
-  if (!m_pCSGDesitnationCombo->Create(
-			CBS_DROPDOWNLIST|WS_VISIBLE|WS_TABSTOP|WS_VSCROLL,
-			rect, &m_wndCSGTools, ID_CSG_DESTINATION))
-	{
-		TRACE0("Failed to create CSG destination combo-box\n");
-		return FALSE;
-	}
-  m_pCSGDesitnationCombo->SetDroppedWidth( 256);
-
-  // set horizontal size to item that will carry triangularisation type combo box
-  m_wndCSGTools.SetButtonInfo(11, ID_TRIANGULARIZE, TBBS_SEPARATOR, 100);
-  CRect rectCombo2;
-  // get dimensions of item that will carry combo
-	m_wndCSGTools.GetItemRect(11, &rectCombo2);
-  rectCombo2.top = 2;
-	// set combo's drop down height
-  rectCombo2.bottom = rectCombo2.top + 100;
-  if (!m_pTriangularisationCombo->Create(
-			CBS_DROPDOWNLIST|WS_VISIBLE|WS_TABSTOP|WS_VSCROLL,
-			rectCombo2, &m_wndCSGTools, ID_TRIANGULARIZE))
-	{
-		TRACE0("Failed to create triangularization type combo-box\n");
-		return FALSE;
-	}
-
-  // set horizontal size to item that will hold mip switch edit ctrl
-  m_wndMipTools.SetButtonInfo(2, ID_EDIT_MIP_SWITCH_DISTANCE, TBBS_SEPARATOR, 64);
-  CRect rectEdit1;
-  // get dimensions of item that will carry edit ctrl
-	m_wndMipTools.GetItemRect(2, &rectEdit1);
-  rectEdit1.top = 2;
-  rectEdit1.bottom = rectEdit1.top + 18;
-  
-  if (!m_pctrlEditMipSwitchDistance->Create( WS_VISIBLE|WS_BORDER,
-    rectEdit1, &m_wndMipTools, ID_EDIT_MIP_SWITCH_DISTANCE) )
-	{
-		TRACE0("Failed to create mip switch distance edit control\n");
-		return FALSE;
-	}
-
-
-	// Initialize dialog bar m_Browser
-	if (!m_Browser.Create(this, CG_IDD_BROWSEDIALOGBAR,
-		CBRS_LEFT | CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_HIDE_INPLACE | CBRS_SIZE_DYNAMIC,
-		ID_VIEW_BROWSEDIALOGBAR))
-	{
-		TRACE0("Failed to create dialog bar m_Browser\n");
-		return -1;		// fail to create
-	}
-
-	// Try to load virtual tree to browser
+  // the browser on the left, the entity properties on the right
+  m_Browser.Create( this);
+  m_mgr.AddPane( &m_Browser, wxAuiPaneInfo().Name( "browser").Caption( "Browser").Left()
+    .BestSize( FromDIP( wxSize( 240, 500))).MinSize( FromDIP( wxSize( 160, 200))));
   m_fnLastVirtualTree = CTString( CStringA(pApp->GetProfileString("World editor",
     "Last virtual tree", "VirtualTrees\\BasicVirtualTree.vrt")));
   if( m_fnLastVirtualTree != "")
@@ -376,115 +249,23 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
     {
       (void) strError;
       CTString strMessage;
-      strMessage.PrintF("Error reading virtual tree file:\n%s.\n\nSwitching to empty virtual tree.", m_fnLastVirtualTree);
+      strMessage.PrintF("Error reading virtual tree file:\n%s.\n\nSwitching to empty virtual tree.", (const char *)m_fnLastVirtualTree);
       EdMessageBox(EdWx(strMessage), wxOK|wxICON_ERROR);
       m_Browser.m_VirtualTree.MakeRoot();
       m_Browser.OnUpdateVirtualTreeControl();
     }
   }
+  m_PropertyComboBar.Create( this);
+  m_mgr.AddPane( &m_PropertyComboBar, wxAuiPaneInfo().Name( "properties").Caption( "Entity properties").Right()
+    .BestSize( FromDIP( wxSize( 260, 200))).MinSize( FromDIP( wxSize( 200, 120))));
 
+  // the status bar: the status line, the editing mode's icon and name, the grid,
+  // the position
+  wxStatusBar *psb = CreateStatusBar( 5);
+  const int aiWidths[] = { -1, FromDIP( 32), FromDIP( 90), FromDIP( 70), FromDIP( 180)};
+  psb->SetStatusWidths( 5, aiWidths);
+  m_wndStatusBar.sb_psb = psb;
 
-	// Initialize dialog bar m_PropertyComboBar
-  if (!m_PropertyComboBar.Create(this, CG_IDD_PROPERTYCOMBO,
-		CBRS_RIGHT | CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_HIDE_INPLACE | CBRS_SIZE_DYNAMIC,
-		ID_VIEW_PROPERTYCOMBO))
-	{
-		TRACE0("Failed to create dialog bar m_PropertyComboBar\n");
-		return -1;		// fail to create
-	}
-
-	// Initialize windows classic tool bar
-  m_wndToolBar.SetWindowText("File tools");
-  m_wndToolBar.SetBarStyle(m_wndToolBar.GetBarStyle() |
-		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
-	m_wndToolBar.EnableDocking(CBRS_ALIGN_ANY);
-	// Initialize work tool bar
-  m_wndWorkTools.SetWindowText("Work tools");
-  m_wndWorkTools.SetBarStyle(m_wndWorkTools.GetBarStyle() |
-		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
-	m_wndWorkTools.EnableDocking(CBRS_ALIGN_ANY);
-	// Initialize CSG tools tool bar
-  m_wndCSGTools.SetWindowText("CSG tools");
-  m_wndCSGTools.SetBarStyle(m_wndCSGTools.GetBarStyle() |
-		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
-	m_wndCSGTools.EnableDocking(CBRS_ALIGN_ANY);
-	// Initialize mip tools tool bar
-  m_wndMipTools.SetWindowText("Mip tools");
-  m_wndMipTools.SetBarStyle(m_wndMipTools.GetBarStyle() |
-		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
-	m_wndMipTools.EnableDocking(CBRS_ALIGN_ANY);
-	// Initialize projections tools tool bar
-  m_wndProjections.SetWindowText("Projections");
-  m_wndProjections.SetBarStyle(m_wndProjections.GetBarStyle() |
-		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
-	m_wndProjections.EnableDocking(CBRS_ALIGN_ANY);
-	// Initialize setting and utility tools tool bar
-  m_wndSettingsAndUtility.SetWindowText("Settings and utility");
-  m_wndSettingsAndUtility.SetBarStyle(m_wndSettingsAndUtility.GetBarStyle() |
-		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
-	m_wndSettingsAndUtility.EnableDocking(CBRS_ALIGN_ANY);
-	// Initialize shadows and texture tool bar
-  m_wndShadowsAndTexture.SetWindowText("Shadows and texture");
-  m_wndShadowsAndTexture.SetBarStyle(m_wndShadowsAndTexture.GetBarStyle() |
-		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
-	m_wndShadowsAndTexture.EnableDocking(CBRS_ALIGN_ANY);
-	// Initialize select entity tool bar
-  m_wndSelectEntity.SetWindowText("Select entity");
-  m_wndSelectEntity.SetBarStyle(m_wndSelectEntity.GetBarStyle() |
-		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
-	m_wndSelectEntity.EnableDocking(CBRS_ALIGN_ANY);
-  // Initialize view tools tool bar
-  m_wndViewTools.SetWindowText("View tools");
-  m_wndViewTools.SetBarStyle(m_wndViewTools.GetBarStyle() |
-		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
-	m_wndViewTools.EnableDocking(CBRS_ALIGN_ANY);
-  // Initialize view tools tool bar
-  m_wndViewTools2.SetWindowText("View tools 2");
-  m_wndViewTools2.SetBarStyle(m_wndViewTools2.GetBarStyle() |
-		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
-	m_wndViewTools2.EnableDocking(CBRS_ALIGN_ANY);
-  // Initialize browser dialog bar
-  m_Browser.SetWindowText("Browser");
-	m_Browser.EnableDocking(CBRS_ALIGN_LEFT | CBRS_ALIGN_RIGHT);
-  // Initialize property dialog bar
-  m_PropertyComboBar.SetWindowText("Entity properties");
-  m_PropertyComboBar.EnableDocking(CBRS_ALIGN_ANY);
-
-	EnableDocking(CBRS_ALIGN_ANY);
-
-  // We will set default width and height of browser and property dialog bars
-	SET_BAR_SIZE(m_Browser, STD_BROWSER_WIDTH, STD_BROWSER_HEIGHT);
-	SET_BAR_SIZE(m_PropertyComboBar, STD_PROPERTYCOMBO_WIDTH, STD_PROPERTYCOMBO_HEIGHT);
-
-  DockControlBar(&m_wndToolBar);
-	DockControlBar(&m_wndWorkTools);
-  DockControlBar(&m_wndProjections);
-  DockControlBar(&m_wndSettingsAndUtility);
-  DockControlBar(&m_wndShadowsAndTexture);
-  DockControlBar(&m_wndSelectEntity);
-  DockControlBar(&m_wndViewTools);
-  DockControlBar(&m_wndViewTools2);
-	DockControlBar(&m_wndCSGTools);
-  DockControlBar(&m_wndMipTools);
-
-  // dock browser and properties dialog
-  DockControlBar(&m_Browser);
-	DockControlBar(&m_PropertyComboBar);
-	//DockControlBarRelativeTo(&m_PropertyComboBar, &m_Browser, DOCK_UP);
-
-  // We will try to load tool docked and floated positions of all ctrl bars from INI file
-	LOAD_BAR_STATE("Browser width", "Browser height", m_Browser,
-    STD_BROWSER_WIDTH, STD_BROWSER_HEIGHT);
-	LOAD_BAR_STATE("Property width", "Property height", m_PropertyComboBar,
-    STD_PROPERTYCOMBO_WIDTH, STD_PROPERTYCOMBO_HEIGHT);
-  // set font for combo and edit boxes
-  m_pCSGDesitnationCombo->SetFont(&theApp.m_Font);
-  m_pTriangularisationCombo->SetFont(&theApp.m_Font);
-  m_pctrlEditMipSwitchDistance->SetFont(&theApp.m_Font);
-
-  LoadBarState(_T("General"));
-
-  // load custom picker colors from registry
   GET_COLOR_FROM_INI( 0, "00");
   GET_COLOR_FROM_INI( 1, "01");
   GET_COLOR_FROM_INI( 2, "02");
@@ -519,102 +300,169 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
   GET_COLOR_FROM_INI(31, "31");
 
   // set distance for brush vertex selecting
-  PIX pixResolutionWidth = GetSystemMetrics(SM_CXSCREEN);
+  PIX pixResolutionWidth = wxSystemSettings::GetMetric( wxSYS_SCREEN_X);
   _pixDeltaAroundVertex = pixResolutionWidth/128;
 
-  return 0;
+  m_pmbNone = wxXmlResource::Get()->LoadMenuBar( "IDR_MAINFRAME");
+  m_pmbDocument = wxXmlResource::Get()->LoadMenuBar( "IDR_WEDTYPE");
+  UpdateMenuAndShortcuts();
+
+  // the saved layout of the bars
+  const std::string strLayout = EdPrefsGetString( "Bar layout");
+  m_mgr.Update();
+  if( !strLayout.empty()) m_mgr.LoadPerspective( strLayout.c_str());
+
+  // every command, wherever it came from, goes the MFC route
+  Bind( wxEVT_MENU, &CMainFrame::OnRoute, this);
+  Bind( wxEVT_TOOL, &CMainFrame::OnRoute, this);
+  Bind( wxEVT_UPDATE_UI, &CMainFrame::OnRoute, this);
+  Bind( wxEVT_CLOSE_WINDOW, &CMainFrame::OnCloseEvent, this);
+  Bind( wxEVT_ACTIVATE_APP, [this]( wxActivateEvent &ev) { OnActivateApp( ev.GetActive()); ev.Skip(); });
+  // keys for the views go through the old PreTranslateMessage first (MFC's dialog
+  // bars kept theirs: the browser, the properties, the info sheet)
+  Bind( wxEVT_CHAR_HOOK, [this]( wxKeyEvent &ev) {
+    wxWindow *pwndFocus = wxWindow::FindFocus();
+    if( dynamic_cast<CWorldEditorView *>( pwndFocus) == NULL && pwndFocus != this && pwndFocus != m_pNotebook) {
+      ev.Skip();
+      return;
+    }
+    EdMsg msg = EdMessageOf( ev);
+    msg.message = ev.AltDown() && !ev.ControlDown() ? WM_SYSKEYDOWN : WM_KEYDOWN;
+    // a view in fly mode takes its keys itself (and the engine's input gets them)
+    CWorldEditorView *pViewFocus = dynamic_cast<CWorldEditorView *>( pwndFocus);
+    if( pViewFocus != NULL && pViewFocus->IsFlying()) {
+      pViewFocus->FlyModeKey( &msg);
+      ev.Skip();
+      return;
+    }
+    if( !PreTranslateMessage( &msg)) ev.Skip();
+  });
+  // a double click where no world is open opens one
+  m_pNotebook->Bind( wxEVT_AUINOTEBOOK_BG_DCLICK, [this]( wxAuiNotebookEvent &) { theApp.OnFileOpen(); });
+  m_tmToolTip.Bind( wxEVT_TIMER, [this]( wxTimerEvent &) { OnTimer(); });
+  m_pNotebook->Bind( wxEVT_AUINOTEBOOK_PAGE_CHANGED, [this]( wxAuiNotebookEvent &ev) {
+    UpdateMenuAndShortcuts();
+    if( CChildFrame *pChild = GetActiveFrame()) theApp.ActivateDocument( pChild->m_pDoc);
+    ev.Skip();
+  });
+  m_pNotebook->Bind( wxEVT_AUINOTEBOOK_PAGE_CLOSE, [this]( wxAuiNotebookEvent &ev) {
+    // the app closes the document (asking to save it), and its page with it
+    ev.Veto();
+    CChildFrame *pChild = dynamic_cast<CChildFrame *>( m_pNotebook->GetPage( ev.GetSelection()));
+    if( pChild != NULL) {
+      CWorldEditorDoc *pDoc = pChild->m_pDoc;
+      CallAfter( [pDoc]() { theApp.CloseDocument( pDoc); });
+    }
+  });
 }
 
-void CMainFrame::DockControlBarRelativeTo(CControlBar* pbarToDock,
-                                          CControlBar* pbarRelativeTo,
-                                          ULONG ulDockDirection /*= DOCK_RIGHT*/)
+void CMainFrame::OnRoute( wxEvent &ev)
 {
-	CRect rectToDock;
-	CRect rectRelativeTo;
-	CRect rectResult;
-	DWORD dw;
-	UINT n;
+  CChildFrame *pChild = GetActiveFrame();
+  CWorldEditorView *pView = pChild != NULL ? pChild->GetActiveView() : NULL;
+  CWorldEditorDoc *pDoc = pChild != NULL ? pChild->m_pDoc : NULL;
+  if( !CEdCommandTarget::EdRoute( ev, { pView, pDoc, pChild, this, &theApp})) ev.Skip();
+}
 
-	// get MFC to adjust the dimensions of all docked ToolBars
-	// so that GetWindowRect will be accurate
-//	RecalcLayout();
-	pbarRelativeTo->GetWindowRect( &rectRelativeTo);
-  pbarToDock->GetWindowRect( &rectToDock);
+void CMainFrame::AddDocumentPage( CChildFrame *pChild)
+{
+  m_pNotebook->AddPage( pChild, EdWx( pChild->m_pDoc->GetTitle()), true);
+  UpdateMenuAndShortcuts();
+}
 
-  PIX pixOffsetX = rectRelativeTo.Width();
-  PIX pixOffsetY = rectRelativeTo.Height();
+void CMainFrame::RemoveDocumentPage( CChildFrame *pChild)
+{
+  const int iPage = m_pNotebook->GetPageIndex( pChild);
+  if( iPage != wxNOT_FOUND) m_pNotebook->DeletePage( iPage);
+  UpdateMenuAndShortcuts();
+}
 
-	rectResult = CRect( rectRelativeTo.left,
-                      0/*rectRelativeTo.top*/,
-                      rectRelativeTo.left+rectToDock.Width(),
-                      /*rectRelativeTo.top+*/rectToDock.Height() );
-	switch( ulDockDirection)
-  {
-  case DOCK_LEFT:
-    {
-      rectResult.OffsetRect( -pixOffsetX, 0);
-      break;
-    }
-  case DOCK_RIGHT:
-    {
-      rectResult.OffsetRect( pixOffsetX+20, 0);
-      break;
-    }
-  case DOCK_UP:
-    {
-      rectResult.OffsetRect( 0, -pixOffsetY);
-      break;
-    }
-  case DOCK_DOWN:
-    {
-      rectResult.OffsetRect( 0, pixOffsetY);
-      break;
-    }
+void CMainFrame::ActivatePage( CChildFrame *pChild)
+{
+  const int iPage = m_pNotebook->GetPageIndex( pChild);
+  if( iPage != wxNOT_FOUND) m_pNotebook->SetSelection( iPage);
+}
+
+CChildFrame *CMainFrame::GetActiveFrame(void)
+{
+  const int iPage = m_pNotebook->GetSelection();
+  return iPage != wxNOT_FOUND ? dynamic_cast<CChildFrame *>( m_pNotebook->GetPage( iPage)) : NULL;
+}
+
+std::vector<CChildFrame *> CMainFrame::GetFrames(void)
+{
+  std::vector<CChildFrame *> apChildren;
+  for( size_t i=0; i<m_pNotebook->GetPageCount(); i++) {
+    if( CChildFrame *pChild = dynamic_cast<CChildFrame *>( m_pNotebook->GetPage( i))) apChildren.push_back( pChild);
   }
-
-  dw=pbarRelativeTo->GetBarStyle();
-	n = 0;
-	n = (dw&CBRS_ALIGN_TOP) ? AFX_IDW_DOCKBAR_TOP : n;
-	n = (dw&CBRS_ALIGN_BOTTOM && n==0) ? AFX_IDW_DOCKBAR_BOTTOM : n;
-	n = (dw&CBRS_ALIGN_LEFT && n==0) ? AFX_IDW_DOCKBAR_LEFT : n;
-	n = (dw&CBRS_ALIGN_RIGHT && n==0) ? AFX_IDW_DOCKBAR_RIGHT : n;
-
-	// When we take the default parameters on rect, DockControlBar will dock
-	// each Toolbar on a seperate line.  By calculating a rectangle, we in effect
-	// are simulating a Toolbar being dragged to that location and docked.
-	DockControlBar( pbarToDock, n, &rectResult);
+  return apChildren;
 }
 
-
-BOOL CMainFrame::PreCreateWindow(CREATESTRUCT& cs)
+void CMainFrame::UpdatePageTitles(void)
 {
-	// TODO: Modify the Window class or styles here by modifying
-	//  the CREATESTRUCT cs
-
-	cs.style = WS_OVERLAPPED | WS_CAPTION | FWS_ADDTOTITLE
-		| WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_MAXIMIZE;
-
-	return CMDIFrameWnd::PreCreateWindow(cs);
+  for( size_t i=0; i<m_pNotebook->GetPageCount(); i++) {
+    CChildFrame *pChild = dynamic_cast<CChildFrame *>( m_pNotebook->GetPage( i));
+    if( pChild == NULL) continue;
+    const wxString strTitle = EdWx( pChild->m_pDoc->GetTitle()) + (pChild->m_pDoc->IsModified() ? " *" : "");
+    if( m_pNotebook->GetPageText( i) != strTitle) m_pNotebook->SetPageText( i, strTitle);
+  }
 }
 
-/////////////////////////////////////////////////////////////////////////////
-// CMainFrame diagnostics
-
-#ifdef _DEBUG
-void CMainFrame::AssertValid() const
+// the menu bar of whether a world is open; the frame takes the shortcuts with Ctrl
+// or Alt (the bars' edits keep their keys), the views take them all
+void CMainFrame::UpdateMenuAndShortcuts(void)
 {
-	CMDIFrameWnd::AssertValid();
+  wxMenuBar *pmb = GetActiveFrame() != NULL ? m_pmbDocument : m_pmbNone;
+  if( pmb != NULL && GetMenuBar() != pmb) SetMenuBar( pmb);
+  EdLoadAccelerators( this, "IDR_MAINFRAME", EAK_COMMANDS);
 }
 
-void CMainFrame::Dump(CDumpContext& dc) const
+BOOL CMainFrame::IsBarShown( wxWindow *pwnd)
 {
-	CMDIFrameWnd::Dump(dc);
+  return pwnd != NULL && m_mgr.GetPane( pwnd).IsOk() && m_mgr.GetPane( pwnd).IsShown();
 }
 
-#endif //_DEBUG
+void CMainFrame::ShowPane( wxWindow *pwnd, BOOL bShow)
+{
+  if( pwnd == NULL || !m_mgr.GetPane( pwnd).IsOk()) return;
+  m_mgr.GetPane( pwnd).Show( bShow != FALSE);
+  m_mgr.Update();
+}
 
-/////////////////////////////////////////////////////////////////////////////
-// CMainFrame message handlers
+void CMainFrame::SetToolImage( wxAuiToolBar *ptb, int iTool, const char *strIDR, int iImage)
+{
+  if( ptb == NULL || iTool >= (int)ptb->GetToolCount()) return;
+  // only when it changes (update handlers call this all the time)
+  wxAuiToolBarItem *pti = ptb->FindToolByIndex( iTool);
+  if( pti == NULL || pti->GetUserData() == iImage+1) return;
+  pti->SetUserData( iImage+1);
+  pti->SetBitmap( EdLoadBitmap( wxString::Format( "memory:WorldEditor/%s_%d.png", strIDR, iImage)));
+  ptb->Refresh( false);
+}
+
+void CMainFrame::ToggleBar( wxWindow *pwnd)
+{
+  ShowPane( pwnd, !IsBarShown( pwnd));
+}
+
+CMainFrame::~CMainFrame()
+{
+  // info frame window will be destroyed trough auto destroy object mechanism
+
+  theApp.WriteProfileString("World editor", "Last virtual tree", CString(m_fnLastVirtualTree));
+  // the worlds go before the windows they use (however the frame was closed)
+  while( !theApp.m_apDocuments.empty()) theApp.CloseDocument( theApp.m_apDocuments.back(), FALSE);
+  theApp.m_pMainWnd = NULL;
+  m_mgr.UnInit();
+  // the menu bar not shown is this frame's to delete
+  if( GetMenuBar() != m_pmbNone) delete m_pmbNone;
+  if( GetMenuBar() != m_pmbDocument) delete m_pmbDocument;
+}
+
+void CMainFrame::OnViewPropertyCombo() { ToggleBar( &m_PropertyComboBar); }
+void CMainFrame::OnUpdateViewPropertyCombo(EdCmdUI* pCmdUI) { pCmdUI->SetCheck( IsBarShown( &m_PropertyComboBar)); }
+void CMainFrame::OnViewBrowser() { ToggleBar( &m_Browser); }
+void CMainFrame::OnUpdateViewBrowser(EdCmdUI* pCmdUI) { pCmdUI->SetCheck( IsBarShown( &m_Browser)); }
 
 void CMainFrame::OnVirtualTree()
 {
@@ -629,18 +477,20 @@ void CMainFrame::OnVirtualTree()
   m_Browser.m_TreeCtrl->SetFocus();
 }
 
-BOOL CMainFrame::DestroyWindow()
+void CMainFrame::OnCloseEvent( wxCloseEvent &ev)
 {
+  if( ev.CanVeto() && !theApp.SaveAllModified()) {
+    ev.Veto();
+    return;
+  }
+  OnClose();
   m_Browser.CloseSelectedDirectory();
-
-	return CMDIFrameWnd::DestroyWindow();
+  Destroy();
 }
 
 void CMainFrame::OnClose()
 {
-	SaveBarState(_T("General"));
-	SAVE_BAR_STATE("Browser width", "Browser height", m_Browser);
-	SAVE_BAR_STATE("Property width", "Property height", m_PropertyComboBar);
+  EdPrefsSetString( "Bar layout", std::string( m_mgr.SavePerspective().utf8_str()));
 
   // save custom picker colors to registry
   SET_COLOR_TO_INI( 0, "00");
@@ -676,34 +526,7 @@ void CMainFrame::OnClose()
   SET_COLOR_TO_INI(30, "30");
   SET_COLOR_TO_INI(31, "31");
 
-  CMDIFrameWnd::OnClose();
 }
-
-void CMainFrame::OnCancelMode()
-{
-	// switches out of eventual direct screen mode
-  CWorldEditorView *pwndView = (CWorldEditorView *)GetActiveView();
-  if (pwndView != NULL) {
-	  // get the MDIChildFrame of active window
-	  CChildFrame *pfrChild = (CChildFrame *)pwndView->GetParentFrame();
-    ASSERT(pfrChild!=NULL);
-  }
-  CMDIFrameWnd::OnCancelMode();
-}
-
-
-void CMainFrame::OnInitMenu(CMenu* pMenu)
-{
-	// switches out of eventual direct screen mode
-  CWorldEditorView *pwndView = (CWorldEditorView *)GetActiveView();
-  if (pwndView != NULL) {
-	  // get the MDIChildFrame of active window
-	  CChildFrame *pfrChild = (CChildFrame *)pwndView->GetParentFrame();
-    ASSERT(pfrChild!=NULL);
-  }
-  CMDIFrameWnd::OnInitMenu(pMenu);
-}
-
 
 void CMainFrame::CustomColorPicker( PIX pixX, PIX pixY)
 {
@@ -789,29 +612,9 @@ void CMainFrame::CustomColorPicker( PIX pixX, PIX pixY)
   }
 
   _pcolColorToSet = NULL;
-  if( m_pColorPalette == NULL)
-  {
-    // instantiate new choose color palette window
-    m_pColorPalette = new CColorPaletteWnd;
-    // create window
-    BOOL bResult = m_pColorPalette->CreateEx( WS_EX_TOOLWINDOW,
-      NULL, "Palette", WS_CHILD|WS_POPUP|WS_VISIBLE,
-      rectWindow.left, rectWindow.top, rectWindow.Width(), rectWindow.Height(),
-      m_hWnd, NULL, NULL);
-    if( !bResult)
-    {
-      EdMessageBox("Error: Failed to create color palette");
-      return;
-    }
-    // initialize canvas for active texture button
-    _pGfx->CreateWindowCanvas( m_pColorPalette->m_hWnd, &m_pColorPalette->m_pViewPort,
-                               &m_pColorPalette->m_pDrawPort);
-  }
-  else
-  {
-    m_pColorPalette->ShowWindow(SW_SHOW);
-  }
-  m_pColorPalette->m_iSelectedColor = iSelectedColor;
+  // the palette pops up where it was asked to
+  m_pColorPalette = CColorPaletteWnd::Popup( wxPoint( rectWindow.left, rectWindow.top), this);
+  if( m_pColorPalette != NULL) m_pColorPalette->m_iSelectedColor = iSelectedColor;
 }
 
 BOOL CMainFrame::OnIdle(LONG lCount)
@@ -821,26 +624,13 @@ BOOL CMainFrame::OnIdle(LONG lCount)
   {
     m_pInfoFrame->m_pInfoSheet->OnIdle( lCount);
   }
-
-  POSITION pos = theApp.m_pDocTemplate->GetFirstDocPosition();
-  while (pos!=NULL)
-  {
-    CWorldEditorDoc *pDoc = (CWorldEditorDoc *)theApp.m_pDocTemplate->GetNextDoc(pos);
-    if(pDoc!=NULL)
-    {
-      pDoc->OnIdle();
-    }
-  }
-
-
   // call on idle for combo boxes
-  m_pCSGDesitnationCombo->OnIdle( lCount);
-  m_pTriangularisationCombo->OnIdle( lCount);
-  m_pctrlEditMipSwitchDistance->OnIdle( lCount);
-
+  if( m_pCSGDesitnationCombo != NULL) m_pCSGDesitnationCombo->OnIdle( lCount);
+  if( m_pTriangularisationCombo != NULL) m_pTriangularisationCombo->OnIdle( lCount);
+  if( m_pctrlEditMipSwitchDistance != NULL) m_pctrlEditMipSwitchDistance->OnIdle( lCount);
   // call on idle for property combo bar
   m_PropertyComboBar.OnIdle( lCount);
-
+  UpdatePageTitles();
   return TRUE;
 }
 
@@ -859,8 +649,7 @@ void CMainFrame::ToggleInfoWindow(void)
 void CMainFrame::ShowInfoWindow()
 {
   // if it doesn't exist or is not visible
-  if( (m_pInfoFrame == NULL) ||
-      (!m_pInfoFrame->IsWindowVisible()) )
+  if( (m_pInfoFrame == NULL) || !IsBarShown( m_pInfoFrame))
   {
     // create it or toggle info state (to visible)
     OnViewInfowindow();
@@ -872,22 +661,12 @@ void CMainFrame::ShowInfoWindow()
  */
 void CMainFrame::ResetInfoWindowPos()
 {
-  // if it exists and is visible
-  if( (m_pInfoFrame != NULL) && (m_pInfoFrame->IsWindowVisible()) )
-  {
-    PIX pixScrH = ::GetSystemMetrics(SM_CYSCREEN);
-    // obtain placement of selected entities text ctrl' window
-    WINDOWPLACEMENT wpl;
-    m_pInfoFrame->GetWindowPlacement( &wpl);
-    CRect rect=wpl.rcNormalPosition;
-    PIX pixw=rect.right-rect.left;
-    PIX pixh=rect.bottom-rect.top;
-    rect.left=0;
-    rect.top=pixScrH-pixh;
-    rect.right=rect.left+pixw;
-    rect.bottom=rect.top+pixh;
-    m_pInfoFrame->MoveWindow( &rect, TRUE);
-  }
+  // it floats at the lower left of the screen
+  if( m_pInfoFrame == NULL || !IsBarShown( m_pInfoFrame)) return;
+  wxAuiPaneInfo &pane = m_mgr.GetPane( m_pInfoFrame);
+  const wxSize sz = m_pInfoFrame->GetBestSize();
+  pane.Float().FloatingPosition( 0, wxSystemSettings::GetMetric( wxSYS_SCREEN_Y)-sz.y);
+  m_mgr.Update();
 }
 
 /*
@@ -896,8 +675,7 @@ void CMainFrame::ResetInfoWindowPos()
 void CMainFrame::HideInfoWindow()
 {
   // if it exist and is visible
-  if( (m_pInfoFrame != NULL) &&
-      (m_pInfoFrame->IsWindowVisible()) )
+  if( (m_pInfoFrame != NULL) && IsBarShown( m_pInfoFrame))
   {
     // toggle info state (to hidden)
     OnViewInfowindow();
@@ -906,40 +684,21 @@ void CMainFrame::HideInfoWindow()
 
 void CMainFrame::OnViewInfowindow()
 {
-  // if info doesn't yet exist, create it
+  // the first time, the info sheet's pane, floating
   if( m_pInfoFrame == NULL)
   {
-    // create frame window for holding sheet object
-    m_pInfoFrame = new CInfoFrame;
-    // set initial size of rect window
-    CRect rectInfoWindow(0, 0, 0, 0);
-    if( !m_pInfoFrame->Create( NULL, "Tools info",
-        MFS_SYNCACTIVE|WS_POPUP|WS_CAPTION|WS_SYSMENU, rectInfoWindow, this))
-	  {
-		  EdMessageBox("Failed to create info frame window m_pInfoFrame");
-      return;
-	  }
-    //m_pInfoFrame->DragAcceptFiles();
+    m_pInfoFrame = new CInfoFrame( this);
+    m_mgr.AddPane( m_pInfoFrame, wxAuiPaneInfo().Name( "info").Caption( "Tools info").Float()
+      .FloatingSize( m_pInfoFrame->GetBestSize()+FromDIP( wxSize( 8, 32))).Hide());
   }
-
-  if( m_pInfoFrame->IsWindowVisible() )
-  {
-    m_pInfoFrame->ShowWindow(SW_HIDE);
-  }
-  else
-  {
-    m_pInfoFrame->ShowWindow(SW_SHOW);
-    m_pInfoFrame->m_pInfoSheet->SetFocus();
-  }
+  const BOOL bShow = !IsBarShown( m_pInfoFrame);
+  ShowPane( m_pInfoFrame, bShow);
+  if( bShow) m_pInfoFrame->m_pInfoSheet->SetFocus();
 }
 
 void CMainFrame::OnUpdateViewInfowindow(EdCmdUI* pCmdUI)
 {
-  BOOL bInfoVisible = FALSE;
-  if( m_pInfoFrame != NULL)
-  {
-    bInfoVisible = m_pInfoFrame->IsWindowVisible();
-  }
+  BOOL bInfoVisible = IsBarShown( m_pInfoFrame);
   pCmdUI->SetCheck( bInfoVisible);
 }
 
@@ -974,75 +733,17 @@ void CMainFrame::ApplyTreeShortcut( INDEX iVDirBuffer, BOOL bCtrl)
 BOOL CMainFrame::PreTranslateMessage(MSG* pMsg)
 {
   BOOL bAltPressed = (GetKeyState( VK_MENU)&0x8000) != 0;
-  // alt is pressed
-  BOOL bAlt = FALSE;
-
-  if(pMsg->message==_uiMessengerMsg)
-  {
-    // if one application allready started
-    HWND hwndMessenger = ::FindWindow(NULL, "Croteam Messenger");
-    if(hwndMessenger != NULL)
-    {
-      // force messenger to popup
-      ::PostMessage( hwndMessenger, _uiMessengerForcePopup, 0, 0);
-    }
-  }    
-
-  if( pMsg->message==WM_LBUTTONDOWN)
-  {
-    BOOL bHasDocument = FALSE;
-    POSITION pos = theApp.m_pDocTemplate->GetFirstDocPosition();
-    while (pos!=NULL) {
-      CWorldEditorDoc *pdocCurrent = (CWorldEditorDoc *)theApp.m_pDocTemplate->GetNextDoc(pos);
-      bHasDocument = pdocCurrent!=NULL;
-    }
-
-    BOOL bMainFrameHasFocus = (this == CWnd::GetForegroundWindow());
-    if( !bHasDocument && bMainFrameHasFocus)
-    {
-      static CTimerValue tvLast;
-      static CPoint ptLast;
-      CPoint ptNow;
-      GetCursorPos( &ptNow);
-      CTimerValue tvNow = _pTimer->GetHighPrecisionTimer();
-      FLOAT tmDelta = (tvNow-tvLast).GetSeconds();
-      if( tmDelta<0.5f && abs(ptNow.x-ptLast.x)<5 && abs(ptNow.y-ptLast.y)<5)
-      {
-        theApp.OnFileOpen();
-      }
-      tvLast=tvNow;
-      ptLast = ptNow;
-    }
-  }
-
-  // if we caught alt key message
-  if( pMsg->message==WM_SYSKEYDOWN)
-  {
-    // get key data
-    int lKeyData = pMsg->lParam;
-    // test if it is ghost Alt-F4 situation
-    if( lKeyData & (1L<<29))
-    {
-      // Alt key was really pressed
-      bAlt = TRUE;
-    }
-  }
+  // alt is pressed (as a key of its own: the old Alt-F4 check)
+  BOOL bAlt = pMsg->message==WM_SYSKEYDOWN;
 
 	// if we caught key down message or alt key is pressed
   if( (pMsg->message==WM_KEYDOWN) || bAlt)
   {
     int iVirtKey = (int) pMsg->wParam;
-    int lKeyData = pMsg->lParam;
-    // get scan code
-  	UWORD uwScanCode = (HIWORD( lKeyData)) & 255;
     // if ctrl pressed
     BOOL bCtrl = (GetKeyState( VK_CONTROL)&0x8000) != 0;
     // if left shift pressed
     BOOL bShift = (GetKeyState( VK_SHIFT)&0x8000) != 0;
-    // if delete pressed
-    BOOL bDelete = uwScanCode == 0x53;
-    // if insert pressed
-    BOOL bInsert = uwScanCode == 0x52;
 
     // if alt+shift+S pressed, we want to engage "Spawn flags" entity property
     if( bShift && bAltPressed && (iVirtKey=='S') )
@@ -1176,82 +877,56 @@ BOOL CMainFrame::PreTranslateMessage(MSG* pMsg)
     _fLastNumKeyDownTime = -1;
   }
 
-  return CMDIFrameWnd::PreTranslateMessage(pMsg);
+  return FALSE;
 }
 
 void CMainFrame::OnViewCsgtools()
 {
-	BOOL bVisible = ((m_wndCSGTools.GetStyle() & WS_VISIBLE) != 0);
-
-	ShowControlBar(&m_wndCSGTools, !bVisible, FALSE);
-	RecalcLayout();
+  ToggleBar( m_wndCSGTools);
 }
 
 void CMainFrame::OnUpdateViewCsgtools(EdCmdUI* pCmdUI)
 {
-	BOOL bVisible = ((m_wndCSGTools.GetStyle() & WS_VISIBLE) != 0);
-	pCmdUI->SetCheck(bVisible);
+  pCmdUI->SetCheck( IsBarShown( m_wndCSGTools));
 }
 
 void CMainFrame::OnViewProjectionsBar()
 {
-	BOOL bVisible = ((m_wndProjections.GetStyle() & WS_VISIBLE) != 0);
-
-	ShowControlBar(&m_wndProjections, !bVisible, FALSE);
-	RecalcLayout();
+  ToggleBar( m_wndProjections);
 }
 
 void CMainFrame::OnUpdateViewProjectionsBar(EdCmdUI* pCmdUI)
 {
-	BOOL bVisible = ((m_wndProjections.GetStyle() & WS_VISIBLE) != 0);
-	pCmdUI->SetCheck(bVisible);
+  pCmdUI->SetCheck( IsBarShown( m_wndProjections));
 }
 
 void CMainFrame::OnViewWorkBar()
 {
-	BOOL bVisible = ((m_wndWorkTools.GetStyle() & WS_VISIBLE) != 0);
-
-	ShowControlBar(&m_wndWorkTools, !bVisible, FALSE);
-	RecalcLayout();
+  ToggleBar( m_wndWorkTools);
 }
 
 void CMainFrame::OnUpdateViewWorkBar(EdCmdUI* pCmdUI)
 {
-	BOOL bVisible = ((m_wndWorkTools.GetStyle() & WS_VISIBLE) != 0);
-	pCmdUI->SetCheck(bVisible);
+  pCmdUI->SetCheck( IsBarShown( m_wndWorkTools));
 }
 
 void CMainFrame::OnViewMipToolsBar()
 {
-	BOOL bVisible = ((m_wndMipTools.GetStyle() & WS_VISIBLE) != 0);
-
-	ShowControlBar(&m_wndMipTools, !bVisible, FALSE);
-	RecalcLayout();
+  ToggleBar( m_wndMipTools);
 }
 
 void CMainFrame::OnUpdateViewMipToolsBar(EdCmdUI* pCmdUI)
 {
-	BOOL bVisible = ((m_wndMipTools.GetStyle() & WS_VISIBLE) != 0);
-	pCmdUI->SetCheck(bVisible);
+  pCmdUI->SetCheck( IsBarShown( m_wndMipTools));
 }
 
-void CMainFrame::OnActivateApp(BOOL bActive, DWORD hTask)
+void CMainFrame::OnActivateApp(BOOL bActive)
 {
-	CMDIFrameWnd::OnActivateApp(bActive, hTask);
-
   // if application is activated right now
   if( bActive)
   {
-    // show mouse
-    while (ShowCursor(TRUE)<0);
-
-    // if browser is valid
-    if( ::IsWindow( m_Browser.m_BrowseWindow->m_hWnd))
-    {
-      // refresh it
-      m_Browser.Invalidate( FALSE);
-    }
-    // and all of the application's documents
+    // refresh the browser and all of the application's documents
+    m_Browser.Refresh( false);
     theApp.RefreshAllDocuments();
   }
 }
@@ -1264,36 +939,12 @@ void CMainFrame::OnCreateTexture()
 
 void CMainFrame::StartApplication( CTString strApplicationToRun)
 {
-	// setup necessary data for new process
-  STARTUPINFOA siStartupInfo;
-  siStartupInfo.cb = sizeof( STARTUPINFOA);
-  siStartupInfo.lpReserved = NULL;
-  siStartupInfo.lpDesktop = NULL;
-  siStartupInfo.lpTitle = NULL;
-  siStartupInfo.dwFlags = 0;
-  siStartupInfo.cbReserved2 = 0;
-  siStartupInfo.lpReserved2 = NULL;
-  // here we will receive result of process creation
-  PROCESS_INFORMATION piProcessInformation;
-
-  // create application name to run
-  CTFileName fnApplicationToRun = _fnmApplicationPath + strApplicationToRun;
-  // create process for modeler
-  BOOL bSuccess = CreateProcessA(
-    fnApplicationToRun,
-    NULL,
-    NULL,
-    NULL,
-    FALSE,
-    CREATE_NEW_CONSOLE|NORMAL_PRIORITY_CLASS,
-    NULL,
-    NULL,
-    &siStartupInfo,
-    &piProcessInformation);
-  // if process creation was not successful
-  if( !bSuccess)
+  // the other tools are beside this one ("Modeler.exe" is the Modeler there)
+  wxFileName fnmExe( wxStandardPaths::Get().GetExecutablePath());
+  fnmExe.SetName( EdWx( CTFileName(strApplicationToRun).FileName()));
+  if( !wxFileExists( fnmExe.GetFullPath()) || wxExecute( "\"" + fnmExe.GetFullPath() + "\"", wxEXEC_ASYNC) == 0)
   {
-    WarningMessage( "WorldEditor was unable to run \"%s\"", (CTString&)fnApplicationToRun);
+    WarningMessage( "WorldEditor was unable to run \"%s\"", (const char *)fnmExe.GetFullPath().utf8_str());
   }
 }
 
@@ -1311,72 +962,52 @@ void CMainFrame::OnCallTexmaker()
 
 void CMainFrame::OnViewSettingsAndUtilityBar()
 {
-	BOOL bVisible = ((m_wndSettingsAndUtility.GetStyle() & WS_VISIBLE) != 0);
-
-	ShowControlBar(&m_wndSettingsAndUtility, !bVisible, FALSE);
-	RecalcLayout();
+  ToggleBar( m_wndSettingsAndUtility);
 }
 
 void CMainFrame::OnUpdateViewSettingsAndUtilityBar(EdCmdUI* pCmdUI)
 {
-	BOOL bVisible = ((m_wndSettingsAndUtility.GetStyle() & WS_VISIBLE) != 0);
-	pCmdUI->SetCheck(bVisible);
+  pCmdUI->SetCheck( IsBarShown( m_wndSettingsAndUtility));
 }
 
 void CMainFrame::OnViewShadowsAndTextureBar()
 {
-	BOOL bVisible = ((m_wndShadowsAndTexture.GetStyle() & WS_VISIBLE) != 0);
-
-	ShowControlBar(&m_wndShadowsAndTexture, !bVisible, FALSE);
-	RecalcLayout();
+  ToggleBar( m_wndShadowsAndTexture);
 }
 
 void CMainFrame::OnUpdateViewShadowsAndTextureBar(EdCmdUI* pCmdUI)
 {
-	BOOL bVisible = ((m_wndShadowsAndTexture.GetStyle() & WS_VISIBLE) != 0);
-	pCmdUI->SetCheck(bVisible);
+  pCmdUI->SetCheck( IsBarShown( m_wndShadowsAndTexture));
 }
 
 void CMainFrame::OnViewSelectEntityBar()
 {
-	BOOL bVisible = ((m_wndSelectEntity.GetStyle() & WS_VISIBLE) != 0);
-
-	ShowControlBar(&m_wndSelectEntity, !bVisible, FALSE);
-	RecalcLayout();
+  ToggleBar( m_wndSelectEntity);
 }
 
 void CMainFrame::OnUpdateViewSelectEntityBar(EdCmdUI* pCmdUI)
 {
-	BOOL bVisible = ((m_wndSelectEntity.GetStyle() & WS_VISIBLE) != 0);
-	pCmdUI->SetCheck(bVisible);
+  pCmdUI->SetCheck( IsBarShown( m_wndSelectEntity));
 }
 
 void CMainFrame::OnViewViewToolsBar()
 {
-	BOOL bVisible = ((m_wndViewTools.GetStyle() & WS_VISIBLE) != 0);
-
-	ShowControlBar(&m_wndViewTools, !bVisible, FALSE);
-	RecalcLayout();
+  ToggleBar( m_wndViewTools);
 }
 
 void CMainFrame::OnUpdateViewViewToolsBar(EdCmdUI* pCmdUI)
 {
-	BOOL bVisible = ((m_wndViewTools.GetStyle() & WS_VISIBLE) != 0);
-	pCmdUI->SetCheck(bVisible);
+  pCmdUI->SetCheck( IsBarShown( m_wndViewTools));
 }
 
 void CMainFrame::OnViewViewToolsBar2()
 {
-	BOOL bVisible = ((m_wndViewTools2.GetStyle() & WS_VISIBLE) != 0);
-
-	ShowControlBar(&m_wndViewTools2, !bVisible, FALSE);
-	RecalcLayout();
+  ToggleBar( m_wndViewTools2);
 }
 
 void CMainFrame::OnUpdateViewViewToolsBar2(EdCmdUI* pCmdUI)
 {
-	BOOL bVisible = ((m_wndViewTools2.GetStyle() & WS_VISIBLE) != 0);
-	pCmdUI->SetCheck(bVisible);
+  pCmdUI->SetCheck( IsBarShown( m_wndViewTools2));
 }
 
 void CMainFrame::OnGameAudio()
@@ -1477,12 +1108,8 @@ void CMainFrame::OnRecreateCurrentTexture()
   ptdTextureToReload->Reload();
   // release the texture
   _pTextureStock->Release( ptdTextureToReload);
-  // if browser is valid
-  if( ::IsWindow( m_Browser.m_BrowseWindow->m_hWnd))
-  {
-    // refresh it
-    m_Browser.m_BrowseWindow->Refresh();
-  }
+  // refresh the browser
+  if( m_Browser.m_BrowseWindow != NULL) m_Browser.m_BrowseWindow->Refresh();
   // obtain document
   CWorldEditorDoc *pDoc = theApp.GetDocument();
   if( pDoc != NULL)
@@ -1508,19 +1135,13 @@ void CMainFrame::ManualToolTipOn( PIX pixManualX, PIX pixManualY)
   //ASSERT( CTString(achrToolTip) != "");
   if( CTString(achrToolTip) == "") return;
 
-  m_pwndToolTip = new CToolTipWnd;
+  m_pwndToolTip = new CToolTipWnd( this);
   m_pwndToolTip->m_strText = achrToolTip;
   m_pwndToolTip->m_bManualControl = TRUE;
   m_pwndToolTip->m_pixManualX = pixManualX;
   m_pwndToolTip->m_pixManualY = pixManualY;
-
-  const wchar_t *strWindowClass = AfxRegisterWndClass( CS_OWNDC|CS_NOCLOSE);
-  if( !m_pwndToolTip->CreateEx( WS_EX_TOPMOST, strWindowClass, "Tool tip",
-      WS_BORDER|WS_POPUP|WS_VISIBLE, 0, 0, 10, 10, m_hWnd, 0))
-  {
-    // program must never reach this point
-    ASSERTALWAYS( "World Editor was unable to open tool tip window");
-  }
+  m_pwndToolTip->SetupWindowSizeAndPosition();
+  m_pwndToolTip->Show();
 }
 
 void CMainFrame::ManualToolTipUpdate( void)
@@ -1536,62 +1157,30 @@ void CMainFrame::ManualToolTipUpdate( void)
   m_pwndToolTip->ManualUpdate();
 }
 
-void CMainFrame::OnTimer(UINT_PTR nIDEvent)
+// the tooltip timer (CCustomToolTip::MouseMoveNotify starts it): if the mouse is
+// still over the window that asked, its tooltip shows
+void CMainFrame::OnTimer(void)
 {
-  POINT ptMouse;
-  GetCursorPos( &ptMouse);
-  HWND hwndUnderMouse = ::WindowFromPoint( ptMouse);
-  HWND hwndParent = ::GetParent( hwndUnderMouse);
   CCustomToolTip &ctt = theApp.m_cttToolTips;
-
-  // if tool tip happened
-  if( (nIDEvent == 0) && (m_pwndToolTip == NULL) )
-  {
-    if( hwndParent == ctt.cct_hwndCaller)
-    {
-      // if game is on, disable tool tips
-      if( _pInput->IsInputEnabled()) return;
-
-      ctt.cct_pCallback( ctt.cct_pThis, achrToolTip);
-
-      if( CTString(achrToolTip) == "")
-      {
-        KillTimer( 0);
-        return;
-      }
-
-      m_pwndToolTip = new CToolTipWnd;
-      m_pwndToolTip->m_strText = achrToolTip;
-      m_pwndToolTip->m_bManualControl = FALSE;
-
-      const wchar_t *strWindowClass = AfxRegisterWndClass( CS_OWNDC|CS_NOCLOSE);
-      if( !m_pwndToolTip->CreateEx( WS_EX_TOPMOST, strWindowClass, "Tool tip",
-          WS_BORDER|WS_POPUP|WS_VISIBLE, 0, 0, 10, 10, m_hWnd, 0))
-      {
-        // program must never reach this point
-        ASSERTALWAYS( "World Editor was unable to open tool tip window");
-      }
-    }
-    KillTimer( 0);
+  if( m_pwndToolTip != NULL) return;
+  wxPoint ptMouseUnused;
+  wxWindow *pwndUnderMouse = wxFindWindowAtPointer( ptMouseUnused);
+  BOOL bOverCaller = FALSE;
+  for( wxWindow *pwnd = pwndUnderMouse; pwnd != NULL; pwnd = pwnd->GetParent()) {
+    if( pwnd == ctt.cct_hwndCaller) bOverCaller = TRUE;
   }
-
-	CMDIFrameWnd::OnTimer(nIDEvent);
+  // if game is on, disable tool tips
+  if( !bOverCaller || _pInput->IsInputEnabled()) return;
+  ctt.cct_pCallback( ctt.cct_pThis, achrToolTip);
+  if( CTString(achrToolTip) == "") return;
+  m_pwndToolTip = new CToolTipWnd( this);
+  m_pwndToolTip->m_strText = achrToolTip;
+  m_pwndToolTip->m_bManualControl = FALSE;
+  m_pwndToolTip->SetupWindowSizeAndPosition();
+  m_pwndToolTip->Show();
 }
 
-LRESULT CMainFrame::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam)
-{
-  if( message==WM_SYSCOMMAND)
-  {
-    switch( wParam & ~0x0F)
-    {
-    case SC_SCREENSAVE:
-    case SC_MONITORPOWER:
-      return 0;
-    }
-  }
 
-	return CMDIFrameWnd::DefWindowProc(message, wParam, lParam);
-}
 
 void CMainFrame::OnHelpFinder() 
 {
@@ -1607,12 +1196,12 @@ void CMainFrame::OnHelpFinder()
       {
         CEntity *pen = pDoc->m_selEntitySelection.GetFirstInSelection();  
         CTFileName fnecl = pen->GetClass()->GetName();
-        theApp.DisplayHelp(fnecl, HH_DISPLAY_TOPIC, NULL);
+        theApp.DisplayHelp(fnecl, 0, 0);
         return;
       }
     }
   }
-  theApp.DisplayHelp(CTFILENAME("Help\\SeriousEditorDefault.hlk"), HH_DISPLAY_TOPIC, NULL);
+  theApp.DisplayHelp(CTFILENAME("Help\\SeriousEditorDefault.hlk"), 0, 0);
 }
 
 void CMainFrame::SetStatusBarMessage( CTString strMessage, INDEX iPane, FLOAT fTime)

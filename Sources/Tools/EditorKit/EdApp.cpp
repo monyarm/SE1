@@ -139,11 +139,13 @@ bool CEdApp::OnInit(void)
     if (EdUsesGame()) {
       if (!SE_StartupResolve(ctArgs, apchArgv, &ed_astrValueFlags[0])) return false;
       SE_StartupBuildVfs(ctArgs, apchArgv, &ed_astrValueFlags[0]);
+      // the game type's modules (an editor with a game ID loads its entity classes)
+      _strModExt = SE_GetGameInfo().moduleSuffix;
     }
 #ifdef PLATFORM_UNIX
-    SE_InitEngine(apchArgv[0], "");
+    SE_InitEngine(apchArgv[0], EdGameID());
 #else
-    SE_InitEngine("");
+    SE_InitEngine(EdGameID());
 #endif
     // what the editor saves goes to the mod on top, the last --folder
     const std::vector<std::string> astrFolders = EdFlagValues("--folder");

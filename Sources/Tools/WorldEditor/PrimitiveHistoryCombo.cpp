@@ -19,6 +19,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "StdH.h"
 #include "WorldEditor.h"
 #include "PrimitiveHistoryCombo.h"
+#include <wx/odcombo.h>
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -36,130 +37,151 @@ CPrimitiveHistoryCombo::~CPrimitiveHistoryCombo()
 ED_BEGIN_COMMANDS(CPrimitiveHistoryCombo)
 ED_END_COMMANDS()
 
+namespace {
+// the combo the dialog's placeholder becomes: its items draw as the old owner-drawn one did
+class CHistoryComboBox : public wxOwnerDrawnComboBox {
+public:
+  CPrimitiveHistoryCombo *hcb_pCombo;
+  CHistoryComboBox(wxWindow *pwndParent, CPrimitiveHistoryCombo *pCombo)
+    : wxOwnerDrawnComboBox(pwndParent, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, 0, NULL, wxCB_READONLY),
+      hcb_pCombo(pCombo) {}
+  void OnDrawItem(wxDC &dc, const wxRect &rc, int iItem, int iFlags) const override
+  {
+    if (iItem == wxNOT_FOUND) return;
+    hcb_pCombo->DrawItem(dc, rc, iItem, (iFlags & wxODCB_PAINTING_SELECTED) != 0);
+  }
+  wxCoord OnMeasureItem(size_t iItem) const override { return FromDIP(18); }
+  wxCoord OnMeasureItemWidth(size_t iItem) const override { return FromDIP(320); }
+};
+}
+
+void CPrimitiveHistoryCombo::OnAttached(void)
+{
+  // the XRC's placeholder becomes the owner-drawn combo
+  if( wxDynamicCast( m_hWnd, wxOwnerDrawnComboBox) == NULL)
+  {
+    wxWindow *pwndOld = m_hWnd;
+    m_hWnd = EdReplaceControl( pwndOld, new CHistoryComboBox( pwndOld->GetParent(), this));
+  }
+  CEdMfcCtrl::OnAttached();
+}
+
 /////////////////////////////////////////////////////////////////////////////
 // CPrimitiveHistoryCombo message handlers
 
-void CPrimitiveHistoryCombo::DrawItem(LPDRAWITEMSTRUCT lpDrawItemStruct) 
+void CPrimitiveHistoryCombo::DrawItem(wxDC &dc, const wxRect &rc, INDEX iItem, BOOL bSelected) 
 {
-  INDEX iItem = lpDrawItemStruct->itemID;
-  BOOL bSelected = lpDrawItemStruct->itemState & (ODS_FOCUS|ODS_SELECTED);
   COLORREF clrfBcgColor;
-  UINT ulEdgeType;
+  CEdOwnerDrawButton::EdEdge ulEdgeType;
   if( bSelected)
   {
     clrfBcgColor = CLRF_CLR( 0xDFDFFF00UL); 
-    ulEdgeType = EDGE_SUNKEN;
+    ulEdgeType = CEdOwnerDrawButton::EE_SUNKEN;
   }
   else
   {
     clrfBcgColor = CLRF_CLR( C_WHITE);
-    ulEdgeType = EDGE_RAISED;
+    ulEdgeType = CEdOwnerDrawButton::EE_RAISED;
   }
   
   CValuesForPrimitive *pVFP = (CValuesForPrimitive *) GetItemData( iItem);
-  if( (ULONG_PTR) pVFP == CB_ERR) return;
+  if( pVFP == NULL) return;
 
-  CDC *pDC = CDC::FromHandle( lpDrawItemStruct->hDC);
-  RECT rectItem = lpDrawItemStruct->rcItem;
-  pDC->SetBkMode( TRANSPARENT);
-  pDC->SetBkColor( clrfBcgColor);
-  pDC->FillSolidRect( &rectItem, clrfBcgColor);
+  CRect rectItem = rc;
+  CEdOwnerDrawButton::FillSolidRect( dc, rc, clrfBcgColor);
   
   // polygon color
-  RECT rectPolygon = rectItem;
+  CRect rectPolygon = rectItem;
   rectPolygon.top+=1;
   rectPolygon.bottom-=1;
   rectPolygon.left += 2;
   rectPolygon.right = rectPolygon.left+16;
   COLORREF clrfColor = CLRF_CLR( pVFP->vfp_colPolygonsColor);
-  pDC->FillSolidRect( &rectPolygon, clrfColor);
+  CEdOwnerDrawButton::FillSolidRect( dc, rectPolygon, clrfColor);
 
   // sector color
-  RECT rectSector = rectPolygon;
+  CRect rectSector = rectPolygon;
   rectSector.left += 16;
   rectSector.right += 16;
   clrfColor = CLRF_CLR( pVFP->vfp_colSectorsColor);
-  pDC->FillSolidRect( &rectSector, clrfColor);
+  CEdOwnerDrawButton::FillSolidRect( dc, rectSector, clrfColor);
 
-  RECT rectBorder = rectPolygon;
+  CRect rectBorder = rectPolygon;
   rectBorder.right += 16;
-  pDC->DrawEdge( &rectBorder, ulEdgeType, BF_RECT);
+  CEdOwnerDrawButton::DrawEdge( dc, rectBorder, ulEdgeType);
 
   // used for rendering from left to right
-  PIX pixCursor = 38;
+  PIX pixCursor = rectItem.left+38;
   
-  UINT uiPrimitiveIconID;
+  const char *uiPrimitiveIconID = "IDR_ICON_CONUS";
   switch( pVFP->vfp_ptPrimitiveType)
   {
-  case PT_CONUS:{       uiPrimitiveIconID = IDR_ICON_CONUS; break;}
-  case PT_TORUS:{       uiPrimitiveIconID = IDR_ICON_TORUS; break;}
+  case PT_CONUS:{       uiPrimitiveIconID = "IDR_ICON_CONUS"; break;}
+  case PT_TORUS:{       uiPrimitiveIconID = "IDR_ICON_TORUS"; break;}
   case PT_STAIRCASES:
     {
-    if( pVFP->vfp_bLinearStaircases) uiPrimitiveIconID = IDR_ICON_LINEAR_STAIRCASES;
-    else                             uiPrimitiveIconID = IDR_ICON_SPIRAL_STAIRCASES; 
+    if( pVFP->vfp_bLinearStaircases) uiPrimitiveIconID = "IDR_ICON_LINEAR_STAIRCASES";
+    else                             uiPrimitiveIconID = "IDR_ICON_SPIRAL_STAIRCASES"; 
     break;
     }
-  case PT_SPHERE:{      uiPrimitiveIconID = IDR_ICON_SPHERE; break;}
-  case PT_TERRAIN:{     uiPrimitiveIconID = IDR_ICON_TERRAIN; break;}
+  case PT_SPHERE:{      uiPrimitiveIconID = "IDR_ICON_SPHERE"; break;}
+  case PT_TERRAIN:{     uiPrimitiveIconID = "IDR_ICON_TERRAIN"; break;}
   }
-  HICON hPrimitiveIcon = theApp.LoadIcon( uiPrimitiveIconID);
-  pDC->DrawIcon( pixCursor, rectItem.top, hPrimitiveIcon);
+  wxBitmap hPrimitiveIcon = WedIcon( uiPrimitiveIconID);
+  dc.DrawBitmap( hPrimitiveIcon, pixCursor, rectItem.top);
   pixCursor += 22;
 
-  UINT uiPrimitiveOperationID;
+  const char *uiPrimitiveOperationID = "IDR_ICON_ADD";
   switch( pVFP->vfp_csgtCSGOperation)
   {
-  case CSG_ADD: {             uiPrimitiveOperationID = IDR_ICON_ADD; break;}
-  case CSG_ADD_REVERSE: {     uiPrimitiveOperationID = IDR_ICON_ADD_REVERSE; break;}
-  case CSG_REMOVE:  {         uiPrimitiveOperationID = IDR_ICON_REMOVE; break;}
-  case CSG_REMOVE_REVERSE:  { uiPrimitiveOperationID = IDR_ICON_REMOVE_REVERSE; break;}
-  case CSG_SPLIT_SECTORS: {   uiPrimitiveOperationID = IDR_ICON_SPLIT_SECTORS; break;}
-  case CSG_SPLIT_POLYGONS:  { uiPrimitiveOperationID = IDR_ICON_SPLIT_POLYGONS; break;}
-  case CSG_JOIN_LAYERS: {     uiPrimitiveOperationID = IDR_ICON_JOIN_LAYERS; break;}
+  case CSG_ADD: {             uiPrimitiveOperationID = "IDR_ICON_ADD"; break;}
+  case CSG_ADD_REVERSE: {     uiPrimitiveOperationID = "IDR_ICON_ADD_REVERSE"; break;}
+  case CSG_REMOVE:  {         uiPrimitiveOperationID = "IDR_ICON_REMOVE"; break;}
+  case CSG_REMOVE_REVERSE:  { uiPrimitiveOperationID = "IDR_ICON_REMOVE_REVERSE"; break;}
+  case CSG_SPLIT_SECTORS: {   uiPrimitiveOperationID = "IDR_ICON_SPLIT_SECTORS"; break;}
+  case CSG_SPLIT_POLYGONS:  { uiPrimitiveOperationID = "IDR_ICON_SPLIT_POLYGONS"; break;}
+  case CSG_JOIN_LAYERS: {     uiPrimitiveOperationID = "IDR_ICON_JOIN_LAYERS"; break;}
   }
-  HICON hOperationIcon = theApp.LoadIcon( uiPrimitiveOperationID);
-  pDC->DrawIcon( pixCursor, rectItem.top, hOperationIcon);
+  wxBitmap hOperationIcon = WedIcon( uiPrimitiveOperationID);
+  dc.DrawBitmap( hOperationIcon, pixCursor, rectItem.top);
   pixCursor += 22;
 
-  HICON hRoomIcon;
-  if( pVFP->vfp_bClosed) hRoomIcon = theApp.LoadIcon( IDR_ICON_ROOM);
-  else                   hRoomIcon = theApp.LoadIcon( IDR_ICON_MATERIAL);
-  pDC->DrawIcon( pixCursor, rectItem.top, hRoomIcon);
+  wxBitmap hRoomIcon;
+  if( pVFP->vfp_bClosed) hRoomIcon = WedIcon( "IDR_ICON_ROOM");
+  else                   hRoomIcon = WedIcon( "IDR_ICON_MATERIAL");
+  dc.DrawBitmap( hRoomIcon, pixCursor, rectItem.top);
   pixCursor += 22;
 
   if( !pVFP->vfp_bOuter &&
       (pVFP->vfp_csgtCSGOperation != PT_SPHERE) &&
       (pVFP->vfp_csgtCSGOperation != PT_TERRAIN) )
   {
-    HICON hOuterIcon;
-    hOuterIcon = theApp.LoadIcon( IDR_ICON_INNER);
-    pDC->DrawIcon( pixCursor, rectItem.top, hOuterIcon);
+    wxBitmap hOuterIcon;
+    hOuterIcon = WedIcon( "IDR_ICON_INNER");
+    dc.DrawBitmap( hOuterIcon, pixCursor, rectItem.top);
     pixCursor += 22;
   }
 
   if( pVFP->vfp_ptPrimitiveType == PT_STAIRCASES)
   {
-    HICON hTopStairsIcon;
-    if(      pVFP->vfp_iTopShape == 0) hTopStairsIcon = theApp.LoadIcon( IDR_ICON_TOP_STAIRS);
-    else if( pVFP->vfp_iTopShape == 1) hTopStairsIcon = theApp.LoadIcon( IDR_ICON_TOP_SLOPE);
-    else                               hTopStairsIcon = theApp.LoadIcon( IDR_ICON_TOP_CEILING);
-    pDC->DrawIcon( pixCursor, rectItem.top, hTopStairsIcon);
+    wxBitmap hTopStairsIcon;
+    if(      pVFP->vfp_iTopShape == 0) hTopStairsIcon = WedIcon( "IDR_ICON_TOP_STAIRS");
+    else if( pVFP->vfp_iTopShape == 1) hTopStairsIcon = WedIcon( "IDR_ICON_TOP_SLOPE");
+    else                               hTopStairsIcon = WedIcon( "IDR_ICON_TOP_CEILING");
+    dc.DrawBitmap( hTopStairsIcon, pixCursor, rectItem.top);
     pixCursor += 22;
 
-    HICON hBottomStairsIcon;
-    if(      pVFP->vfp_iTopShape == 0) hBottomStairsIcon = theApp.LoadIcon( IDR_ICON_BOTTOM_STAIRS);
-    else if( pVFP->vfp_iTopShape == 1) hBottomStairsIcon = theApp.LoadIcon( IDR_ICON_BOTTOM_SLOPE);
-    else                               hBottomStairsIcon = theApp.LoadIcon( IDR_ICON_BOTTOM_FLOOR);
-    pDC->DrawIcon( pixCursor, rectItem.top, hBottomStairsIcon);
+    wxBitmap hBottomStairsIcon;
+    if(      pVFP->vfp_iTopShape == 0) hBottomStairsIcon = WedIcon( "IDR_ICON_BOTTOM_STAIRS");
+    else if( pVFP->vfp_iTopShape == 1) hBottomStairsIcon = WedIcon( "IDR_ICON_BOTTOM_SLOPE");
+    else                               hBottomStairsIcon = WedIcon( "IDR_ICON_BOTTOM_FLOOR");
+    dc.DrawBitmap( hBottomStairsIcon, pixCursor, rectItem.top);
     pixCursor += 22;
   }
 
   // obtain text of drawing item
   CString strText;
   GetLBText( iItem, strText);
-  pDC->TextOut( pixCursor, rectItem.top, strText);
-}
-
-void CPrimitiveHistoryCombo::MeasureItem(LPMEASUREITEMSTRUCT lpMeasureItemStruct) 
-{
+  dc.SetTextForeground( *wxBLACK);
+  dc.DrawText( EdWx( strText), pixCursor, rectItem.top);
 }
