@@ -27,15 +27,13 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 CTString GetFilterName(INDEX iFilter);
 
-class CDlgTEOperationSettings : public CDialog
+class CDlgTEOperationSettings : public CEdDialog
 {
 // Construction
 public:
 	CDlgTEOperationSettings(CWnd* pParent = NULL);   // standard constructor
 
 // Dialog Data
-	//{{AFX_DATA(CDlgTEOperationSettings)
-	enum { IDD = IDD_TE_OPTION_SETTINGS };
 	CComboBox	m_ctrlGenerationMethod;
 	CComboBox	m_ctrlFilter;
 	float	m_fClampAltitude;
@@ -46,33 +44,26 @@ public:
 	float	m_fFilterPower;
 	CString	m_strContinousNoiseTexture;
 	CString	m_strDistributionNoiseTexture;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CDlgTEOperationSettings)
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 
 	// Generated message map functions
-	//{{AFX_MSG(CDlgTEOperationSettings)
 	virtual BOOL OnInitDialog();
-	afx_msg void OnViewNoiseTexture();
-	afx_msg void OnBrowseContinousNoise();
-	afx_msg void OnBrowseDistributionNoise();
-	afx_msg void OnViewDistributionNoiseTexture();
-	afx_msg void OnGenerationSettings();
-	afx_msg void OnDropdownGenerationAlgorithm();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnViewNoiseTexture();
+	void OnBrowseContinousNoise();
+	void OnBrowseDistributionNoise();
+	void OnViewDistributionNoiseTexture();
+	void OnGenerationSettings();
+	void OnDropdownGenerationAlgorithm();
+	ED_DECLARE_COMMANDS()
 };
-
-//{{AFX_INSERT_LOCATION}}
 // Microsoft Visual C++ will insert additional declarations immediately before the previous line.
 
 #endif // !defined(AFX_DLGTEOPERATIONSETTINGS_H__81F7BA10_AB5C_4B29_B028_F45E397EAF40__INCLUDED_)

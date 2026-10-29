@@ -23,7 +23,7 @@ class CPropertyComboBar;
 /////////////////////////////////////////////////////////////////////////////
 // CCtrlAxisRadio window
 
-class CCtrlAxisRadio : public CButton
+class CCtrlAxisRadio : public CEdMfcCtrl
 {
 // Construction
 public:
@@ -41,8 +41,6 @@ public:
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CCtrlAxisRadio)
-	//}}AFX_VIRTUAL
 
 // Implementation
 public:
@@ -50,11 +48,9 @@ public:
 
 	// Generated message map functions
 protected:
-	//{{AFX_MSG(CCtrlAxisRadio)
-	afx_msg void OnClicked();
-	//}}AFX_MSG
+	void OnClicked();
 
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////

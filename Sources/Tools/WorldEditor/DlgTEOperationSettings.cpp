@@ -16,25 +16,18 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgTEOperationSettings.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include "DlgTEOperationSettings.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgTEOperationSettings dialog
 
 
 CDlgTEOperationSettings::CDlgTEOperationSettings(CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgTEOperationSettings::IDD, pParent)
+	: CEdDialog("IDD_TE_OPTION_SETTINGS", pParent)
 {
-	//{{AFX_DATA_INIT(CDlgTEOperationSettings)
 	m_fClampAltitude = 0.0f;
 	m_fNoiseAltitude = 0.0f;
 	m_fPaintPower = 0.0f;
@@ -43,7 +36,6 @@ CDlgTEOperationSettings::CDlgTEOperationSettings(CWnd* pParent /*=NULL*/)
 	m_fFilterPower = 0.0f;
 	m_strContinousNoiseTexture = _T("");
 	m_strDistributionNoiseTexture = _T("");
-	//}}AFX_DATA_INIT
 }
 
 
@@ -58,12 +50,12 @@ void CDlgTEOperationSettings::DoDataExchange(CDataExchange* pDX)
     CTerrain *ptrTerrain=GetTerrain();
     if(ptrTerrain!=NULL)
     {
-      GetDlgItem(IDC_EQUALIZE_VALUE)->EnableWindow( TRUE);
+      EdCtl(GetDlgItem(IDC_EQUALIZE_VALUE)).EnableWindow( TRUE);
   	  m_fClampAltitude=FLOAT(theApp.m_uwEditAltitude)/65535*ptrTerrain->tr_vTerrainSize(2);
     }
     else
     {
-      GetDlgItem(IDC_EQUALIZE_VALUE)->EnableWindow( FALSE);
+      EdCtl(GetDlgItem(IDC_EQUALIZE_VALUE)).EnableWindow( FALSE);
       m_fClampAltitude=0;
     }
 	  m_fPaintPower=theApp.m_fPaintPower*100.0f;
@@ -72,9 +64,6 @@ void CDlgTEOperationSettings::DoDataExchange(CDataExchange* pDX)
 	  m_fPosterizeStep=theApp.m_fPosterizeStep;
 	  m_fNoiseAltitude=theApp.m_fNoiseAltitude;
   }
-
-	CDialog::DoDataExchange(pDX);
-	//{{AFX_DATA_MAP(CDlgTEOperationSettings)
 	DDX_Control(pDX, IDC_GENERATION_ALGORITHM, m_ctrlGenerationMethod);
 	DDX_Control(pDX, IDC_FILTER_COMBO, m_ctrlFilter);
 	DDX_Text(pDX, IDC_EQUALIZE_VALUE, m_fClampAltitude);
@@ -90,7 +79,6 @@ void CDlgTEOperationSettings::DoDataExchange(CDataExchange* pDX)
 	DDX_Text(pDX, IDC_FILTER_POWER, m_fFilterPower);
 	DDX_Text(pDX, IDC_CONTINOUS_NOISE_T, m_strContinousNoiseTexture);
 	DDX_Text(pDX, IDC_DISTRIBUTION_NOISE_T, m_strDistributionNoiseTexture);
-	//}}AFX_DATA_MAP
 
   // if dialog is giving data
   if(pDX->m_bSaveAndValidate != FALSE)
@@ -112,16 +100,14 @@ void CDlgTEOperationSettings::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgTEOperationSettings, CDialog)
-	//{{AFX_MSG_MAP(CDlgTEOperationSettings)
-	ON_BN_CLICKED(IDC_VIEW_NOISE_TEXTURE, OnViewNoiseTexture)
-	ON_BN_CLICKED(IDC_BROWSE_CONTINOUS_NOISE, OnBrowseContinousNoise)
-	ON_BN_CLICKED(IDC_BROWSE_DISTRIBUTION_NOISE, OnBrowseDistributionNoise)
-	ON_BN_CLICKED(IDC_VIEW_DISTRIBUTION_NOISE_TEXTURE, OnViewDistributionNoiseTexture)
-	ON_BN_CLICKED(IDC_GENERATION_SETTINGS, OnGenerationSettings)
-	ON_CBN_DROPDOWN(IDC_GENERATION_ALGORITHM, OnDropdownGenerationAlgorithm)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgTEOperationSettings)
+	ED_COMMAND(IDC_VIEW_NOISE_TEXTURE, OnViewNoiseTexture)
+	ED_COMMAND(IDC_BROWSE_CONTINOUS_NOISE, OnBrowseContinousNoise)
+	ED_COMMAND(IDC_BROWSE_DISTRIBUTION_NOISE, OnBrowseDistributionNoise)
+	ED_COMMAND(IDC_VIEW_DISTRIBUTION_NOISE_TEXTURE, OnViewDistributionNoiseTexture)
+	ED_COMMAND(IDC_GENERATION_SETTINGS, OnGenerationSettings)
+	// ED_WM ON_CBN_DROPDOWN(IDC_GENERATION_ALGORITHM, OnDropdownGenerationAlgorithm)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgTEOperationSettings message handlers
@@ -137,8 +123,6 @@ CTString GetFilterName(INDEX iFilter)
 
 BOOL CDlgTEOperationSettings::OnInitDialog() 
 {
-	CDialog::OnInitDialog();
-	
   if( IsWindow( m_ctrlFilter.m_hWnd))
   {
     INDEX iItem;
@@ -155,8 +139,8 @@ BOOL CDlgTEOperationSettings::OnInitDialog()
     m_ctrlFilter.SetItemData(iItem,FLT_EDGEDETECT);
     if(theApp.m_iFilter==FLT_EDGEDETECT) m_ctrlFilter.SetCurSel(iItem);
 
-    m_ctrlGenerationMethod.AddString(L"Subdivide and displace");
-    m_ctrlGenerationMethod.AddString(L"Fractal Brownian motion (FBM)");
+    m_ctrlGenerationMethod.AddString("Subdivide and displace");
+    m_ctrlGenerationMethod.AddString("Fractal Brownian motion (FBM)");
     m_ctrlGenerationMethod.SetCurSel(theApp.m_iTerrainGenerationMethod);
   }
 

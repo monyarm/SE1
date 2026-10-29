@@ -16,15 +16,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // CtrlBrowseFile.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "CtrlBrowseFile.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CCtrlBrowseFile
@@ -43,11 +37,9 @@ void CCtrlBrowseFile::SetDialogPtr( CPropertyComboBar *pDialog)
 }
 
 
-BEGIN_MESSAGE_MAP(CCtrlBrowseFile, CButton)
-	//{{AFX_MSG_MAP(CCtrlBrowseFile)
-	ON_CONTROL_REFLECT(BN_CLICKED, OnClicked)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CCtrlBrowseFile)
+	ED_REFLECT(BN_CLICKED, OnClicked)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CCtrlBrowseFile message handlers

@@ -25,7 +25,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgEditFloat dialog
 
-class CDlgEditFloat : public CDialog
+class CDlgEditFloat : public CEdDialog
 {
 // Construction
 public:
@@ -33,31 +33,22 @@ public:
   CTString m_strTitle;
 
 // Dialog Data
-	//{{AFX_DATA(CDlgEditFloat)
-	enum { IDD = IDD_EDIT_FLOAT };
 	float	m_fEditFloat;
 	CString	m_strVarName;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CDlgEditFloat)
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 
 	// Generated message map functions
-	//{{AFX_MSG(CDlgEditFloat)
 		// NOTE: the ClassWizard will add member functions here
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
-
-//{{AFX_INSERT_LOCATION}}
 // Microsoft Visual C++ will insert additional declarations immediately before the previous line.
 
 #endif // !defined(AFX_DLGEDITFLOAT_H__A6E6E355_868D_4D46_B2A5_0C3458E0FB1B__INCLUDED_)

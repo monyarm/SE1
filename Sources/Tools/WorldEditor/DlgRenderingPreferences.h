@@ -21,7 +21,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgRenderingPreferences dialog
 
-class CDlgRenderingPreferences : public CDialog
+class CDlgRenderingPreferences : public CEdDialog
 {
 // Construction
 public:
@@ -30,8 +30,6 @@ public:
   INDEX m_iBuffer;
 
 // Dialog Data
-	//{{AFX_DATA(CDlgRenderingPreferences)
-	enum { IDD = IDD_RENDERING_PREFERENCES };
 	CComboBox	m_comboFlareFX;
 	CColoredButton	m_SelectionColor;
 	CColoredButton	m_GridColor;
@@ -58,27 +56,22 @@ public:
 	CString	m_strBcgTexture;
 	float	m_fFarClipPlane;
 	BOOL	m_bApplyFarClipInIsometricProjection;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CDlgRenderingPreferences)
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 
 	// Generated message map functions
-	//{{AFX_MSG(CDlgRenderingPreferences)
 	virtual BOOL OnInitDialog();
-	afx_msg void OnLoadPreferences();
-	afx_msg void OnSavePreferences();
-	afx_msg void OnAutoRenderingRange();
-	afx_msg void OnBrowseBcgPicture();
-	//}}AFX_MSG
-  DECLARE_MESSAGE_MAP()
+	void OnLoadPreferences();
+	void OnSavePreferences();
+	void OnAutoRenderingRange();
+	void OnBrowseBcgPicture();
+  ED_DECLARE_COMMANDS()
 };
 #endif // DLGRENDERINGPREFERENCES_H

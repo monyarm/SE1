@@ -25,7 +25,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgEditTerrainBrush dialog
 
-class CDlgEditTerrainBrush : public CDialog
+class CDlgEditTerrainBrush : public CEdDialog
 {
 // Construction
 public:
@@ -33,32 +33,23 @@ public:
   INDEX m_iBrush;
 
 // Dialog Data
-	//{{AFX_DATA(CDlgEditTerrainBrush)
-	enum { IDD = IDD_EDIT_TERRAIN_BRUSH };
 	float	m_fFallOff;
 	float	m_fHotSpot;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CDlgEditTerrainBrush)
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 
 	// Generated message map functions
-	//{{AFX_MSG(CDlgEditTerrainBrush)
-	afx_msg void OnGenerateTerrainBrush();
-	afx_msg void OnImportTerrainBrush();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnGenerateTerrainBrush();
+	void OnImportTerrainBrush();
+	ED_DECLARE_COMMANDS()
 };
-
-//{{AFX_INSERT_LOCATION}}
 // Microsoft Visual C++ will insert additional declarations immediately before the previous line.
 
 #endif // !defined(AFX_DLGEDITTERRAINBRUSH_H__A349A7AF_EA7F_4EC3_8B44_7C191475F493__INCLUDED_)

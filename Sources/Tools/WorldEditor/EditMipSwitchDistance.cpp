@@ -16,15 +16,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // EditMipSwitchDistance.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "EditMipSwitchDistance.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CEditMipSwitchDistance
@@ -40,18 +34,16 @@ CEditMipSwitchDistance::~CEditMipSwitchDistance()
 }
 
 
-BEGIN_MESSAGE_MAP(CEditMipSwitchDistance, CEdit)
-	//{{AFX_MSG_MAP(CEditMipSwitchDistance)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CEditMipSwitchDistance)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CEditMipSwitchDistance message handlers
 
 CBrushMip *GetMipBrush(void)
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-  CEntity *penSelected = pMainFrame->m_CSGDesitnationCombo.GetSelectedBrushEntity();
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
+  CEntity *penSelected = pMainFrame->m_pCSGDesitnationCombo->GetSelectedBrushEntity();
   CWorldEditorView *pWedView = theApp.GetActiveView();
 
   if( pWedView != NULL)

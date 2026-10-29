@@ -16,31 +16,20 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgPgSector.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "DlgPgSector.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgSector property page
-
-IMPLEMENT_DYNCREATE(CDlgPgSector, CPropertyPage)
-
-CDlgPgSector::CDlgPgSector() : CPropertyPage(CDlgPgSector::IDD)
+CDlgPgSector::CDlgPgSector() : CEdPropertyPage("IDD_PG_SECTOR")
 {
-	//{{AFX_DATA_INIT(CDlgPgSector)
 	m_iBrowseModeRadio = -1;
 	m_strSectorName = _T("");
 	m_radioInclude = -1;
-	//}}AFX_DATA_INIT
   
   if( 
-    CTString( CStringA(theApp.GetProfileString(L"World editor", L"Color browsing mode (info)"))) ==
+    CTString( CStringA(theApp.GetProfileString("World editor", "Color browsing mode (info)"))) ==
     CTString("RGB"))
   {
 	  m_iBrowseModeRadio = 0;
@@ -67,9 +56,6 @@ CDlgPgSector::~CDlgPgSector()
 void CDlgPgSector::DoDataExchange(CDataExchange* pDX)
 {
   if( theApp.m_bDisableDataExchange) return;
-
-  CPropertyPage::DoDataExchange(pDX);
-
   // mark that property page has been modified
   SetModified( TRUE);
 
@@ -161,12 +147,12 @@ void CDlgPgSector::DoDataExchange(CDataExchange* pDX)
           bSameForceField = FALSE;
           bSameFog = FALSE;
           bSameHaze = FALSE;
-          GetDlgItem( IDC_STATIC_FORCE_FIELD_T)->EnableWindow( FALSE);
-          GetDlgItem( IDC_FORCE_FIELD_COMBO)->EnableWindow( FALSE);
-          GetDlgItem( IDC_STATIC_FOG_T)->EnableWindow( FALSE);
-          GetDlgItem( IDC_FOG_COMBO)->EnableWindow( FALSE);
-          GetDlgItem( IDC_STATIC_HAZE_T)->EnableWindow( FALSE);
-          GetDlgItem( IDC_HAZE_COMBO)->EnableWindow( FALSE);
+          EdCtl(GetDlgItem( IDC_STATIC_FORCE_FIELD_T)).EnableWindow( FALSE);
+          EdCtl(GetDlgItem( IDC_FORCE_FIELD_COMBO)).EnableWindow( FALSE);
+          EdCtl(GetDlgItem( IDC_STATIC_FOG_T)).EnableWindow( FALSE);
+          EdCtl(GetDlgItem( IDC_FOG_COMBO)).EnableWindow( FALSE);
+          EdCtl(GetDlgItem( IDC_STATIC_HAZE_T)).EnableWindow( FALSE);
+          EdCtl(GetDlgItem( IDC_HAZE_COMBO)).EnableWindow( FALSE);
         }
         iSector++;
       }
@@ -181,12 +167,12 @@ void CDlgPgSector::DoDataExchange(CDataExchange* pDX)
     if( m_comboForceField.GetCount() == 0) bDisableForce = TRUE;
     if( m_comboFog.GetCount() == 0) bDisableFog = TRUE;
     if( m_comboHaze.GetCount() == 0) bDisableHaze = TRUE;
-    GetDlgItem( IDC_STATIC_FORCE_FIELD_T)->EnableWindow( bSelectionExists&&!bDisableForce);
-    GetDlgItem( IDC_FORCE_FIELD_COMBO)->EnableWindow( bSelectionExists&&!bDisableForce);
-    GetDlgItem( IDC_STATIC_FOG_T)->EnableWindow( bSelectionExists&&!bDisableFog);
-    GetDlgItem( IDC_FOG_COMBO)->EnableWindow( bSelectionExists&&!bDisableFog);
-    GetDlgItem( IDC_STATIC_HAZE_T)->EnableWindow( bSelectionExists&&!bDisableHaze);
-    GetDlgItem( IDC_HAZE_COMBO)->EnableWindow( bSelectionExists&&!bDisableHaze);
+    EdCtl(GetDlgItem( IDC_STATIC_FORCE_FIELD_T)).EnableWindow( bSelectionExists&&!bDisableForce);
+    EdCtl(GetDlgItem( IDC_FORCE_FIELD_COMBO)).EnableWindow( bSelectionExists&&!bDisableForce);
+    EdCtl(GetDlgItem( IDC_STATIC_FOG_T)).EnableWindow( bSelectionExists&&!bDisableFog);
+    EdCtl(GetDlgItem( IDC_FOG_COMBO)).EnableWindow( bSelectionExists&&!bDisableFog);
+    EdCtl(GetDlgItem( IDC_STATIC_HAZE_T)).EnableWindow( bSelectionExists&&!bDisableHaze);
+    EdCtl(GetDlgItem( IDC_HAZE_COMBO)).EnableWindow( bSelectionExists&&!bDisableHaze);
     
     m_ctrlVisibilityFlags.EnableWindow( bSelectionExists);
     m_ctrlClassificationFlags.EnableWindow( bSelectionExists);
@@ -243,14 +229,14 @@ void CDlgPgSector::DoDataExchange(CDataExchange* pDX)
 	  m_comboContentType.EnableWindow( bSelectionExists);
 	  m_comboEnvironmentType.EnableWindow( bSelectionExists);
 
-    GetDlgItem( IDC_STATIC_CONTENT_TYPE_T)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_STATIC_ENVIRONMENT_TYPE_T)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_STATIC_SECTOR_NAME)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_SECTOR_NAME)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_AMBIENT_COLOR_T)->EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_STATIC_CONTENT_TYPE_T)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_STATIC_ENVIRONMENT_TYPE_T)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_STATIC_SECTOR_NAME)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_SECTOR_NAME)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_AMBIENT_COLOR_T)).EnableWindow( bSelectionExists);
 
-    GetDlgItem( IDC_SECTOR_INCLUDE)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_SECTOR_EXCLUDE)->EnableWindow( bSelectionExists);    
+    EdCtl(GetDlgItem( IDC_SECTOR_INCLUDE)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_SECTOR_EXCLUDE)).EnableWindow( bSelectionExists);    
 
     if( bSameContent) m_comboContentType.SetCurSel( iFirstContent);
     else m_comboContentType.SetCurSel(-1);
@@ -259,8 +245,6 @@ void CDlgPgSector::DoDataExchange(CDataExchange* pDX)
 
     m_udSectorsData.MarkUpdated();
   }
-
-	//{{AFX_DATA_MAP(CDlgPgSector)
 	DDX_Control(pDX, ID_CLASSIFICATION_FLAGS, m_ctrlClassificationFlags);
 	DDX_Control(pDX, ID_VISIBILITY_FLAGS, m_ctrlVisibilityFlags);
 	DDX_Control(pDX, IDC_STATIC_ENVIRONMENT_TYPE, m_comboEnvironmentType);
@@ -271,7 +255,6 @@ void CDlgPgSector::DoDataExchange(CDataExchange* pDX)
 	DDX_Control(pDX, ID_SECTOR_COLOR, m_SectorAmbientColor);
 	DDX_Text(pDX, IDC_SECTOR_NAME, m_strSectorName);
 	DDX_Radio(pDX, IDC_SECTOR_INCLUDE, m_radioInclude);
-	//}}AFX_DATA_MAP
 
   // if dialog is giving data and control windows are valid
   if( (pDX->m_bSaveAndValidate != FALSE) && IsWindow( m_SectorAmbientColor.m_hWnd) )
@@ -335,23 +318,21 @@ void CDlgPgSector::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgPgSector, CPropertyPage)
-	//{{AFX_MSG_MAP(CDlgPgSector)
-	ON_WM_HSCROLL()
-	ON_CBN_DROPDOWN(IDC_CONTENT_TYPE_COMBO, OnDropdownContentTypeCombo)
-	ON_CBN_SELCHANGE(IDC_CONTENT_TYPE_COMBO, OnSelchangeContentTypeCombo)
-	ON_CBN_SELCHANGE(IDC_FORCE_FIELD_COMBO, OnSelchangeForceFieldCombo)
-	ON_CBN_DROPDOWN(IDC_FORCE_FIELD_COMBO, OnDropdownForceFieldCombo)
-	ON_CBN_DROPDOWN(IDC_FOG_COMBO, OnDropdownFogCombo)
-	ON_CBN_SELCHANGE(IDC_FOG_COMBO, OnSelchangeFogCombo)
-	ON_CBN_DROPDOWN(IDC_HAZE_COMBO, OnDropdownHazeCombo)
-	ON_CBN_SELCHANGE(IDC_HAZE_COMBO, OnSelchangeHazeCombo)
-	ON_CBN_DROPDOWN(IDC_STATIC_ENVIRONMENT_TYPE, OnDropdownStaticEnvironmentType)
-	ON_CBN_SELCHANGE(IDC_STATIC_ENVIRONMENT_TYPE, OnSelchangeStaticEnvironmentType)
-	ON_BN_CLICKED(IDC_SECTOR_INCLUDE, OnSectorInclude)
-	ON_BN_CLICKED(IDC_SECTOR_EXCLUDE, OnSectorExclude)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgPgSector)
+	// ED_WM ON_WM_HSCROLL()
+	// ED_WM ON_CBN_DROPDOWN(IDC_CONTENT_TYPE_COMBO, OnDropdownContentTypeCombo)
+	ED_SELCHANGE(IDC_CONTENT_TYPE_COMBO, OnSelchangeContentTypeCombo)
+	ED_SELCHANGE(IDC_FORCE_FIELD_COMBO, OnSelchangeForceFieldCombo)
+	// ED_WM ON_CBN_DROPDOWN(IDC_FORCE_FIELD_COMBO, OnDropdownForceFieldCombo)
+	// ED_WM ON_CBN_DROPDOWN(IDC_FOG_COMBO, OnDropdownFogCombo)
+	ED_SELCHANGE(IDC_FOG_COMBO, OnSelchangeFogCombo)
+	// ED_WM ON_CBN_DROPDOWN(IDC_HAZE_COMBO, OnDropdownHazeCombo)
+	ED_SELCHANGE(IDC_HAZE_COMBO, OnSelchangeHazeCombo)
+	// ED_WM ON_CBN_DROPDOWN(IDC_STATIC_ENVIRONMENT_TYPE, OnDropdownStaticEnvironmentType)
+	ED_SELCHANGE(IDC_STATIC_ENVIRONMENT_TYPE, OnSelchangeStaticEnvironmentType)
+	ED_COMMAND(IDC_SECTOR_INCLUDE, OnSectorInclude)
+	ED_COMMAND(IDC_SECTOR_EXCLUDE, OnSectorExclude)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgSector message handlers

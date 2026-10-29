@@ -16,15 +16,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // ColorPaletteWnd.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "ColorPaletteWnd.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 // this ptr to color is used as result ptr meaning when one of colors from palette is clicked,
 // color that is pointed trough this ptr is filled with choosed color value
@@ -64,14 +58,12 @@ CColorPaletteWnd::~CColorPaletteWnd()
 }
 
 
-BEGIN_MESSAGE_MAP(CColorPaletteWnd, CWnd)
-	//{{AFX_MSG_MAP(CColorPaletteWnd)
-	ON_WM_PAINT()
-	ON_WM_LBUTTONDOWN()
-	ON_WM_KILLFOCUS()
-	ON_WM_RBUTTONDOWN()
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CColorPaletteWnd)
+	// ED_WM ON_WM_PAINT()
+	// ED_WM ON_WM_LBUTTONDOWN()
+	// ED_WM ON_WM_KILLFOCUS()
+	// ED_WM ON_WM_RBUTTONDOWN()
+ED_END_COMMANDS()
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -196,7 +188,7 @@ void CColorPaletteWnd::OnLButtonDown(UINT nFlags, CPoint point)
   }
 
   // destroy color palette
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   pMainFrame->m_pColorPalette = NULL;
   // destroy color palette
   delete this;
@@ -207,7 +199,7 @@ void CColorPaletteWnd::OnKillFocus(CWnd* pNewWnd)
 {
   if( !_bCanBeDestroyed) return;
   // destroy color palette
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   pMainFrame->m_pColorPalette = NULL;
   delete this;
 }
@@ -234,7 +226,7 @@ void CColorPaletteWnd::OnRButtonDown(UINT nFlags, CPoint point)
   }
 	CWnd::OnRButtonDown(nFlags, point);
   // destroy color palette
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   pMainFrame->m_pColorPalette = NULL;
   delete this;
 }

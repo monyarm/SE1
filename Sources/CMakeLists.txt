@@ -1460,6 +1460,9 @@ if(SE1_PART_EDITORS)
     Tools/EditorKit/EdCtrlEditBoolean.cpp
     Tools/EditorKit/EdSkyFloat.cpp
     Tools/EditorKit/EdTreeCtrl.cpp
+    Tools/EditorKit/EdMfcWindow.cpp
+    Tools/EditorKit/EdListCtrl.cpp
+    Tools/EditorKit/EdPropertySheet.cpp
     Tools/EditorKit/EdCtrl.cpp
     Tools/EditorKit/Ed3DImport.cpp
     Tools/EditorKit/EdContent.cpp
@@ -1556,6 +1559,114 @@ if(SE1_PART_EDITORS)
   target_link_libraries(SeriousSkaStudio EditorKit)
   se1_editor_link(SeriousSkaStudio)
   se1_embed(SeriousSkaStudio SeriousSkaStudio "${SERIOUS_TREE_ROOT}/Sources/Tools/SeriousSkaStudio/SeriousSkaStudio.xrc" ${_ska_png})
+
+  # WorldEditor (with GameGUI's dialogs): being ported, so not in the default build yet
+  # (nor in the Nix editors part, which doesn't take its sources)
+  if(EXISTS "${SERIOUS_TREE_ROOT}/Sources/Tools/WorldEditor/WorldEditor.cpp")
+  file(GLOB _we_png "${SERIOUS_TREE_ROOT}/Sources/Tools/WorldEditor/res/png/*.png"
+                    "${SERIOUS_TREE_ROOT}/Sources/Tools/GameGUIMP/res/png/*.png")
+  add_executable(WorldEditor EXCLUDE_FROM_ALL
+    Tools/WorldEditor/ActiveTextureWnd.cpp
+    Tools/WorldEditor/BrowseWindow.cpp
+    Tools/WorldEditor/Browser.cpp
+    Tools/WorldEditor/BrushPaletteWnd.cpp
+    Tools/WorldEditor/CSGDesitnationCombo.cpp
+    Tools/WorldEditor/ChildFrm.cpp
+    Tools/WorldEditor/ColorPaletteWnd.cpp
+    Tools/WorldEditor/ColoredButton.cpp
+    Tools/WorldEditor/CtlTipOfTheDayText.cpp
+    Tools/WorldEditor/CtrlAxisRadio.cpp
+    Tools/WorldEditor/CtrlBrowseFile.cpp
+    Tools/WorldEditor/CtrlColorBrowsingModeRadio.cpp
+    Tools/WorldEditor/CtrlEditBoolean.cpp
+    Tools/WorldEditor/CtrlEditFlags.cpp
+    Tools/WorldEditor/CtrlEditFloat.cpp
+    Tools/WorldEditor/CtrlEditString.cpp
+    Tools/WorldEditor/CtrlEnumCombo.cpp
+    Tools/WorldEditor/CustomComboWnd.cpp
+    Tools/WorldEditor/DlgAllignVertices.cpp
+    Tools/WorldEditor/DlgAutTexturize.cpp
+    Tools/WorldEditor/DlgAutoDeltaCSG.cpp
+    Tools/WorldEditor/DlgBrowseByClass.cpp
+    Tools/WorldEditor/DlgComment.cpp
+    Tools/WorldEditor/DlgCreateVirtualDirectory.cpp
+    Tools/WorldEditor/DlgDisplaceMapSize.cpp
+    Tools/WorldEditor/DlgEditFloat.cpp
+    Tools/WorldEditor/DlgEditTerrainBrush.cpp
+    Tools/WorldEditor/DlgEditTerrainLayer.cpp
+    Tools/WorldEditor/DlgFilterPolygonSelection.cpp
+    Tools/WorldEditor/DlgFilterVertexSelection.cpp
+    Tools/WorldEditor/DlgGenerateFBM.cpp
+    Tools/WorldEditor/DlgLightAnimationEditor.cpp
+    Tools/WorldEditor/DlgLinkTree.cpp
+    Tools/WorldEditor/DlgMirrorAndStretch.cpp
+    Tools/WorldEditor/DlgPgGlobal.cpp
+    Tools/WorldEditor/DlgPgPolygon.cpp
+    Tools/WorldEditor/DlgPgPosition.cpp
+    Tools/WorldEditor/DlgPgPrimitive.cpp
+    Tools/WorldEditor/DlgPgRenderingStatistics.cpp
+    Tools/WorldEditor/DlgPgSector.cpp
+    Tools/WorldEditor/DlgPgShadow.cpp
+    Tools/WorldEditor/DlgPgTerrain.cpp
+    Tools/WorldEditor/DlgPgTexture.cpp
+    Tools/WorldEditor/DlgPreferences.cpp
+    Tools/WorldEditor/DlgProgress.cpp
+    Tools/WorldEditor/DlgRenderingPreferences.cpp
+    Tools/WorldEditor/DlgSelectByName.cpp
+    Tools/WorldEditor/DlgSnapVertex.cpp
+    Tools/WorldEditor/DlgStretchChildOffset.cpp
+    Tools/WorldEditor/DlgTEOperationSettings.cpp
+    Tools/WorldEditor/DlgTerrainProperties.cpp
+    Tools/WorldEditor/DlgTipOfTheDay.cpp
+    Tools/WorldEditor/DlgTreeShortcuts.cpp
+    Tools/WorldEditor/DlgWorldSettings.cpp
+    Tools/WorldEditor/EditMipSwitchDistance.cpp
+    Tools/WorldEditor/EntitySelectionListBox.cpp
+    Tools/WorldEditor/InfoFrame.cpp
+    Tools/WorldEditor/InfoSheet.cpp
+    Tools/WorldEditor/MainFrm.cpp
+    Tools/WorldEditor/PrimitiveHistoryCombo.cpp
+    Tools/WorldEditor/PropertyComboBar.cpp
+    Tools/WorldEditor/PropertyComboBox.cpp
+    Tools/WorldEditor/TerrainEditing.cpp
+    Tools/WorldEditor/TerrainInterface.cpp
+    Tools/WorldEditor/ToolTipWnd.cpp
+    Tools/WorldEditor/TriangularisationCombo.cpp
+    Tools/WorldEditor/ViewTexture.cpp
+    Tools/WorldEditor/Viewers.cpp
+    Tools/WorldEditor/VirtualTreeCtrl.cpp
+    Tools/WorldEditor/VirtualTreeNode.cpp
+    Tools/WorldEditor/WndAnimationFrames.cpp
+    Tools/WorldEditor/WndDisplayTexture.cpp
+    Tools/WorldEditor/WndTerrainTilePalette.cpp
+    Tools/WorldEditor/WndTestAnimation.cpp
+    Tools/WorldEditor/WorldEditor.cpp
+    Tools/WorldEditor/WorldEditorDoc.cpp
+    Tools/WorldEditor/WorldEditorView.cpp
+    Tools/GameGUIMP/ActionsListControl.cpp
+    Tools/GameGUIMP/AxisListCtrl.cpp
+    Tools/GameGUIMP/ConsoleSymbolsCombo.cpp
+    Tools/GameGUIMP/DlgAudioQuality.cpp
+    Tools/GameGUIMP/DlgConsole.cpp
+    Tools/GameGUIMP/DlgEditButtonAction.cpp
+    Tools/GameGUIMP/DlgPlayerAppearance.cpp
+    Tools/GameGUIMP/DlgPlayerControls.cpp
+    Tools/GameGUIMP/DlgPlayerSettings.cpp
+    Tools/GameGUIMP/DlgRenameControls.cpp
+    Tools/GameGUIMP/DlgSelectPlayer.cpp
+    Tools/GameGUIMP/DlgVideoQuality.cpp
+    Tools/GameGUIMP/EditConsole.cpp
+    Tools/GameGUIMP/GameGUI.cpp
+    Tools/GameGUIMP/LocalPlayersList.cpp
+    Tools/GameGUIMP/PressKeyEditControl.cpp
+    ${SE1_EDITORS_RC})
+  target_include_directories(WorldEditor PRIVATE "${SERIOUS_TREE_ROOT}/Sources/Tools/WorldEditor"
+                                                 "${SERIOUS_TREE_ROOT}/Sources/Tools/GameGUIMP")
+  target_link_libraries(WorldEditor EditorKit)
+  se1_editor_link(WorldEditor NOINSTALL)
+  se1_embed(WorldEditor WorldEditor "${SERIOUS_TREE_ROOT}/Sources/Tools/WorldEditor/WorldEditor.xrc"
+            "${SERIOUS_TREE_ROOT}/Sources/Tools/GameGUIMP/GameGUI.xrc" ${_we_png})
+  endif()
 
   add_executable(RCon Tools/RCon/RCon.cpp ${SE1_EDITORS_RC})
   target_link_libraries(RCon EditorKit)

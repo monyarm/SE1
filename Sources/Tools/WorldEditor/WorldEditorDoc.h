@@ -42,23 +42,6 @@ enum ESelectionType
   ST_POLYGON,
 };
   
-enum CSGType 
-{
-  CSG_ILLEGAL = 0,
-  CSG_ADD,
-  CSG_ADD_REVERSE,
-  CSG_REMOVE,
-  CSG_REMOVE_REVERSE,
-  CSG_SPLIT_SECTORS,
-  CSG_JOIN_SECTORS,
-  CSG_SPLIT_POLYGONS,
-  CSG_JOIN_POLYGONS,
-  CSG_JOIN_POLYGONS_KEEP_TEXTURES,
-  CSG_JOIN_ALL_POLYGONS,
-  CSG_JOIN_ALL_POLYGONS_KEEP_TEXTURES,
-  CSG_JOIN_LAYERS,
-  CSG_ADD_ENTITIES,
-};
 
 class CUndo
 {
@@ -71,12 +54,10 @@ public:
   ~CUndo(void);
 };
 
-class CWorldEditorDoc : public CDocument
+class CWorldEditorDoc : public CEdDocument
 {
-protected: // create from serialization only
+public:
 	CWorldEditorDoc();
-	DECLARE_DYNCREATE(CWorldEditorDoc)
-
 // Attributes
 public:
   CDynamicContainer<CTerrainUndo> m_dcTerrainUndo;
@@ -249,7 +230,7 @@ public:
   void OnHideSelectedSectors(void);
 	void OnHideUnselectedSectors(void);
 	void OnShowAllSectors(void);
-  void SetModifiedFlag( BOOL bModified = TRUE);
+  void SetModifiedFlag( BOOL bModified = TRUE) override;
 
   void ReloadWorld(void);
   BOOL IsReadOnly(void);
@@ -258,110 +239,101 @@ public:
   void OnIdle(void);
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CWorldEditorDoc)
 	public:
-	virtual BOOL OnNewDocument();
-	virtual void Serialize(CArchive& ar);
-	virtual BOOL OnOpenDocument(LPCTSTR lpszPathName);
-	virtual BOOL OnSaveDocument(LPCTSTR lpszPathName);
-	//}}AFX_VIRTUAL
+	BOOL OnNewDocument();
+	BOOL OnOpenDocument(const CTFileName &fnm) override;
+	BOOL OnSaveDocument(const CTFileName &fnm) override;
 
 // Implementation
 public:
 	virtual ~CWorldEditorDoc();
-#ifdef _DEBUG
-	virtual void AssertValid() const;
-	virtual void Dump(CDumpContext& dc) const;
-#endif
 
 protected:
 
 // Generated message map functions
 public:
-	//{{AFX_MSG(CWorldEditorDoc)
-	afx_msg void OnCsgSplitSectors();
-	afx_msg void OnUpdateCsgSplitSectors(CCmdUI* pCmdUI);
-	afx_msg void OnCsgCancel();
-	afx_msg void OnShowOrientation();
-	afx_msg void OnUpdateShowOrientation(CCmdUI* pCmdUI);
-	afx_msg void OnEditUndo();
-	afx_msg void OnEditRedo();
-	afx_msg void OnUpdateEditUndo(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateEditRedo(CCmdUI* pCmdUI);
-	afx_msg void OnWorldSettings();
-	afx_msg void OnCsgJoinSectors();
-	afx_msg void OnUpdateCsgJoinSectors(CCmdUI* pCmdUI);
-	afx_msg void OnAutoSnap();
-	afx_msg void OnCsgAdd();
-	afx_msg void OnUpdateCsgAdd(CCmdUI* pCmdUI);
-	afx_msg void OnCsgRemove();
-	afx_msg void OnUpdateCsgRemove(CCmdUI* pCmdUI);
-	afx_msg void OnCsgSplitPolygons();
-	afx_msg void OnUpdateCsgSplitPolygons(CCmdUI* pCmdUI);
-	afx_msg void OnCsgJoinPolygons();
-	afx_msg void OnUpdateCsgJoinPolygons(CCmdUI* pCmdUI);
-	afx_msg void OnCalculateShadows();
-	afx_msg void OnBrowseEntitiesMode();
-	afx_msg void OnUpdateBrowseEntitiesMode(CCmdUI* pCmdUI);
-	afx_msg void OnPreviousSelectedEntity();
-	afx_msg void OnUpdatePreviousSelectedEntity(CCmdUI* pCmdUI);
-	afx_msg void OnNextSelectedEntity();
-	afx_msg void OnUpdateNextSelectedEntity(CCmdUI* pCmdUI);
-	afx_msg void OnJoinLayers();
-	afx_msg void OnUpdateAutoSnap(CCmdUI* pCmdUI);
-	afx_msg void OnSelectByClass();
-	afx_msg void OnUpdateSelectByClass(CCmdUI* pCmdUI);
-	afx_msg void OnCsgJoinAllPolygons();
-	afx_msg void OnUpdateCsgJoinAllPolygons(CCmdUI* pCmdUI);
-	afx_msg void OnTexture1();
-	afx_msg void OnUpdateTexture1(CCmdUI* pCmdUI);
-	afx_msg void OnTexture2();
-	afx_msg void OnUpdateTexture2(CCmdUI* pCmdUI);
-	afx_msg void OnTexture3();
-	afx_msg void OnUpdateTexture3(CCmdUI* pCmdUI);
-	afx_msg void OnTextureMode1();
-	afx_msg void OnTextureMode2();
-	afx_msg void OnTextureMode3();
-	afx_msg void OnSaveThumbnail();
-	afx_msg void OnUpdateLinks();
-	afx_msg void OnSnapshot();
-	afx_msg void OnMirrorAndStretch();
-	afx_msg void OnFlipLayer();
-	afx_msg void OnUpdateFlipLayer(CCmdUI* pCmdUI);
-	afx_msg void OnFilterSelection();
-	afx_msg void OnUpdateClones();
-	afx_msg void OnUpdateUpdateClones(CCmdUI* pCmdUI);
-	afx_msg void OnSelectByClassAll();
-	afx_msg void OnHideSelected();
-	afx_msg void OnUpdateHideSelected(CCmdUI* pCmdUI);
-	afx_msg void OnHideUnselected();
-	afx_msg void OnShowAll();
-	afx_msg void OnCheckEdit();
-	afx_msg void OnCheckAdd();
-        afx_msg void OnCheckDelete();
-	afx_msg void OnUpdateCheckEdit(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateCheckAdd(CCmdUI* pCmdUI);
-        afx_msg void OnUpdateCheckDelete(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateBrushes();
-	afx_msg void OnSelectByClassImportant();
-	afx_msg void OnInsert3dObject();
-	afx_msg void OnExport3dObject();
-	afx_msg void OnUpdateExport3dObject(CCmdUI* pCmdUI);
-	afx_msg void OnCrossroadForN();
-	afx_msg void OnPopupVtxAllign();
-	afx_msg void OnPopupVtxFilter();
-	afx_msg void OnPopupVtxNumeric();
-	afx_msg void OnTextureMode4();
-	afx_msg void OnTextureMode5();
-	afx_msg void OnTextureMode6();
-	afx_msg void OnTextureMode7();
-	afx_msg void OnTextureMode8();
-	afx_msg void OnTextureMode9();
-	afx_msg void OnTextureMode10();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
-  afx_msg void OnExportPlacements();
-  afx_msg void OnExportEntities();
+	void OnCsgSplitSectors();
+	void OnUpdateCsgSplitSectors(EdCmdUI* pCmdUI);
+	void OnCsgCancel();
+	void OnShowOrientation();
+	void OnUpdateShowOrientation(EdCmdUI* pCmdUI);
+	void OnEditUndo();
+	void OnEditRedo();
+	void OnUpdateEditUndo(EdCmdUI* pCmdUI);
+	void OnUpdateEditRedo(EdCmdUI* pCmdUI);
+	void OnWorldSettings();
+	void OnCsgJoinSectors();
+	void OnUpdateCsgJoinSectors(EdCmdUI* pCmdUI);
+	void OnAutoSnap();
+	void OnCsgAdd();
+	void OnUpdateCsgAdd(EdCmdUI* pCmdUI);
+	void OnCsgRemove();
+	void OnUpdateCsgRemove(EdCmdUI* pCmdUI);
+	void OnCsgSplitPolygons();
+	void OnUpdateCsgSplitPolygons(EdCmdUI* pCmdUI);
+	void OnCsgJoinPolygons();
+	void OnUpdateCsgJoinPolygons(EdCmdUI* pCmdUI);
+	void OnCalculateShadows();
+	void OnBrowseEntitiesMode();
+	void OnUpdateBrowseEntitiesMode(EdCmdUI* pCmdUI);
+	void OnPreviousSelectedEntity();
+	void OnUpdatePreviousSelectedEntity(EdCmdUI* pCmdUI);
+	void OnNextSelectedEntity();
+	void OnUpdateNextSelectedEntity(EdCmdUI* pCmdUI);
+	void OnJoinLayers();
+	void OnUpdateAutoSnap(EdCmdUI* pCmdUI);
+	void OnSelectByClass();
+	void OnUpdateSelectByClass(EdCmdUI* pCmdUI);
+	void OnCsgJoinAllPolygons();
+	void OnUpdateCsgJoinAllPolygons(EdCmdUI* pCmdUI);
+	void OnTexture1();
+	void OnUpdateTexture1(EdCmdUI* pCmdUI);
+	void OnTexture2();
+	void OnUpdateTexture2(EdCmdUI* pCmdUI);
+	void OnTexture3();
+	void OnUpdateTexture3(EdCmdUI* pCmdUI);
+	void OnTextureMode1();
+	void OnTextureMode2();
+	void OnTextureMode3();
+	void OnSaveThumbnail();
+	void OnUpdateLinks();
+	void OnSnapshot();
+	void OnMirrorAndStretch();
+	void OnFlipLayer();
+	void OnUpdateFlipLayer(EdCmdUI* pCmdUI);
+	void OnFilterSelection();
+	void OnUpdateClones();
+	void OnUpdateUpdateClones(EdCmdUI* pCmdUI);
+	void OnSelectByClassAll();
+	void OnHideSelected();
+	void OnUpdateHideSelected(EdCmdUI* pCmdUI);
+	void OnHideUnselected();
+	void OnShowAll();
+	void OnCheckEdit();
+	void OnCheckAdd();
+        void OnCheckDelete();
+	void OnUpdateCheckEdit(EdCmdUI* pCmdUI);
+	void OnUpdateCheckAdd(EdCmdUI* pCmdUI);
+        void OnUpdateCheckDelete(EdCmdUI* pCmdUI);
+	void OnUpdateBrushes();
+	void OnSelectByClassImportant();
+	void OnInsert3dObject();
+	void OnExport3dObject();
+	void OnUpdateExport3dObject(EdCmdUI* pCmdUI);
+	void OnCrossroadForN();
+	void OnPopupVtxAllign();
+	void OnPopupVtxFilter();
+	void OnPopupVtxNumeric();
+	void OnTextureMode4();
+	void OnTextureMode5();
+	void OnTextureMode6();
+	void OnTextureMode7();
+	void OnTextureMode8();
+	void OnTextureMode9();
+	void OnTextureMode10();
+	ED_DECLARE_COMMANDS()
+  void OnExportPlacements();
+  void OnExportEntities();
 };
 
 /////////////////////////////////////////////////////////////////////////////

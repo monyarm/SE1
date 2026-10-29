@@ -25,7 +25,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CEditMipSwitchDistance window
 
-class CEditMipSwitchDistance : public CEdit
+class CEditMipSwitchDistance : public CEdMfcCtrl
 {
 // Construction
 public:
@@ -42,10 +42,8 @@ public:
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CEditMipSwitchDistance)
 	public:
 	virtual BOOL PreTranslateMessage(MSG* pMsg);
-	//}}AFX_VIRTUAL
 
 // Implementation
 public:
@@ -53,15 +51,11 @@ public:
 
 	// Generated message map functions
 protected:
-	//{{AFX_MSG(CEditMipSwitchDistance)
-	//}}AFX_MSG
 
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////
-
-//{{AFX_INSERT_LOCATION}}
 // Microsoft Visual C++ will insert additional declarations immediately before the previous line.
 
 #endif // !defined(AFX_EDITMIPSWITCHDISTANCE_H__2D4950D3_5FC1_11D4_84EC_000021291DC7__INCLUDED_)

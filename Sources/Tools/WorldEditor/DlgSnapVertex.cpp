@@ -16,37 +16,27 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgSnapVertex.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include "DlgSnapVertex.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgSnapVertex dialog
 
 
 CDlgSnapVertex::CDlgSnapVertex(CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgSnapVertex::IDD, pParent)
+	: CEdDialog("IDD_SNAP_VERTEX", pParent)
 {
-	//{{AFX_DATA_INIT(CDlgSnapVertex)
 	m_fX = 0.0f;
 	m_fY = 0.0f;
 	m_fZ = 0.0f;
-	//}}AFX_DATA_INIT
 }
 
 
 void CDlgSnapVertex::DoDataExchange(CDataExchange* pDX)
 {
   CWorldEditorDoc* pDoc = theApp.GetActiveDocument();
-	CDialog::DoDataExchange(pDX);
-
   if( pDX->m_bSaveAndValidate == FALSE)
   {
     CBrushVertex *pvtx=pDoc->m_selVertexSelection.GetFirstInSelection();
@@ -55,12 +45,9 @@ void CDlgSnapVertex::DoDataExchange(CDataExchange* pDX)
     m_fY=vFirst(2);
     m_fZ=vFirst(3);
   }
-
-	//{{AFX_DATA_MAP(CDlgSnapVertex)
 	DDX_SkyFloat(pDX, IDC_VTX_SNAP_X, m_fX);
 	DDX_SkyFloat(pDX, IDC_VTX_SNAP_Y, m_fY);
 	DDX_SkyFloat(pDX, IDC_VTX_SNAP_Z, m_fZ);
-	//}}AFX_DATA_MAP
 
   // if dialog is recieving data
   if( pDX->m_bSaveAndValidate == FALSE)
@@ -76,9 +63,9 @@ void CDlgSnapVertex::DoDataExchange(CDataExchange* pDX)
       if( itvtx->bvx_vAbsolute(2)!=vFirst(2)) bValidY=FALSE;
       if( itvtx->bvx_vAbsolute(3)!=vFirst(3)) bValidZ=FALSE;
     }}
-    if( !bValidX) GetDlgItem(IDC_VTX_SNAP_X)->SetWindowText(L"");
-    if( !bValidY) GetDlgItem(IDC_VTX_SNAP_Y)->SetWindowText(L"");
-    if( !bValidZ) GetDlgItem(IDC_VTX_SNAP_Z)->SetWindowText(L"");
+    if( !bValidX) EdCtl(GetDlgItem(IDC_VTX_SNAP_X)).SetWindowText("");
+    if( !bValidY) EdCtl(GetDlgItem(IDC_VTX_SNAP_Y)).SetWindowText("");
+    if( !bValidZ) EdCtl(GetDlgItem(IDC_VTX_SNAP_Z)).SetWindowText("");
   }
 
   // if dialog is giving data
@@ -87,9 +74,9 @@ void CDlgSnapVertex::DoDataExchange(CDataExchange* pDX)
     CString strX, strY, strZ;
     BOOL bApplyX, bApplyY, bApplyZ;
     bApplyX=bApplyY=bApplyZ=FALSE;
-    GetDlgItem(IDC_VTX_SNAP_X)->GetWindowText(strX);
-    GetDlgItem(IDC_VTX_SNAP_Y)->GetWindowText(strY);
-    GetDlgItem(IDC_VTX_SNAP_Z)->GetWindowText(strZ);
+    EdCtl(GetDlgItem(IDC_VTX_SNAP_X)).GetWindowText(strX);
+    EdCtl(GetDlgItem(IDC_VTX_SNAP_Y)).GetWindowText(strY);
+    EdCtl(GetDlgItem(IDC_VTX_SNAP_Z)).GetWindowText(strZ);
     if( strX!="") bApplyX=TRUE;
     if( strY!="") bApplyY=TRUE;
     if( strZ!="") bApplyZ=TRUE;
@@ -116,11 +103,9 @@ void CDlgSnapVertex::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgSnapVertex, CDialog)
-	//{{AFX_MSG_MAP(CDlgSnapVertex)
+ED_BEGIN_COMMANDS(CDlgSnapVertex)
 		// NOTE: the ClassWizard will add message map macros here
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgSnapVertex message handlers

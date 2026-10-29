@@ -16,14 +16,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgPlayerSettings.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPlayerSettings dialog
@@ -31,20 +25,15 @@ static char THIS_FILE[] = __FILE__;
 
 
 CDlgPlayerSettings::CDlgPlayerSettings(CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgPlayerSettings::IDD, pParent)
+	: CEdDialog("IDD_SETTINGS_PLAYERS", pParent)
 {
-	//{{AFX_DATA_INIT(CDlgPlayerSettings)
-	//}}AFX_DATA_INIT
 }
 
 
 void CDlgPlayerSettings::DoDataExchange(CDataExchange* pDX)
 {
-	CDialog::DoDataExchange(pDX);
-	//{{AFX_DATA_MAP(CDlgPlayerSettings)
 	DDX_Control(pDX, IDC_AVAILABLE_CONTROLS, m_listAvailableControls);
 	DDX_Control(pDX, IDC_AVAILABLE_PLAYERS, m_listAvailablePlayers);
-	//}}AFX_DATA_MAP
   
   // if dialog is giving data
   if( pDX->m_bSaveAndValidate != FALSE)
@@ -64,14 +53,12 @@ void CDlgPlayerSettings::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgPlayerSettings, CDialog)
-	//{{AFX_MSG_MAP(CDlgPlayerSettings)
-	ON_BN_CLICKED(IDC_PLAYER_APPEARANCE, OnPlayerAppearance)
-	ON_BN_CLICKED(IDC_EDIT_CONTROLS, OnEditControls)
-	ON_BN_CLICKED(IDC_RENAME_CONTROLS, OnRenameControls)
-	ON_BN_CLICKED(IDC_RENAME_PLAYER, OnRenamePlayer)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgPlayerSettings)
+	ED_COMMAND(IDC_PLAYER_APPEARANCE, OnPlayerAppearance)
+	ED_COMMAND(IDC_EDIT_CONTROLS, OnEditControls)
+	ED_COMMAND(IDC_RENAME_CONTROLS, OnRenameControls)
+	ED_COMMAND(IDC_RENAME_PLAYER, OnRenamePlayer)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPlayerSettings message handlers
@@ -104,7 +91,7 @@ void CDlgPlayerSettings::OnPlayerAppearance()
       _pGame->LoadPlayersAndControls();
     }
   }
-  catch (char *strError)
+  catch( const char *strError)
   {
     AfxMessageBox( strError);
   }
@@ -131,7 +118,6 @@ void CDlgPlayerSettings::InitPlayersAndControlsLists(void)
 
 BOOL CDlgPlayerSettings::OnInitDialog() 
 {
-	CDialog::OnInitDialog();
   InitPlayersAndControlsLists();
 	return TRUE;
 }
@@ -166,7 +152,7 @@ void CDlgPlayerSettings::OnEditControls()
       _pGame->LoadPlayersAndControls();
     }
   }
-  catch (char *strError)
+  catch( const char *strError)
   {
     AfxMessageBox( strError);
     return;

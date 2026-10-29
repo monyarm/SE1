@@ -16,15 +16,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // ActiveTextureWnd.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "ActiveTextureWnd.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CActiveTextureWnd
@@ -40,14 +34,12 @@ CActiveTextureWnd::~CActiveTextureWnd()
 }
 
 
-BEGIN_MESSAGE_MAP(CActiveTextureWnd, CWnd)
-	//{{AFX_MSG_MAP(CActiveTextureWnd)
-	ON_WM_PAINT()
-	ON_WM_LBUTTONDOWN()
-	ON_WM_RBUTTONDOWN()
-	ON_WM_DESTROY()
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CActiveTextureWnd)
+	// ED_WM ON_WM_PAINT()
+	// ED_WM ON_WM_LBUTTONDOWN()
+	// ED_WM ON_WM_RBUTTONDOWN()
+	// ED_WM ON_WM_DESTROY()
+ED_END_COMMANDS()
 
 
 /////////////////////////////////////////////////////////////////////////////

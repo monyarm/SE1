@@ -25,17 +25,15 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CWndDisplayTexture window
 
-class CWndDisplayTexture : public CWnd
+class CWndDisplayTexture : public CEdMfcCanvas
 {
 // Construction
 public:
-	CWndDisplayTexture();
+	CWndDisplayTexture(wxWindow *pwndParent);
 
 // Attributes
 public:
   CTextureData *m_ptd;
-  CDrawPort *m_pDrawPort;
-  CViewPort *m_pViewPort;
   CTString m_strText1;
   CTString m_strText2;
   PIXaabbox2D m_boxTexture;
@@ -47,10 +45,8 @@ public:
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CWndDisplayTexture)
 	public:
 	virtual BOOL PreTranslateMessage(MSG* pMsg);
-	//}}AFX_VIRTUAL
 
 // Implementation
 public:
@@ -59,16 +55,12 @@ public:
 
 	// Generated message map functions
 protected:
-	//{{AFX_MSG(CWndDisplayTexture)
-	afx_msg void OnPaint();
-	afx_msg void OnKillFocus(CWnd* pNewWnd);
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnPaint() override;
+	void OnKillFocus(CWnd* pNewWnd);
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////
-
-//{{AFX_INSERT_LOCATION}}
 // Microsoft Visual C++ will insert additional declarations immediately before the previous line.
 
 #endif // !defined(AFX_WNDDISPLAYTEXTURE_H__D9AF4DBF_9E24_4F24_AC82_3A9440AFD256__INCLUDED_)

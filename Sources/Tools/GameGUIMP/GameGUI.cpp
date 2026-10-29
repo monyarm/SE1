@@ -16,7 +16,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // GameGUI.cpp : Defines the entry point for the DLL application.
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 
   #ifdef _DEBUG
     #define GAMEGUI_DLL_NAME "GameGUID.dll"
@@ -51,7 +51,7 @@ void Initialize(const CTFileName &fnGameSettings)
     }
     _pGame = GAME_Create();
 
-  } catch (char *strError) {
+  } catch( const char *strError) {
     FatalError("%s", strError);
   }
   // init game - this will load persistent symbols
@@ -120,7 +120,7 @@ static int iDialogResult;
   try {                                                           \
     _pGame->Load_t();                                             \
   }                                                               \
-  catch( char *pError) {                                          \
+  catch( const char *pError) {                                          \
     (void) pError;                                                \
   }                                                               \
   HANDLE hOldResource = AfxGetResourceHandle();                   \
@@ -132,8 +132,8 @@ static int iDialogResult;
   try {                                                           \
     _pGame->Save_t();                                             \
   }                                                               \
-  catch( char *pError) {                                          \
-    AfxMessageBox( CString(pError));                              \
+  catch( const char *pError) {                                          \
+    EdMessageBox(EdWx(pError), wxOK|wxICON_ERROR);                              \
     iDialogResult = IDCANCEL;                                     \
   }
 

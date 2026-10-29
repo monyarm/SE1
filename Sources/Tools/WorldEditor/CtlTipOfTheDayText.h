@@ -40,8 +40,6 @@ public:
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CCtlTipOfTheDayText)
-	//}}AFX_VIRTUAL
 
 // Implementation
 public:
@@ -49,16 +47,12 @@ public:
 
 	// Generated message map functions
 protected:
-	//{{AFX_MSG(CCtlTipOfTheDayText)
-	afx_msg void OnPaint();
-	//}}AFX_MSG
+	void OnPaint();
 
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////
-
-//{{AFX_INSERT_LOCATION}}
 // Microsoft Visual C++ will insert additional declarations immediately before the previous line.
 
 #endif // !defined(AFX_CTLTIPOFTHEDAYTEXT_H__F7006AF5_44F1_11D4_93A2_004095812ACC__INCLUDED_)

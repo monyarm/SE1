@@ -16,14 +16,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // TriangularisationCombo.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CTriangularisationCombo
@@ -37,12 +31,10 @@ CTriangularisationCombo::~CTriangularisationCombo()
 }
 
 
-BEGIN_MESSAGE_MAP(CTriangularisationCombo, CComboBox)
-	//{{AFX_MSG_MAP(CTriangularisationCombo)
-	ON_CONTROL_REFLECT(CBN_SELCHANGE, OnSelchange)
-	ON_CONTROL_REFLECT(CBN_DROPDOWN, OnDropdown)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CTriangularisationCombo)
+	ED_REFLECT(CBN_SELCHANGE, OnSelchange)
+	ED_REFLECT(CBN_DROPDOWN, OnDropdown)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CTriangularisationCombo message handlers
@@ -61,7 +53,7 @@ BOOL CTriangularisationCombo::OnIdle(LONG lCount)
     // remove all combo entries
     ResetContent();
     // set none available message
-    AddString( L"None Available");
+    AddString( "None Available");
     SetCurSel( 0);
   }
   // we should enable triangularisation combo 
@@ -71,24 +63,24 @@ BOOL CTriangularisationCombo::OnIdle(LONG lCount)
     if(GetCount() != 1) return TRUE;
     ResetContent();
     // add all possible triangularisation types
-    AddString( L"None");
-    AddString( L"Center");
-    AddString( L"Vertex 1");
-    AddString( L"Vertex 2");
-    AddString( L"Vertex 3");
-    AddString( L"Vertex 4");
-    AddString( L"Vertex 5");
-    AddString( L"Vertex 6");
-    AddString( L"Vertex 7");
-    AddString( L"Vertex 8");
-    AddString( L"Vertex 9");
-    AddString( L"Vertex 10");
-    AddString( L"Vertex 11");
-    AddString( L"Vertex 12");
-    AddString( L"Vertex 13");
-    AddString( L"Vertex 14");
-    AddString( L"Vertex 15");
-    AddString( L"Vertex 16");
+    AddString( "None");
+    AddString( "Center");
+    AddString( "Vertex 1");
+    AddString( "Vertex 2");
+    AddString( "Vertex 3");
+    AddString( "Vertex 4");
+    AddString( "Vertex 5");
+    AddString( "Vertex 6");
+    AddString( "Vertex 7");
+    AddString( "Vertex 8");
+    AddString( "Vertex 9");
+    AddString( "Vertex 10");
+    AddString( "Vertex 11");
+    AddString( "Vertex 12");
+    AddString( "Vertex 13");
+    AddString( "Vertex 14");
+    AddString( "Vertex 15");
+    AddString( "Vertex 16");
     // select currently selected triangularisation type
     SetCurSel( (int)theApp.m_vfpCurrent.vfp_ttTriangularisationType);
   }

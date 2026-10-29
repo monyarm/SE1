@@ -25,17 +25,15 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CWndTerrainTilePalette window
 
-class CWndTerrainTilePalette : public CWnd
+class CWndTerrainTilePalette : public CEdMfcCanvas
 {
 // Construction
 public:
-	CWndTerrainTilePalette();
+	CWndTerrainTilePalette(wxWindow *pwndParent);
 
 // Attributes
 public:
   CTextureData *m_ptd;
-  CDrawPort *m_pDrawPort;
-  CViewPort *m_pViewPort;
   INDEX m_ctPaletteTilesH;
   INDEX m_ctTilesPerRaw;
   CDynamicContainer<CTileInfo> m_dcTileInfo;
@@ -46,10 +44,8 @@ public:
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CWndTerrainTilePalette)
 	public:
 	virtual BOOL PreTranslateMessage(MSG* pMsg);
-	//}}AFX_VIRTUAL
 
 // Implementation
 public:
@@ -59,19 +55,15 @@ public:
 
 	// Generated message map functions
 protected:
-	//{{AFX_MSG(CWndTerrainTilePalette)
-	afx_msg void OnPaint();
-	afx_msg void OnKillFocus(CWnd* pNewWnd);
-	afx_msg void OnLButtonDown(UINT nFlags, CPoint point);
-	afx_msg void OnTimer(UINT_PTR nIDEvent);
-	afx_msg void OnLButtonUp(UINT nFlags, CPoint point);
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnPaint() override;
+	void OnKillFocus(CWnd* pNewWnd);
+	void OnLButtonDown(UINT nFlags, CPoint point);
+	void OnTimer(UINT_PTR nIDEvent);
+	void OnLButtonUp(UINT nFlags, CPoint point);
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////
-
-//{{AFX_INSERT_LOCATION}}
 // Microsoft Visual C++ will insert additional declarations immediately before the previous line.
 
 #endif // !defined(AFX_WNDTERRAINTILEPALETTE_H__C3228E4D_AEA7_4300_B202_77149FD3B92C__INCLUDED_)

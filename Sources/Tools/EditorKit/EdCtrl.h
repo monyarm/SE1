@@ -8,7 +8,12 @@
 // editors make on such members, mapped to wx.
 class CEdCtrl {
 public:
+  virtual ~CEdCtrl(void) {}
   wxWindow *m_hWnd = NULL;  // the control, NULL until DDX_Control binds it
+  // binds the control (DDX_Control does it the first time); a ported control class
+  // hooks its events in OnAttached
+  void Attach(wxWindow *pwnd) { m_hWnd = pwnd; if (pwnd != NULL) OnAttached(); }
+  virtual void OnAttached(void) {}
   wxWindow *GetWindow(void) const { return m_hWnd; }
 
   void EnableWindow(BOOL bEnable = TRUE) { if (m_hWnd != NULL) m_hWnd->Enable(bEnable != FALSE); }
@@ -45,6 +50,10 @@ public:
 private:
   wxItemContainer *Items(void) const { return dynamic_cast<wxItemContainer *>(m_hWnd); }
 };
+// Puts pwndNew in place of pwndOld (a control of an XRC dialog): its position, size,
+// name and id, in its sizer if it has one; pwndOld is destroyed. Returns pwndNew.
+wxWindow *EdReplaceControl(wxWindow *pwndOld, wxWindow *pwndNew);
+
 // a control the old code reached through its dialog's GetDlgItem
 inline CEdCtrl EdCtl(wxWindow *pwnd) { CEdCtrl ctrl; ctrl.m_hWnd = pwnd; return ctrl; }
 

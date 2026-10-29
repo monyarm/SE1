@@ -16,14 +16,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // ConsoleSymbolsCombo.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CConsoleSymbolsCombo
@@ -37,11 +31,9 @@ CConsoleSymbolsCombo::~CConsoleSymbolsCombo()
 }
 
 
-BEGIN_MESSAGE_MAP(CConsoleSymbolsCombo, CComboBox)
-	//{{AFX_MSG_MAP(CConsoleSymbolsCombo)
-	ON_CONTROL_REFLECT(CBN_SELCHANGE, OnSelchange)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CConsoleSymbolsCombo)
+	ED_REFLECT(CBN_SELCHANGE, OnSelchange)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CConsoleSymbolsCombo message handlers

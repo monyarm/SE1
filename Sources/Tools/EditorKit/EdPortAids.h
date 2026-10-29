@@ -20,6 +20,7 @@
 #include <wx/aui/auibar.h>
 #include <wx/xrc/xmlres.h>
 #include <cctype>
+#include <wx/imaglist.h>
 
 // the MFC strings the old code converts through are engine strings now
 typedef CTString CString;
@@ -67,6 +68,19 @@ typedef CEdCtrl CSliderCtrl;
 typedef CEdCtrl CSpinButtonCtrl;
 typedef CEdCtrl CProgressCtrl;
 typedef EdMsg MSG;
+// what MFC's message handlers took: a notification (bodies read what they need from
+// the wx event instead), the scroll bar of a scroll message
+struct NMHDR { UINT code = 0; };
+typedef LONG LRESULT;
+typedef wxWindow CScrollBar;
+typedef wxImageList CImageList;
+typedef const char *LPCTSTR;
+#define ASSERT_VALID(p) ASSERT((p) != NULL)
+#ifndef SW_HIDE
+  #define SW_HIDE 0
+  #define SW_SHOW 5
+  #define SW_SHOWNORMAL 1
+#endif
 inline bool IsWindow(const void *hwnd) { return hwnd != NULL; }
 #define _T(x) x
 #define CB_ERR (-1)
@@ -77,6 +91,7 @@ inline bool IsWindow(const void *hwnd) { return hwnd != NULL; }
 #ifndef _WIN32
 inline char *_strlwr(char *str) { for (char *pch = str; *pch != 0; pch++) *pch = (char)tolower((unsigned char)*pch); return str; }
 typedef size_t DWORD_PTR;
+typedef ptrdiff_t INT_PTR;
 typedef size_t UINT_PTR;
 #endif
 

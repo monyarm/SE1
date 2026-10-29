@@ -16,16 +16,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgGenerateFBM.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include "DlgGenerateFBM.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgGenerateFBM dialog
@@ -39,9 +33,8 @@ BOOL _bFBMAddNegativeValues;
 BOOL _bFBMRandomOffset;
 
 CDlgGenerateFBM::CDlgGenerateFBM(CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgGenerateFBM::IDD, pParent)
+	: CEdDialog("IDD_GENERATE_FBM", pParent)
 {
-	//{{AFX_DATA_INIT(CDlgGenerateFBM)
 	m_fMaxAltitude = 0.0f;
 	m_fOctaveAmplitudeDecreaser = 0.0f;
 	m_fOctaveAmplitudeStep = 0.0f;
@@ -49,7 +42,6 @@ CDlgGenerateFBM::CDlgGenerateFBM(CWnd* pParent /*=NULL*/)
 	m_ctOctaves = 0;
 	m_bAddNegativeValues = FALSE;
 	m_bRandomOffset = FALSE;
-	//}}AFX_DATA_INIT
 
   m_bCustomWindowCreated = FALSE;
   m_pdp=NULL;
@@ -79,9 +71,6 @@ void CDlgGenerateFBM::DoDataExchange(CDataExchange* pDX)
     m_bRandomOffset=_bFBMRandomOffset;
   }
   else if( !::IsWindow(m_ctrlCtOctavesSpin.m_hWnd)) return;
-
-	CDialog::DoDataExchange(pDX);
-	//{{AFX_DATA_MAP(CDlgGenerateFBM)
 	DDX_Control(pDX, IDC_CT_OCTAVES_SPIN, m_ctrlCtOctavesSpin);
 	DDX_Text(pDX, IDC_FBM_MAX_ALTITUDE, m_fMaxAltitude);
 	DDV_MinMaxFloat(pDX, m_fMaxAltitude, 0.f, 65535.f);
@@ -95,7 +84,6 @@ void CDlgGenerateFBM::DoDataExchange(CDataExchange* pDX)
 	DDV_MinMaxInt(pDX, m_ctOctaves, 0, 16);
 	DDX_Check(pDX, IDC_ADD_NEGATIVE_VALUES, m_bAddNegativeValues);
 	DDX_Check(pDX, IDC_RANDOM_OFFSET, m_bRandomOffset);
-	//}}AFX_DATA_MAP
 
   // if dialog is giving data
   if(pDX->m_bSaveAndValidate != FALSE)
@@ -109,20 +97,18 @@ void CDlgGenerateFBM::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgGenerateFBM, CDialog)
-	//{{AFX_MSG_MAP(CDlgGenerateFBM)
-	ON_WM_PAINT()
-	ON_BN_CLICKED(IDC_FBM_RANDOMIZE, OnFbmRandomize)
-	ON_EN_CHANGE(IDC_FBM_HIGH_FREQUENCY_STEP, OnChangeFbmHighFrequencyStep)
-	ON_EN_CHANGE(IDC_FBM_MAX_ALTITUDE, OnChangeFbmMaxAltitude)
-	ON_EN_CHANGE(IDC_FBM_OCTAVE_AMPLITUDE_DECREASE, OnChangeFbmOctaveAmplitudeDecrease)
-	ON_EN_CHANGE(IDC_FBM_OCTAVE_STEP, OnChangeFbmOctaveStep)
-	ON_EN_CHANGE(IDC_FBM_OCTAVES, OnChangeFbmOctaves)
-	ON_BN_CLICKED(IDC_ADD_NEGATIVE_VALUES, OnAddNegativeValues)
-	ON_BN_CLICKED(IDC_FBM_EXPORT, OnFbmExport)
-	ON_BN_CLICKED(IDC_RANDOM_OFFSET, OnRandomOffset)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgGenerateFBM)
+	// ED_WM ON_WM_PAINT()
+	ED_COMMAND(IDC_FBM_RANDOMIZE, OnFbmRandomize)
+	ED_TEXT_CHANGE(IDC_FBM_HIGH_FREQUENCY_STEP, OnChangeFbmHighFrequencyStep)
+	ED_TEXT_CHANGE(IDC_FBM_MAX_ALTITUDE, OnChangeFbmMaxAltitude)
+	ED_TEXT_CHANGE(IDC_FBM_OCTAVE_AMPLITUDE_DECREASE, OnChangeFbmOctaveAmplitudeDecrease)
+	ED_TEXT_CHANGE(IDC_FBM_OCTAVE_STEP, OnChangeFbmOctaveStep)
+	ED_TEXT_CHANGE(IDC_FBM_OCTAVES, OnChangeFbmOctaves)
+	ED_COMMAND(IDC_ADD_NEGATIVE_VALUES, OnAddNegativeValues)
+	ED_COMMAND(IDC_FBM_EXPORT, OnFbmExport)
+	ED_COMMAND(IDC_RANDOM_OFFSET, OnRandomOffset)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgGenerateFBM message handlers
@@ -273,13 +259,11 @@ void CDlgGenerateFBM::OnOK()
   theApp.m_bFBMAddNegativeValues=_bFBMAddNegativeValues;
   theApp.m_bFBMRandomOffset=_bFBMRandomOffset;
 
-	CDialog::OnOK();
+	CEdDialog::OnOK();
 }
 
 BOOL CDlgGenerateFBM::OnInitDialog() 
 {
-	CDialog::OnInitDialog();
-	
 	m_ctrlCtOctavesSpin.SetRange(0,16);
   m_ctrlCtOctavesSpin.SetPos(_iFBMOctaves);
 

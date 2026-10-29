@@ -25,7 +25,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CEditConsole window
 
-class CEditConsole : public CEdit
+class CEditConsole : public CEdMfcCtrl
 {
 // Construction
 public:
@@ -40,10 +40,8 @@ public:
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CEditConsole)
 	public:
 	virtual BOOL PreTranslateMessage(MSG* pMsg);
-	//}}AFX_VIRTUAL
 
 // Implementation
 public:
@@ -51,15 +49,11 @@ public:
 
 	// Generated message map functions
 protected:
-	//{{AFX_MSG(CEditConsole)
-	//}}AFX_MSG
 
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////
-
-//{{AFX_INSERT_LOCATION}}
 // Microsoft Developer Studio will insert additional declarations immediately before the previous line.
 
 #endif // !defined(AFX_EDITCONSOLE_H__833B8174_E923_11D1_82A7_000000000000__INCLUDED_)

@@ -16,15 +16,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // PropertyComboBox.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "PropertyComboBox.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CPropertyComboBox
@@ -48,13 +42,11 @@ void CPropertyComboBox::SetDialogPtr( CPropertyComboBar *pDialog)
   DisableCombo();
 }
 
-BEGIN_MESSAGE_MAP(CPropertyComboBox, CComboBox)
-	//{{AFX_MSG_MAP(CPropertyComboBox)
-	ON_WM_CONTEXTMENU()
-	ON_CONTROL_REFLECT(CBN_SELCHANGE, OnSelchange)
-	ON_CONTROL_REFLECT(CBN_DROPDOWN, OnDropdown)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CPropertyComboBox)
+	// ED_WM ON_WM_CONTEXTMENU()
+	ED_REFLECT(CBN_SELCHANGE, OnSelchange)
+	ED_REFLECT(CBN_DROPDOWN, OnDropdown)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CPropertyComboBox message handlers
@@ -342,7 +334,7 @@ void CPropertyComboBox::DisableCombo()
   // remove all combo entries
   ResetContent();
   // set default message
-  INDEX iAddedAs = AddString( L"None Available");
+  INDEX iAddedAs = AddString( "None Available");
   // set invalid ptr
   SetItemData( iAddedAs, NULL);
   // disable combo

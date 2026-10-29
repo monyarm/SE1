@@ -1,5 +1,6 @@
 #include "EdCtrl.h"
 #include "EdDialog.h"
+#include <wx/sizer.h>
 #include <wx/slider.h>
 #include <wx/spinbutt.h>
 #include <wx/gauge.h>
@@ -7,7 +8,7 @@
 
 void EdDDX_Control(CEdDataExchange *pDX, const char *strId, CEdCtrl &ctrl)
 {
-  if (ctrl.m_hWnd == NULL) ctrl.m_hWnd = pDX->Control(strId);
+  if (ctrl.m_hWnd == NULL) ctrl.Attach(pDX->Control(strId));
 }
 
 void CEdCtrl::SetWindowText(const char *str)
@@ -107,4 +108,15 @@ void CEdCtrl::SetRange(int iMin, int iMax, BOOL bRedraw)
   if (wxSlider *psl = wxDynamicCast(m_hWnd, wxSlider)) psl->SetRange(iMin, iMax);
   else if (wxSpinButton *psb = wxDynamicCast(m_hWnd, wxSpinButton)) psb->SetRange(iMin, iMax);
   else if (wxGauge *pg = wxDynamicCast(m_hWnd, wxGauge)) pg->SetRange(iMax);
+}
+
+wxWindow *EdReplaceControl(wxWindow *pwndOld, wxWindow *pwndNew)
+{
+  if (pwndOld == NULL) return pwndNew;
+  pwndNew->SetId(pwndOld->GetId());
+  pwndNew->SetName(pwndOld->GetName());
+  if (wxSizer *psz = pwndOld->GetContainingSizer()) psz->Replace(pwndOld, pwndNew);
+  else pwndNew->SetSize(pwndOld->GetRect());
+  pwndOld->Destroy();
+  return pwndNew;
 }

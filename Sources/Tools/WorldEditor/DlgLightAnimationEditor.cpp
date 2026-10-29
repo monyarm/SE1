@@ -16,17 +16,11 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgLightAnimationEditor.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include "DlgLightAnimationEditor.h"
 #include <Engine/Templates/Stock_CAnimData.h>
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgLightAnimationEditor dialog
@@ -45,13 +39,11 @@ INDEX CDlgLightAnimationEditor::GetSelectedLightAnimation(void)
 }
 
 CDlgLightAnimationEditor::CDlgLightAnimationEditor(CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgLightAnimationEditor::IDD, pParent)
+	: CEdDialog("IDD_LIGHT_ANIMATION_EDITOR", pParent)
 {
-	//{{AFX_DATA_INIT(CDlgLightAnimationEditor)
 	m_fLightAnimationSpeed = 0.0f;
 	m_iAnimationFrames = 0;
 	m_strLightAnimationName = _T("");
-	//}}AFX_DATA_INIT
 
 
   m_bCustomWindowsCreated = FALSE;
@@ -70,7 +62,7 @@ CDlgLightAnimationEditor::CDlgLightAnimationEditor(CWnd* pParent /*=NULL*/)
   // try to load animation that was last edited
   try
   {
-    CTFileName fnLastEditted = CTString( CStringA(theApp.GetProfileString(L"World editor", L"Last edited light animation", CString(DEFAULT_ANIMATION_FILE))));
+    CTFileName fnLastEditted = CTString( CStringA(theApp.GetProfileString("World editor", "Last edited light animation", CString(DEFAULT_ANIMATION_FILE))));
     m_padAnimData = _pAnimStock->Obtain_t( fnLastEditted);
     m_fnSaveName = fnLastEditted;
   }
@@ -95,22 +87,18 @@ CDlgLightAnimationEditor::CDlgLightAnimationEditor(CWnd* pParent /*=NULL*/)
 
 CDlgLightAnimationEditor::~CDlgLightAnimationEditor()
 {
-  theApp.WriteProfileString(L"World editor", L"Last edited light animation", CString(m_padAnimData->GetName()));
+  theApp.WriteProfileString("World editor", "Last edited light animation", CString(m_padAnimData->GetName()));
   m_wndTestAnimation.m_aoAnimObject.SetData( NULL);
   _pAnimStock->Release( m_padAnimData);
 }
 
 void CDlgLightAnimationEditor::DoDataExchange(CDataExchange* pDX)
 {
-	CDialog::DoDataExchange(pDX);
-
   // if dialog is receiving data
   if( pDX->m_bSaveAndValidate == FALSE)
   {
     InitializeData();
   }
-
-	//{{AFX_DATA_MAP(CDlgLightAnimationEditor)
 	DDX_Control(pDX, IDC_LIGHT_ANIMATION_NAME_COMBO, m_LightAnimationCombo);
 	DDX_Text(pDX, IDC_CURRENT_FRAME, m_strCurrentFrame);
 	DDX_SkyFloat(pDX, IDC_LIGHT_ANIMATION_SPEED, m_fLightAnimationSpeed);
@@ -118,7 +106,6 @@ void CDlgLightAnimationEditor::DoDataExchange(CDataExchange* pDX)
 	DDV_MinMaxInt(pDX, m_iAnimationFrames, 1, 999);
 	DDX_Text(pDX, IDC_LIGHT_ANIMATION_NAME, m_strLightAnimationName);
 	DDV_MaxChars(pDX, m_strLightAnimationName, 30);
-	//}}AFX_DATA_MAP
 
   // if dialog is giving data
   if( pDX->m_bSaveAndValidate != FALSE )
@@ -128,28 +115,26 @@ void CDlgLightAnimationEditor::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgLightAnimationEditor, CDialog)
-	//{{AFX_MSG_MAP(CDlgLightAnimationEditor)
-	ON_WM_PAINT()
-	ON_BN_CLICKED(IDC_DELETE_MARKER, OnDeleteMarker)
-	ON_EN_CHANGE(IDC_LIGHT_ANIMATION_FRAMES, OnChangeLightAnimationFrames)
-	ON_CBN_SELCHANGE(IDC_LIGHT_ANIMATION_NAME_COMBO, OnSelchangeLightAnimationNameCombo)
-	ON_EN_CHANGE(IDC_LIGHT_ANIMATION_SPEED, OnChangeLightAnimationSpeed)
-	ON_BN_CLICKED(IDC_SCROLL_LEFT, OnScrollLeft)
-	ON_BN_CLICKED(IDC_SCROLL_RIGHT, OnScrollRight)
-	ON_BN_CLICKED(IDC_SCROLL_PG_LEFT, OnScrollPgLeft)
-	ON_BN_CLICKED(IDC_SCROLL_PG_RIGHT, OnScrollPgRight)
-	ON_BN_CLICKED(ID_DELETE_ANIMATION, OnDeleteAnimation)
-	ON_BN_CLICKED(ID_ADD_ANIMATION, OnAddAnimation)
-	ON_EN_CHANGE(IDC_LIGHT_ANIMATION_NAME, OnChangeLightAnimationName)
-	ON_BN_CLICKED(ID_LOAD_ANIMATION, OnLoadAnimation)
-	ON_BN_CLICKED(ID_SAVE_ANIMATION, OnSaveAnimation)
-	ON_BN_CLICKED(ID_SAVE_AS_ANIMATION, OnSaveAsAnimation)
-	ON_BN_CLICKED(ID_CLOSE, OnButtonClose)
-	ON_BN_CLICKED(IDCANCEL, OnCancel)
-	ON_WM_CLOSE()
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgLightAnimationEditor)
+	// ED_WM ON_WM_PAINT()
+	ED_COMMAND(IDC_DELETE_MARKER, OnDeleteMarker)
+	ED_TEXT_CHANGE(IDC_LIGHT_ANIMATION_FRAMES, OnChangeLightAnimationFrames)
+	ED_SELCHANGE(IDC_LIGHT_ANIMATION_NAME_COMBO, OnSelchangeLightAnimationNameCombo)
+	ED_TEXT_CHANGE(IDC_LIGHT_ANIMATION_SPEED, OnChangeLightAnimationSpeed)
+	ED_COMMAND(IDC_SCROLL_LEFT, OnScrollLeft)
+	ED_COMMAND(IDC_SCROLL_RIGHT, OnScrollRight)
+	ED_COMMAND(IDC_SCROLL_PG_LEFT, OnScrollPgLeft)
+	ED_COMMAND(IDC_SCROLL_PG_RIGHT, OnScrollPgRight)
+	ED_COMMAND(ID_DELETE_ANIMATION, OnDeleteAnimation)
+	ED_COMMAND(ID_ADD_ANIMATION, OnAddAnimation)
+	ED_TEXT_CHANGE(IDC_LIGHT_ANIMATION_NAME, OnChangeLightAnimationName)
+	ED_COMMAND(ID_LOAD_ANIMATION, OnLoadAnimation)
+	ED_COMMAND(ID_SAVE_ANIMATION, OnSaveAnimation)
+	ED_COMMAND(ID_SAVE_AS_ANIMATION, OnSaveAsAnimation)
+	ED_COMMAND(ID_CLOSE, OnButtonClose)
+	ED_COMMAND(IDCANCEL, OnCancel)
+	// ED_WM ON_WM_CLOSE()
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgLightAnimationEditor message handlers
@@ -186,7 +171,7 @@ void CDlgLightAnimationEditor::InitializeData(void)
     if( IsWindow(m_wndAnimationFrames.m_hWnd))
     {
       // enable/disable delete key-frame button
-      GetDlgItem(IDC_DELETE_MARKER)->EnableWindow(
+      EdCtl(GetDlgItem(IDC_DELETE_MARKER)).EnableWindow(
         m_wndAnimationFrames.IsSelectedFrameKeyFrame() );
       m_wndAnimationFrames.Invalidate( FALSE);
     }
@@ -367,8 +352,6 @@ void CDlgLightAnimationEditor::OnPaint()
 
 BOOL CDlgLightAnimationEditor::OnInitDialog()
 {
-	CDialog::OnInitDialog();
-
   // initialize light animation combo
   InitLightAnimationCombo();
   m_LightAnimationCombo.SetCurSel(0);

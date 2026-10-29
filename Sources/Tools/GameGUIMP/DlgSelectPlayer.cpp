@@ -16,35 +16,24 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgSelectPlayer.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgSelectPlayer dialog
 
 
 CDlgSelectPlayer::CDlgSelectPlayer(CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgSelectPlayer::IDD, pParent)
+	: CEdDialog("IDD_SELECT_PLAYER", pParent)
 {
-	//{{AFX_DATA_INIT(CDlgSelectPlayer)
 		// NOTE: the ClassWizard will add member initialization here
-	//}}AFX_DATA_INIT
 }
 
 
 void CDlgSelectPlayer::DoDataExchange(CDataExchange* pDX)
 {
-	CDialog::DoDataExchange(pDX);
-	//{{AFX_DATA_MAP(CDlgSelectPlayer)
 	DDX_Control(pDX, IDC_COMBO_AVAILABLE_CONTROLS, m_comboAvailableControls);
 	DDX_Control(pDX, IDC_COMBO_AVAILABLE_PLAYERS, m_comboAvailablePlayers);
-	//}}AFX_DATA_MAP
 
   // if dialog is giving data
   if( pDX->m_bSaveAndValidate != FALSE)
@@ -66,20 +55,16 @@ void CDlgSelectPlayer::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgSelectPlayer, CDialog)
-	//{{AFX_MSG_MAP(CDlgSelectPlayer)
-	ON_CBN_SELCHANGE(IDC_COMBO_AVAILABLE_PLAYERS, OnSelchangeComboAvailablePlayers)
-	ON_CBN_SELCHANGE(IDC_COMBO_AVAILABLE_CONTROLS, OnSelchangeComboAvailableControls)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgSelectPlayer)
+	ED_SELCHANGE(IDC_COMBO_AVAILABLE_PLAYERS, OnSelchangeComboAvailablePlayers)
+	ED_SELCHANGE(IDC_COMBO_AVAILABLE_CONTROLS, OnSelchangeComboAvailableControls)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgSelectPlayer message handlers
 
 BOOL CDlgSelectPlayer::OnInitDialog() 
 {
-	CDialog::OnInitDialog();
-	
   // fill players and controls combo boxes
   for( INDEX iPC=0; iPC<8; iPC++)
   {

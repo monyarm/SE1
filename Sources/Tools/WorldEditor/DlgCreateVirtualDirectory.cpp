@@ -16,15 +16,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgCreateVirtualDirectory.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "DlgCreateVirtualDirectory.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgCreateVirtualDirectory dialog
@@ -32,30 +26,23 @@ static char THIS_FILE[] = __FILE__;
 
 CDlgCreateVirtualDirectory::CDlgCreateVirtualDirectory(CTString strOldName /*= ""*/,
               CTString strTitle /*="Create virtual directory"*/, CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgCreateVirtualDirectory::IDD, pParent)
+	: CEdDialog("IDD_CREATE_VIRTUAL_DIRECTORY", pParent)
 {
 	m_strTitle = strTitle;
-  //{{AFX_DATA_INIT(CDlgCreateVirtualDirectory)
 	m_strDirectoryName = CString(strOldName);
-	//}}AFX_DATA_INIT
 }
 
 
 void CDlgCreateVirtualDirectory::DoDataExchange(CDataExchange* pDX)
 {
 	INDEX i;
-  CDialog::DoDataExchange(pDX);
-
   // if dialog is receiving data
   if( pDX->m_bSaveAndValidate == FALSE)
   {
   }
-
-	//{{AFX_DATA_MAP(CDlgCreateVirtualDirectory)
 	DDX_Control(pDX, IDC_DIRECTORY_ICON_LIST, m_DirectoryIconsList);
 	DDX_Text(pDX, IDC_EDIT1, m_strDirectoryName);
 	DDV_MaxChars(pDX, m_strDirectoryName, 32);
-	//}}AFX_DATA_MAP
 
   // if dialog gives data
   if( pDX->m_bSaveAndValidate != FALSE)
@@ -75,19 +62,15 @@ void CDlgCreateVirtualDirectory::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgCreateVirtualDirectory, CDialog)
-	//{{AFX_MSG_MAP(CDlgCreateVirtualDirectory)
-	ON_NOTIFY(NM_DBLCLK, IDC_DIRECTORY_ICON_LIST, OnDblclkDirectoryIconList)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgCreateVirtualDirectory)
+	// ED_WM ON_NOTIFY(NM_DBLCLK, IDC_DIRECTORY_ICON_LIST, OnDblclkDirectoryIconList)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgCreateVirtualDirectory message handlers
 
 BOOL CDlgCreateVirtualDirectory::OnInitDialog() 
 {
-	CDialog::OnInitDialog();
-	
   SetWindowText( CString(m_strTitle));
 
   m_IconsImageList.Create( IDB_DIRECTORY_ICONS, 16, 1, CLR_NONE);
@@ -95,7 +78,7 @@ BOOL CDlgCreateVirtualDirectory::OnInitDialog()
 
   for( INDEX i=0; i<NO_OF_ICONS; i++)
   {
-    m_DirectoryIconsList.InsertItem( i, L"", i);
+    m_DirectoryIconsList.InsertItem( i, "", i);
   }
 
   return TRUE;  // return TRUE unless you set the focus to a control

@@ -16,31 +16,20 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgPgPosition.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "DlgPgPosition.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgPosition property page
-
-IMPLEMENT_DYNCREATE(CDlgPgPosition, CPropertyPage)
-
-CDlgPgPosition::CDlgPgPosition() : CPropertyPage(CDlgPgPosition::IDD)
+CDlgPgPosition::CDlgPgPosition() : CEdPropertyPage("IDD_PG_POSITION")
 {
-	//{{AFX_DATA_INIT(CDlgPgPosition)
 	m_fBanking = 0.0f;
 	m_fHeading = 0.0f;
 	m_fPitch = 0.0f;
 	m_fX = 0.0f;
 	m_fY = 0.0f;
 	m_fZ = 0.0f;
-	//}}AFX_DATA_INIT
 }
 
 CDlgPgPosition::~CDlgPgPosition()
@@ -50,9 +39,6 @@ CDlgPgPosition::~CDlgPgPosition()
 void CDlgPgPosition::DoDataExchange(CDataExchange* pDX)
 {
   if( theApp.m_bDisableDataExchange) return;
-
-  CPropertyPage::DoDataExchange(pDX);
-
   SetModified( TRUE);
 
   // obtain document
@@ -99,15 +85,12 @@ void CDlgPgPosition::DoDataExchange(CDataExchange* pDX)
     }
     m_udSelection.MarkUpdated();
   }
-
-	//{{AFX_DATA_MAP(CDlgPgPosition)
 	DDX_Text(pDX, IDC_EDIT_BANKING, m_fBanking);
 	DDX_Text(pDX, IDC_EDIT_HEADING, m_fHeading);
 	DDX_Text(pDX, IDC_EDIT_PITCH, m_fPitch);
 	DDX_Text(pDX, IDC_EDIT_X, m_fX);
 	DDX_Text(pDX, IDC_EDIT_Y, m_fY);
 	DDX_Text(pDX, IDC_EDIT_Z, m_fZ);
-	//}}AFX_DATA_MAP
 
   // if dialog is giving data
   if( pDX->m_bSaveAndValidate != FALSE)
@@ -170,11 +153,9 @@ void CDlgPgPosition::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgPgPosition, CPropertyPage)
-	//{{AFX_MSG_MAP(CDlgPgPosition)
+ED_BEGIN_COMMANDS(CDlgPgPosition)
 		// NOTE: the ClassWizard will add message map macros here
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgPosition message handlers

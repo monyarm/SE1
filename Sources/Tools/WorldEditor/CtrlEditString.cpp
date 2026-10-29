@@ -16,15 +16,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // CtrlEditString.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "CtrlEditString.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CCtrlEditString
@@ -42,11 +36,9 @@ void CCtrlEditString::SetDialogPtr( CPropertyComboBar *pDialog)
   m_pDialog = pDialog;
 }
 
-BEGIN_MESSAGE_MAP(CCtrlEditString, CEdit)
-	//{{AFX_MSG_MAP(CCtrlEditString)
-	ON_CONTROL_REFLECT(EN_CHANGE, OnChange)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CCtrlEditString)
+	ED_REFLECT(EN_CHANGE, OnChange)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CCtrlEditString message handlers

@@ -3,6 +3,8 @@
 #include <wx/xrc/xmlres.h>
 #include <wx/xml/xml.h>
 #include <map>
+#include <wx/checklst.h>
+#include <wx/combobox.h>
 #include <string>
 
 // the stock wx IDs the XRC uses for these names (as tools/rc2xrc.py's STOCK)
@@ -63,6 +65,32 @@ void CEdCommandTarget::EdBindCommands(wxWindow *pwnd)
   pwnd->Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &ev) { if (!EdHandle(ev)) ev.Skip(); });
 }
 
+void CEdCommandTarget::EdBindReflected(wxWindow *pwnd)
+{
+  for (const EdCommandEntry &ece : EdCommands()) {
+    if (ece.ece_strId == NULL || ece.ece_strId[0] != 0 || !ece.ece_fnCommand) continue;
+    auto fn = ece.ece_fnCommand;
+    auto fnCommand = [this, fn](wxCommandEvent &ev) { fn(this); ev.Skip(); };
+    auto fnFocus = [this, fn](wxFocusEvent &ev) { fn(this); ev.Skip(); };
+    for (wxEventType et : ece.ece_aetControl) {
+      // Bind wants each event type's typed tag
+      if (et == wxEVT_KILL_FOCUS) pwnd->Bind(wxEVT_KILL_FOCUS, fnFocus);
+      else if (et == wxEVT_SET_FOCUS) pwnd->Bind(wxEVT_SET_FOCUS, fnFocus);
+      else if (et == wxEVT_TEXT) pwnd->Bind(wxEVT_TEXT, fnCommand);
+      else if (et == wxEVT_TEXT_ENTER) pwnd->Bind(wxEVT_TEXT_ENTER, fnCommand);
+      else if (et == wxEVT_CHOICE) pwnd->Bind(wxEVT_CHOICE, fnCommand);
+      else if (et == wxEVT_COMBOBOX) pwnd->Bind(wxEVT_COMBOBOX, fnCommand);
+      else if (et == wxEVT_COMBOBOX_DROPDOWN) pwnd->Bind(wxEVT_COMBOBOX_DROPDOWN, fnCommand);
+      else if (et == wxEVT_BUTTON) pwnd->Bind(wxEVT_BUTTON, fnCommand);
+      else if (et == wxEVT_CHECKBOX) pwnd->Bind(wxEVT_CHECKBOX, fnCommand);
+      else if (et == wxEVT_RADIOBUTTON) pwnd->Bind(wxEVT_RADIOBUTTON, fnCommand);
+      else if (et == wxEVT_LISTBOX) pwnd->Bind(wxEVT_LISTBOX, fnCommand);
+      else if (et == wxEVT_LISTBOX_DCLICK) pwnd->Bind(wxEVT_LISTBOX_DCLICK, fnCommand);
+      else if (et == wxEVT_CHECKLISTBOX) pwnd->Bind(wxEVT_CHECKLISTBOX, fnCommand);
+    }
+  }
+}
+
 bool CEdCommandTarget::EdHandle(wxEvent &ev)
 {
   const wxEventType et = ev.GetEventType();
@@ -72,6 +100,8 @@ bool CEdCommandTarget::EdHandle(wxEvent &ev)
   for (wxEventType e : _aetControls) bControl |= et == e;
   if (!bUpdate && !bCommand && !bControl) return false;
   for (const EdCommandEntry &ece : EdCommands()) {
+    // a control's own notifications are bound on it (EdBindReflected)
+    if (ece.ece_strId != NULL && ece.ece_strId[0] == 0) continue;
     if (!ece.ece_aetControl.empty()) {
       if (!bControl || EdCommandId(ece.ece_strId) != ev.GetId()) continue;
       for (wxEventType e : ece.ece_aetControl) {

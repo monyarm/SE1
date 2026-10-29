@@ -31,6 +31,8 @@ public:
   // draws a frame now (when the engine's GL is up); false when it couldn't. A view
   // that locks, renders and swaps itself overrides it (after EnsureCanvas).
   virtual bool Redraw(void);
+  // repaints (the old Invalidate)
+  void Invalidate(BOOL bErase = TRUE) { Refresh(false); }
   // the drawable size in pixels
   void GetPixelSize(PIX &pixWidth, PIX &pixHeight) const;
 

@@ -21,7 +21,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPlayerAppearance dialog
 
-class CDlgPlayerAppearance : public CDialog
+class CDlgPlayerAppearance : public CEdDialog
 {
 // Construction
 public:
@@ -29,26 +29,19 @@ public:
 	CDlgPlayerAppearance(CPlayerCharacter &pcPlayerCharacter, CWnd* pParent = NULL);   // standard constructor
 
 // Dialog Data
-	//{{AFX_DATA(CDlgPlayerAppearance)
-	enum { IDD = IDD_PLAYER_APPEARANCE };
 	CComboBox	m_comboAvailableAppearances;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CDlgPlayerAppearance)
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 
 	// Generated message map functions
-	//{{AFX_MSG(CDlgPlayerAppearance)
 		// NOTE: the ClassWizard will add member functions here
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
 #endif // DLGPLAYERAPPEARANCE_H

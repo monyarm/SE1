@@ -21,10 +21,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgRenderingStatistics dialog
 
-class CDlgPgRenderingStatistics : public CPropertyPage
+class CDlgPgRenderingStatistics : public CEdPropertyPage
 {
-	DECLARE_DYNCREATE(CDlgPgRenderingStatistics)
-
 // Construction
 public:
   CUpdateableRT m_udStatsUpdated;
@@ -33,26 +31,19 @@ public:
   BOOL OnIdle(LONG lCount);
 
 // Dialog Data
-	//{{AFX_DATA(CDlgPgRenderingStatistics)
-	enum { IDD = IDD_PG_RENDERING_STATISTICS };
 	CString	m_strRenderingStatistics;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generate virtual function overrides
-	//{{AFX_VIRTUAL(CDlgPgRenderingStatistics)
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 	// Generated message map functions
-	//{{AFX_MSG(CDlgPgRenderingStatistics)
 		// NOTE: the ClassWizard will add member functions here
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 
 };
 #endif // DLGPGRENDERINGSTATISTICS_H

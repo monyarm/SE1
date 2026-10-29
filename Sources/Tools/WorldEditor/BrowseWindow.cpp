@@ -16,18 +16,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // BrowseWindow.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "BrowseWindow.h"
 #include <shlobj.h>
 #include <Engine/Templates/Stock_CTextureData.h>
 #include <Engine/Templates/Stock_CEntityClass.h>
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 INDEX _iLastHittedItem = -1;
 static CTFileName _fnRightClickedItemFileName;
@@ -53,37 +47,35 @@ CBrowseWindow::~CBrowseWindow()
   }
 }
 
-BEGIN_MESSAGE_MAP(CBrowseWindow, CWnd)
-	//{{AFX_MSG_MAP(CBrowseWindow)
-	ON_WM_VSCROLL()
-	ON_WM_PAINT()
-	ON_WM_DROPFILES()
-	ON_WM_SIZE()
-	ON_COMMAND(ID_INSERT_ITEMS, OnInsertItems)
-	ON_WM_LBUTTONDOWN()
-	ON_COMMAND(ID_DELETE_ITEMS, OnDeleteItems)
-	ON_COMMAND(ID_BIG_ICONS, OnBigIcons)
-	ON_COMMAND(ID_MEDIUM_ICONS, OnMediumIcons)
-	ON_COMMAND(ID_SMALL_ICONS, OnSmallIcons)
-	ON_COMMAND(ID_SHOW_DESCRIPTION, OnShowDescription)
-	ON_COMMAND(ID_SHOW_FILENAME, OnShowFilename)
-	ON_WM_LBUTTONDBLCLK()
-	ON_COMMAND(ID_RECREATE_TEXTURE, OnRecreateTexture)
-	ON_COMMAND(ID_CREATE_AND_ADD_TEXTURE, OnCreateAndAddTexture)
-	ON_COMMAND(ID_SELECT_BY_TEXTURE_IN_SELECTED_SECTORS, OnSelectByTextureInSelectedSectors)
-	ON_COMMAND(ID_SELECT_BY_TEXTURE_IN_WORLD, OnSelectByTextureInWorld)
-	ON_COMMAND(ID_SELECT_FOR_DROP_MARKER, OnSelectForDropMarker)
-	ON_COMMAND(ID_SET_AS_CURRENT_TEXTURE, OnSetAsCurrentTexture)
-	ON_COMMAND(ID_CONVERT_CLASS, OnConvertClass)
-	ON_WM_MOUSEMOVE()
-	ON_COMMAND(ID_MICRO_ICONS, OnMicroIcons)
-	ON_COMMAND(ID_SELECT_EXCEPT_TEXTURES, OnSelectExceptTextures)
-	ON_COMMAND(ID_ADD_TEXTURES_FROM_WORLD, OnAddTexturesFromWorld)
-	ON_COMMAND(ID_SHOW_TREE_SHORTCUTS, OnShowTreeShortcuts)
-	ON_COMMAND(ID_EXPORT_TEXTURE, OnExportTexture)
-	ON_COMMAND(ID_BROWSER_CONTEXT_HELP, OnBrowserContextHelp)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CBrowseWindow)
+	// ED_WM ON_WM_VSCROLL()
+	// ED_WM ON_WM_PAINT()
+	// ED_WM ON_WM_DROPFILES()
+	// ED_WM ON_WM_SIZE()
+	ED_COMMAND(ID_INSERT_ITEMS, OnInsertItems)
+	// ED_WM ON_WM_LBUTTONDOWN()
+	ED_COMMAND(ID_DELETE_ITEMS, OnDeleteItems)
+	ED_COMMAND(ID_BIG_ICONS, OnBigIcons)
+	ED_COMMAND(ID_MEDIUM_ICONS, OnMediumIcons)
+	ED_COMMAND(ID_SMALL_ICONS, OnSmallIcons)
+	ED_COMMAND(ID_SHOW_DESCRIPTION, OnShowDescription)
+	ED_COMMAND(ID_SHOW_FILENAME, OnShowFilename)
+	// ED_WM ON_WM_LBUTTONDBLCLK()
+	ED_COMMAND(ID_RECREATE_TEXTURE, OnRecreateTexture)
+	ED_COMMAND(ID_CREATE_AND_ADD_TEXTURE, OnCreateAndAddTexture)
+	ED_COMMAND(ID_SELECT_BY_TEXTURE_IN_SELECTED_SECTORS, OnSelectByTextureInSelectedSectors)
+	ED_COMMAND(ID_SELECT_BY_TEXTURE_IN_WORLD, OnSelectByTextureInWorld)
+	ED_COMMAND(ID_SELECT_FOR_DROP_MARKER, OnSelectForDropMarker)
+	ED_COMMAND(ID_SET_AS_CURRENT_TEXTURE, OnSetAsCurrentTexture)
+	ED_COMMAND(ID_CONVERT_CLASS, OnConvertClass)
+	// ED_WM ON_WM_MOUSEMOVE()
+	ED_COMMAND(ID_MICRO_ICONS, OnMicroIcons)
+	ED_COMMAND(ID_SELECT_EXCEPT_TEXTURES, OnSelectExceptTextures)
+	ED_COMMAND(ID_ADD_TEXTURES_FROM_WORLD, OnAddTexturesFromWorld)
+	ED_COMMAND(ID_SHOW_TREE_SHORTCUTS, OnShowTreeShortcuts)
+	ED_COMMAND(ID_EXPORT_TEXTURE, OnExportTexture)
+	ED_COMMAND(ID_BROWSER_CONTEXT_HELP, OnBrowserContextHelp)
+ED_END_COMMANDS()
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -357,8 +349,8 @@ void CBrowseWindow::OnContextMenu( CPoint point)
   CVirtualTreeNode *pVTNDir = m_pBrowser->GetSelectedDirectory();
   if( pVTNDir == NULL)
   {
-    AfxMessageBox( L"Virtual tree doesn't yet exists. Create at least one virtual directory "
-                   L"to be able to insert items into it.");
+    EdMessageBox("Virtual tree doesn't yet exists. Create at least one virtual directory "
+                   "to be able to insert items into it.");
     return;
   }
 
@@ -588,7 +580,7 @@ void CBrowseWindow::OnLButtonDown(UINT nFlags, CPoint point)
 
 void CBrowseWindow::OnDropFiles(HDROP hDropInfo)
 {
-	CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+	CMainFrame *pMainFrame = theApp.m_pMainWnd;
   INDEX iNoOfFiles = DragQueryFile( hDropInfo, 0xFFFFFFFF, NULL, 0);
 	char chrFile[ 256];
 
@@ -613,7 +605,7 @@ void CBrowseWindow::OnDropFiles(HDROP hDropInfo)
         }
         catch (const char *err_str)
         {
-          AfxMessageBox( CString(err_str));
+          EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
         }
       }
     }
@@ -621,7 +613,7 @@ void CBrowseWindow::OnDropFiles(HDROP hDropInfo)
   }
   else
   {
-    AfxMessageBox( L"ERROR: Virtual tree doesn't exist.");
+    EdMessageBox("ERROR: Virtual tree doesn't exist.");
   }
   CWnd::OnDropFiles(hDropInfo);
 }
@@ -734,7 +726,7 @@ void CBrowseWindow::InsertItem( CTFileName fnItem, CPoint pt)
     catch (const char *err_str)
     {
       // report errors
-      AfxMessageBox( CString(err_str));
+      EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
       return;
     }
     // now it must be valid
@@ -761,7 +753,7 @@ void CBrowseWindow::InsertItem( CTFileName fnItem, CPoint pt)
       sprintf( err_str, "Dropped texture \"%s\" has incorrect dimensions %.2f x %.2f."
                         "All textures must have dimensions that are potentions of 2.",
                         (CTString&)fnItem, METERS_MEX( mexWidth), METERS_MEX( mexHeight));
-      AfxMessageBox( CString(err_str));
+      EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
       return;
     }
   }
@@ -780,7 +772,7 @@ void CBrowseWindow::InsertItem( CTFileName fnItem, CPoint pt)
     }
   }
 
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   CVirtualTreeNode *pVTN = new CVirtualTreeNode;
   pVTN->vtn_fnItem = fnItem;
   pVTN->vtn_bIsDirectory = FALSE;
@@ -912,7 +904,7 @@ void CBrowseWindow::Refresh(void)
 void CBrowseWindow::OpenDirectory( CVirtualTreeNode *pVTNDir)
 {
   CWorldEditorApp *pApp = (CWorldEditorApp *)AfxGetApp();
-	CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+	CMainFrame *pMainFrame = theApp.m_pMainWnd;
 
   if(m_bDirectoryOpen || pVTNDir==NULL)
   {
@@ -923,7 +915,7 @@ void CBrowseWindow::OpenDirectory( CVirtualTreeNode *pVTNDir)
   // remember name of last opened virtual tree
   theApp.m_strOpenedVTDirectory = theApp.GetNameForVirtualTreeNode( pVTNDir);
   wchar_t achrOpenedDirectoryMessage[ 256];
-  swprintf( achrOpenedDirectoryMessage, L"Opened directory: \"%s\"",
+  swprintf( achrOpenedDirectoryMessage, "Opened directory: \"%s\"",
     CString(theApp.m_strOpenedVTDirectory));
   // put selected directory name into status line
   pMainFrame->m_wndStatusBar.SetPaneText( STATUS_LINE_PANE, achrOpenedDirectoryMessage, TRUE);
@@ -1048,7 +1040,7 @@ void CBrowseWindow::OnInsertItems()
   CVirtualTreeNode *pVTNDir = m_pBrowser->GetSelectedDirectory();
   if( pVTNDir == NULL)
   {
-    AfxMessageBox( L"ERROR: Virtual tree doesn't exist.");
+    EdMessageBox("ERROR: Virtual tree doesn't exist.");
     return;
   }
 
@@ -1072,7 +1064,7 @@ void CBrowseWindow::OnInsertItems()
     }
     catch (const char *err_str)
     {
-      AfxMessageBox( CString(err_str));
+      EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
     }
   }
   CloseDirectory( pVTNDir);
@@ -1134,7 +1126,7 @@ void CBrowseWindow::OnShowFilename()
 
 void CBrowseWindow::OnLButtonDblClk(UINT nFlags, CPoint point)
 {
-	CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+	CMainFrame *pMainFrame = theApp.m_pMainWnd;
   // get hitted item's index
   FLOAT fDummyX, fDummyY;
   INDEX iHittedItem = HitItem( point, fDummyX, fDummyY);
@@ -1304,7 +1296,7 @@ void CBrowseWindow::OnConvertClass()
   }
   catch (const char *err_str)
   {
-    AfxMessageBox( CString(err_str));
+    EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
   }
 }
 
@@ -1441,7 +1433,7 @@ void CBrowseWindow::OnAddTexturesFromWorld()
             }
             catch (const char *err_str)
             {
-              AfxMessageBox( CString(err_str));
+              EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
             }
           }
         }
@@ -1453,7 +1445,7 @@ void CBrowseWindow::OnAddTexturesFromWorld()
 
 void CBrowseWindow::OnShowTreeShortcuts() 
 {
-	CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+	CMainFrame *pMainFrame = theApp.m_pMainWnd;
   pMainFrame->OnShowTreeShortcuts();
 }
 
@@ -1496,7 +1488,7 @@ void ExportTexture( CTFileName fnTexture)
   }
   catch (const char *strError)
   {
-    AfxMessageBox( CString(strError));
+    EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
     ii.Clear();
   }
 }

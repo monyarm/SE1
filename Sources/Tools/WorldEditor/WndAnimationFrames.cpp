@@ -16,16 +16,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // WndAnimationFrames.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include "WndAnimationFrames.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 #define FRAME_BOX_WIDTH 10
 #define KEY_FRAME_BOX_SIZE 4
@@ -47,14 +41,12 @@ CWndAnimationFrames::~CWndAnimationFrames()
 }
 
 
-BEGIN_MESSAGE_MAP(CWndAnimationFrames, CWnd)
-	//{{AFX_MSG_MAP(CWndAnimationFrames)
-	ON_WM_PAINT()
-	ON_WM_LBUTTONDOWN()
-	ON_WM_LBUTTONDBLCLK()
-	ON_WM_DESTROY()
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CWndAnimationFrames)
+	// ED_WM ON_WM_PAINT()
+	// ED_WM ON_WM_LBUTTONDOWN()
+	// ED_WM ON_WM_LBUTTONDBLCLK()
+	// ED_WM ON_WM_DESTROY()
+ED_END_COMMANDS()
 
 
 /////////////////////////////////////////////////////////////////////////////

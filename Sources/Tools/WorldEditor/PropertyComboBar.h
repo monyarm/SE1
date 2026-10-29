@@ -21,12 +21,14 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CPropertyComboBar dialog
 
-class CPropertyComboBar : public CDialogBar
+// The entity properties bar (a pane): the properties of the selected entities, and
+// the edit control of the chosen one.
+class CPropertyComboBar : public CEdPropertyPage
 {
-// Construction
 public:
-  BOOL Create( CWnd* pParentWnd, UINT nIDTemplate, UINT nStyle,
-               UINT nID, BOOL = TRUE);
+  CPropertyComboBar(void) : CEdPropertyPage("CG_IDD_PROPERTYCOMBO") {}
+  // loads the bar's template into the frame
+  BOOL Create(wxWindow *pwndParent);
   BOOL OnIdle(LONG lCount);
   // show/hide controls depending on editing property type
   void ArrangeControls();
@@ -108,28 +110,23 @@ public:
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CPropertyComboBar)
 	protected:
-	virtual void DoDataExchange(CDataExchange* pDX);
-	//}}AFX_VIRTUAL
+	void DoDataExchange(CDataExchange* pDX) override;
 
 // Implementation
 public:
-  virtual CSize CalcDynamicLayout( int nLength, DWORD dwMode );
   void SetIntersectingEntityClassName(void);
   CEntity *GetSelectedEntityPtr(void);
 
 	// Generated message map functions
-	//{{AFX_MSG(CPropertyComboBar)
-	afx_msg void OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar);
-  afx_msg void OnNoFile();
-	afx_msg void OnNoTarget();
-	//}}AFX_MSG
-  afx_msg void OnUpdateBrowseFile( CCmdUI* pCmdUI );
-  afx_msg void OnUpdateNoFile( CCmdUI* pCmdUI );
-  afx_msg void OnUpdateNoTarget( CCmdUI* pCmdUI );
-  afx_msg void OnUpdateEditColor( CCmdUI* pCmdUI );
-  afx_msg void OnUpdateEditFlags( CCmdUI* pCmdUI );
-	DECLARE_MESSAGE_MAP()
+	void OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar);
+  void OnNoFile();
+	void OnNoTarget();
+  void OnUpdateBrowseFile( EdCmdUI* pCmdUI );
+  void OnUpdateNoFile( EdCmdUI* pCmdUI );
+  void OnUpdateNoTarget( EdCmdUI* pCmdUI );
+  void OnUpdateEditColor( EdCmdUI* pCmdUI );
+  void OnUpdateEditFlags( EdCmdUI* pCmdUI );
+	ED_DECLARE_COMMANDS()
 };
 #endif // PROPERTYCOMBOBAR_H

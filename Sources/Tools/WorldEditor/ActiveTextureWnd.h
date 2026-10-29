@@ -21,25 +21,20 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CActiveTextureWnd window
 
-class CActiveTextureWnd : public CWnd
+class CActiveTextureWnd : public CEdMfcCanvas
 {
 // Construction
 public:
-	CActiveTextureWnd();
+	CActiveTextureWnd(wxWindow *pwndParent);
 
 // Attributes
 public:
-  CDrawPort *m_pDrawPort;
-  CViewPort *m_pViewPort;
-  COleDataSource m_DataSource;
 
 // Operations
 public:
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CActiveTextureWnd)
-	//}}AFX_VIRTUAL
 
 // Implementation
 public:
@@ -47,13 +42,11 @@ public:
 
 	// Generated message map functions
 protected:
-	//{{AFX_MSG(CActiveTextureWnd)
-	afx_msg void OnPaint();
-	afx_msg void OnLButtonDown(UINT nFlags, CPoint point);
-	afx_msg void OnRButtonDown(UINT nFlags, CPoint point);
-	afx_msg void OnDestroy();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnPaint() override;
+	void OnLButtonDown(UINT nFlags, CPoint point);
+	void OnRButtonDown(UINT nFlags, CPoint point);
+	void OnDestroy();
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////

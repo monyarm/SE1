@@ -25,7 +25,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgLinkTree dialog
 
-class CDlgLinkTree : public CDialog 
+class CDlgLinkTree : public CEdDialog 
 {
 // Construction
 public:
@@ -44,50 +44,41 @@ public:
   CPoint m_ptMouseDown;
   CRect m_rectWndOnMouseDown;
 // Dialog Data
-	//{{AFX_DATA(CDlgLinkTree)
-	enum { IDD = IDD_LINK_TREE };
-	CTreeCtrl	m_ctrTree;
+	CEdTreeCtrl *m_ctrTree = NULL;
 	BOOL	m_bClass;
 	BOOL	m_bName;
 	BOOL	m_bProperty;
 	BOOL	m_bWho;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CDlgLinkTree)
 	public:
 	virtual BOOL PreTranslateMessage(MSG* pMsg);
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 
 	// Generated message map functions
-	//{{AFX_MSG(CDlgLinkTree)
 	virtual BOOL OnInitDialog();
-	afx_msg void OnDblclkLinkTree(NMHDR* pNMHDR, LRESULT* pResult);
-	afx_msg void OnRButtonDown(UINT nFlags, CPoint point);
-	afx_msg void OnLtContractAll();
-	afx_msg void OnLtContractBranch();
-	afx_msg void OnLtExpandAll();
-	afx_msg void OnLtExpandBranch();
-	afx_msg void OnLtLeaveBranch();
-	afx_msg void OnLtLastLevel();
-	afx_msg void OnLtClass();
-	afx_msg void OnLtName();
-	afx_msg void OnLtProperty();
-	afx_msg void OnLtWho();
-	afx_msg void OnLButtonDown(UINT nFlags, CPoint point);
-	afx_msg void OnMouseMove(UINT nFlags, CPoint point);
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnDblclkLinkTree(void);
+	void OnRButtonDown(UINT nFlags, CPoint point);
+	void OnLtContractAll();
+	void OnLtContractBranch();
+	void OnLtExpandAll();
+	void OnLtExpandBranch();
+	void OnLtLeaveBranch();
+	void OnLtLastLevel();
+	void OnLtClass();
+	void OnLtName();
+	void OnLtProperty();
+	void OnLtWho();
+	void OnLButtonDown(UINT nFlags, CPoint point);
+	void OnMouseMove(UINT nFlags, CPoint point);
+	ED_DECLARE_COMMANDS()
 };
-
-//{{AFX_INSERT_LOCATION}}
 // Microsoft Visual C++ will insert additional declarations immediately before the previous line.
 
 #endif // !defined(AFX_DLGLINKTREE_H__F16898A5_5BF2_11D5_86D8_00002103143B__INCLUDED_)

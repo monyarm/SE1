@@ -16,7 +16,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // WorldEditorView.cpp : implementation of the CWorldEditorView class
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include <Engine/Base/Profiling.h>
 #include <Engine/Base/Statistics.h>
@@ -24,12 +24,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Terrain/TerrainEditing.h>
 #include <Engine/Terrain/TerrainMisc.h>
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 CTimerValue _tvLastTerrainBrushingApplied;
 static INDEX aiForCreationOfSizingVertices[14][6] =
@@ -70,285 +64,280 @@ static INDEX aiForAllowedSizing[14][6] =
 
 /////////////////////////////////////////////////////////////////////////////
 // CWorldEditorView
-
-IMPLEMENT_DYNCREATE(CWorldEditorView, CView)
-
-BEGIN_MESSAGE_MAP(CWorldEditorView, CView)
-	//{{AFX_MSG_MAP(CWorldEditorView)
-	ON_WM_CREATE()
-	ON_WM_SIZE()
-	ON_WM_KILLFOCUS()
-	ON_WM_LBUTTONDOWN()
-	ON_WM_KEYDOWN()
-	ON_WM_KEYUP()
-	ON_WM_MOUSEMOVE()
-	ON_WM_RBUTTONDOWN()
-	ON_WM_LBUTTONUP()
-	ON_WM_RBUTTONUP()
-	ON_WM_DROPFILES()
-	ON_COMMAND(ID_ISOMETRIC_FRONT, OnIsometricFront)
-	ON_COMMAND(ID_ISOMETRIC_BACK, OnIsometricBack)
-	ON_COMMAND(ID_ISOMETRIC_BOTTOM, OnIsometricBottom)
-	ON_COMMAND(ID_ISOMETRIC_LEFT, OnIsometricLeft)
-	ON_COMMAND(ID_ISOMETRIC_RIGHT, OnIsometricRight)
-	ON_COMMAND(ID_ISOMETRIC_TOP, OnIsometricTop)
-	ON_COMMAND(ID_PERSPECTIVE, OnPerspective)
-	ON_COMMAND(ID_ZOOM_LESS, OnZoomLess)
-	ON_COMMAND(ID_ZOOM_MORE, OnZoomMore)
-	ON_COMMAND(ID_MOVE_DOWN, OnMoveDown)
-	ON_COMMAND(ID_MOVE_UP, OnMoveUp)
-	ON_WM_LBUTTONDBLCLK()
-	ON_COMMAND(ID_MEASUREMENT_TAPE, OnMeasurementTape)
-	ON_UPDATE_COMMAND_UI(ID_MEASUREMENT_TAPE, OnUpdateMeasurementTape)
-	ON_COMMAND(ID_CIRCLE_MODES, OnCircleModes)
-	ON_UPDATE_COMMAND_UI(ID_CIRCLE_MODES, OnUpdateCircleModes)
-	ON_COMMAND(ID_DESELECT_ALL, OnDeselectAll)
-	ON_COMMAND(ID_DELETE_ENTITIES, OnDeleteEntities)
-	ON_UPDATE_COMMAND_UI(ID_DELETE_ENTITIES, OnUpdateDeleteEntities)
-	ON_WM_SETCURSOR()
-	ON_COMMAND(ID_TAKE_SS, OnTakeSs)
-	ON_UPDATE_COMMAND_UI(ID_ENTITY_MODE, OnUpdateEntityMode)
-	ON_COMMAND(ID_SECTOR_MODE, OnSectorMode)
-	ON_UPDATE_COMMAND_UI(ID_SECTOR_MODE, OnUpdateSectorMode)
-	ON_COMMAND(ID_POLYGON_MODE, OnPolygonMode)
-	ON_UPDATE_COMMAND_UI(ID_POLYGON_MODE, OnUpdatePolygonMode)
-	ON_COMMAND(ID_EDIT_PASTE, OnEditPaste)
-	ON_COMMAND(ID_EDIT_COPY, OnEditCopy)
-	ON_COMMAND(ID_CLONE_CSG, OnCloneCSG)
-	ON_UPDATE_COMMAND_UI(ID_CLONE_CSG, OnUpdateCloneCsg)
-	ON_COMMAND(ID_MEASURE_ON, OnMeasureOn)
-	ON_UPDATE_COMMAND_UI(ID_MEASURE_ON, OnUpdateMeasureOn)
-	ON_COMMAND(ID_RESET_VIEWER, OnResetViewer)
-	ON_COMMAND(ID_COPY_TEXTURE, OnCopyTexture)
-	ON_COMMAND(ID_PASTE_TEXTURE, OnPasteTexture)
-	ON_COMMAND(ID_CENTER_ENTITY, OnCenterEntity)
-	ON_COMMAND(ID_FUNCTION, OnFunction)
-	ON_UPDATE_COMMAND_UI(ID_CENTER_ENTITY, OnUpdateCenterEntity)
-	ON_COMMAND(ID_DROP_MARKER, OnDropMarker)
-	ON_UPDATE_COMMAND_UI(ID_DROP_MARKER, OnUpdateDropMarker)
-	ON_COMMAND(ID_TEST_CONNECTIONS, OnTestConnections)
-	ON_UPDATE_COMMAND_UI(ID_TEST_CONNECTIONS, OnUpdateTestConnections)
-	ON_COMMAND(ID_ALIGN_VOLUME, OnAlignVolume)
-	ON_UPDATE_COMMAND_UI(ID_ALIGN_VOLUME, OnUpdateAlignVolume)
-	ON_COMMAND(ID_CURRENT_VIEW_PROPERTIES, OnCurrentViewProperties)
-  ON_COMMAND(ID_DELETE_MIP, OnDeleteMip)
-	ON_UPDATE_COMMAND_UI(ID_DELETE_MIP, OnUpdateDeleteMip)
-	ON_COMMAND(ID_PREVIOUS_MIP_BRUSH, OnPreviousMipBrush)
-	ON_UPDATE_COMMAND_UI(ID_PREVIOUS_MIP_BRUSH, OnUpdatePreviousMipBrush)
-	ON_COMMAND(ID_NEXT_MIP_BRUSH, OnNextMipBrush)
-	ON_UPDATE_COMMAND_UI(ID_NEXT_MIP_BRUSH, OnUpdateNextMipBrush)
-	ON_COMMAND(ID_CROSSROAD_FOR_C, OnCrossroadForC)
-	ON_COMMAND(ID_CHOOSE_COLOR, OnChooseColor)
-	ON_UPDATE_COMMAND_UI(ID_CHOOSE_COLOR, OnUpdateChooseColor)
-	ON_COMMAND(ID_MENU_COPY_MAPPING, OnMenuCopyMapping)
-	ON_COMMAND(ID_MENU_PASTE_MAPPING, OnMenuPasteMapping)
-	ON_COMMAND(ID_SET_AS_CSG_TARGET, OnSetAsCsgTarget)
-	ON_COMMAND(ID_KEY_PASTE, OnKeyPaste)
-	ON_WM_RBUTTONDBLCLK()
-	ON_COMMAND(ID_SELECT_BY_TEXTURE_ADJACENT, OnSelectByTextureAdjacent)
-	ON_COMMAND(ID_SELECT_BY_TEXTURE_IN_SECTOR, OnSelectByTextureInSector)
-	ON_COMMAND(ID_SELECT_BY_COLOR_IN_SECTOR, OnSelectByColorInSector)
-	ON_COMMAND(ID_CONUS_PRIMITIVE, OnConusPrimitive)
-	ON_COMMAND(ID_TORUS_PRIMITIVE, OnTorusPrimitive)
-	ON_COMMAND(ID_TERRAIN_PRIMITIVE, OnTerrainPrimitive)
-	ON_COMMAND(ID_SPHERE_PRIMITIVE, OnSpherePrimitive)
-	ON_COMMAND(ID_STAIRCASE_PRIMITIVE, OnStaircasePrimitive)
-	ON_UPDATE_COMMAND_UI(ID_CONUS_PRIMITIVE, OnUpdateConusPrimitive)
-	ON_UPDATE_COMMAND_UI(ID_SPHERE_PRIMITIVE, OnUpdateSpherePrimitive)
-	ON_UPDATE_COMMAND_UI(ID_TERRAIN_PRIMITIVE, OnUpdateTerrainPrimitive)
-	ON_UPDATE_COMMAND_UI(ID_TORUS_PRIMITIVE, OnUpdateTorusPrimitive)
-	ON_UPDATE_COMMAND_UI(ID_STAIRCASE_PRIMITIVE, OnUpdateStaircasePrimitive)
-	ON_COMMAND(ID_POPUP_CONUS, OnPopupConus)
-	ON_COMMAND(ID_POPUP_SPHERE, OnPopupSphere)
-	ON_COMMAND(ID_POPUP_STAIRS, OnPopupStairs)
-	ON_COMMAND(ID_POPUP_TERRAIN, OnPopupTerrain)
-	ON_COMMAND(ID_POPUP_TORUS, OnPopupTorus)
-	ON_UPDATE_COMMAND_UI(ID_MOVE_DOWN, OnUpdateMoveDown)
-	ON_UPDATE_COMMAND_UI(ID_MOVE_UP, OnUpdateMoveUp)
-	ON_COMMAND(ID_SELECT_LIGHTS, OnSelectLights)
-	ON_COMMAND(ID_DISCARD_SHADOWS, OnDiscardShadows)
-	ON_COMMAND(ID_COPY_SECTOR_AMBIENT, OnCopySectorAmbient)
-	ON_COMMAND(ID_PASTE_SECTOR_AMBIENT, OnPasteSectorAmbient)
-	ON_COMMAND(ID_SELECT_ALL_POLYGONS, OnSelectAllPolygons)
-	ON_COMMAND(ID_COPY_SECTORS, OnCopySectors)
-	ON_COMMAND(ID_DELETE_SECTORS, OnDeleteSectors)
-	ON_COMMAND(ID_PASTE_SECTORS, OnPasteSectors)
-	ON_COMMAND(ID_CENTER_BCG_VIEWER, OnCenterBcgViewer)
-	ON_COMMAND(ID_MENU_PASTE_AS_PROJECTED_MAPPING, OnMenuPasteAsProjectedMapping)
-	ON_COMMAND(ID_KEY_PASTE_AS_PROJECTED, OnKeyPasteAsProjected)
-	ON_COMMAND(ID_SELECT_ALL_ENTITIES, OnSelectAllEntitiesInSectors)
-	ON_COMMAND(ID_SELECT_ALL_SECTORS, OnSelectAllSectors)
-	ON_COMMAND(ID_LAST_PRIMITIVE, OnLastPrimitive)
-	ON_UPDATE_COMMAND_UI(ID_LAST_PRIMITIVE, OnUpdateLastPrimitive)
-  ON_COMMAND(ID_CLONE_TO_MORE_PRECISE_MIP, OnCloneToMorePreciseMip)
-	ON_COMMAND(ID_CLONE_TO_ROUGHER_MIP_LEVEL, OnCloneToRougherMipLevel)
-	ON_COMMAND(ID_CREATE_EMPTY_MORE_PRECISE_MIP, OnCreateEmptyMorePreciseMip)
-	ON_COMMAND(ID_CREATE_EMPTY_ROUGHER_MIP, OnCreateEmptyRougherMip)
-	ON_UPDATE_COMMAND_UI(ID_CLONE_TO_MORE_PRECISE_MIP, OnUpdateCloneToMorePreciseMip)
-	ON_UPDATE_COMMAND_UI(ID_CLONE_TO_ROUGHER_MIP_LEVEL, OnUpdateCloneToRougherMipLevel)
-	ON_UPDATE_COMMAND_UI(ID_CREATE_EMPTY_MORE_PRECISE_MIP, OnUpdateCreateEmptyMorePreciseMip)
-	ON_UPDATE_COMMAND_UI(ID_CREATE_EMPTY_ROUGHER_MIP, OnUpdateCreateEmptyRougherMip)
-  ON_COMMAND(ID_EDIT_PASTE_ALTERNATIVE, OnEditPasteAlternative)
-	ON_COMMAND(ID_SELECT_ALL_ENTITIES_IN_WORLD, OnSelectAllEntitiesInWorld)
-	ON_UPDATE_COMMAND_UI(ID_EDIT_PASTE_ALTERNATIVE, OnUpdateEditPasteAlternative)
-	ON_COMMAND(ID_ENTITY_MODE, OnEntityMode)
-	ON_COMMAND(ID_FIND_TEXTURE, OnFindTexture)
-	ON_COMMAND(ID_SELECT_SECTORS_WITH_SAME_NAME, OnSelectSectorsWithSameName)
-	ON_COMMAND(ID_SELECT_SECTORS_ARROUND_ENTITY, OnSelectSectorsArroundEntity)
-	ON_COMMAND(ID_SELECT_SECTORS_ARROUND_ENTITY_ON_CONTEXT, OnSelectSectorsArroundEntityOnContext)
-	ON_COMMAND(ID_INSERT_VERTEX, OnInsertVertex)
-	ON_COMMAND(ID_DELETE_VERTEX, OnDeleteVertex)
-	ON_COMMAND(ID_SAVE_PICTURES_FOR_ENVIRONMENT, OnSavePicturesForEnvironment)
-	ON_UPDATE_COMMAND_UI(ID_SAVE_PICTURES_FOR_ENVIRONMENT, OnUpdateSavePicturesForEnvironment)
-	ON_WM_ERASEBKGND()
-	ON_COMMAND(ID_CSG_SELECT_SECTOR, OnCsgSelectSector)
-	ON_COMMAND(ID_MENU_ALIGN_MAPPING_U, OnMenuAlignMappingU)
-	ON_COMMAND(ID_MENU_ALIGN_MAPPING_V, OnMenuAlignMappingV)
-	ON_WM_DESTROY()
-	ON_COMMAND(ID_FALL_DOWN, OnFallDown)
-	ON_COMMAND(ID_PREVIOUS, OnPrevious)
-	ON_COMMAND(ID_NEXT, OnNext)
-	ON_UPDATE_COMMAND_UI(ID_PREVIOUS, OnUpdatePrevious)
-	ON_UPDATE_COMMAND_UI(ID_NEXT, OnUpdateNext)
-	ON_COMMAND(ID_REMOVE_UNUSED_TEXTURES, OnRemoveUnusedTextures)
-	ON_COMMAND(ID_ROTATE, OnRotate)
-	ON_COMMAND(ID_ROTATE_BACK, OnRotateBack)
-	ON_COMMAND(ID_SELECT_VISIBLE_SECTORS, OnSelectVisibleSectors)
-	ON_COMMAND(ID_EDIT_COPY_ALTERNATIVE, OnEditCopyAlternative)
-	ON_COMMAND(ID_ROTATE_LEFT, OnRotateLeft)
-	ON_COMMAND(ID_ROTATE_RIGHT, OnRotateRight)
-	ON_COMMAND(ID_ROTATE_UP, OnRotateUp)
-	ON_COMMAND(ID_ROTATE_DOWN, OnRotateDown)
-	ON_COMMAND(ID_SELECT_WHO_TARGETS, OnSelectWhoTargets)
-	ON_COMMAND(ID_SELECT_INVALIDTRIS, OnSelectInvalidTris)
-	ON_COMMAND(ID_TEST_CONNECTIONS_BACK, OnTestConnectionsBack)
-	ON_UPDATE_COMMAND_UI(ID_TEST_CONNECTIONS_BACK, OnUpdateTestConnectionsBack)
-	ON_WM_MOUSEWHEEL()
-	ON_COMMAND(ID_SELECT_SECTORS_OTHER_SIDE, OnSelectSectorsOtherSide)
-	ON_COMMAND(ID_SELECT_LINKS_TO_SECTOR, OnSelectLinksToSector)
-	ON_COMMAND(ID_REMAIN_SELECTEDBY_ORIENTATION, OnRemainSelectedByOrientation)
-	ON_COMMAND(ID_DESELECT_BY_ORIENTATION, OnDeselectByOrientation)
-	ON_COMMAND(ID_VERTEX_MODE, OnVertexMode)
-	ON_COMMAND(ID_REOPTIMIZE_BRUSHES, OnReoptimizeBrushes)
-	ON_COMMAND(ID_MERGE_VERTICES, OnMergeVertices)
-	ON_COMMAND(ID_EXPORT_DISPLACE_MAP, OnExportDisplaceMap)
-	ON_COMMAND(ID_CUT_MODE, OnCutMode)
-	ON_UPDATE_COMMAND_UI(ID_CUT_MODE, OnUpdateCutMode)
-	ON_COMMAND(ID_SELECT_ALL_TARGETS, OnSelectAllTargets)
-	ON_COMMAND(ID_SELECT_ALL_TARGETS_ON_CONTEXT, OnSelectAllTargetsOnContext)
-	ON_COMMAND(ID_SELECT_CLONES, OnSelectClones)
-	ON_COMMAND(ID_SELECT_CLONES_ON_CONTEXT, OnSelectClonesOnContext)
-	ON_UPDATE_COMMAND_UI(ID_SELECT_CLONES, OnUpdateSelectClones)
-	ON_COMMAND(ID_SELECT_ALL_VERTICES, OnSelectAllVertices)
-	ON_COMMAND(ID_SELECT_OF_SAME_CLASS, OnSelectOfSameClass)
-	ON_COMMAND(ID_SELECT_OF_SAME_CLASS_ON_CONTEXT, OnSelectOfSameClassOnContext)
-	ON_COMMAND(ID_ALTERNATIVE_MOVING_MODE, OnAlternativeMovingMode)
-	ON_COMMAND(ID_RE_TRIPLE, OnReTriple)
-	ON_COMMAND(ID_SELECT_WHO_TARGETS_ON_CONTEXT, OnSelectWhoTargetsOnContext)
-	ON_COMMAND(ID_CLEAR_ALL_TARGETS, OnClearAllTargets)
-	ON_COMMAND(ID_SELECT_CSG_TARGET, OnSelectCsgTarget)
-	ON_UPDATE_COMMAND_UI(ID_SELECT_CSG_TARGET, OnUpdateSelectCsgTarget)
-	ON_COMMAND(ID_REMAIN_SELECTEDBY_ORIENTATION_SINGLE, OnRemainSelectedbyOrientationSingle)
-	ON_UPDATE_COMMAND_UI(ID_RE_TRIPLE, OnUpdateReTriple)
-	ON_COMMAND(ID_TRIANGULARIZE_POLYGON, OnTriangularizePolygon)
-	ON_COMMAND(ID_ENTITY_CONTEXT_HELP, OnEntityContextHelp)
-	ON_COMMAND(ID_POPUP_AUTO_FIT_MAPPING, OnPopupAutoFitMapping)
-	ON_COMMAND(ID_TRIANGULARIZE_SELECTION, OnTriangularizeSelection)
-	ON_UPDATE_COMMAND_UI(ID_TRIANGULARIZE_SELECTION, OnUpdateTriangularizeSelection)
-	ON_COMMAND(ID_POPUP_AUTO_FIT_MAPPING_SMALL, OnPopupAutoFitMappingSmall)
-	ON_COMMAND(ID_POPUP_AUTO_FIT_MAPPING_BOTH, OnPopupAutoFitMappingBoth)
-	ON_COMMAND(ID_RESET_MAPPING_OFFSET, OnResetMappingOffset)
-	ON_COMMAND(ID_RESET_MAPPING_ROTATION, OnResetMappingRotation)
-	ON_COMMAND(ID_RESET_MAPPING_STRETCH, OnResetMappingStretch)
-	ON_COMMAND(ID_CROSSROAD_FOR_L, OnCrossroadForL)
-	ON_COMMAND(ID_SELECT_USING_TARGET_TREE, OnSelectUsingTargetTree)
-	ON_COMMAND(ID_TARGET_TREE, OnTargetTree)
-	ON_UPDATE_COMMAND_UI(ID_TARGET_TREE, OnUpdateTargetTree)
-	ON_COMMAND(ID_SWAP_LAYERS_12, OnSwapLayers12)
-	ON_COMMAND(ID_SWAP_LAYERS_23, OnSwapLayers23)
-	ON_COMMAND(ID_SELECT_DESCENDANTS, OnSelectDescendants)
-	ON_COMMAND(ID_CROSSROAD_FOR_CTRL_F, OnCrossroadForCtrlF)
-	ON_COMMAND(ID_ROTATE_TO_TARGET_CENTER, OnRotateToTargetCenter)
-	ON_COMMAND(ID_ROTATE_TO_TARGET_ORIGIN, OnRotateToTargetOrigin)
-	ON_COMMAND(ID_COPY_ORIENTATION, OnCopyOrientation)
-	ON_COMMAND(ID_COPY_PLACEMENT, OnCopyPlacement)
-	ON_COMMAND(ID_COPY_POSITION, OnCopyPosition)
-	ON_COMMAND(ID_PASTE_ORIENTATION, OnPasteOrientation)
-	ON_COMMAND(ID_PASTE_PLACEMENT, OnPastePlacement)
-	ON_COMMAND(ID_PASTE_POSITION, OnPastePosition)
-	ON_COMMAND(ID_ALIGN_B, OnAlignB)
-	ON_COMMAND(ID_ALIGN_H, OnAlignH)
-	ON_COMMAND(ID_ALIGN_P, OnAlignP)
-	ON_COMMAND(ID_ALIGN_X, OnAlignX)
-	ON_COMMAND(ID_ALIGN_Y, OnAlignY)
-	ON_COMMAND(ID_ALIGN_Z, OnAlignZ)
-	ON_COMMAND(ID_AUTOTEXTURIZE_MIPS, OnAutotexturizeMips)
-	ON_UPDATE_COMMAND_UI(ID_AUTOTEXTURIZE_MIPS, OnUpdateAutotexturizeMips)
-	ON_COMMAND(ID_RANDOM_OFFSET_U, OnRandomOffsetU)
-	ON_COMMAND(ID_RANDOM_OFFSET_V, OnRandomOffsetV)
-	ON_COMMAND(ID_STRETCH_RELATIVE_OFFSET, OnStretchRelativeOffset)
-	ON_COMMAND(ID_DESELECT_HIDDEN, OnDeselectHidden)
-	ON_COMMAND(ID_SELECT_HIDDEN, OnSelectHidden)
-	ON_COMMAND(ID_SECTORS_TO_BRUSH, OnSectorsToBrush)
-	ON_COMMAND(ID_POLYGONS_TO_BRUSH, OnPolygonsToBrush)
-	ON_COMMAND(ID_CLONE_POLYGONS, OnClonePolygons)
-	ON_COMMAND(ID_DELETE_POLYGONS, OnDeletePolygons)
-	ON_COMMAND(ID_KEY_U, OnKeyU)
-	ON_COMMAND(ID_KEY_D, OnKeyD)
-	ON_COMMAND(ID_FLIP_POLYGON, OnFlipPolygon)
-	ON_COMMAND(ID_TERRAIN_MODE, OnTerrainMode)
-	ON_UPDATE_COMMAND_UI(ID_TERRAIN_MODE, OnUpdateTerrainMode)
-	ON_COMMAND(ID_KEY_M, OnKeyM)
-	ON_COMMAND(ID_KEY_BACKSLASH, OnKeyBackslash)
-	ON_COMMAND(ID_SELECT_BRUSH, OnSelectBrush)
-	ON_COMMAND(ID_SELECT_TERRAIN, OnSelectTerrain)
-	ON_COMMAND(ID_ALTITUDE_EDIT_MODE, OnAltitudeEditMode)
-	ON_COMMAND(ID_LAYER_TEXTURE_EDIT_MODE, OnLayerTextureEditMode)
-	ON_COMMAND(ID_TBRUSH_ALTITUDE, OnTbrushAltitude)
-	ON_COMMAND(ID_TBRUSH_EQUILAZE, OnTbrushEquilaze)
-	ON_COMMAND(ID_TBRUSH_ERASE, OnTbrushErase)
-	ON_COMMAND(ID_TBRUSH_NOISE, OnTbrushNoise)
-	ON_COMMAND(ID_TBRUSH_SMOOTH, OnTbrushSmooth)
-	ON_COMMAND(ID_OPTIMIZE_TERRAIN, OnOptimizeTerrain)
-	ON_COMMAND(ID_RECALCULATE_TERRAIN_SHADOWS, OnRecalculateTerrainShadows)
-	ON_COMMAND(ID_VIEW_HEIGHTMAP, OnViewHeightmap)
-	ON_COMMAND(ID_IMPORT_HEIGHTMAP, OnImportHeightmap)
-	ON_COMMAND(ID_EXPORT_HEIGHTMAP, OnExportHeightmap)
-	ON_COMMAND(ID_IMPORT_HEIGHTMAP16, OnImportHeightmap16)
-	ON_COMMAND(ID_EXPORT_HEIGHTMAP16, OnExportHeightmap16)
-	ON_COMMAND(ID_SELECT_LAYER, OnSelectLayer)
-	ON_COMMAND(ID_PICK_LAYER, OnPickLayer)
-	ON_COMMAND(ID_KEY_O, OnKeyO)
-	ON_UPDATE_COMMAND_UI(ID_KEY_O, OnUpdateKeyO)
-	ON_COMMAND(ID_POSTERIZE, OnPosterize)
-	ON_COMMAND(ID_EQUILIZE, OnFlatten)
-	ON_COMMAND(ID_APPLY_FILTER, OnApplyFilter)
-	ON_COMMAND(ID_TE_SMOOTH, OnTeSmooth)
-	ON_COMMAND(ID_EDIT_TERRAIN_PREFS, OnEditTerrainPrefs)
-	ON_UPDATE_COMMAND_UI(ID_EDIT_TERRAIN_PREFS, OnUpdateEditTerrainPrefs)
-	ON_COMMAND(ID_KEY_CTRL_SHIFT_E, OnKeyCtrlShiftE)
-	ON_COMMAND(ID_KEY_CTRL_SHIFT_G, OnKeyCtrlShiftG)
-	ON_UPDATE_COMMAND_UI(ID_KEY_CTRL_SHIFT_G, OnUpdateKeyCtrlShiftG)
-	ON_COMMAND(ID_TERRAIN_LAYER_OPTIONS, OnTerrainLayerOptions)
-	ON_UPDATE_COMMAND_UI(ID_TERRAIN_LAYER_OPTIONS, OnUpdateTerrainLayerOptions)
-	ON_COMMAND(ID_KEY_CTRL_SHIFT_K, OnKeyCtrlShiftK)
-	ON_COMMAND(ID_APPLY_CONTINOUS_NOISE, OnApplyContinousNoise)
-	ON_COMMAND(ID_APPLY_MINIMUM, OnApplyMinimum)
-	ON_COMMAND(ID_APPLY_MAXIMUM, OnApplyMaximum)
-	ON_COMMAND(ID_APPLY_FLATTEN, OnApplyFlatten)
-	ON_COMMAND(ID_APPLY_POSTERIZE, OnApplyPosterize)
-	ON_COMMAND(ID_OPTIMIZE_LAYERS, OnOptimizeLayers)
-	ON_COMMAND(ID_TBRUSH_CONTINOUS_NOISE, OnTbrushContinousNoise)
-	ON_COMMAND(ID_TBRUSH_FILTER, OnTbrushFilter)
-	ON_COMMAND(ID_TBRUSH_FLATTEN, OnTbrushFlatten)
-	ON_COMMAND(ID_TBRUSH_MAXIMUM, OnTbrushMaximum)
-	ON_COMMAND(ID_TBRUSH_MINIMUM, OnTbrushMinimum)
-	ON_COMMAND(ID_TBRUSH_POSTERIZE, OnTbrushPosterize)
-	ON_COMMAND(ID_TERRAIN_PROPERTIES, OnTerrainProperties)
-	//}}AFX_MSG_MAP
-  ON_COMMAND_RANGE(ID_BUFFER01, ID_BUFFER10, OnKeyBuffer)
-  ON_COMMAND_RANGE(ID_EDIT_BUFFER01, ID_EDIT_BUFFER10, OnKeyEditBuffer)
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CWorldEditorView)
+	// ED_WM ON_WM_CREATE()
+	// ED_WM ON_WM_SIZE()
+	// ED_WM ON_WM_KILLFOCUS()
+	// ED_WM ON_WM_LBUTTONDOWN()
+	// ED_WM ON_WM_KEYDOWN()
+	// ED_WM ON_WM_KEYUP()
+	// ED_WM ON_WM_MOUSEMOVE()
+	// ED_WM ON_WM_RBUTTONDOWN()
+	// ED_WM ON_WM_LBUTTONUP()
+	// ED_WM ON_WM_RBUTTONUP()
+	// ED_WM ON_WM_DROPFILES()
+	ED_COMMAND(ID_ISOMETRIC_FRONT, OnIsometricFront)
+	ED_COMMAND(ID_ISOMETRIC_BACK, OnIsometricBack)
+	ED_COMMAND(ID_ISOMETRIC_BOTTOM, OnIsometricBottom)
+	ED_COMMAND(ID_ISOMETRIC_LEFT, OnIsometricLeft)
+	ED_COMMAND(ID_ISOMETRIC_RIGHT, OnIsometricRight)
+	ED_COMMAND(ID_ISOMETRIC_TOP, OnIsometricTop)
+	ED_COMMAND(ID_PERSPECTIVE, OnPerspective)
+	ED_COMMAND(ID_ZOOM_LESS, OnZoomLess)
+	ED_COMMAND(ID_ZOOM_MORE, OnZoomMore)
+	ED_COMMAND(ID_MOVE_DOWN, OnMoveDown)
+	ED_COMMAND(ID_MOVE_UP, OnMoveUp)
+	// ED_WM ON_WM_LBUTTONDBLCLK()
+	ED_COMMAND(ID_MEASUREMENT_TAPE, OnMeasurementTape)
+	ED_UPDATE(ID_MEASUREMENT_TAPE, OnUpdateMeasurementTape)
+	ED_COMMAND(ID_CIRCLE_MODES, OnCircleModes)
+	ED_UPDATE(ID_CIRCLE_MODES, OnUpdateCircleModes)
+	ED_COMMAND(ID_DESELECT_ALL, OnDeselectAll)
+	ED_COMMAND(ID_DELETE_ENTITIES, OnDeleteEntities)
+	ED_UPDATE(ID_DELETE_ENTITIES, OnUpdateDeleteEntities)
+	// ED_WM ON_WM_SETCURSOR()
+	ED_COMMAND(ID_TAKE_SS, OnTakeSs)
+	ED_UPDATE(ID_ENTITY_MODE, OnUpdateEntityMode)
+	ED_COMMAND(ID_SECTOR_MODE, OnSectorMode)
+	ED_UPDATE(ID_SECTOR_MODE, OnUpdateSectorMode)
+	ED_COMMAND(ID_POLYGON_MODE, OnPolygonMode)
+	ED_UPDATE(ID_POLYGON_MODE, OnUpdatePolygonMode)
+	ED_COMMAND(ID_EDIT_PASTE, OnEditPaste)
+	ED_COMMAND(ID_EDIT_COPY, OnEditCopy)
+	ED_COMMAND(ID_CLONE_CSG, OnCloneCSG)
+	ED_UPDATE(ID_CLONE_CSG, OnUpdateCloneCsg)
+	ED_COMMAND(ID_MEASURE_ON, OnMeasureOn)
+	ED_UPDATE(ID_MEASURE_ON, OnUpdateMeasureOn)
+	ED_COMMAND(ID_RESET_VIEWER, OnResetViewer)
+	ED_COMMAND(ID_COPY_TEXTURE, OnCopyTexture)
+	ED_COMMAND(ID_PASTE_TEXTURE, OnPasteTexture)
+	ED_COMMAND(ID_CENTER_ENTITY, OnCenterEntity)
+	ED_COMMAND(ID_FUNCTION, OnFunction)
+	ED_UPDATE(ID_CENTER_ENTITY, OnUpdateCenterEntity)
+	ED_COMMAND(ID_DROP_MARKER, OnDropMarker)
+	ED_UPDATE(ID_DROP_MARKER, OnUpdateDropMarker)
+	ED_COMMAND(ID_TEST_CONNECTIONS, OnTestConnections)
+	ED_UPDATE(ID_TEST_CONNECTIONS, OnUpdateTestConnections)
+	ED_COMMAND(ID_ALIGN_VOLUME, OnAlignVolume)
+	ED_UPDATE(ID_ALIGN_VOLUME, OnUpdateAlignVolume)
+	ED_COMMAND(ID_CURRENT_VIEW_PROPERTIES, OnCurrentViewProperties)
+  ED_COMMAND(ID_DELETE_MIP, OnDeleteMip)
+	ED_UPDATE(ID_DELETE_MIP, OnUpdateDeleteMip)
+	ED_COMMAND(ID_PREVIOUS_MIP_BRUSH, OnPreviousMipBrush)
+	ED_UPDATE(ID_PREVIOUS_MIP_BRUSH, OnUpdatePreviousMipBrush)
+	ED_COMMAND(ID_NEXT_MIP_BRUSH, OnNextMipBrush)
+	ED_UPDATE(ID_NEXT_MIP_BRUSH, OnUpdateNextMipBrush)
+	ED_COMMAND(ID_CROSSROAD_FOR_C, OnCrossroadForC)
+	ED_COMMAND(ID_CHOOSE_COLOR, OnChooseColor)
+	ED_UPDATE(ID_CHOOSE_COLOR, OnUpdateChooseColor)
+	ED_COMMAND(ID_MENU_COPY_MAPPING, OnMenuCopyMapping)
+	ED_COMMAND(ID_MENU_PASTE_MAPPING, OnMenuPasteMapping)
+	ED_COMMAND(ID_SET_AS_CSG_TARGET, OnSetAsCsgTarget)
+	ED_COMMAND(ID_KEY_PASTE, OnKeyPaste)
+	// ED_WM ON_WM_RBUTTONDBLCLK()
+	ED_COMMAND(ID_SELECT_BY_TEXTURE_ADJACENT, OnSelectByTextureAdjacent)
+	ED_COMMAND(ID_SELECT_BY_TEXTURE_IN_SECTOR, OnSelectByTextureInSector)
+	ED_COMMAND(ID_SELECT_BY_COLOR_IN_SECTOR, OnSelectByColorInSector)
+	ED_COMMAND(ID_CONUS_PRIMITIVE, OnConusPrimitive)
+	ED_COMMAND(ID_TORUS_PRIMITIVE, OnTorusPrimitive)
+	ED_COMMAND(ID_TERRAIN_PRIMITIVE, OnTerrainPrimitive)
+	ED_COMMAND(ID_SPHERE_PRIMITIVE, OnSpherePrimitive)
+	ED_COMMAND(ID_STAIRCASE_PRIMITIVE, OnStaircasePrimitive)
+	ED_UPDATE(ID_CONUS_PRIMITIVE, OnUpdateConusPrimitive)
+	ED_UPDATE(ID_SPHERE_PRIMITIVE, OnUpdateSpherePrimitive)
+	ED_UPDATE(ID_TERRAIN_PRIMITIVE, OnUpdateTerrainPrimitive)
+	ED_UPDATE(ID_TORUS_PRIMITIVE, OnUpdateTorusPrimitive)
+	ED_UPDATE(ID_STAIRCASE_PRIMITIVE, OnUpdateStaircasePrimitive)
+	ED_COMMAND(ID_POPUP_CONUS, OnPopupConus)
+	ED_COMMAND(ID_POPUP_SPHERE, OnPopupSphere)
+	ED_COMMAND(ID_POPUP_STAIRS, OnPopupStairs)
+	ED_COMMAND(ID_POPUP_TERRAIN, OnPopupTerrain)
+	ED_COMMAND(ID_POPUP_TORUS, OnPopupTorus)
+	ED_UPDATE(ID_MOVE_DOWN, OnUpdateMoveDown)
+	ED_UPDATE(ID_MOVE_UP, OnUpdateMoveUp)
+	ED_COMMAND(ID_SELECT_LIGHTS, OnSelectLights)
+	ED_COMMAND(ID_DISCARD_SHADOWS, OnDiscardShadows)
+	ED_COMMAND(ID_COPY_SECTOR_AMBIENT, OnCopySectorAmbient)
+	ED_COMMAND(ID_PASTE_SECTOR_AMBIENT, OnPasteSectorAmbient)
+	ED_COMMAND(ID_SELECT_ALL_POLYGONS, OnSelectAllPolygons)
+	ED_COMMAND(ID_COPY_SECTORS, OnCopySectors)
+	ED_COMMAND(ID_DELETE_SECTORS, OnDeleteSectors)
+	ED_COMMAND(ID_PASTE_SECTORS, OnPasteSectors)
+	ED_COMMAND(ID_CENTER_BCG_VIEWER, OnCenterBcgViewer)
+	ED_COMMAND(ID_MENU_PASTE_AS_PROJECTED_MAPPING, OnMenuPasteAsProjectedMapping)
+	ED_COMMAND(ID_KEY_PASTE_AS_PROJECTED, OnKeyPasteAsProjected)
+	ED_COMMAND(ID_SELECT_ALL_ENTITIES, OnSelectAllEntitiesInSectors)
+	ED_COMMAND(ID_SELECT_ALL_SECTORS, OnSelectAllSectors)
+	ED_COMMAND(ID_LAST_PRIMITIVE, OnLastPrimitive)
+	ED_UPDATE(ID_LAST_PRIMITIVE, OnUpdateLastPrimitive)
+  ED_COMMAND(ID_CLONE_TO_MORE_PRECISE_MIP, OnCloneToMorePreciseMip)
+	ED_COMMAND(ID_CLONE_TO_ROUGHER_MIP_LEVEL, OnCloneToRougherMipLevel)
+	ED_COMMAND(ID_CREATE_EMPTY_MORE_PRECISE_MIP, OnCreateEmptyMorePreciseMip)
+	ED_COMMAND(ID_CREATE_EMPTY_ROUGHER_MIP, OnCreateEmptyRougherMip)
+	ED_UPDATE(ID_CLONE_TO_MORE_PRECISE_MIP, OnUpdateCloneToMorePreciseMip)
+	ED_UPDATE(ID_CLONE_TO_ROUGHER_MIP_LEVEL, OnUpdateCloneToRougherMipLevel)
+	ED_UPDATE(ID_CREATE_EMPTY_MORE_PRECISE_MIP, OnUpdateCreateEmptyMorePreciseMip)
+	ED_UPDATE(ID_CREATE_EMPTY_ROUGHER_MIP, OnUpdateCreateEmptyRougherMip)
+  ED_COMMAND(ID_EDIT_PASTE_ALTERNATIVE, OnEditPasteAlternative)
+	ED_COMMAND(ID_SELECT_ALL_ENTITIES_IN_WORLD, OnSelectAllEntitiesInWorld)
+	ED_UPDATE(ID_EDIT_PASTE_ALTERNATIVE, OnUpdateEditPasteAlternative)
+	ED_COMMAND(ID_ENTITY_MODE, OnEntityMode)
+	ED_COMMAND(ID_FIND_TEXTURE, OnFindTexture)
+	ED_COMMAND(ID_SELECT_SECTORS_WITH_SAME_NAME, OnSelectSectorsWithSameName)
+	ED_COMMAND(ID_SELECT_SECTORS_ARROUND_ENTITY, OnSelectSectorsArroundEntity)
+	ED_COMMAND(ID_SELECT_SECTORS_ARROUND_ENTITY_ON_CONTEXT, OnSelectSectorsArroundEntityOnContext)
+	ED_COMMAND(ID_INSERT_VERTEX, OnInsertVertex)
+	ED_COMMAND(ID_DELETE_VERTEX, OnDeleteVertex)
+	ED_COMMAND(ID_SAVE_PICTURES_FOR_ENVIRONMENT, OnSavePicturesForEnvironment)
+	ED_UPDATE(ID_SAVE_PICTURES_FOR_ENVIRONMENT, OnUpdateSavePicturesForEnvironment)
+	// ED_WM ON_WM_ERASEBKGND()
+	ED_COMMAND(ID_CSG_SELECT_SECTOR, OnCsgSelectSector)
+	ED_COMMAND(ID_MENU_ALIGN_MAPPING_U, OnMenuAlignMappingU)
+	ED_COMMAND(ID_MENU_ALIGN_MAPPING_V, OnMenuAlignMappingV)
+	// ED_WM ON_WM_DESTROY()
+	ED_COMMAND(ID_FALL_DOWN, OnFallDown)
+	ED_COMMAND(ID_PREVIOUS, OnPrevious)
+	ED_COMMAND(ID_NEXT, OnNext)
+	ED_UPDATE(ID_PREVIOUS, OnUpdatePrevious)
+	ED_UPDATE(ID_NEXT, OnUpdateNext)
+	ED_COMMAND(ID_REMOVE_UNUSED_TEXTURES, OnRemoveUnusedTextures)
+	ED_COMMAND(ID_ROTATE, OnRotate)
+	ED_COMMAND(ID_ROTATE_BACK, OnRotateBack)
+	ED_COMMAND(ID_SELECT_VISIBLE_SECTORS, OnSelectVisibleSectors)
+	ED_COMMAND(ID_EDIT_COPY_ALTERNATIVE, OnEditCopyAlternative)
+	ED_COMMAND(ID_ROTATE_LEFT, OnRotateLeft)
+	ED_COMMAND(ID_ROTATE_RIGHT, OnRotateRight)
+	ED_COMMAND(ID_ROTATE_UP, OnRotateUp)
+	ED_COMMAND(ID_ROTATE_DOWN, OnRotateDown)
+	ED_COMMAND(ID_SELECT_WHO_TARGETS, OnSelectWhoTargets)
+	ED_COMMAND(ID_SELECT_INVALIDTRIS, OnSelectInvalidTris)
+	ED_COMMAND(ID_TEST_CONNECTIONS_BACK, OnTestConnectionsBack)
+	ED_UPDATE(ID_TEST_CONNECTIONS_BACK, OnUpdateTestConnectionsBack)
+	// ED_WM ON_WM_MOUSEWHEEL()
+	ED_COMMAND(ID_SELECT_SECTORS_OTHER_SIDE, OnSelectSectorsOtherSide)
+	ED_COMMAND(ID_SELECT_LINKS_TO_SECTOR, OnSelectLinksToSector)
+	ED_COMMAND(ID_REMAIN_SELECTEDBY_ORIENTATION, OnRemainSelectedByOrientation)
+	ED_COMMAND(ID_DESELECT_BY_ORIENTATION, OnDeselectByOrientation)
+	ED_COMMAND(ID_VERTEX_MODE, OnVertexMode)
+	ED_COMMAND(ID_REOPTIMIZE_BRUSHES, OnReoptimizeBrushes)
+	ED_COMMAND(ID_MERGE_VERTICES, OnMergeVertices)
+	ED_COMMAND(ID_EXPORT_DISPLACE_MAP, OnExportDisplaceMap)
+	ED_COMMAND(ID_CUT_MODE, OnCutMode)
+	ED_UPDATE(ID_CUT_MODE, OnUpdateCutMode)
+	ED_COMMAND(ID_SELECT_ALL_TARGETS, OnSelectAllTargets)
+	ED_COMMAND(ID_SELECT_ALL_TARGETS_ON_CONTEXT, OnSelectAllTargetsOnContext)
+	ED_COMMAND(ID_SELECT_CLONES, OnSelectClones)
+	ED_COMMAND(ID_SELECT_CLONES_ON_CONTEXT, OnSelectClonesOnContext)
+	ED_UPDATE(ID_SELECT_CLONES, OnUpdateSelectClones)
+	ED_COMMAND(ID_SELECT_ALL_VERTICES, OnSelectAllVertices)
+	ED_COMMAND(ID_SELECT_OF_SAME_CLASS, OnSelectOfSameClass)
+	ED_COMMAND(ID_SELECT_OF_SAME_CLASS_ON_CONTEXT, OnSelectOfSameClassOnContext)
+	ED_COMMAND(ID_ALTERNATIVE_MOVING_MODE, OnAlternativeMovingMode)
+	ED_COMMAND(ID_RE_TRIPLE, OnReTriple)
+	ED_COMMAND(ID_SELECT_WHO_TARGETS_ON_CONTEXT, OnSelectWhoTargetsOnContext)
+	ED_COMMAND(ID_CLEAR_ALL_TARGETS, OnClearAllTargets)
+	ED_COMMAND(ID_SELECT_CSG_TARGET, OnSelectCsgTarget)
+	ED_UPDATE(ID_SELECT_CSG_TARGET, OnUpdateSelectCsgTarget)
+	ED_COMMAND(ID_REMAIN_SELECTEDBY_ORIENTATION_SINGLE, OnRemainSelectedbyOrientationSingle)
+	ED_UPDATE(ID_RE_TRIPLE, OnUpdateReTriple)
+	ED_COMMAND(ID_TRIANGULARIZE_POLYGON, OnTriangularizePolygon)
+	ED_COMMAND(ID_ENTITY_CONTEXT_HELP, OnEntityContextHelp)
+	ED_COMMAND(ID_POPUP_AUTO_FIT_MAPPING, OnPopupAutoFitMapping)
+	ED_COMMAND(ID_TRIANGULARIZE_SELECTION, OnTriangularizeSelection)
+	ED_UPDATE(ID_TRIANGULARIZE_SELECTION, OnUpdateTriangularizeSelection)
+	ED_COMMAND(ID_POPUP_AUTO_FIT_MAPPING_SMALL, OnPopupAutoFitMappingSmall)
+	ED_COMMAND(ID_POPUP_AUTO_FIT_MAPPING_BOTH, OnPopupAutoFitMappingBoth)
+	ED_COMMAND(ID_RESET_MAPPING_OFFSET, OnResetMappingOffset)
+	ED_COMMAND(ID_RESET_MAPPING_ROTATION, OnResetMappingRotation)
+	ED_COMMAND(ID_RESET_MAPPING_STRETCH, OnResetMappingStretch)
+	ED_COMMAND(ID_CROSSROAD_FOR_L, OnCrossroadForL)
+	ED_COMMAND(ID_SELECT_USING_TARGET_TREE, OnSelectUsingTargetTree)
+	ED_COMMAND(ID_TARGET_TREE, OnTargetTree)
+	ED_UPDATE(ID_TARGET_TREE, OnUpdateTargetTree)
+	ED_COMMAND(ID_SWAP_LAYERS_12, OnSwapLayers12)
+	ED_COMMAND(ID_SWAP_LAYERS_23, OnSwapLayers23)
+	ED_COMMAND(ID_SELECT_DESCENDANTS, OnSelectDescendants)
+	ED_COMMAND(ID_CROSSROAD_FOR_CTRL_F, OnCrossroadForCtrlF)
+	ED_COMMAND(ID_ROTATE_TO_TARGET_CENTER, OnRotateToTargetCenter)
+	ED_COMMAND(ID_ROTATE_TO_TARGET_ORIGIN, OnRotateToTargetOrigin)
+	ED_COMMAND(ID_COPY_ORIENTATION, OnCopyOrientation)
+	ED_COMMAND(ID_COPY_PLACEMENT, OnCopyPlacement)
+	ED_COMMAND(ID_COPY_POSITION, OnCopyPosition)
+	ED_COMMAND(ID_PASTE_ORIENTATION, OnPasteOrientation)
+	ED_COMMAND(ID_PASTE_PLACEMENT, OnPastePlacement)
+	ED_COMMAND(ID_PASTE_POSITION, OnPastePosition)
+	ED_COMMAND(ID_ALIGN_B, OnAlignB)
+	ED_COMMAND(ID_ALIGN_H, OnAlignH)
+	ED_COMMAND(ID_ALIGN_P, OnAlignP)
+	ED_COMMAND(ID_ALIGN_X, OnAlignX)
+	ED_COMMAND(ID_ALIGN_Y, OnAlignY)
+	ED_COMMAND(ID_ALIGN_Z, OnAlignZ)
+	ED_COMMAND(ID_AUTOTEXTURIZE_MIPS, OnAutotexturizeMips)
+	ED_UPDATE(ID_AUTOTEXTURIZE_MIPS, OnUpdateAutotexturizeMips)
+	ED_COMMAND(ID_RANDOM_OFFSET_U, OnRandomOffsetU)
+	ED_COMMAND(ID_RANDOM_OFFSET_V, OnRandomOffsetV)
+	ED_COMMAND(ID_STRETCH_RELATIVE_OFFSET, OnStretchRelativeOffset)
+	ED_COMMAND(ID_DESELECT_HIDDEN, OnDeselectHidden)
+	ED_COMMAND(ID_SELECT_HIDDEN, OnSelectHidden)
+	ED_COMMAND(ID_SECTORS_TO_BRUSH, OnSectorsToBrush)
+	ED_COMMAND(ID_POLYGONS_TO_BRUSH, OnPolygonsToBrush)
+	ED_COMMAND(ID_CLONE_POLYGONS, OnClonePolygons)
+	ED_COMMAND(ID_DELETE_POLYGONS, OnDeletePolygons)
+	ED_COMMAND(ID_KEY_U, OnKeyU)
+	ED_COMMAND(ID_KEY_D, OnKeyD)
+	ED_COMMAND(ID_FLIP_POLYGON, OnFlipPolygon)
+	ED_COMMAND(ID_TERRAIN_MODE, OnTerrainMode)
+	ED_UPDATE(ID_TERRAIN_MODE, OnUpdateTerrainMode)
+	ED_COMMAND(ID_KEY_M, OnKeyM)
+	ED_COMMAND(ID_KEY_BACKSLASH, OnKeyBackslash)
+	ED_COMMAND(ID_SELECT_BRUSH, OnSelectBrush)
+	ED_COMMAND(ID_SELECT_TERRAIN, OnSelectTerrain)
+	ED_COMMAND(ID_ALTITUDE_EDIT_MODE, OnAltitudeEditMode)
+	ED_COMMAND(ID_LAYER_TEXTURE_EDIT_MODE, OnLayerTextureEditMode)
+	ED_COMMAND(ID_TBRUSH_ALTITUDE, OnTbrushAltitude)
+	ED_COMMAND(ID_TBRUSH_EQUILAZE, OnTbrushEquilaze)
+	ED_COMMAND(ID_TBRUSH_ERASE, OnTbrushErase)
+	ED_COMMAND(ID_TBRUSH_NOISE, OnTbrushNoise)
+	ED_COMMAND(ID_TBRUSH_SMOOTH, OnTbrushSmooth)
+	ED_COMMAND(ID_OPTIMIZE_TERRAIN, OnOptimizeTerrain)
+	ED_COMMAND(ID_RECALCULATE_TERRAIN_SHADOWS, OnRecalculateTerrainShadows)
+	ED_COMMAND(ID_VIEW_HEIGHTMAP, OnViewHeightmap)
+	ED_COMMAND(ID_IMPORT_HEIGHTMAP, OnImportHeightmap)
+	ED_COMMAND(ID_EXPORT_HEIGHTMAP, OnExportHeightmap)
+	ED_COMMAND(ID_IMPORT_HEIGHTMAP16, OnImportHeightmap16)
+	ED_COMMAND(ID_EXPORT_HEIGHTMAP16, OnExportHeightmap16)
+	ED_COMMAND(ID_SELECT_LAYER, OnSelectLayer)
+	ED_COMMAND(ID_PICK_LAYER, OnPickLayer)
+	ED_COMMAND(ID_KEY_O, OnKeyO)
+	ED_UPDATE(ID_KEY_O, OnUpdateKeyO)
+	ED_COMMAND(ID_POSTERIZE, OnPosterize)
+	ED_COMMAND(ID_EQUILIZE, OnFlatten)
+	ED_COMMAND(ID_APPLY_FILTER, OnApplyFilter)
+	ED_COMMAND(ID_TE_SMOOTH, OnTeSmooth)
+	ED_COMMAND(ID_EDIT_TERRAIN_PREFS, OnEditTerrainPrefs)
+	ED_UPDATE(ID_EDIT_TERRAIN_PREFS, OnUpdateEditTerrainPrefs)
+	ED_COMMAND(ID_KEY_CTRL_SHIFT_E, OnKeyCtrlShiftE)
+	ED_COMMAND(ID_KEY_CTRL_SHIFT_G, OnKeyCtrlShiftG)
+	ED_UPDATE(ID_KEY_CTRL_SHIFT_G, OnUpdateKeyCtrlShiftG)
+	ED_COMMAND(ID_TERRAIN_LAYER_OPTIONS, OnTerrainLayerOptions)
+	ED_UPDATE(ID_TERRAIN_LAYER_OPTIONS, OnUpdateTerrainLayerOptions)
+	ED_COMMAND(ID_KEY_CTRL_SHIFT_K, OnKeyCtrlShiftK)
+	ED_COMMAND(ID_APPLY_CONTINOUS_NOISE, OnApplyContinousNoise)
+	ED_COMMAND(ID_APPLY_MINIMUM, OnApplyMinimum)
+	ED_COMMAND(ID_APPLY_MAXIMUM, OnApplyMaximum)
+	ED_COMMAND(ID_APPLY_FLATTEN, OnApplyFlatten)
+	ED_COMMAND(ID_APPLY_POSTERIZE, OnApplyPosterize)
+	ED_COMMAND(ID_OPTIMIZE_LAYERS, OnOptimizeLayers)
+	ED_COMMAND(ID_TBRUSH_CONTINOUS_NOISE, OnTbrushContinousNoise)
+	ED_COMMAND(ID_TBRUSH_FILTER, OnTbrushFilter)
+	ED_COMMAND(ID_TBRUSH_FLATTEN, OnTbrushFlatten)
+	ED_COMMAND(ID_TBRUSH_MAXIMUM, OnTbrushMaximum)
+	ED_COMMAND(ID_TBRUSH_MINIMUM, OnTbrushMinimum)
+	ED_COMMAND(ID_TBRUSH_POSTERIZE, OnTbrushPosterize)
+	ED_COMMAND(ID_TERRAIN_PROPERTIES, OnTerrainProperties)
+  // ED_WM ON_COMMAND_RANGE(ID_BUFFER01, ID_BUFFER10, OnKeyBuffer)
+  // ED_WM ON_COMMAND_RANGE(ID_EDIT_BUFFER01, ID_EDIT_BUFFER10, OnKeyEditBuffer)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CWorldEditorView construction/destruction
@@ -444,7 +433,7 @@ void CWorldEditorView::RenderView( CDrawPort *pDP)
 	CWorldEditorDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   CChildFrame *pChild = GetChildFrame();
   BOOL bCSGOn = pDoc->m_pwoSecondLayer != NULL;
   BOOL bAlt = (GetKeyState( VK_MENU)&0x8000) != 0;
@@ -1616,9 +1605,9 @@ FLOAT CWorldEditorView::GetCurrentlyActiveMipFactor(void)
 {
   // get document
 	CWorldEditorDoc* pDoc = GetDocument();
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
 
-  CEntity *penBrush = pMainFrame->m_CSGDesitnationCombo.GetSelectedBrushEntity();
+  CEntity *penBrush = pMainFrame->m_pCSGDesitnationCombo->GetSelectedBrushEntity();
   // get draw port
   CDrawPort *pdpValidDrawPort = GetDrawPort();
   if((GetChildFrame()->m_bAutoMipBrushingOn) &&
@@ -1676,7 +1665,7 @@ void CWorldEditorView::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
 
   // tool tips are on when you press I
   if( (GetKeyState('I')&0x80) && !(bShift|bCtrl|bAlt)) {
-    CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+    CMainFrame *pMainFrame = theApp.m_pMainWnd;
     // if info doesn't yet exist
     if( pMainFrame->m_pwndToolTip == NULL)
     { // force it
@@ -2405,7 +2394,7 @@ void CWorldEditorView::OnLButtonDown(UINT nFlags, CPoint point)
   if( pdpValidDrawPort == NULL) return;
 
   m_pbpoTranslationPlane = NULL;
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
 	CWorldEditorDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 
@@ -2609,11 +2598,11 @@ void CWorldEditorView::OnLButtonDown(UINT nFlags, CPoint point)
     if( pDoc->IsModified() )
     {
       // report error
-      AfxMessageBox(L"You must save your document before you can perform drag.");
+      EdMessageBox("You must save your document before you can perform drag.");
     }
     else
     {
-      CTFileName fnDocument = CTString(CStringA(pDoc->GetPathName()));
+      CTFileName fnDocument = pDoc->GetPathName();
       // save the thumbnail
       pDoc->SaveThumbnail();
       // try to
@@ -2630,7 +2619,7 @@ void CWorldEditorView::OnLButtonDown(UINT nFlags, CPoint point)
       catch (const char *strError)
       {
         // report error
-        AfxMessageBox(CString(strError));
+        EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
       }
     }
   }
@@ -2946,7 +2935,7 @@ void CWorldEditorView::OnRButtonDown(UINT nFlags, CPoint point)
 
 	CWorldEditorDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
 
   BOOL bShift = nFlags & MK_SHIFT;
   BOOL bCtrl = nFlags & MK_CONTROL;
@@ -3055,8 +3044,8 @@ void CWorldEditorView::OnRButtonDown(UINT nFlags, CPoint point)
   }
   else if(pDoc->GetEditingMode() == ENTITY_MODE)
   {
-    CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-    CEntity *penBrush = pMainFrame->m_CSGDesitnationCombo.GetSelectedBrushEntity();
+    CMainFrame *pMainFrame = theApp.m_pMainWnd;
+    CEntity *penBrush = pMainFrame->m_pCSGDesitnationCombo->GetSelectedBrushEntity();
     // if we should start mip setting mode
     if( bShift && bCtrl && !bAlt && (penBrush != NULL) )
     {
@@ -3165,7 +3154,7 @@ void CWorldEditorView::OnRButtonDown(UINT nFlags, CPoint point)
 void CWorldEditorView::OnLButtonUp(UINT nFlags, CPoint point)
 {
 	CWorldEditorDoc* pDoc = GetDocument();
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   BOOL bShift = nFlags & MK_SHIFT;
   BOOL bSpace = (GetKeyState( VK_SPACE)&0x8000) != 0;
   BOOL bCtrl = (GetKeyState( VK_CONTROL)&0x8000) != 0;
@@ -3508,7 +3497,7 @@ void CWorldEditorView::OnLButtonDblClk(UINT nFlags, CPoint point)
 
 void CWorldEditorView::CallPopupMenu(CPoint point)
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
 	CWorldEditorDoc* pDoc = GetDocument();
 
 	ASSERT_VALID(pDoc);
@@ -3801,7 +3790,7 @@ void CWorldEditorView::SetEditingDataPaneInfo( BOOL bImidiateRepainting)
   {
     return;
   }
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   CWorldEditorDoc* pDoc = GetDocument();
 
   char strDataPaneText[ 128];
@@ -3816,7 +3805,7 @@ void CWorldEditorView::SetEditingDataPaneInfo( BOOL bImidiateRepainting)
   BOOL bPolygonMode = pDoc->GetEditingMode() == POLYGON_MODE;
   BOOL bTerrainMode = pDoc->GetEditingMode() == TERRAIN_MODE;
   BOOL bVertexMode = pDoc->GetEditingMode() == VERTEX_MODE;
-  CEntity *penBrush = pMainFrame->m_CSGDesitnationCombo.GetSelectedBrushEntity();
+  CEntity *penBrush = pMainFrame->m_pCSGDesitnationCombo->GetSelectedBrushEntity();
 
   // create a slave viewer
   CSlaveViewer svViewer( GetChildFrame()->m_mvViewer, m_ptProjectionType,
@@ -4033,7 +4022,7 @@ void CWorldEditorView::OnMouseMove(UINT nFlags, CPoint point)
   // if neather mouse key is pressed, simulate that action is none
   if( !bLMB && !bRMB) m_iaInputAction = IA_NONE;
    
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   CWorldEditorDoc* pDoc = GetDocument();
   
   CWorldEditorView *pWorldEditorView = theApp.GetActiveView();
@@ -4827,7 +4816,7 @@ void CWorldEditorView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint)
 void CWorldEditorView::OnDropFiles(HDROP hDropInfo)
 {
 	CWorldEditorDoc* pDoc = GetDocument();
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
 
   BOOL bCSGOn = pDoc->m_pwoSecondLayer != NULL;
   // You can't drag anything while CSG is on
@@ -4842,7 +4831,7 @@ void CWorldEditorView::OnDropFiles(HDROP hDropInfo)
   // there can be only one file dropped
   if( iNoOfFiles != 1)
   {
-    AfxMessageBox( L"You can drop only one file at a time.");
+    EdMessageBox("You can drop only one file at a time.");
     return;
   }
 
@@ -4872,7 +4861,7 @@ void CWorldEditorView::OnDropFiles(HDROP hDropInfo)
   }
   catch (const char* err_str)
   {
-    AfxMessageBox( CString(err_str));
+    EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
     return;
   }
 
@@ -4927,7 +4916,7 @@ void CWorldEditorView::OnDropFiles(HDROP hDropInfo)
     catch (const char *err_str)
     {
       _bInOnDraw = FALSE;
-      AfxMessageBox(CString(err_str));
+      EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
       if (pen!=NULL) {
         pen->Destroy();
       }
@@ -4947,8 +4936,8 @@ void CWorldEditorView::OnDropFiles(HDROP hDropInfo)
     if( (pen->GetRenderType() == CEntity::RT_BRUSH) ||
         (pen->GetRenderType() == CEntity::RT_FIELDBRUSH) )
     {
-      pMainFrame->m_CSGDesitnationCombo.OnIdle(0);
-      pMainFrame->m_CSGDesitnationCombo.SelectBrushEntity(pen);
+      pMainFrame->m_pCSGDesitnationCombo->OnIdle(0);
+      pMainFrame->m_pCSGDesitnationCombo->SelectBrushEntity(pen);
     }
     pDoc->SetModifiedFlag( TRUE);
     pDoc->m_chDocument.MarkChanged();
@@ -4994,21 +4983,21 @@ void CWorldEditorView::OnDropFiles(HDROP hDropInfo)
       catch (const char *err_str)
       {
         // report error
-        AfxMessageBox( CString(err_str));
+        EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
         return;
       }
     }
     else
     {
       // inform user that drop can be achived only over polygons
-      AfxMessageBox( L"You can drop textures only by hitting some polygon, but You hit some entity.");
+      EdMessageBox("You can drop textures only by hitting some polygon, but You hit some entity.");
       return;
     }
   }
   else
   {
     // the drop was not successful, report error
-    AfxMessageBox( L"You can drop only textures, classes and worlds.");
+    EdMessageBox("You can drop only textures, classes and worlds.");
     return;
   }
 }
@@ -5360,7 +5349,7 @@ void CWorldEditorView::OnMeasurementTape()
   Invalidate( FALSE);
 }
 
-void CWorldEditorView::OnUpdateMeasurementTape(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateMeasurementTape(EdCmdUI* pCmdUI)
 {
   if( m_ptProjectionType == CSlaveViewer::PT_PERSPECTIVE)
   {
@@ -5419,7 +5408,7 @@ void CWorldEditorView::OnCircleModes()
   }
 }
 
-void CWorldEditorView::OnUpdateCircleModes(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateCircleModes(EdCmdUI* pCmdUI)
 {
 	CWorldEditorDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
@@ -5487,7 +5476,7 @@ void CWorldEditorView::RemoveFromLinkedChain(CEntity *pen)
 
 void CWorldEditorView::OnDeleteEntities()
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
 	CWorldEditorDoc* pDoc = GetDocument();
 
   if( pDoc->GetEditingMode() == CSG_MODE)  return;
@@ -5567,7 +5556,7 @@ void CWorldEditorView::OnDeleteEntities()
   pDoc->UpdateAllViews(NULL);
 }
 
-void CWorldEditorView::OnUpdateDeleteEntities(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateDeleteEntities(EdCmdUI* pCmdUI)
 {
   CWorldEditorDoc* pDoc = GetDocument();
   if( pDoc->GetEditingMode() == ENTITY_MODE)
@@ -5737,7 +5726,7 @@ void CWorldEditorView::OnTakeSs()
   } // if failed
   catch (const char *strError) {
     // report error
-    AfxMessageBox(CString(strError));
+    EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
   }
 }
 
@@ -5748,7 +5737,7 @@ void CWorldEditorView::OnEntityMode()
   pDoc->SetEditingMode( ENTITY_MODE);
 }
 
-void CWorldEditorView::OnUpdateEntityMode(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateEntityMode(EdCmdUI* pCmdUI)
 {
 	CWorldEditorDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
@@ -5762,7 +5751,7 @@ void CWorldEditorView::OnTerrainMode()
   pDoc->SetEditingMode( TERRAIN_MODE);
 }
 
-void CWorldEditorView::OnUpdateTerrainMode(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateTerrainMode(EdCmdUI* pCmdUI)
 {
 	CWorldEditorDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
@@ -5776,7 +5765,7 @@ void CWorldEditorView::OnSectorMode()
   pDoc->SetEditingMode( SECTOR_MODE);
 }
 
-void CWorldEditorView::OnUpdateSectorMode(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateSectorMode(EdCmdUI* pCmdUI)
 {
 	CWorldEditorDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
@@ -5790,7 +5779,7 @@ void CWorldEditorView::OnPolygonMode()
   pDoc->SetEditingMode( POLYGON_MODE);
 }
 
-void CWorldEditorView::OnUpdatePolygonMode(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdatePolygonMode(EdCmdUI* pCmdUI)
 {
 	CWorldEditorDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
@@ -5894,7 +5883,7 @@ void CWorldEditorView::EditCopy( BOOL bAlternative)
         }
         catch (const char *strError)
         {
-          AfxMessageBox( CString(strError));
+          EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
           return;
         }
       }
@@ -5982,7 +5971,7 @@ void CWorldEditorView::EditCopy( BOOL bAlternative)
       }
       catch (const char *strError)
       {
-        AfxMessageBox( CString(strError));
+        EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
         return;
       }
       theApp.m_ctLastCopyType = CT_SECTOR;
@@ -5999,7 +5988,7 @@ void CWorldEditorView::EditCopy( BOOL bAlternative)
     }
     catch (const char *strError)
     {
-      AfxMessageBox( CString(strError));
+      EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
     }
     theApp.m_ctLastCopyType = CT_WORLD;
   }
@@ -6063,7 +6052,7 @@ void CWorldEditorView::OnEditPaste()
     }
     catch (const char *err_str)
     {
-      AfxMessageBox( CString(err_str));
+      EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
       return;
     }
     // deselect all entities
@@ -6148,7 +6137,7 @@ void ProcesWEDConsoleShortcuts( MSG *pMsg)
 BOOL CWorldEditorView::PreTranslateMessage(MSG* pMsg)
 {
   CWorldEditorDoc* pDoc = GetDocument();
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   // get csg and primitive flags
   BOOL bCSGOn = pDoc->m_pwoSecondLayer != NULL;
   BOOL bPrimitive = pDoc->m_bPrimitiveMode;
@@ -6387,42 +6376,42 @@ BOOL CWorldEditorView::PreTranslateMessage(MSG* pMsg)
     // space without mouse buttons but ctrl pressed
     if( bSpace && !bLMB && !bRMB && bCtrl)
     {
-      STATUS_LINE_MESASGE( L"LMB zoomes in 2x, RMB zoomes out 2x");
+      STATUS_LINE_MESASGE( "LMB zoomes in 2x, RMB zoomes out 2x");
     }
     // space without mouse buttons
     else if( bSpace && !bLMB && !bRMB && !bShift)
     {
-      STATUS_LINE_MESASGE( L"Rotate or move viewer. Try: LMB,RMB,LMB+RMB,Space+Ctrl");
+      STATUS_LINE_MESASGE( "Rotate or move viewer. Try: LMB,RMB,LMB+RMB,Space+Ctrl");
     }
     // space with left mouse button
     else if( bSpace && bLMB && !bRMB)
     {
-      STATUS_LINE_MESASGE( L"Move viewer in view plane");
+      STATUS_LINE_MESASGE( "Move viewer in view plane");
     }
     // space with right mouse button
     else if( bSpace && !bLMB && bRMB)
     {
-      STATUS_LINE_MESASGE( L"Move viewer in floor plane");
+      STATUS_LINE_MESASGE( "Move viewer in floor plane");
     }
     // space with both mouse buttons
     else if( bSpace && bLMB && bRMB)
     {
-      STATUS_LINE_MESASGE( L"Rotate viewer");
+      STATUS_LINE_MESASGE( "Rotate viewer");
     }
     // Alt pressed
     else if( bAlt && !bCtrl && !bShift)
     {
-      STATUS_LINE_MESASGE( L"You can drag any view and drop it into browser");
+      STATUS_LINE_MESASGE( "You can drag any view and drop it into browser");
     }
     // for measure mode
     else if( theApp.m_bMeasureModeOn)
     {
-      STATUS_LINE_MESASGE( L"Use LMB to measure distances");
+      STATUS_LINE_MESASGE( "Use LMB to measure distances");
     }
     // for cut mode
     else if( theApp.m_bCutModeOn)
     {
-      STATUS_LINE_MESASGE( L"Use LMB to move cut/mirror line, enter to apply");
+      STATUS_LINE_MESASGE( "Use LMB to move cut/mirror line, enter to apply");
     }
     // for CSG mode
     else if( bCSGOn)
@@ -6433,48 +6422,48 @@ BOOL CWorldEditorView::PreTranslateMessage(MSG* pMsg)
         // primitive mode, only <Ctrl> pressed
         if( bCtrl && !bLMB && !bRMB && !bShift)
         {
-          STATUS_LINE_MESASGE( L"Use LMBx2 to teleport primitive. Try: LMB,RMB,LMB+RMB,Shift");
+          STATUS_LINE_MESASGE( "Use LMBx2 to teleport primitive. Try: LMB,RMB,LMB+RMB,Shift");
         }
         //-------- <Ctrl+Shift> commands for primitive
         // primitive mode, <Ctrl+Shift> pressed
         else if( bCtrl && !bLMB && !bRMB && bShift)
         {
-          STATUS_LINE_MESASGE( L"Size and shear primitive. Try: LMB,RMB");
+          STATUS_LINE_MESASGE( "Size and shear primitive. Try: LMB,RMB");
         }
         // primitive mode, <Ctrl+Shift+LMB> pressed
         else if( bCtrl && bLMB && !bRMB && bShift)
         {
-          STATUS_LINE_MESASGE( L"Resize primitive");
+          STATUS_LINE_MESASGE( "Resize primitive");
         }
         // primitive mode, <Ctrl+Shift+RMB> pressed
         else if( bCtrl && !bLMB && bRMB && bShift)
         {
-          STATUS_LINE_MESASGE( L"Shear primitive");
+          STATUS_LINE_MESASGE( "Shear primitive");
         }
         // primitive mode, <Ctrl+LMB> pressed
         else if( bCtrl && bLMB && !bRMB && !bShift)
         {
-          STATUS_LINE_MESASGE( L"Move primitive in view plane");
+          STATUS_LINE_MESASGE( "Move primitive in view plane");
         }
         // primitive mode, <Ctrl+RMB> pressed
         else if( bCtrl && !bLMB && bRMB && !bShift)
         {
-          STATUS_LINE_MESASGE( L"Move primitive in floor plane");
+          STATUS_LINE_MESASGE( "Move primitive in floor plane");
         }
         // primitive mode, <Ctrl+LMB+RMB> pressed
         else if( bCtrl && bLMB && bRMB && !bShift)
         {
-          STATUS_LINE_MESASGE( L"Rotate primitive in view plane");
+          STATUS_LINE_MESASGE( "Rotate primitive in view plane");
         }
         // <Shift> pressed
         else if( !bCtrl && !bLMB && !bRMB && bShift)
         {
-          STATUS_LINE_MESASGE( L"LMB inserts vertex, RMB deletes vertex. Try: Ctrl");
+          STATUS_LINE_MESASGE( "LMB inserts vertex, RMB deletes vertex. Try: Ctrl");
         }
         // primitive mode, nothing pressed
         else
         {
-          STATUS_LINE_MESASGE( L"Primitive mode. Try: Alt,Ctrl,Shift");
+          STATUS_LINE_MESASGE( "Primitive mode. Try: Alt,Ctrl,Shift");
         }
       }
       // for template mode
@@ -6484,27 +6473,27 @@ BOOL CWorldEditorView::PreTranslateMessage(MSG* pMsg)
         // template mode, only <Ctrl> pressed
         if( bCtrl && !bLMB && !bRMB && !bShift)
         {
-          STATUS_LINE_MESASGE( L"Use LMB dbl. click to teleport template. Try: LMB,RMB,LMB+RMB");
+          STATUS_LINE_MESASGE( "Use LMB dbl. click to teleport template. Try: LMB,RMB,LMB+RMB");
         }
         // template mode, <Ctrl+LMB> pressed
         else if( bCtrl && bLMB && !bRMB && !bShift)
         {
-          STATUS_LINE_MESASGE( L"Move template in view plane");
+          STATUS_LINE_MESASGE( "Move template in view plane");
         }
         // template mode, <Ctrl+RMB> pressed
         else if( bCtrl && !bLMB && bRMB && !bShift)
         {
-          STATUS_LINE_MESASGE( L"Move template in floor plane");
+          STATUS_LINE_MESASGE( "Move template in floor plane");
         }
         // template mode, <Ctrl+LMB+RMB> pressed
         else if( bCtrl && bLMB && bRMB && !bShift)
         {
-          STATUS_LINE_MESASGE( L"Rotate template");
+          STATUS_LINE_MESASGE( "Rotate template");
         }
         // template mode, nothing pressed
         else
         {
-          STATUS_LINE_MESASGE( L"Template primitive mode. Try: Ctrl");
+          STATUS_LINE_MESASGE( "Template primitive mode. Try: Ctrl");
         }
       }
     }
@@ -6522,63 +6511,63 @@ BOOL CWorldEditorView::PreTranslateMessage(MSG* pMsg)
       // entity mode, <Ctrl+Shift> pressed
       if( bEditingProperties && bCtrl && bShift )
       {
-        STATUS_LINE_MESASGE( L"Use LMB to change range or direction");
+        STATUS_LINE_MESASGE( "Use LMB to change range or direction");
       }
       // <Alt + Ctrl> pressed
       else if( bAlt && bCtrl)
       {
-        STATUS_LINE_MESASGE( L"Use LMB to set entity ptr. (Entity ptr property must be selected)");
+        STATUS_LINE_MESASGE( "Use LMB to set entity ptr. (Entity ptr property must be selected)");
       }
       else if( bCtrl && bShift)
       {
-        STATUS_LINE_MESASGE( L"Use RMB to set mip switch distance (in auto mode)");
+        STATUS_LINE_MESASGE( "Use RMB to set mip switch distance (in auto mode)");
       }
       else if( bSpace && bShift)
       {
-        STATUS_LINE_MESASGE( L"Use RMB to change virtual mip distance");
+        STATUS_LINE_MESASGE( "Use RMB to change virtual mip distance");
       }
       // entity mode, <Shift> pressed
       else if( !bCtrl && bShift)
       {
-        STATUS_LINE_MESASGE( L"Use LMB to toggle selection of one entity . Try: Ctrl,Space");
+        STATUS_LINE_MESASGE( "Use LMB to toggle selection of one entity . Try: Ctrl,Space");
       }
       // entity mode, <Ctrl> pressed
       else if( bCtrl && !bLMB && !bRMB && !bShift)
       {
         if( bEditingProperties)
         {
-          STATUS_LINE_MESASGE( L"Use LMBx2 click to teleport entity. Try: LMB,RMB,LMB+RMB,Shift");
+          STATUS_LINE_MESASGE( "Use LMBx2 click to teleport entity. Try: LMB,RMB,LMB+RMB,Shift");
         }
         else
         {
-          STATUS_LINE_MESASGE( L"Use LMBx2 click to teleport entity. Try: Alt,LMB,RMB,LMB+RMB");
+          STATUS_LINE_MESASGE( "Use LMBx2 click to teleport entity. Try: Alt,LMB,RMB,LMB+RMB");
         }
       }
       // entity mode, <Ctrl+LMB> pressed
       else if( bCtrl && bLMB && !bRMB && !bShift)
       {
-        STATUS_LINE_MESASGE( L"Move entities in view plane");
+        STATUS_LINE_MESASGE( "Move entities in view plane");
       }
       // entity mode, <Ctrl+RMB> pressed
       else if( bCtrl && !bLMB && bRMB && !bShift)
       {
-        STATUS_LINE_MESASGE( L"Move entities in floor plane");
+        STATUS_LINE_MESASGE( "Move entities in floor plane");
       }
       // entity mode, <Ctrl+LMB+RMB> pressed
       else if( bCtrl && bLMB && bRMB && !bShift)
       {
-        STATUS_LINE_MESASGE( L"Rotate entities");
+        STATUS_LINE_MESASGE( "Rotate entities");
       }
       // entity mode, nothing pressed
       else
       {
         if( bEditingProperties)
         {
-          STATUS_LINE_MESASGE( L"Use LMB to select entities. Try: Ctrl,Shift");
+          STATUS_LINE_MESASGE( "Use LMB to select entities. Try: Ctrl,Shift");
         }
         else
         {
-          STATUS_LINE_MESASGE( L"Use LMB to select entities. Try: Ctrl,Shift,Ctrl+Alt");
+          STATUS_LINE_MESASGE( "Use LMB to select entities. Try: Ctrl,Shift,Ctrl+Alt");
         }
       }
     }
@@ -6588,36 +6577,36 @@ BOOL CWorldEditorView::PreTranslateMessage(MSG* pMsg)
       // polygon mode, <Ctrl> pressed
       if( bCtrl && !bLMB && !bRMB && !bShift && !bAlt)
       {
-        STATUS_LINE_MESASGE( L"LMBx2 centers texture. RMBx2 selects similar by texture. Try: LMB,LMB+RMB");
+        STATUS_LINE_MESASGE( "LMBx2 centers texture. RMBx2 selects similar by texture. Try: LMB,LMB+RMB");
       }
       // polygon mode, <Shift> pressed
       else if( !bCtrl && !bLMB && !bRMB && bShift && !bAlt)
       {
-        STATUS_LINE_MESASGE( L"Toggle polygon using LMB or RMB. Add simillar with LMB dbl. click");
+        STATUS_LINE_MESASGE( "Toggle polygon using LMB or RMB. Add simillar with LMB dbl. click");
       }
       // polygon mode, <Ctrl+LMB> pressed
       else if( bCtrl && bLMB && !bRMB && !bShift && !bAlt)
       {
-        STATUS_LINE_MESASGE( L"Scroll polygon's mapping texture");
+        STATUS_LINE_MESASGE( "Scroll polygon's mapping texture");
       }
       // polygon mode, <Ctrl+LMB+RMB> pressed
       else if( bCtrl && bLMB && bRMB && !bShift && !bAlt)
       {
-        STATUS_LINE_MESASGE( L"Rotate polygon's mapping texture");
+        STATUS_LINE_MESASGE( "Rotate polygon's mapping texture");
       }
       else if( bCtrl && bAlt)
       {
-        STATUS_LINE_MESASGE( L"Zoom in texture 2x using LMB, zoom out texture 2x using RMB");
+        STATUS_LINE_MESASGE( "Zoom in texture 2x using LMB, zoom out texture 2x using RMB");
       }
       // polygon mode, <Ctrl+Shift> pressed
       else if( bCtrl && bShift)
       {
-        STATUS_LINE_MESASGE( L"Select polygons similar by texture in sector with LMBx2, similar by color with RMBx2");
+        STATUS_LINE_MESASGE( "Select polygons similar by texture in sector with LMBx2, similar by color with RMBx2");
       }
       // polygon mode, nothing pressed
       else if( !bCtrl && !bLMB && !bRMB && !bShift && !bAlt)
       {
-        STATUS_LINE_MESASGE( L"Select polygons using LMB or RMB, by color using LMBx2. Try: Alt,Ctrl,Shift,Ctrl+Alt");
+        STATUS_LINE_MESASGE( "Select polygons using LMB or RMB, by color using LMBx2. Try: Alt,Ctrl,Shift,Ctrl+Alt");
       }
     }
     // for sector mode
@@ -6626,12 +6615,12 @@ BOOL CWorldEditorView::PreTranslateMessage(MSG* pMsg)
       // sector mode, <Shift> pressed
       if( !bCtrl && !bLMB && !bRMB && bShift)
       {
-        STATUS_LINE_MESASGE( L"Add to selection or deselect sector using LMB or LMB dbl. click");
+        STATUS_LINE_MESASGE( "Add to selection or deselect sector using LMB or LMB dbl. click");
       }
       // sector mode, nothing pressed
       else
       {
-        STATUS_LINE_MESASGE( L"Select or deselect sector using LMB or LMB dbl. click. Try: Alt,Shift");
+        STATUS_LINE_MESASGE( "Select or deselect sector using LMB or LMB dbl. click. Try: Alt,Shift");
       }
     }
 
@@ -6666,7 +6655,7 @@ void CWorldEditorView::OnKeyO()
   }
 }
 
-void CWorldEditorView::OnUpdateKeyO(CCmdUI* pCmdUI) 
+void CWorldEditorView::OnUpdateKeyO(EdCmdUI* pCmdUI) 
 {
   CWorldEditorDoc* pDoc = GetDocument();
   if( pDoc->GetEditingMode()==TERRAIN_MODE)
@@ -6681,7 +6670,7 @@ void CWorldEditorView::OnUpdateKeyO(CCmdUI* pCmdUI)
 
 void CWorldEditorView::OnCloneCSG()
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   CWorldEditorDoc* pDoc = GetDocument();
   CDlgProgress dlgProgressDialog( pMainFrame);
 
@@ -6709,7 +6698,7 @@ void CWorldEditorView::OnCloneCSG()
     // get wanted count of clones
     ctClones = dlgAutoDeltaCSG.m_ctNumberOfClones;
     // write it to .ini file for the next time
-    theApp.WriteProfileInt(L"World editor", L"Number of CSG clones", ctClones);
+    theApp.WriteProfileInt("World editor", "Number of CSG clones", ctClones);
   }
   // set wait cursor
   CWaitCursor StartWaitCursor;
@@ -6719,7 +6708,7 @@ void CWorldEditorView::OnCloneCSG()
   {
     // create progress dialog
     dlgProgressDialog.Create( IDD_PROGRESS_DIALOG);
-    dlgProgressDialog.SetWindowText(L"Repeat CSG");
+    dlgProgressDialog.SetWindowText("Repeat CSG");
     // show progress window
     dlgProgressDialog.ShowWindow( SW_SHOW);
     // center window
@@ -6839,7 +6828,7 @@ void CWorldEditorView::OnCloneCSG()
   theApp.m_strCSGAndShadowStatistics.SaveVar(CTString("Temp\\Profile_CSGWizard.txt"));
 }
 
-void CWorldEditorView::OnUpdateCloneCsg(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateCloneCsg(EdCmdUI* pCmdUI)
 {
   CWorldEditorDoc* pDoc = GetDocument();
   // there can't be any kind of CSG going on if we want to clone last CSG operation
@@ -6919,7 +6908,7 @@ void CWorldEditorView::OnMeasureOn()
 	theApp.m_bCutModeOn = FALSE;
 }
 
-void CWorldEditorView::OnUpdateMeasureOn(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateMeasureOn(EdCmdUI* pCmdUI)
 {
   pCmdUI->SetCheck( theApp.m_bMeasureModeOn);
 }
@@ -6927,7 +6916,7 @@ void CWorldEditorView::OnUpdateMeasureOn(CCmdUI* pCmdUI)
 void CWorldEditorView::OnResetViewer()
 {
   CWorldEditorDoc* pDoc = GetDocument();
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
 	// set new target
   GetChildFrame()->m_mvViewer.SetTargetPlacement( FLOAT3D(0.0f, 0.0f, 0.0f));
   _fFlyModeSpeedMultiplier=theApp.m_Preferences.ap_fDefaultFlyModeSpeed;
@@ -7081,7 +7070,7 @@ void CWorldEditorView::OnFunction()
     // mark that selections have been changed
     pDoc->m_chSelections.MarkChanged();
     // obtain main frame ptr
-    CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+    CMainFrame *pMainFrame = theApp.m_pMainWnd;
     // and refresh property combo manualy calling on idle
     pMainFrame->m_PropertyComboBar.m_PropertyComboBox.OnIdle( 0);
     // update all views
@@ -7225,7 +7214,7 @@ void CWorldEditorView::OnCenterEntity()
   pDoc->UpdateAllViews( NULL);
 }
 
-void CWorldEditorView::OnUpdateCenterEntity(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateCenterEntity(EdCmdUI* pCmdUI)
 {
 	CWorldEditorDoc* pDoc = GetDocument();
   // if we are in entity mode and we have at least 1 entity selected
@@ -7294,7 +7283,7 @@ void CWorldEditorView::OnDropMarker(CPlacement3D plMarker)
   }
   catch (const char *strError)
   {
-    AfxMessageBox( CString(strError));
+    EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
     return;
   }
   // if first in chain entity exists, set spawned entity to be his target
@@ -7324,7 +7313,7 @@ void CWorldEditorView::OnDropMarker(CPlacement3D plMarker)
   pDoc->UpdateAllViews( NULL);
 }
 
-void CWorldEditorView::OnUpdateDropMarker(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateDropMarker(EdCmdUI* pCmdUI)
 {
 	CTFileName fnDropClass;
   CTString strTargetProperty;
@@ -7452,7 +7441,7 @@ void CWorldEditorView::OnTestConnectionsBack()
   pDoc->UpdateAllViews( NULL);
 }
 
-void CWorldEditorView::OnUpdateTestConnections(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateTestConnections(EdCmdUI* pCmdUI)
 {
 	CWorldEditorDoc* pDoc = GetDocument();
   BOOL bModeAndCount = (pDoc->GetEditingMode() == ENTITY_MODE) &&
@@ -7470,7 +7459,7 @@ void CWorldEditorView::OnUpdateTestConnections(CCmdUI* pCmdUI)
   pCmdUI->Enable( bEnableCommand);
 }
 
-void CWorldEditorView::OnUpdateTestConnectionsBack(CCmdUI* pCmdUI) 
+void CWorldEditorView::OnUpdateTestConnectionsBack(EdCmdUI* pCmdUI) 
 {
   // update same as it is forward
   OnUpdateTestConnections( pCmdUI);
@@ -7572,7 +7561,7 @@ void CWorldEditorView::OnAlignPrimitive()
   pDoc->UpdateAllViews( NULL);
 }
 
-void CWorldEditorView::OnUpdateAlignVolume(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateAlignVolume(EdCmdUI* pCmdUI)
 {
 	CWorldEditorDoc* pDoc = GetDocument();
   pCmdUI->Enable( pDoc->m_bBrowseEntitiesMode);
@@ -7612,7 +7601,7 @@ void CWorldEditorView::OnChooseColor()
   CustomColorPicker( rectToolBar.left + rectButton.left, rectToolBar.top + rectButton.bottom);
   */
 
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   POINT ptCursor;
   GetCursorPos( &ptCursor);
   if( ptCursor.y < 100)
@@ -7625,7 +7614,7 @@ void CWorldEditorView::OnChooseColor()
   }
 }
 
-void CWorldEditorView::OnUpdateChooseColor(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateChooseColor(EdCmdUI* pCmdUI)
 {
   // don't enable initially
   BOOL bEnable = FALSE;
@@ -7656,8 +7645,8 @@ void CWorldEditorView::SetAsCsgTarget(CEntity *pen)
       ( (pen->GetRenderType() == CEntity::RT_BRUSH) ||
         (pen->GetRenderType() == CEntity::RT_FIELDBRUSH)) )
   {
-    CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-    pMainFrame->m_CSGDesitnationCombo.SelectBrushEntity(pen);
+    CMainFrame *pMainFrame = theApp.m_pMainWnd;
+    pMainFrame->m_pCSGDesitnationCombo->SelectBrushEntity(pen);
   }
 }
 
@@ -7774,7 +7763,7 @@ void CWorldEditorView::OnLastPrimitive()
   }
 }
 
-void CWorldEditorView::OnUpdateLastPrimitive(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateLastPrimitive(EdCmdUI* pCmdUI)
 {
   pCmdUI->Enable( GetDocument()->m_pwoSecondLayer == NULL);
 }
@@ -7824,32 +7813,32 @@ void CWorldEditorView::OnTerrainPrimitive()
 }
 
 
-void CWorldEditorView::OnUpdateConusPrimitive(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateConusPrimitive(EdCmdUI* pCmdUI)
 {
   pCmdUI->Enable( GetDocument()->m_pwoSecondLayer == NULL);
 }
 
-void CWorldEditorView::OnUpdateSpherePrimitive(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateSpherePrimitive(EdCmdUI* pCmdUI)
 {
   pCmdUI->Enable( GetDocument()->m_pwoSecondLayer == NULL);
 }
 
-void CWorldEditorView::OnUpdateTerrainPrimitive(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateTerrainPrimitive(EdCmdUI* pCmdUI)
 {
   pCmdUI->Enable( GetDocument()->m_pwoSecondLayer == NULL);
 }
 
-void CWorldEditorView::OnUpdateTorusPrimitive(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateTorusPrimitive(EdCmdUI* pCmdUI)
 {
   pCmdUI->Enable( GetDocument()->m_pwoSecondLayer == NULL);
 }
 
-void CWorldEditorView::OnUpdateStaircasePrimitive(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateStaircasePrimitive(EdCmdUI* pCmdUI)
 {
   pCmdUI->Enable( GetDocument()->m_pwoSecondLayer == NULL);
 }
 
-void CWorldEditorView::OnUpdateMoveDown(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateMoveDown(EdCmdUI* pCmdUI)
 {
   CWorldEditorDoc* pDoc = GetDocument();
   pCmdUI->Enable( (pDoc->m_pwoSecondLayer != NULL) &&
@@ -7857,7 +7846,7 @@ void CWorldEditorView::OnUpdateMoveDown(CCmdUI* pCmdUI)
                   (theApp.m_vfpCurrent.vfp_ttTriangularisationType != TT_NONE) );
 }
 
-void CWorldEditorView::OnUpdateMoveUp(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateMoveUp(EdCmdUI* pCmdUI)
 {
   CWorldEditorDoc* pDoc = GetDocument();
   pCmdUI->Enable( (pDoc->m_pwoSecondLayer != NULL) &&
@@ -8067,7 +8056,7 @@ void CWorldEditorView::GetToolTipText( char *pToolTipText)
     pdecDLLClass = penEntity->GetClass()->ec_pdecDLLClass;
     pchrCursor += sprintf(pchrCursor, "Class: %-24.24s\n", pdecDLLClass->dec_strName);
     size_t ctLetters = strlen("Class: ")+strlen(pdecDLLClass->dec_strName);
-    memset(pchrCursor, '�', ctLetters);
+    memset(pchrCursor, 'ï¿½', ctLetters);
     pchrCursor+=ctLetters;
     *pchrCursor = '\n';
     pchrCursor++;
@@ -8163,7 +8152,7 @@ void CWorldEditorView::GetToolTipText( char *pToolTipText)
       "No of edges:", ctEdges,
       "No of vertices:", ctVertices,
       "No of planes:", ctPlanes);
-    pchrCursor += sprintf(pchrCursor, "%s\n", "������������������������������");
+    pchrCursor += sprintf(pchrCursor, "%s\n", "ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½");
 
     if( !bCountSelection)
     {
@@ -8182,7 +8171,7 @@ void CWorldEditorView::GetToolTipText( char *pToolTipText)
             pchrCursor += sprintf(pchrCursor, "%-24s %g m\n", strTmp, fMipSwitchDistance);
             iMip++;
           }
-          pchrCursor += sprintf(pchrCursor, "%s\n", "������������������������������");
+          pchrCursor += sprintf(pchrCursor, "%s\n", "ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½");
         }
       }
     }
@@ -8313,7 +8302,7 @@ else {\
         }
       }
     }
-    pchrCursor += sprintf(pchrCursor, "Primitive info:\n���������������\n%-24s %d\n%-24s %d\n%-24s %d\n%-24s %d",
+    pchrCursor += sprintf(pchrCursor, "Primitive info:\nï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½\n%-24s %d\n%-24s %d\n%-24s %d\n%-24s %d",
       "No of polygons:", ctPolygons,
       "No of edges:", ctEdges,
       "No of vertices:", ctVertices,
@@ -8771,7 +8760,7 @@ void CWorldEditorView::OnSelectAllSectors()
 void CWorldEditorView::CenterSelected(void)
 {
   CWorldEditorDoc *pDoc = GetDocument();
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   CPropertyID *ppidProperty = pMainFrame->m_PropertyComboBar.GetSelectedProperty();
   // bounding box of visible sectors
   FLOATaabbox3D boxBoundingBox;
@@ -8988,8 +8977,8 @@ void CWorldEditorView::OnAddRougherMipLevel(BOOL bClone)
 // get current brush mip of current csg target brush
 CBrushMip *CWorldEditorView::GetCurrentBrushMip(void)
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-  CEntity *penBrush = pMainFrame->m_CSGDesitnationCombo.GetSelectedBrushEntity();
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
+  CEntity *penBrush = pMainFrame->m_pCSGDesitnationCombo->GetSelectedBrushEntity();
   if (penBrush==NULL) {
     return NULL;
   }
@@ -9028,8 +9017,8 @@ void CWorldEditorView::OnDeleteMip()
 
 void CWorldEditorView::OnPreviousMipBrush()
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-  CEntity *penBrush = pMainFrame->m_CSGDesitnationCombo.GetSelectedBrushEntity();
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
+  CEntity *penBrush = pMainFrame->m_pCSGDesitnationCombo->GetSelectedBrushEntity();
 
   if (penBrush == NULL) return;
 
@@ -9086,27 +9075,27 @@ void CWorldEditorView::OnNextMipBrush()
   SetEditingDataPaneInfo( TRUE);
 }
 
-void CWorldEditorView::OnUpdateCloneToMorePreciseMip(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateCloneToMorePreciseMip(EdCmdUI* pCmdUI)
 {
   pCmdUI->Enable( GetCurrentBrushMip()!=NULL && !GetChildFrame()->m_bAutoMipBrushingOn);
 }
 
-void CWorldEditorView::OnUpdateCloneToRougherMipLevel(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateCloneToRougherMipLevel(EdCmdUI* pCmdUI)
 {
   pCmdUI->Enable( GetCurrentBrushMip()!=NULL && !GetChildFrame()->m_bAutoMipBrushingOn);
 }
 
-void CWorldEditorView::OnUpdateCreateEmptyMorePreciseMip(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateCreateEmptyMorePreciseMip(EdCmdUI* pCmdUI)
 {
   pCmdUI->Enable( GetCurrentBrushMip()!=NULL && !GetChildFrame()->m_bAutoMipBrushingOn);
 }
 
-void CWorldEditorView::OnUpdateCreateEmptyRougherMip(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateCreateEmptyRougherMip(EdCmdUI* pCmdUI)
 {
   pCmdUI->Enable( GetCurrentBrushMip()!=NULL && !GetChildFrame()->m_bAutoMipBrushingOn);
 }
 
-void CWorldEditorView::OnUpdateDeleteMip(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateDeleteMip(EdCmdUI* pCmdUI)
 {
   CBrushMip *pbm = GetCurrentBrushMip();
   pCmdUI->Enable(
@@ -9115,7 +9104,7 @@ void CWorldEditorView::OnUpdateDeleteMip(CCmdUI* pCmdUI)
     !GetChildFrame()->m_bAutoMipBrushingOn);
 }
 
-void CWorldEditorView::OnUpdatePreviousMipBrush(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdatePreviousMipBrush(EdCmdUI* pCmdUI)
 {
   CBrushMip *pbm = GetCurrentBrushMip();
   pCmdUI->Enable(
@@ -9124,7 +9113,7 @@ void CWorldEditorView::OnUpdatePreviousMipBrush(CCmdUI* pCmdUI)
     !GetChildFrame()->m_bAutoMipBrushingOn);
 }
 
-void CWorldEditorView::OnUpdateNextMipBrush(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateNextMipBrush(EdCmdUI* pCmdUI)
 {
   CBrushMip *pbm = GetCurrentBrushMip();
   pCmdUI->Enable(
@@ -9204,7 +9193,7 @@ void CWorldEditorView::OnEditPasteAlternative()
   }
 }
 
-void CWorldEditorView::OnUpdateEditPasteAlternative(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateEditPasteAlternative(EdCmdUI* pCmdUI)
 {
 }
 
@@ -9485,7 +9474,7 @@ void CWorldEditorView::PasteTexture( CBrushPolygon *pbpoPolygon)
   }
   catch (const char *strError)
   {
-    AfxMessageBox( CString(strError));
+    EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
     return;
   }
   pDoc->UpdateAllViews( NULL);
@@ -9685,7 +9674,7 @@ void CWorldEditorView::OnKeyBackslash()
   }
   else
   {
-    CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+    CMainFrame *pMainFrame = theApp.m_pMainWnd;
     if( pDoc->m_selEntitySelection.Count() == 1)
     {
       pDoc->m_selEntitySelection.Lock();
@@ -9789,7 +9778,7 @@ void CWorldEditorView::OnSavePicturesForEnvironment()
   pdp->GrabScreen(II);\
   try { II.SaveTGA_t( fnBase+ext); } \
   catch (const char *strError)\
-  { AfxMessageBox(CString(strError)); }
+  { EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR); }
 
       GRAB_BCG( "N.tga", ANGLE3D( 0, 0, 0));
       GRAB_BCG( "W.tga", ANGLE3D( 90.0f, 0, 0));
@@ -9811,7 +9800,7 @@ void CWorldEditorView::OnSavePicturesForEnvironment()
   }
 }
 
-void CWorldEditorView::OnUpdateSavePicturesForEnvironment(CCmdUI* pCmdUI)
+void CWorldEditorView::OnUpdateSavePicturesForEnvironment(EdCmdUI* pCmdUI)
 {
   CWorldEditorDoc* pDoc = GetDocument();
   pCmdUI->Enable( pDoc->m_selEntitySelection.Count() == 1);
@@ -9932,7 +9921,7 @@ void CWorldEditorView::OnFallDown()
   pDoc->SetModifiedFlag( TRUE);
 }
 
-void CWorldEditorView::OnUpdatePrevious(CCmdUI* pCmdUI) 
+void CWorldEditorView::OnUpdatePrevious(EdCmdUI* pCmdUI) 
 {
   CWorldEditorDoc *pDoc = GetDocument();
   BOOL bShift = (GetKeyState( VK_SHIFT)&0x8000) != 0;
@@ -9959,7 +9948,7 @@ void CWorldEditorView::OnUpdatePrevious(CCmdUI* pCmdUI)
   }
 }
 
-void CWorldEditorView::OnUpdateNext(CCmdUI* pCmdUI) 
+void CWorldEditorView::OnUpdateNext(EdCmdUI* pCmdUI) 
 {
   CWorldEditorDoc *pDoc = GetDocument();
   BOOL bShift = (GetKeyState( VK_SHIFT)&0x8000) != 0;
@@ -9989,7 +9978,7 @@ void CWorldEditorView::OnUpdateNext(CCmdUI* pCmdUI)
 void CWorldEditorView::OnPrevious() 
 {
   CWorldEditorDoc *pDoc = GetDocument();
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   CPropertyComboBar &dlgProperty = pMainFrame->m_PropertyComboBar;
 
   BOOL bShift = (GetKeyState( VK_SHIFT)&0x8000) != 0;
@@ -10048,7 +10037,7 @@ void CWorldEditorView::OnPrevious()
 void CWorldEditorView::OnNext() 
 {
   CWorldEditorDoc *pDoc = GetDocument();
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   CPropertyComboBar &dlgProperty = pMainFrame->m_PropertyComboBar;
   BOOL bShift = (GetKeyState( VK_SHIFT)&0x8000) != 0;
   BOOL bCtrl = (GetKeyState( VK_CONTROL)&0x8000) != 0;
@@ -10124,7 +10113,7 @@ void CWorldEditorView::OnPreviousPolygon(void)
   }
   AllignPolygon( pDoc->m_pbpoLastCentered);
 
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   CTString strMessage;
   strMessage.PrintF("Polygon %d/%d", iSelectedPolygon, pDoc->m_selPolygonSelection.Count());
   pMainFrame->SetStatusBarMessage( strMessage, STATUS_LINE_PANE, 2);  
@@ -10153,7 +10142,7 @@ void CWorldEditorView::OnNextPolygon(void)
   }
   AllignPolygon( pDoc->m_pbpoLastCentered);
 
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   CTString strMessage;
   strMessage.PrintF("Polygon %d/%d", iSelectedPolygon, pDoc->m_selPolygonSelection.Count());
   pMainFrame->SetStatusBarMessage( strMessage, STATUS_LINE_PANE, 2);  
@@ -10197,7 +10186,7 @@ void CWorldEditorView::OnRemoveUnusedTextures()
   catch (const char *err_str)
   {
     // report error
-    AfxMessageBox( CString(err_str));
+    EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
     return;
   }
 }
@@ -10565,7 +10554,7 @@ void CWorldEditorView::SelectWhoTargets( CDynamicContainer<CEntity> &dcTargetedE
   // if only one entity targets
   if( pDoc->m_selEntitySelection.Count() == 1)
   {
-    CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+    CMainFrame *pMainFrame = theApp.m_pMainWnd;
     pMainFrame->m_PropertyComboBar.SelectProperty( pepSelected);
   }
 
@@ -11202,7 +11191,7 @@ void CWorldEditorView::OnExportDisplaceMap()
     fMaxX, fMaxY, fMaxZ, 
     fDeltaX, fDeltaZ);
 
-  CTFileName fnDocName = CTString(CStringA(pDoc->GetPathName()));
+  CTFileName fnDocName = pDoc->GetPathName();
   CTFileName fnDirectory = fnDocName.FileDir();
   CTFileName fnDefaultSelected = fnDocName.FileName()+CTString("DisplaceMap.tga");
 
@@ -11212,7 +11201,7 @@ void CWorldEditorView::OnExportDisplaceMap()
   }
   catch (const char *str_err)
   {
-    AfxMessageBox( CString(str_err));
+    EdMessageBox(EdWx(str_err), wxOK|wxICON_ERROR);
     return;
   }
 
@@ -11299,7 +11288,7 @@ void CWorldEditorView::OnExportDisplaceMap()
   } // if failed
   catch (const char *strError) {
     // report error
-    AfxMessageBox(CString(strError));
+    EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
   }
 }
 
@@ -11321,7 +11310,7 @@ void CWorldEditorView::OnCutMode()
 	theApp.m_bMeasureModeOn = FALSE;
 }
 
-void CWorldEditorView::OnUpdateCutMode(CCmdUI* pCmdUI) 
+void CWorldEditorView::OnUpdateCutMode(EdCmdUI* pCmdUI) 
 {
 	CWorldEditorDoc* pDoc = GetDocument();
 
@@ -11414,7 +11403,7 @@ BOOL CWorldEditorView::IsCutEnabled(CTString &strError)
   return TRUE;
 }
 
-void CWorldEditorView::OnUpdateSelectClones(CCmdUI* pCmdUI) 
+void CWorldEditorView::OnUpdateSelectClones(EdCmdUI* pCmdUI) 
 {
 	CWorldEditorDoc* pDoc = GetDocument();
   // allow clone selecting only if we have only one entity selected
@@ -11790,7 +11779,7 @@ void CWorldEditorView::PumpWindowsMessagesInFreeMode(BOOL &bRunning, FLOAT &fSpe
     if(msg.message==_uiMessengerMsg)
     {
       // if one application allready started
-      HWND hwndMessenger = ::FindWindow(NULL, L"Croteam Messenger");
+      HWND hwndMessenger = ::FindWindow(NULL, "Croteam Messenger");
       if(hwndMessenger != NULL)
       {
         // force messenger to popup
@@ -12005,12 +11994,12 @@ void CWorldEditorView::OnReTriple()
 
 void CWorldEditorView::OnClearAllTargets(void) 
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
 	CWorldEditorDoc* pDoc = GetDocument();
 
   if( m_bEntityHitedOnContext && m_penEntityHitOnContext != NULL)
   {
-    if( ::MessageBoxA( pMainFrame->m_hWnd, "Are you sure that you want to clear all targets?",
+    if( EdMessageBoxA( "Are you sure that you want to clear all targets?",
       "Warning !", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2|
       MB_SYSTEMMODAL | MB_TOPMOST) != IDYES)
     {
@@ -12041,7 +12030,7 @@ void CWorldEditorView::OnSelectCsgTarget()
   }
 }
 
-void CWorldEditorView::OnUpdateSelectCsgTarget(CCmdUI* pCmdUI) 
+void CWorldEditorView::OnUpdateSelectCsgTarget(EdCmdUI* pCmdUI) 
 {
 	CWorldEditorDoc* pDoc = GetDocument();
   CBrushMip *pbmCurrentMip = GetCurrentBrushMip();
@@ -12049,7 +12038,7 @@ void CWorldEditorView::OnUpdateSelectCsgTarget(CCmdUI* pCmdUI)
 }
 
 
-void CWorldEditorView::OnUpdateReTriple(CCmdUI* pCmdUI) 
+void CWorldEditorView::OnUpdateReTriple(EdCmdUI* pCmdUI) 
 {
   BOOL bEnableRetripling = FALSE;
 	CWorldEditorDoc* pDoc = GetDocument();
@@ -12264,7 +12253,7 @@ void CWorldEditorView::OnTriangularizeSelection()
   pDoc->UpdateAllViews( NULL);
 }
 
-void CWorldEditorView::OnUpdateTriangularizeSelection(CCmdUI* pCmdUI) 
+void CWorldEditorView::OnUpdateTriangularizeSelection(EdCmdUI* pCmdUI) 
 {
   CWorldEditorDoc* pDoc = GetDocument();
   pCmdUI->Enable(pDoc->m_selPolygonSelection.Count()!=0);
@@ -12407,7 +12396,7 @@ void CWorldEditorView::OnTargetTree()
   ShowLinkTree(NULL);
 }
 
-void CWorldEditorView::OnUpdateTargetTree(CCmdUI* pCmdUI) 
+void CWorldEditorView::OnUpdateTargetTree(EdCmdUI* pCmdUI) 
 {
 	CWorldEditorDoc* pDoc = GetDocument();
   pCmdUI->Enable(pDoc->m_selEntitySelection.Count() != 0);
@@ -12812,7 +12801,7 @@ BOOL CWorldEditorView::SaveAutoTexture(FLOATaabbox3D boxBrush, CTFileName &fnTex
     } // if failed
     catch (const char *strError) {
       // report error
-      AfxMessageBox(CString(strError));
+      EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
     }
   }
   return TRUE;
@@ -13017,7 +13006,7 @@ void CWorldEditorView::OnAutotexturizeMips()
   pDoc->SetModifiedFlag();
 }
 
-void CWorldEditorView::OnUpdateAutotexturizeMips(CCmdUI* pCmdUI) 
+void CWorldEditorView::OnUpdateAutotexturizeMips(EdCmdUI* pCmdUI) 
 {
 	CWorldEditorDoc* pDoc = GetDocument();
   pCmdUI->Enable(pDoc->m_selEntitySelection.Count()!=0);
@@ -13523,12 +13512,12 @@ void CWorldEditorView::OnTeSmooth()
 
 void CWorldEditorView::OnEditTerrainPrefs() 
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   CDlgTEOperationSettings dlg(pMainFrame);
   dlg.DoModal();
 }
 
-void CWorldEditorView::OnUpdateEditTerrainPrefs(CCmdUI* pCmdUI) 
+void CWorldEditorView::OnUpdateEditTerrainPrefs(EdCmdUI* pCmdUI) 
 {
   CWorldEditorDoc* pDoc = GetDocument();
   pCmdUI->Enable( pDoc->GetEditingMode()==TERRAIN_MODE);
@@ -13549,7 +13538,7 @@ void CWorldEditorView::OnKeyCtrlShiftG()
   }
 }
 
-void CWorldEditorView::OnUpdateKeyCtrlShiftG(CCmdUI* pCmdUI) 
+void CWorldEditorView::OnUpdateKeyCtrlShiftG(EdCmdUI* pCmdUI) 
 {
   CWorldEditorDoc* pDoc = GetDocument();
   if(pDoc->GetEditingMode()==TERRAIN_MODE)
@@ -13575,7 +13564,7 @@ void CWorldEditorView::OnTerrainLayerOptions()
   }
 }
 
-void CWorldEditorView::OnUpdateTerrainLayerOptions(CCmdUI* pCmdUI) 
+void CWorldEditorView::OnUpdateTerrainLayerOptions(EdCmdUI* pCmdUI) 
 {
   CWorldEditorDoc* pDoc = GetDocument();
   pCmdUI->Enable( pDoc->GetEditingMode()==TERRAIN_MODE);

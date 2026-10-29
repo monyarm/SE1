@@ -22,7 +22,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // CCSGDesitnationCombo window
 class CWorldEditorDoc;
 
-class CCSGDesitnationCombo : public CComboBox
+class CCSGDesitnationCombo : public CEdMfcCtrl
 {
 // Construction
 public:
@@ -44,8 +44,6 @@ public:
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CCSGDesitnationCombo)
-	//}}AFX_VIRTUAL
 
 // Implementation
 public:
@@ -53,12 +51,10 @@ public:
 
 	// Generated message map functions
 protected:
-	//{{AFX_MSG(CCSGDesitnationCombo)
-	afx_msg void OnSelchange();
-	afx_msg void OnDropdown();
-	//}}AFX_MSG
+	void OnSelchange();
+	void OnDropdown();
 
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////

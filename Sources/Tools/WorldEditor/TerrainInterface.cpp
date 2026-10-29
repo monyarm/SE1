@@ -16,17 +16,11 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // TerrainInterface.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include "TerrainInterface.h"
 #include <Engine/Templates/Stock_CTextureData.h>
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 #define RENDERED_BRUSH_SIZE_IN_METERS 32.0f
 #define CHANGE_ANGLE_SENSITIVITY (1.0f/1.0f)
@@ -381,20 +375,18 @@ CTerrainInterface::~CTerrainInterface()
 }
 
 
-BEGIN_MESSAGE_MAP(CTerrainInterface, CWnd)
-	//{{AFX_MSG_MAP(CTerrainInterface)
-	ON_WM_PAINT()
-	ON_WM_DESTROY()
-	ON_WM_LBUTTONDOWN()
-	ON_WM_MOUSEMOVE()
-	ON_WM_LBUTTONUP()
-	ON_WM_RBUTTONDOWN()
-	ON_WM_RBUTTONUP()
-	ON_WM_LBUTTONDBLCLK()
-	ON_WM_DROPFILES()
-	ON_WM_CREATE()
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CTerrainInterface)
+	// ED_WM ON_WM_PAINT()
+	// ED_WM ON_WM_DESTROY()
+	// ED_WM ON_WM_LBUTTONDOWN()
+	// ED_WM ON_WM_MOUSEMOVE()
+	// ED_WM ON_WM_LBUTTONUP()
+	// ED_WM ON_WM_RBUTTONDOWN()
+	// ED_WM ON_WM_RBUTTONUP()
+	// ED_WM ON_WM_LBUTTONDBLCLK()
+	// ED_WM ON_WM_DROPFILES()
+	// ED_WM ON_WM_CREATE()
+ED_END_COMMANDS()
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -834,7 +826,7 @@ void SetAsActiveLayer(CTIButton *ptib, CPoint pt, CDrawPort *pdp)
 
 void ApplyLayerCommand(INDEX iSelectedItem)
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   CTerrain *ptrTerrain=GetTerrain();
   if( ptrTerrain==NULL) return;
   CTerrainLayer *ptlLayer=GetLayer();
@@ -847,7 +839,7 @@ void ApplyLayerCommand(INDEX iSelectedItem)
     {
       if(ptrTerrain->tr_atlLayers.Count()>1)
       {
-        if( ::MessageBoxA( pMainFrame->m_hWnd, "Are you sure that you want to delete this layer?",
+        if( EdMessageBoxA( "Are you sure that you want to delete this layer?",
           "Warning !", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON1| MB_SYSTEMMODAL | MB_TOPMOST) == IDYES)
         {
           ptrTerrain->RemoveLayer(iLayer);
@@ -1053,7 +1045,7 @@ void DisplayLayerMask(INDEX iLayer)
 
 void ApplyLayerMaskCommand(INDEX iSelectedItem)
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   CTerrain *ptrTerrain=GetTerrain();
   if( ptrTerrain==NULL) return;
   CTerrainLayer *ptlLayer=GetLayer();
@@ -1064,7 +1056,7 @@ void ApplyLayerMaskCommand(INDEX iSelectedItem)
     {
     case 0: // "Fill mask"
     {
-      if( ::MessageBoxA( pMainFrame->m_hWnd, "Are you sure that you want to fill this layer's mask?",
+      if( EdMessageBoxA( "Are you sure that you want to fill this layer's mask?",
         "Warning !", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON1| MB_SYSTEMMODAL | MB_TOPMOST) == IDYES)
       {
         EditTerrain(NULL, FLOAT3D(0,0,0), 1.0f, TE_FILL_LAYER_MASK);
@@ -1073,7 +1065,7 @@ void ApplyLayerMaskCommand(INDEX iSelectedItem)
     }
     case 1: // "Clear mask"
     {
-      if( ::MessageBoxA( pMainFrame->m_hWnd, "Are you sure that you want to clear this layer's mask?",
+      if( EdMessageBoxA( "Are you sure that you want to clear this layer's mask?",
         "Warning !", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON1| MB_SYSTEMMODAL | MB_TOPMOST) == IDYES)
       {
         EditTerrain(NULL, FLOAT3D(0,0,0), 1.0f, TE_CLEAR_LAYER_MASK);
@@ -1095,7 +1087,7 @@ void ApplyLayerMaskCommand(INDEX iSelectedItem)
       }
       catch (const char *strError)
       {
-        AfxMessageBox( CString(strError));
+        EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
       }
       break;
     }
@@ -1113,7 +1105,7 @@ void ApplyLayerMaskCommand(INDEX iSelectedItem)
       }
       catch (const char *strError)
       {
-        AfxMessageBox( CString(strError));
+        EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
       }
       break;
     }
@@ -1137,7 +1129,7 @@ void PickLayerColor(CTIButton *ptib, CPoint pt, CDrawPort *pdp)
   CTerrainLayer *ptlLayer=GetLayer(iLayer);
   if(ptlLayer==NULL) return;
 
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   COLORREF colMfc=CLRF_CLR( ptlLayer->tl_colMultiply);
   if( MyChooseColor( colMfc, *pMainFrame))
   {
@@ -1151,7 +1143,7 @@ void NumericAlpha(CTIButton *ptib, CPoint pt, CDrawPort *pdp)
   CTerrainLayer *ptlLayer=GetLayer(iLayer);
   if(ptlLayer==NULL) return;
 
-  CDlgNumericAlpha dlgNumericAlpha( ptlLayer->tl_colMultiply&0xFF);
+  CEdDlgNumericAlpha dlgNumericAlpha( ptlLayer->tl_colMultiply&0xFF);
   if( dlgNumericAlpha.DoModal() == IDOK)
   {
     ptlLayer->tl_colMultiply&=0xFFFFFF00;
@@ -1174,7 +1166,7 @@ void InvokeLayerOptions(CTIButton *ptib, CPoint pt, CDrawPort *pdp)
 void PickSelectedLayerBcgColor(CTIButton *ptib, CPoint pt, CDrawPort *pdp)
 {
   PointToScreenSpace(pt, pdp);
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   pMainFrame->CustomColorPicker( pt.x-50, pt.y);
 
   COLORREF TmpColor = CLRF_CLR( _colSelectedLayerBcg);
@@ -1285,7 +1277,7 @@ void OnDropIntoLayerTexture(CTIButton *ptib, CPoint pt, CDrawPort *pdp, CTFileNa
   // if it is not texture, report error
   if( fnDropped.FileExt() != ".tex" )
   {
-    AfxMessageBox( L"You can only drop textures here.");
+    EdMessageBox("You can only drop textures here.");
     return;
   }
   
@@ -1919,7 +1911,7 @@ void ApplyImportExport(INDEX iOperation)
   }
   catch (const char *strError)
   {
-    AfxMessageBox( CString(strError));
+    EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
   }
 }
 
@@ -1970,15 +1962,15 @@ void InvokeTerrainBrushPalette( PIX pixX, PIX pixY)
     // instantiate new choose color palette window
     _pBrushPalette = new CBrushPaletteWnd;
     // create window
-    CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+    CMainFrame *pMainFrame = theApp.m_pMainWnd;
     BOOL bResult = _pBrushPalette->CreateEx( WS_EX_TOOLWINDOW,
-      NULL, L"Brush palette", WS_CHILD|WS_POPUP|WS_VISIBLE,
+      NULL, "Brush palette", WS_CHILD|WS_POPUP|WS_VISIBLE,
       rectWindow.left, rectWindow.top, rectWindow.Width(), rectWindow.Height(),
       pMainFrame->m_hWnd, NULL, NULL);
     _pBrushPalette->SetFocus();
     if( !bResult)
     {
-      AfxMessageBox( L"Error: Failed to create brush palette");
+      EdMessageBox("Error: Failed to create brush palette");
       return;
     }
     // initialize canvas for active texture button
@@ -2308,7 +2300,7 @@ void CTerrainInterface::OnDropFiles(HDROP hDropInfo)
   
   if( iNoOfFiles != 1)
   {
-    AfxMessageBox( L"You can drop only one file at a time.");
+    EdMessageBox("You can drop only one file at a time.");
     return;
   }
 

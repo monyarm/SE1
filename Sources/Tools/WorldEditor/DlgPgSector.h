@@ -25,10 +25,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgSector dialog
 
-class CDlgPgSector : public CPropertyPage
+class CDlgPgSector : public CEdPropertyPage
 {  
-	DECLARE_DYNCREATE(CDlgPgSector)
-
 // Construction
 public:
 	CDlgPgSector();
@@ -40,8 +38,6 @@ public:
   CUpdateableRT m_udSectorsData;
 
 // Dialog Data
-	//{{AFX_DATA(CDlgPgSector)
-	enum { IDD = IDD_PG_SECTOR };
 	CCtrlEditFlags	m_ctrlClassificationFlags;
 	CCtrlEditFlags	m_ctrlVisibilityFlags;
 	CComboBox	m_comboEnvironmentType;
@@ -53,41 +49,34 @@ public:
 	int		m_iBrowseModeRadio;
 	CString	m_strSectorName;
 	int		m_radioInclude;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generate virtual function overrides
-	//{{AFX_VIRTUAL(CDlgPgSector)
 	public:
 	virtual BOOL PreTranslateMessage(MSG* pMsg);
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 	// Generated message map functions
-	//{{AFX_MSG(CDlgPgSector)
-	afx_msg void OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar);
-	afx_msg void OnDropdownContentTypeCombo();
-	afx_msg void OnSelchangeContentTypeCombo();
-	afx_msg void OnSelchangeForceFieldCombo();
-	afx_msg void OnDropdownForceFieldCombo();
-	afx_msg void OnDropdownFogCombo();
-	afx_msg void OnSelchangeFogCombo();
-	afx_msg void OnDropdownHazeCombo();
-	afx_msg void OnSelchangeHazeCombo();
-	afx_msg void OnDropdownStaticEnvironmentType();
-	afx_msg void OnSelchangeStaticEnvironmentType();
-	afx_msg void OnSectorInclude();
-	afx_msg void OnSectorExclude();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar);
+	void OnDropdownContentTypeCombo();
+	void OnSelchangeContentTypeCombo();
+	void OnSelchangeForceFieldCombo();
+	void OnDropdownForceFieldCombo();
+	void OnDropdownFogCombo();
+	void OnSelchangeFogCombo();
+	void OnDropdownHazeCombo();
+	void OnSelchangeHazeCombo();
+	void OnDropdownStaticEnvironmentType();
+	void OnSelchangeStaticEnvironmentType();
+	void OnSectorInclude();
+	void OnSectorExclude();
+	ED_DECLARE_COMMANDS()
 
 };
-
-//{{AFX_INSERT_LOCATION}}
 // Microsoft Developer Studio will insert additional declarations immediately before the previous line.
 
 #endif // !defined(AFX_DLGPGSECTOR_H__92165BC6_C826_11D1_8244_000000000000__INCLUDED_)

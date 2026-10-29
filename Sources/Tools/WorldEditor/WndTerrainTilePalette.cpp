@@ -16,16 +16,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // WndTerrainTilePalette.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include "WndTerrainTilePalette.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 #define PIX_TILE_WIDTH 64
 #define PIX_TILE_HEIGHT 64
@@ -58,15 +52,13 @@ CWndTerrainTilePalette::~CWndTerrainTilePalette()
 }
 
 
-BEGIN_MESSAGE_MAP(CWndTerrainTilePalette, CWnd)
-	//{{AFX_MSG_MAP(CWndTerrainTilePalette)
-	ON_WM_PAINT()
-	ON_WM_KILLFOCUS()
-	ON_WM_LBUTTONDOWN()
-	ON_WM_TIMER()
-	ON_WM_LBUTTONUP()
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CWndTerrainTilePalette)
+	// ED_WM ON_WM_PAINT()
+	// ED_WM ON_WM_KILLFOCUS()
+	// ED_WM ON_WM_LBUTTONDOWN()
+	// ED_WM ON_WM_TIMER()
+	// ED_WM ON_WM_LBUTTONUP()
+ED_END_COMMANDS()
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -274,14 +266,14 @@ BOOL CWndTerrainTilePalette::Initialize(PIX pixX, PIX pixY, CTextureData *ptd, B
   else
   {
     // create window
-    CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+    CMainFrame *pMainFrame = theApp.m_pMainWnd;
     BOOL bResult = CreateEx( WS_EX_TOOLWINDOW,
-      NULL, L"Terrain tile palette", WS_CHILD|WS_POPUP|WS_VISIBLE,
+      NULL, "Terrain tile palette", WS_CHILD|WS_POPUP|WS_VISIBLE,
       rectWindow.left, rectWindow.top, rectWindow.Width(), rectWindow.Height(),
       pMainFrame->m_hWnd, NULL, NULL);
     if( !bResult)
     {
-      AfxMessageBox( L"Error: Failed to create terrain tile palette window!");
+      EdMessageBox("Error: Failed to create terrain tile palette window!");
       return FALSE;
     }
     _pGfx->CreateWindowCanvas( m_hWnd, &m_pViewPort, &m_pDrawPort);
@@ -291,7 +283,7 @@ BOOL CWndTerrainTilePalette::Initialize(PIX pixX, PIX pixY, CTextureData *ptd, B
 
 void CWndTerrainTilePalette::OnKillFocus(CWnd* pNewWnd) 
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   if(pNewWnd!=pMainFrame->m_pwndToolTip && pNewWnd!=this)
   {
     DestroyWindow();

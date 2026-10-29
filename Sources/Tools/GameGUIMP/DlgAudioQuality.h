@@ -21,34 +21,27 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgAudioQuality dialog
 
-class CDlgAudioQuality : public CDialog
+class CDlgAudioQuality : public CEdDialog
 {
 // Construction
 public:
 	CDlgAudioQuality(CWnd* pParent = NULL);   // standard constructor
 
 // Dialog Data
-	//{{AFX_DATA(CDlgAudioQuality)
-	enum { IDD = IDD_AUDIO_QUALITY };
 	int		m_iAudioQualityRadio;
 	BOOL	m_bUseDirectSound3D;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CDlgAudioQuality)
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 
 	// Generated message map functions
-	//{{AFX_MSG(CDlgAudioQuality)
 		// NOTE: the ClassWizard will add member functions here
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
 #endif // DLGAUDIOQUALITY_H

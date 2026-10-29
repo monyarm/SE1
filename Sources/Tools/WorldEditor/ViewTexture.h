@@ -25,26 +25,21 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CViewTexture window
 
-class CViewTexture : public CWnd
+class CViewTexture : public CEdMfcCanvas
 {
 // Construction
 public:
-	CViewTexture();
+	CViewTexture(wxWindow *pwndParent);
 // Attributes
 public:
   CTString m_strTexture;
-  COleDataSource m_DataSource;
 
-  CViewPort *m_pViewPort;
-  CDrawPort *m_pDrawPort;
  
 // Operations
 public:
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CViewTexture)
-	//}}AFX_VIRTUAL
 
 // Implementation
 public:
@@ -52,20 +47,16 @@ public:
 
 	// Generated message map functions
 protected:
-	//{{AFX_MSG(CViewTexture)
-	afx_msg void OnPaint();
-	afx_msg void OnLButtonDown(UINT nFlags, CPoint point);
-	afx_msg void OnLButtonDblClk(UINT nFlags, CPoint point);
-	afx_msg void OnContextMenu(CWnd* pWnd, CPoint point);
-	afx_msg void OnRecreateTexture();
-	afx_msg void OnDestroy();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnPaint() override;
+	void OnLButtonDown(UINT nFlags, CPoint point);
+	void OnLButtonDblClk(UINT nFlags, CPoint point);
+	void OnContextMenu(CWnd* pWnd, CPoint point);
+	void OnRecreateTexture();
+	void OnDestroy();
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////
-
-//{{AFX_INSERT_LOCATION}}
 // Microsoft Visual C++ will insert additional declarations immediately before the previous line.
 
 #endif // !defined(AFX_VIEWTEXTURE_H__00278257_91BC_11D2_8478_004095812ACC__INCLUDED_)

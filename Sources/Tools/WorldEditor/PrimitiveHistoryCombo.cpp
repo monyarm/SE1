@@ -16,16 +16,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // PrimitiveHistoryCombo.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include "PrimitiveHistoryCombo.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CPrimitiveHistoryCombo
@@ -39,11 +33,8 @@ CPrimitiveHistoryCombo::~CPrimitiveHistoryCombo()
 }
 
 
-BEGIN_MESSAGE_MAP(CPrimitiveHistoryCombo, CComboBox)
-	//{{AFX_MSG_MAP(CPrimitiveHistoryCombo)
-		// NOTE - the ClassWizard will add and remove mapping macros here.
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CPrimitiveHistoryCombo)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CPrimitiveHistoryCombo message handlers

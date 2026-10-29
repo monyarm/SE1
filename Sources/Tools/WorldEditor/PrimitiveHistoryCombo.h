@@ -25,7 +25,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CPrimitiveHistoryCombo window
 
-class CPrimitiveHistoryCombo : public CComboBox
+class CPrimitiveHistoryCombo : public CEdMfcCtrl
 {  
 // Construction
 public:
@@ -39,11 +39,7 @@ public:
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CPrimitiveHistoryCombo)
 	public:
-	virtual void DrawItem(LPDRAWITEMSTRUCT lpDrawItemStruct);
-	virtual void MeasureItem(LPMEASUREITEMSTRUCT lpMeasureItemStruct);
-	//}}AFX_VIRTUAL
 
 // Implementation
 public:
@@ -51,16 +47,11 @@ public:
 
 	// Generated message map functions
 protected:
-	//{{AFX_MSG(CPrimitiveHistoryCombo)
-		// NOTE - the ClassWizard will add and remove member functions here.
-	//}}AFX_MSG
 
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////
-
-//{{AFX_INSERT_LOCATION}}
 // Microsoft Visual C++ will insert additional declarations immediately before the previous line.
 
 #endif // !defined(AFX_PRIMITIVEHISTORYCOMBO_H__6365B946_B440_11D2_84C0_004095812ACC__INCLUDED_)

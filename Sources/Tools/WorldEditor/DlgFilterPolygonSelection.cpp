@@ -16,16 +16,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgFilterPolygonSelection.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include "DlgFilterPolygonSelection.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgFilterPolygonSelection dialog
@@ -41,9 +35,8 @@ static char THIS_FILE[] = __FILE__;
   if(((CButton *)GetDlgItem(ctrl))->GetCheck()==1) varvalue|=flag;}
 
 CDlgFilterPolygonSelection::CDlgFilterPolygonSelection(CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgFilterPolygonSelection::IDD, pParent)
+	: CEdDialog("IDD_FILTER_POLYGON_SELECTION", pParent)
 {
-	//{{AFX_DATA_INIT(CDlgFilterPolygonSelection)
 	m_fMinH = 0.0f;
 	m_fMinP = 0.0f;
 	m_fMaxH = 0.0f;
@@ -54,7 +47,6 @@ CDlgFilterPolygonSelection::CDlgFilterPolygonSelection(CWnd* pParent /*=NULL*/)
 	m_fMaxX = 0.0f;
 	m_fMaxY = 0.0f;
 	m_fMaxZ = 0.0f;
-	//}}AFX_DATA_INIT
 
   m_fMinH =-100000.0f;
 	m_fMinP =-100000.0f;
@@ -101,9 +93,6 @@ void CDlgFilterPolygonSelection::DoDataExchange(CDataExchange* pDX)
     SET_GRAYED_CONTROL( IDC_AFTER_SHADOW2);
     m_ctrlMultiplyColor.SetMixedColor();
   }
-
-  CDialog::DoDataExchange(pDX);
-	//{{AFX_DATA_MAP(CDlgFilterPolygonSelection)
 	DDX_Control(pDX, ID_COMBINE_COLOR, m_ctrlMultiplyColor);
 	DDX_Control(pDX, IDC_FILTER_POLYGON_MIRROR, m_ctrlFilterPolygonMirror);
 	DDX_Control(pDX, IDC_FILTER_POLYGON_SURFACE, m_ctrFilterPolygonSurface);
@@ -119,7 +108,6 @@ void CDlgFilterPolygonSelection::DoDataExchange(CDataExchange* pDX)
 	DDX_Text(pDX, IDC_MAX_X, m_fMaxX);
 	DDX_Text(pDX, IDC_MAX_Y, m_fMaxY);
 	DDX_Text(pDX, IDC_MAX_Z, m_fMaxZ);
-	//}}AFX_DATA_MAP
 
   // if dialog is giving data
   if( pDX->m_bSaveAndValidate != FALSE)
@@ -204,54 +192,50 @@ void CDlgFilterPolygonSelection::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgFilterPolygonSelection, CDialog)
-	//{{AFX_MSG_MAP(CDlgFilterPolygonSelection)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgFilterPolygonSelection)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgFilterPolygonSelection message handlers
 
 BOOL CDlgFilterPolygonSelection::OnInitDialog() 
 {
-	CDialog::OnInitDialog();
-
-  m_ctrlClusterSizeCombo.AddString( L"3.125 cm");
-  m_ctrlClusterSizeCombo.AddString( L"6.25 cm");
-  m_ctrlClusterSizeCombo.AddString( L"12.5 cm");
-  m_ctrlClusterSizeCombo.AddString( L"25 cm");
-  m_ctrlClusterSizeCombo.AddString( L"0.5 m");
-  m_ctrlClusterSizeCombo.AddString( L"1 m");
-  m_ctrlClusterSizeCombo.AddString( L"2 m");
-  m_ctrlClusterSizeCombo.AddString( L"4 m");
-  m_ctrlClusterSizeCombo.AddString( L"8 m");
-  m_ctrlClusterSizeCombo.AddString( L"16 m");
-  m_ctrlClusterSizeCombo.AddString( L"32 m");
-  m_ctrlClusterSizeCombo.AddString( L"64 m");
-  m_ctrlClusterSizeCombo.AddString( L"128 m");
-  m_ctrlClusterSizeCombo.AddString( L"256 m");
-  m_ctrlClusterSizeCombo.AddString( L"512 m");
-  m_ctrlClusterSizeCombo.AddString( L"1024 m");
+  m_ctrlClusterSizeCombo.AddString( "3.125 cm");
+  m_ctrlClusterSizeCombo.AddString( "6.25 cm");
+  m_ctrlClusterSizeCombo.AddString( "12.5 cm");
+  m_ctrlClusterSizeCombo.AddString( "25 cm");
+  m_ctrlClusterSizeCombo.AddString( "0.5 m");
+  m_ctrlClusterSizeCombo.AddString( "1 m");
+  m_ctrlClusterSizeCombo.AddString( "2 m");
+  m_ctrlClusterSizeCombo.AddString( "4 m");
+  m_ctrlClusterSizeCombo.AddString( "8 m");
+  m_ctrlClusterSizeCombo.AddString( "16 m");
+  m_ctrlClusterSizeCombo.AddString( "32 m");
+  m_ctrlClusterSizeCombo.AddString( "64 m");
+  m_ctrlClusterSizeCombo.AddString( "128 m");
+  m_ctrlClusterSizeCombo.AddString( "256 m");
+  m_ctrlClusterSizeCombo.AddString( "512 m");
+  m_ctrlClusterSizeCombo.AddString( "1024 m");
   m_ctrlClusterSizeCombo.SetCurSel( -1);
 
-  m_ctrlClusterMemoryCombo.AddString( L"256 kb");
-  m_ctrlClusterMemoryCombo.AddString( L"128 kb");
-  m_ctrlClusterMemoryCombo.AddString( L"32 kb");
-  m_ctrlClusterMemoryCombo.AddString( L"16 kb");
-  m_ctrlClusterMemoryCombo.AddString( L"8 kb");
-  m_ctrlClusterMemoryCombo.AddString( L"4 kb");
-  m_ctrlClusterMemoryCombo.AddString( L"2 kb");
-  m_ctrlClusterMemoryCombo.AddString( L"1 kb");
-  m_ctrlClusterMemoryCombo.AddString( L"512 bytes");
-  m_ctrlClusterMemoryCombo.AddString( L"256 bytes");
-  m_ctrlClusterMemoryCombo.AddString( L"128 bytes");
-  m_ctrlClusterMemoryCombo.AddString( L"64 bytes");
-  m_ctrlClusterMemoryCombo.AddString( L"32 bytes");
-  m_ctrlClusterMemoryCombo.AddString( L"16 bytes");
-  m_ctrlClusterMemoryCombo.AddString( L"8 bytes");
-  m_ctrlClusterMemoryCombo.AddString( L"4 bytes");
-  m_ctrlClusterMemoryCombo.AddString( L"2 bytes");
-  m_ctrlClusterMemoryCombo.AddString( L"1 byte");
+  m_ctrlClusterMemoryCombo.AddString( "256 kb");
+  m_ctrlClusterMemoryCombo.AddString( "128 kb");
+  m_ctrlClusterMemoryCombo.AddString( "32 kb");
+  m_ctrlClusterMemoryCombo.AddString( "16 kb");
+  m_ctrlClusterMemoryCombo.AddString( "8 kb");
+  m_ctrlClusterMemoryCombo.AddString( "4 kb");
+  m_ctrlClusterMemoryCombo.AddString( "2 kb");
+  m_ctrlClusterMemoryCombo.AddString( "1 kb");
+  m_ctrlClusterMemoryCombo.AddString( "512 bytes");
+  m_ctrlClusterMemoryCombo.AddString( "256 bytes");
+  m_ctrlClusterMemoryCombo.AddString( "128 bytes");
+  m_ctrlClusterMemoryCombo.AddString( "64 bytes");
+  m_ctrlClusterMemoryCombo.AddString( "32 bytes");
+  m_ctrlClusterMemoryCombo.AddString( "16 bytes");
+  m_ctrlClusterMemoryCombo.AddString( "8 bytes");
+  m_ctrlClusterMemoryCombo.AddString( "4 bytes");
+  m_ctrlClusterMemoryCombo.AddString( "2 bytes");
+  m_ctrlClusterMemoryCombo.AddString( "1 byte");
   m_ctrlClusterMemoryCombo.SetCurSel( -1);
 
   CWorldEditorDoc* pDoc = theApp.GetDocument();

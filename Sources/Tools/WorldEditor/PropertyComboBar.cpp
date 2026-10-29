@@ -16,15 +16,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // PropertyComboBar.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "PropertyComboBar.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CPropertyComboBar dialog
@@ -139,18 +133,16 @@ BOOL CPropertyComboBar::Create( CWnd* pParentWnd, UINT nIDTemplate,
   return TRUE;
 }
 
-BEGIN_MESSAGE_MAP(CPropertyComboBar, CDialogBar)
-	//{{AFX_MSG_MAP(CPropertyComboBar)
-	ON_WM_HSCROLL()
-	//}}AFX_MSG_MAP
-	ON_UPDATE_COMMAND_UI(IDC_BROWSE_FILE, OnUpdateBrowseFile)
-	ON_UPDATE_COMMAND_UI(IDC_NO_FILE, OnUpdateNoFile)
-	ON_UPDATE_COMMAND_UI(IDC_NO_TARGET, OnUpdateNoTarget)
-	ON_UPDATE_COMMAND_UI(IDC_EDIT_COLOR, OnUpdateEditColor)
-	ON_UPDATE_COMMAND_UI(ID_FLAGS_PROPERTY, OnUpdateEditFlags)
-	ON_COMMAND(IDC_NO_FILE, OnNoFile)
-	ON_COMMAND(IDC_NO_TARGET, OnNoTarget)
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CPropertyComboBar)
+	// ED_WM ON_WM_HSCROLL()
+	ED_UPDATE(IDC_BROWSE_FILE, OnUpdateBrowseFile)
+	ED_UPDATE(IDC_NO_FILE, OnUpdateNoFile)
+	ED_UPDATE(IDC_NO_TARGET, OnUpdateNoTarget)
+	ED_UPDATE(IDC_EDIT_COLOR, OnUpdateEditColor)
+	ED_UPDATE(ID_FLAGS_PROPERTY, OnUpdateEditFlags)
+	ED_COMMAND(IDC_NO_FILE, OnNoFile)
+	ED_COMMAND(IDC_NO_TARGET, OnNoTarget)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CPropertyComboBar message handlers
@@ -1124,7 +1116,7 @@ void CPropertyComboBar::ArrangeControls()
                 else
                 {
                   // add it to combo
-                  iAddedAs = m_EditEnumComboBox.AddString( L"Unnamed");
+                  iAddedAs = m_EditEnumComboBox.AddString( "Unnamed");
                 }
                 // set entity ptr as item's data
                 m_EditEnumComboBox.SetItemData( iAddedAs, (DWORD_PTR) &*iten);
@@ -1132,7 +1124,7 @@ void CPropertyComboBar::ArrangeControls()
             }}
 
             // set NULL entity name
-            INDEX iAddedAs = m_EditEnumComboBox.InsertString( 0, L"None");
+            INDEX iAddedAs = m_EditEnumComboBox.InsertString( 0, "None");
             // set NULL entity ptr as item's data
             m_EditEnumComboBox.SetItemData( iAddedAs, NULL);
 
@@ -1658,25 +1650,25 @@ void CPropertyComboBar::ArrangeControls()
   m_EditGameMode_5.EnableWindow( bEnableSpawn);
   m_EditGameMode_6.EnableWindow( bEnableSpawn);
 
-  GetDlgItem( IDC_EASY_T)->EnableWindow( bEnableSpawn);
-  GetDlgItem( IDC_NORMAL_T)->EnableWindow( bEnableSpawn);
-  GetDlgItem( IDC_HARD_T)->EnableWindow( bEnableSpawn);
-  GetDlgItem( IDC_EXTREME_T)->EnableWindow( bEnableSpawn);
-  GetDlgItem( IDC_DIFFICULTY_1_T)->EnableWindow( bEnableSpawn);
-  GetDlgItem( IDC_DIFFICULTY_2_T)->EnableWindow( bEnableSpawn);
-  GetDlgItem( IDC_DIFFICULTY_3_T)->EnableWindow( bEnableSpawn);
-  GetDlgItem( IDC_DIFFICULTY_4_T)->EnableWindow( bEnableSpawn);
-  GetDlgItem( IDC_DIFFICULTY_5_T)->EnableWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_EASY_T)).EnableWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_NORMAL_T)).EnableWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_HARD_T)).EnableWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_EXTREME_T)).EnableWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_DIFFICULTY_1_T)).EnableWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_DIFFICULTY_2_T)).EnableWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_DIFFICULTY_3_T)).EnableWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_DIFFICULTY_4_T)).EnableWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_DIFFICULTY_5_T)).EnableWindow( bEnableSpawn);
 
-  GetDlgItem( IDC_SINGLE_T)->EnableWindow( bEnableSpawn);
-  GetDlgItem( IDC_COOPERATIVE_T)->EnableWindow( bEnableSpawn);
-  GetDlgItem( IDC_DEATHMATCH_T)->EnableWindow( bEnableSpawn);
-  GetDlgItem( IDC_GAME_MODE_1_T)->EnableWindow( bEnableSpawn);
-  GetDlgItem( IDC_GAME_MODE_2_T)->EnableWindow( bEnableSpawn);
-  GetDlgItem( IDC_GAME_MODE_3_T)->EnableWindow( bEnableSpawn);
-  GetDlgItem( IDC_GAME_MODE_4_T)->EnableWindow( bEnableSpawn);
-  GetDlgItem( IDC_GAME_MODE_5_T)->EnableWindow( bEnableSpawn);
-  GetDlgItem( IDC_GAME_MODE_6_T)->EnableWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_SINGLE_T)).EnableWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_COOPERATIVE_T)).EnableWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_DEATHMATCH_T)).EnableWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_GAME_MODE_1_T)).EnableWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_GAME_MODE_2_T)).EnableWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_GAME_MODE_3_T)).EnableWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_GAME_MODE_4_T)).EnableWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_GAME_MODE_5_T)).EnableWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_GAME_MODE_6_T)).EnableWindow( bEnableSpawn);
 
   m_EditEasySpawn.ShowWindow( bEnableSpawn);
   m_EditNormalSpawn.ShowWindow( bEnableSpawn);
@@ -1699,25 +1691,25 @@ void CPropertyComboBar::ArrangeControls()
   m_EditGameMode_6.ShowWindow( bEnableSpawn);
 
 
-  GetDlgItem( IDC_EASY_T)->ShowWindow( bEnableSpawn);
-  GetDlgItem( IDC_NORMAL_T)->ShowWindow( bEnableSpawn);
-  GetDlgItem( IDC_HARD_T)->ShowWindow( bEnableSpawn);
-  GetDlgItem( IDC_EXTREME_T)->ShowWindow( bEnableSpawn);
-  GetDlgItem( IDC_DIFFICULTY_1_T)->ShowWindow( bEnableSpawn);
-  GetDlgItem( IDC_DIFFICULTY_2_T)->ShowWindow( bEnableSpawn);
-  GetDlgItem( IDC_DIFFICULTY_3_T)->ShowWindow( bEnableSpawn);
-  GetDlgItem( IDC_DIFFICULTY_4_T)->ShowWindow( bEnableSpawn);
-  GetDlgItem( IDC_DIFFICULTY_5_T)->ShowWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_EASY_T)).ShowWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_NORMAL_T)).ShowWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_HARD_T)).ShowWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_EXTREME_T)).ShowWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_DIFFICULTY_1_T)).ShowWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_DIFFICULTY_2_T)).ShowWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_DIFFICULTY_3_T)).ShowWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_DIFFICULTY_4_T)).ShowWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_DIFFICULTY_5_T)).ShowWindow( bEnableSpawn);
 
-  GetDlgItem( IDC_SINGLE_T)->ShowWindow( bEnableSpawn);
-  GetDlgItem( IDC_DEATHMATCH_T)->ShowWindow( bEnableSpawn);
-  GetDlgItem( IDC_COOPERATIVE_T)->ShowWindow( bEnableSpawn);
-  GetDlgItem( IDC_GAME_MODE_1_T)->ShowWindow( bEnableSpawn);
-  GetDlgItem( IDC_GAME_MODE_2_T)->ShowWindow( bEnableSpawn);
-  GetDlgItem( IDC_GAME_MODE_3_T)->ShowWindow( bEnableSpawn);
-  GetDlgItem( IDC_GAME_MODE_4_T)->ShowWindow( bEnableSpawn);
-  GetDlgItem( IDC_GAME_MODE_5_T)->ShowWindow( bEnableSpawn);
-  GetDlgItem( IDC_GAME_MODE_6_T)->ShowWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_SINGLE_T)).ShowWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_DEATHMATCH_T)).ShowWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_COOPERATIVE_T)).ShowWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_GAME_MODE_1_T)).ShowWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_GAME_MODE_2_T)).ShowWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_GAME_MODE_3_T)).ShowWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_GAME_MODE_4_T)).ShowWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_GAME_MODE_5_T)).ShowWindow( bEnableSpawn);
+  EdCtl(GetDlgItem( IDC_GAME_MODE_6_T)).ShowWindow( bEnableSpawn);
 
   // show controls that are necessary to edit current property
   m_EditEnumComboBox.ShowWindow( iEnum);
@@ -1725,50 +1717,50 @@ void CPropertyComboBar::ArrangeControls()
   m_EditFloatCtrl.ShowWindow( iFloat);
   m_EditBBoxMinCtrl.ShowWindow( iBBox);
   m_EditBBoxMaxCtrl.ShowWindow( iBBox);
-  GetDlgItem( IDC_AXIS_X)->ShowWindow( iBBox);
-  GetDlgItem( IDC_AXIS_Y)->ShowWindow( iBBox);
-  GetDlgItem( IDC_AXIS_Z)->ShowWindow( iBBox);
+  EdCtl(GetDlgItem( IDC_AXIS_X)).ShowWindow( iBBox);
+  EdCtl(GetDlgItem( IDC_AXIS_Y)).ShowWindow( iBBox);
+  EdCtl(GetDlgItem( IDC_AXIS_Z)).ShowWindow( iBBox);
   m_EditIndexCtrl.ShowWindow( iIndex);
   m_EditBoolCtrl.ShowWindow( iBool);
   m_BrowseFileCtrl.ShowWindow( iBrowse);
-  GetDlgItem( IDC_NO_FILE)->ShowWindow( iX);
-  GetDlgItem( IDC_NO_TARGET)->ShowWindow( iNoTarget);
+  EdCtl(GetDlgItem( IDC_NO_FILE)).ShowWindow( iX);
+  EdCtl(GetDlgItem( IDC_NO_TARGET)).ShowWindow( iNoTarget);
 
   m_EditColorCtrl.ShowWindow( iColor);
   m_ctrlEditFlags.ShowWindow( iFlags);
 
-  GetDlgItem( IDC_FLOAT_RANGE_T)->ShowWindow( iFloatRangeText);
-  GetDlgItem( IDC_INDEX_RANGE_T)->ShowWindow( iIndexRangeText);
-  GetDlgItem( IDC_FILE_NAME_T)->ShowWindow( iFileNameText);
+  EdCtl(GetDlgItem( IDC_FLOAT_RANGE_T)).ShowWindow( iFloatRangeText);
+  EdCtl(GetDlgItem( IDC_INDEX_RANGE_T)).ShowWindow( iIndexRangeText);
+  EdCtl(GetDlgItem( IDC_FILE_NAME_T)).ShowWindow( iFileNameText);
   
-  GetDlgItem( IDC_ANGLE3D_T)->ShowWindow( iAngle3D);
-  GetDlgItem( IDC_EDIT_HEADING)->ShowWindow( iAngle3D);
-  GetDlgItem( IDC_EDIT_PITCH)->ShowWindow( iAngle3D);
-  GetDlgItem( IDC_EDIT_BANKING)->ShowWindow( iAngle3D);
+  EdCtl(GetDlgItem( IDC_ANGLE3D_T)).ShowWindow( iAngle3D);
+  EdCtl(GetDlgItem( IDC_EDIT_HEADING)).ShowWindow( iAngle3D);
+  EdCtl(GetDlgItem( IDC_EDIT_PITCH)).ShowWindow( iAngle3D);
+  EdCtl(GetDlgItem( IDC_EDIT_BANKING)).ShowWindow( iAngle3D);
 
-  GetDlgItem( IDC_ENTITY_CLASS)->ShowWindow( SW_SHOW);
-  GetDlgItem( IDC_ENTITY_NAME)->ShowWindow( SW_SHOW);
-  GetDlgItem( IDC_ENTITY_DESCRIPTION)->ShowWindow( SW_SHOW);
+  EdCtl(GetDlgItem( IDC_ENTITY_CLASS)).ShowWindow( SW_SHOW);
+  EdCtl(GetDlgItem( IDC_ENTITY_NAME)).ShowWindow( SW_SHOW);
+  EdCtl(GetDlgItem( IDC_ENTITY_DESCRIPTION)).ShowWindow( SW_SHOW);
 
-  GetDlgItem( IDC_ENTITY_CLASS)->EnableWindow( m_PropertyComboBox.IsWindowEnabled());
-  GetDlgItem( IDC_ENTITY_NAME)->EnableWindow( m_PropertyComboBox.IsWindowEnabled());
-  GetDlgItem( IDC_ENTITY_DESCRIPTION)->EnableWindow( m_PropertyComboBox.IsWindowEnabled());
+  EdCtl(GetDlgItem( IDC_ENTITY_CLASS)).EnableWindow( m_PropertyComboBox.IsWindowEnabled());
+  EdCtl(GetDlgItem( IDC_ENTITY_NAME)).EnableWindow( m_PropertyComboBox.IsWindowEnabled());
+  EdCtl(GetDlgItem( IDC_ENTITY_DESCRIPTION)).EnableWindow( m_PropertyComboBox.IsWindowEnabled());
 
   // update dialog data (so new data could be loaded into dialog)
   UpdateData( FALSE);
 }
 
-void CPropertyComboBar::OnUpdateBrowseFile(CCmdUI* pCmdUI)
+void CPropertyComboBar::OnUpdateBrowseFile(EdCmdUI* pCmdUI)
 {
   pCmdUI->Enable( TRUE);
 }
 
-void CPropertyComboBar::OnUpdateEditColor(CCmdUI* pCmdUI)
+void CPropertyComboBar::OnUpdateEditColor(EdCmdUI* pCmdUI)
 {
   pCmdUI->Enable( TRUE);
 }
 
-void CPropertyComboBar::OnUpdateEditFlags(CCmdUI* pCmdUI)
+void CPropertyComboBar::OnUpdateEditFlags(EdCmdUI* pCmdUI)
 {
   pCmdUI->Enable( TRUE);
 }
@@ -1865,12 +1857,12 @@ CEntity *CPropertyComboBar::GetSelectedEntityPtr(void)
   return penEntity;
 }
 
-void CPropertyComboBar::OnUpdateNoFile(CCmdUI* pCmdUI)
+void CPropertyComboBar::OnUpdateNoFile(EdCmdUI* pCmdUI)
 {
   pCmdUI->Enable( TRUE);
 }
 
-void CPropertyComboBar::OnUpdateNoTarget(CCmdUI* pCmdUI)
+void CPropertyComboBar::OnUpdateNoTarget(EdCmdUI* pCmdUI)
 {
   pCmdUI->Enable( TRUE);
 }

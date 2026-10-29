@@ -16,14 +16,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // CtrlColorBrowsingModeRadio.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CCtrlColorBrowsingModeRadio
@@ -42,11 +36,9 @@ void CCtrlColorBrowsingModeRadio::SetDialogPtr( CPropertyComboBar *pDialog)
 }
 
 
-BEGIN_MESSAGE_MAP(CCtrlColorBrowsingModeRadio, CButton)
-	//{{AFX_MSG_MAP(CCtrlColorBrowsingModeRadio)
-	ON_CONTROL_REFLECT(BN_CLICKED, OnClicked)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CCtrlColorBrowsingModeRadio)
+	ED_REFLECT(BN_CLICKED, OnClicked)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CCtrlColorBrowsingModeRadio message handlers

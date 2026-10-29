@@ -25,15 +25,18 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CToolTipWnd window
 
-class CToolTipWnd : public CWnd
+#include <wx/popupwin.h>
+
+// A tooltip of several lines that follows the mouse (or stays where it is put, under
+// manual control).
+class CToolTipWnd : public wxPopupWindow, public CEdCommandTarget
 {
-// Construction
 public:
-	CToolTipWnd();
+	CToolTipWnd(wxWindow *pwndParent);
 
 // Attributes
 public:
-  POINT m_ptMouse;
+  wxPoint m_ptMouse;
   BOOL m_bManualControl;
   PIX m_pixManualX;
   PIX m_pixManualY;
@@ -50,8 +53,6 @@ public:
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CToolTipWnd)
-	//}}AFX_VIRTUAL
 
 // Implementation
 public:
@@ -59,18 +60,13 @@ public:
 
 	// Generated message map functions
 protected:
-	//{{AFX_MSG(CToolTipWnd)
-	afx_msg void OnPaint();
-	afx_msg int OnCreate(LPCREATESTRUCT lpCreateStruct);
-	afx_msg void OnSetFocus(CWnd* pOldWnd);
-	afx_msg void OnTimer(UINT_PTR nIDEvent);
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnPaint(wxDC &dc);
+	void OnTimer(void);
+  wxTimer m_tmCheck;
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////
-
-//{{AFX_INSERT_LOCATION}}
 // Microsoft Visual C++ will insert additional declarations immediately before the previous line.
 
 #endif // !defined(AFX_TOOLTIPWND_H__93C6AAC8_0090_11D3_8573_004095812ACC__INCLUDED_)

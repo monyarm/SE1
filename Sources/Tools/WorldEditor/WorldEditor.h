@@ -18,12 +18,27 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #ifndef WORLDEDITOR_H
 #define WORLDEDITOR_H 1
 
-#ifndef __AFXWIN_H__
-	#error include 'stdafx.h' before including this file for PCH
-#endif
-
 #include "resource.h"       // main symbols
 #include "Viewers.h"
+
+// a CSG operation (WorldEditorDoc.h uses it, and so do the values for primitives)
+enum CSGType 
+{
+  CSG_ILLEGAL = 0,
+  CSG_ADD,
+  CSG_ADD_REVERSE,
+  CSG_REMOVE,
+  CSG_REMOVE_REVERSE,
+  CSG_SPLIT_SECTORS,
+  CSG_JOIN_SECTORS,
+  CSG_SPLIT_POLYGONS,
+  CSG_JOIN_POLYGONS,
+  CSG_JOIN_POLYGONS_KEEP_TEXTURES,
+  CSG_JOIN_ALL_POLYGONS,
+  CSG_JOIN_ALL_POLYGONS_KEEP_TEXTURES,
+  CSG_JOIN_LAYERS,
+  CSG_ADD_ENTITIES,
+};
 
 
 #define CHILD_CONFIGURATION_VER "V012"
@@ -308,17 +323,17 @@ typedef void TTCFunction_type(void *pView, char *pToolTipText);
 
 class CCustomToolTip {
 public:
-  HWND cct_hwndCaller;
+  wxWindow *cct_hwndCaller;
   TTCFunction_type *cct_pCallback;
   void *cct_pThis;
   void ManualUpdate(void);
   void ManualOn( PIX pixManualX, PIX pixManualY, 
     TTCFunction_type *pCallBack, void *pThis);
   void ManualOff( void);
-  void MouseMoveNotify( HWND hwndCaller, ULONG ulTime, TTCFunction_type *pCallBack, void *pThis);
+  void MouseMoveNotify( wxWindow *hwndCaller, ULONG ulTime, TTCFunction_type *pCallBack, void *pThis);
 };
 
-class CWorldEditorApp : public CWinApp
+class CWorldEditorApp : public CEdApp, public CEdCommandTarget
 {
 private:
   CWorldEditorDoc *m_pLastActivatedDocument;
@@ -410,8 +425,16 @@ public:
   // pre-last buffer is for full screen
   // last buffer is for maximizing view
   CChildConfiguration m_ccChildConfigurations[ CHILD_CONFIGURATIONS_CT+2];
-  // object to hold our document template
-  CMultiDocTemplate* m_pDocTemplate;
+  // the open documents (the app owns them), each with its child frame's page
+  std::vector<CWorldEditorDoc *> m_apDocuments;
+  // the main frame
+  class CMainFrame *m_pMainWnd = NULL;
+  // opens a world (.wld) as a new document; FALSE when it failed
+  BOOL OpenDocument(const CTFileName &fnWorld);
+  // a new page with the document's views (the app owns the document)
+  class CChildFrame *ShowDocument(CWorldEditorDoc *pDoc);
+  // closes the document's page (asking to save it) and deletes it; FALSE when cancelled
+  BOOL CloseDocument(CWorldEditorDoc *pDoc, BOOL bAsk = TRUE);
   // Only instance of CAppPrefs holding preferences
   class CAppPrefs m_Preferences;
   // List head for holding available modes/resolutions
@@ -430,8 +453,8 @@ public:
   // application font
   CFontData *m_pfntSystem;
   // application's windows font
-  CFont m_Font;
-  CFont m_FixedFont;
+  wxFont m_Font;
+  wxFont m_FixedFont;
   // for holding entity selection marker model
   CTextureData *m_ptdEntityMarkerTexture;
 	CModelData *m_pEntityMarkerModelData;
@@ -499,8 +522,6 @@ public:
 // Operations
   CWorldEditorApp();
 	~CWorldEditorApp();
-	void MyParseCommandLine(void);
-	BOOL SubInitInstance(void);
   void OnFileNew();
   CEntity *CreateWorldBaseEntity(CWorld &woWorld, BOOL bZoning, CPlacement3D pl=CPlacement3D(FLOAT3D(0,0,0),ANGLE3D(0,0,0)));
   BOOL Add3DObject(CWorldEditorDoc *pDoc, CEntity *penwb, CTFileName fnFile, BOOL bAdd);
@@ -542,33 +563,28 @@ public:
   void DisplayHelp(const CTFileName &fnHlk, UINT uCommand, DWORD dwData);
   void ApplyTerrainEditing(CCastRay &crRayHit);
   
-// Overrides
-	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CWorldEditorApp)
-	public:
-	virtual BOOL InitInstance();
-	virtual BOOL SaveAllModified();
-	virtual int ExitInstance();
-	virtual BOOL OnIdle(LONG lCount);
-	virtual int Run();
-	virtual BOOL PreTranslateMessage(MSG* pMsg);
-	virtual void WinHelp(DWORD dwData, UINT nCmd = HELP_CONTEXT);
-	//}}AFX_VIRTUAL
+  // asks to save each modified document; FALSE when cancelled
+	BOOL SaveAllModified();
+
+  // CEdApp
+  const char *EdName(void) override { return "WorldEditor"; }
+  bool EdInit(void) override;
+  void EdExit(void) override;
+  int EdSelfTest(void) override;
+  // the engine's clock, the views and the bars, every idle tick
+  void OnIdle(wxIdleEvent &ev);
 
 // Implementation
-
-	//{{AFX_MSG(CWorldEditorApp)
-	afx_msg void OnAppAbout();
-	afx_msg void OnFilePreferences();
-	afx_msg void OnFileOpen();
-	afx_msg void OnImport3DObject();
-	afx_msg void OnDecadicGrid();
-	afx_msg void OnUpdateDecadicGrid(CCmdUI* pCmdUI);
-	afx_msg void OnConvertWorlds();
-	afx_msg void OnSetAsDefault();
-	afx_msg void OnHelpShowTipOfTheDay();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnAppAbout();
+	void OnFilePreferences();
+	void OnFileOpen();
+	void OnImport3DObject();
+	void OnDecadicGrid();
+	void OnUpdateDecadicGrid(EdCmdUI* pCmdUI);
+	void OnConvertWorlds();
+	void OnSetAsDefault();
+	void OnHelpShowTipOfTheDay();
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////
@@ -667,7 +683,7 @@ inline void CValuesForPrimitive::CorrectInvalidValues(void)
 }
 
 /////////////////////////////////////////////////////////////////////////////
-extern CWorldEditorApp theApp;
+#define theApp (*(CWorldEditorApp *)wxTheApp)
 
 #include "CtrlEnumCombo.h"
 #include "CtrlEditString.h"
@@ -718,7 +734,6 @@ extern CWorldEditorApp theApp;
 #include "DlgLightAnimationEditor.h"
 #include "DlgTreeShortcuts.h"
 #include "DlgBrowseByClass.h"
-#include "DlgNumericAlpha.h"
 #include "DlgMirrorAndStretch.h"
 #include "DlgComment.h"
 #include "DlgAutTexturize.h"

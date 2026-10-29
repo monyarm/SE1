@@ -21,7 +21,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CEntitySelectionListBox window
 
-class CEntitySelectionListBox : public CCheckListBox
+class CEntitySelectionListBox : public CEdMfcCtrl
 {
 // Construction
 public:
@@ -35,8 +35,6 @@ public:
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CEntitySelectionListBox)
-	//}}AFX_VIRTUAL
 
 // Implementation
 public:
@@ -44,11 +42,8 @@ public:
 
 	// Generated message map functions
 protected:
-	//{{AFX_MSG(CEntitySelectionListBox)
-		// NOTE - the ClassWizard will add and remove member functions here.
-	//}}AFX_MSG
 
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////

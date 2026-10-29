@@ -21,7 +21,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CCtrlEditFloat window
 
-class CCtrlEditFloat : public CEdit
+class CCtrlEditFloat : public CEdMfcCtrl
 {
 // Construction
 public:
@@ -39,10 +39,8 @@ public:
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CCtrlEditFloat)
 	public:
 	virtual BOOL PreTranslateMessage(MSG* pMsg);
-	//}}AFX_VIRTUAL
 
 // Implementation
 public:
@@ -50,11 +48,9 @@ public:
 
 	// Generated message map functions
 protected:
-	//{{AFX_MSG(CCtrlEditFloat)
-	afx_msg void OnChange();
-	//}}AFX_MSG
+	void OnChange();
 
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////

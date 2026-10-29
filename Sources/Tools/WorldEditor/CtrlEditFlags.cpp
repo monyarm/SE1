@@ -16,16 +16,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // CtrlEditFlags.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include "CtrlEditFlags.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CCtrlEditFlags
@@ -123,14 +117,12 @@ void CCtrlEditFlags::SetFirstEditableBank( void)
   else if(m_ulEditable&0xff000000) m_iCurrentBank=3;
 }
 
-BEGIN_MESSAGE_MAP(CCtrlEditFlags, CButton)
-	//{{AFX_MSG_MAP(CCtrlEditFlags)
-	ON_WM_LBUTTONDOWN()
-	ON_WM_MOUSEMOVE()
-	ON_WM_LBUTTONUP()
-	ON_WM_KILLFOCUS()
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CCtrlEditFlags)
+	// ED_WM ON_WM_LBUTTONDOWN()
+	// ED_WM ON_WM_MOUSEMOVE()
+	// ED_WM ON_WM_LBUTTONUP()
+	// ED_WM ON_WM_KILLFOCUS()
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CCtrlEditFlags message handlers

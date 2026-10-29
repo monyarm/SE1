@@ -27,7 +27,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CTriangularisationCombo window
 
-class CTriangularisationCombo : public CComboBox
+class CTriangularisationCombo : public CEdMfcCtrl
 {
 // Construction
 public:
@@ -42,8 +42,6 @@ public:
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CTriangularisationCombo)
-	//}}AFX_VIRTUAL
 
 // Implementation
 public:
@@ -51,17 +49,13 @@ public:
 
 	// Generated message map functions
 protected:
-	//{{AFX_MSG(CTriangularisationCombo)
-	afx_msg void OnSelchange();
-	afx_msg void OnDropdown();
-	//}}AFX_MSG
+	void OnSelchange();
+	void OnDropdown();
 
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////
-
-//{{AFX_INSERT_LOCATION}}
 // Microsoft Developer Studio will insert additional declarations immediately before the previous line.
 
 #endif // !defined(AFX_TRIANGULARISATIONCOMBO_H__1FB481F3_78B0_11D2_8437_004095812ACC__INCLUDED_)

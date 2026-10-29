@@ -16,7 +16,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // WorldEditorDoc.cpp : implementation of the CWorldEditorDoc class
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include "WorldEditorDoc.h"
 
@@ -24,108 +24,97 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Build.h>
 #include <direct.h>
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 #pragma optimize("p", on) // this is in effect for entire file!
 extern COLOR acol_ColorizePallete[];
 
 /////////////////////////////////////////////////////////////////////////////
 // CWorldEditorDoc
-
-IMPLEMENT_DYNCREATE(CWorldEditorDoc, CDocument)
-
-BEGIN_MESSAGE_MAP(CWorldEditorDoc, CDocument)
-	//{{AFX_MSG_MAP(CWorldEditorDoc)
-	ON_COMMAND(ID_CSG_SPLIT_SECTORS, OnCsgSplitSectors)
-	ON_UPDATE_COMMAND_UI(ID_CSG_SPLIT_SECTORS, OnUpdateCsgSplitSectors)
-	ON_COMMAND(ID_CSG_CANCEL, OnCsgCancel)
-	ON_COMMAND(ID_SHOW_ORIENTATION, OnShowOrientation)
-	ON_UPDATE_COMMAND_UI(ID_SHOW_ORIENTATION, OnUpdateShowOrientation)
-	ON_COMMAND(ID_EDIT_UNDO, OnEditUndo)
-	ON_COMMAND(ID_EDIT_REDO, OnEditRedo)
-	ON_UPDATE_COMMAND_UI(ID_EDIT_UNDO, OnUpdateEditUndo)
-	ON_UPDATE_COMMAND_UI(ID_EDIT_REDO, OnUpdateEditRedo)
-	ON_COMMAND(ID_WORLD_SETTINGS, OnWorldSettings)
-	ON_COMMAND(ID_CSG_JOIN_SECTORS, OnCsgJoinSectors)
-	ON_UPDATE_COMMAND_UI(ID_CSG_JOIN_SECTORS, OnUpdateCsgJoinSectors)
-	ON_COMMAND(ID_AUTO_SNAP, OnAutoSnap)
-	ON_COMMAND(ID_CSG_ADD, OnCsgAdd)
-	ON_UPDATE_COMMAND_UI(ID_CSG_ADD, OnUpdateCsgAdd)
-	ON_COMMAND(ID_CSG_REMOVE, OnCsgRemove)
-	ON_UPDATE_COMMAND_UI(ID_CSG_REMOVE, OnUpdateCsgRemove)
-	ON_COMMAND(ID_CSG_SPLIT_POLYGONS, OnCsgSplitPolygons)
-	ON_UPDATE_COMMAND_UI(ID_CSG_SPLIT_POLYGONS, OnUpdateCsgSplitPolygons)
-	ON_COMMAND(ID_CSG_JOIN_POLYGONS, OnCsgJoinPolygons)
-	ON_UPDATE_COMMAND_UI(ID_CSG_JOIN_POLYGONS, OnUpdateCsgJoinPolygons)
-	ON_COMMAND(ID_CALCULATESHADOWS, OnCalculateShadows)
-	ON_COMMAND(ID_BROWSE_ENTITIES_MODE, OnBrowseEntitiesMode)
-	ON_UPDATE_COMMAND_UI(ID_BROWSE_ENTITIES_MODE, OnUpdateBrowseEntitiesMode)
-	ON_COMMAND(ID_PREVIOUS_SELECTED_ENTITY, OnPreviousSelectedEntity)
-	ON_UPDATE_COMMAND_UI(ID_PREVIOUS_SELECTED_ENTITY, OnUpdatePreviousSelectedEntity)
-	ON_COMMAND(ID_NEXT_SELECTED_ENTITY, OnNextSelectedEntity)
-	ON_UPDATE_COMMAND_UI(ID_NEXT_SELECTED_ENTITY, OnUpdateNextSelectedEntity)
-	ON_COMMAND(ID_JOIN_LAYERS, OnJoinLayers)
-	ON_UPDATE_COMMAND_UI(ID_AUTO_SNAP, OnUpdateAutoSnap)
-	ON_COMMAND(ID_SELECT_BY_CLASS, OnSelectByClass)
-	ON_UPDATE_COMMAND_UI(ID_SELECT_BY_CLASS, OnUpdateSelectByClass)
-	ON_COMMAND(ID_CSG_JOIN_ALL_POLYGONS, OnCsgJoinAllPolygons)
-	ON_UPDATE_COMMAND_UI(ID_CSG_JOIN_ALL_POLYGONS, OnUpdateCsgJoinAllPolygons)
-	ON_COMMAND(ID_TEXTURE_1, OnTexture1)
-	ON_UPDATE_COMMAND_UI(ID_TEXTURE_1, OnUpdateTexture1)
-	ON_COMMAND(ID_TEXTURE_2, OnTexture2)
-	ON_UPDATE_COMMAND_UI(ID_TEXTURE_2, OnUpdateTexture2)
-	ON_COMMAND(ID_TEXTURE_3, OnTexture3)
-	ON_UPDATE_COMMAND_UI(ID_TEXTURE_3, OnUpdateTexture3)
-	ON_COMMAND(ID_TEXTURE_MODE_1, OnTextureMode1)
-	ON_COMMAND(ID_TEXTURE_MODE_2, OnTextureMode2)
-	ON_COMMAND(ID_TEXTURE_MODE_3, OnTextureMode3)
-	ON_COMMAND(ID_SAVE_THUMBNAIL, OnSaveThumbnail)
-	ON_COMMAND(ID_UPDATE_LINKS, OnUpdateLinks)
-	ON_COMMAND(ID_SNAPSHOT, OnSnapshot)
-	ON_COMMAND(ID_MIRROR_AND_STRETCH, OnMirrorAndStretch)
-	ON_COMMAND(ID_FLIP_LAYER, OnFlipLayer)
-	ON_UPDATE_COMMAND_UI(ID_FLIP_LAYER, OnUpdateFlipLayer)
-	ON_COMMAND(ID_FILTER_SELECTION, OnFilterSelection)
-	ON_COMMAND(ID_UPDATE_CLONES, OnUpdateClones)
-	ON_UPDATE_COMMAND_UI(ID_UPDATE_CLONES, OnUpdateUpdateClones)
-	ON_COMMAND(ID_HIDE_SELECTED, OnHideSelected)
-	ON_UPDATE_COMMAND_UI(ID_HIDE_SELECTED, OnUpdateHideSelected)
-	ON_COMMAND(ID_HIDE_UNSELECTED, OnHideUnselected)
-	ON_COMMAND(ID_SHOW_ALL, OnShowAll)
-	ON_COMMAND(ID_CHECK_EDIT, OnCheckEdit)
-	ON_COMMAND(ID_CHECK_ADD, OnCheckAdd)
-        ON_COMMAND(ID_CHECK_DELETE, OnCheckDelete)
-	ON_UPDATE_COMMAND_UI(ID_CHECK_EDIT, OnUpdateCheckEdit)
-	ON_UPDATE_COMMAND_UI(ID_CHECK_ADD, OnUpdateCheckAdd)
-        ON_UPDATE_COMMAND_UI(ID_CHECK_DELETE, OnUpdateCheckDelete)
-	ON_COMMAND(ID_UPDATE_BRUSHES, OnUpdateBrushes)
-	ON_COMMAND(ID_SELECT_BY_CLASS_IMPORTANT, OnSelectByClassImportant)
-	ON_COMMAND(ID_INSERT_3D_OBJECT, OnInsert3dObject)
-	ON_COMMAND(ID_EXPORT_3D_OBJECT, OnExport3dObject)
-	ON_UPDATE_COMMAND_UI(ID_EXPORT_3D_OBJECT, OnUpdateExport3dObject)
-	ON_COMMAND(ID_CROSSROAD_FOR_N, OnCrossroadForN)
-	ON_COMMAND(ID_POPUP_VTX_ALLIGN, OnPopupVtxAllign)
-	ON_COMMAND(ID_POPUP_VTX_FILTER, OnPopupVtxFilter)
-	ON_COMMAND(ID_POPUP_VTX_NUMERIC, OnPopupVtxNumeric)
-	ON_COMMAND(ID_HIDE_SELECTED_SECTORS, OnHideSelectedSectors)
-	ON_COMMAND(ID_HIDE_UNSELECTED_SECTORS, OnHideUnselectedSectors)
-	ON_COMMAND(ID_SHOW_ALL_SECTORS, OnShowAllSectors)
-	ON_COMMAND(ID_TEXTURE_MODE_4, OnTextureMode4)
-	ON_COMMAND(ID_TEXTURE_MODE_5, OnTextureMode5)
-	ON_COMMAND(ID_TEXTURE_MODE_6, OnTextureMode6)
-	ON_COMMAND(ID_TEXTURE_MODE_7, OnTextureMode7)
-	ON_COMMAND(ID_TEXTURE_MODE_8, OnTextureMode8)
-	ON_COMMAND(ID_TEXTURE_MODE_9, OnTextureMode9)
-	ON_COMMAND(ID_TEXTURE_MODE_10, OnTextureMode10)
-	//}}AFX_MSG_MAP
-  ON_COMMAND(ID_EXPORT_PLACEMENTS, OnExportPlacements)
-  ON_COMMAND(ID_EXPORT_ENTITIES, OnExportEntities)
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CWorldEditorDoc)
+	ED_COMMAND(ID_CSG_SPLIT_SECTORS, OnCsgSplitSectors)
+	ED_UPDATE(ID_CSG_SPLIT_SECTORS, OnUpdateCsgSplitSectors)
+	ED_COMMAND(ID_CSG_CANCEL, OnCsgCancel)
+	ED_COMMAND(ID_SHOW_ORIENTATION, OnShowOrientation)
+	ED_UPDATE(ID_SHOW_ORIENTATION, OnUpdateShowOrientation)
+	ED_COMMAND(ID_EDIT_UNDO, OnEditUndo)
+	ED_COMMAND(ID_EDIT_REDO, OnEditRedo)
+	ED_UPDATE(ID_EDIT_UNDO, OnUpdateEditUndo)
+	ED_UPDATE(ID_EDIT_REDO, OnUpdateEditRedo)
+	ED_COMMAND(ID_WORLD_SETTINGS, OnWorldSettings)
+	ED_COMMAND(ID_CSG_JOIN_SECTORS, OnCsgJoinSectors)
+	ED_UPDATE(ID_CSG_JOIN_SECTORS, OnUpdateCsgJoinSectors)
+	ED_COMMAND(ID_AUTO_SNAP, OnAutoSnap)
+	ED_COMMAND(ID_CSG_ADD, OnCsgAdd)
+	ED_UPDATE(ID_CSG_ADD, OnUpdateCsgAdd)
+	ED_COMMAND(ID_CSG_REMOVE, OnCsgRemove)
+	ED_UPDATE(ID_CSG_REMOVE, OnUpdateCsgRemove)
+	ED_COMMAND(ID_CSG_SPLIT_POLYGONS, OnCsgSplitPolygons)
+	ED_UPDATE(ID_CSG_SPLIT_POLYGONS, OnUpdateCsgSplitPolygons)
+	ED_COMMAND(ID_CSG_JOIN_POLYGONS, OnCsgJoinPolygons)
+	ED_UPDATE(ID_CSG_JOIN_POLYGONS, OnUpdateCsgJoinPolygons)
+	ED_COMMAND(ID_CALCULATESHADOWS, OnCalculateShadows)
+	ED_COMMAND(ID_BROWSE_ENTITIES_MODE, OnBrowseEntitiesMode)
+	ED_UPDATE(ID_BROWSE_ENTITIES_MODE, OnUpdateBrowseEntitiesMode)
+	ED_COMMAND(ID_PREVIOUS_SELECTED_ENTITY, OnPreviousSelectedEntity)
+	ED_UPDATE(ID_PREVIOUS_SELECTED_ENTITY, OnUpdatePreviousSelectedEntity)
+	ED_COMMAND(ID_NEXT_SELECTED_ENTITY, OnNextSelectedEntity)
+	ED_UPDATE(ID_NEXT_SELECTED_ENTITY, OnUpdateNextSelectedEntity)
+	ED_COMMAND(ID_JOIN_LAYERS, OnJoinLayers)
+	ED_UPDATE(ID_AUTO_SNAP, OnUpdateAutoSnap)
+	ED_COMMAND(ID_SELECT_BY_CLASS, OnSelectByClass)
+	ED_UPDATE(ID_SELECT_BY_CLASS, OnUpdateSelectByClass)
+	ED_COMMAND(ID_CSG_JOIN_ALL_POLYGONS, OnCsgJoinAllPolygons)
+	ED_UPDATE(ID_CSG_JOIN_ALL_POLYGONS, OnUpdateCsgJoinAllPolygons)
+	ED_COMMAND(ID_TEXTURE_1, OnTexture1)
+	ED_UPDATE(ID_TEXTURE_1, OnUpdateTexture1)
+	ED_COMMAND(ID_TEXTURE_2, OnTexture2)
+	ED_UPDATE(ID_TEXTURE_2, OnUpdateTexture2)
+	ED_COMMAND(ID_TEXTURE_3, OnTexture3)
+	ED_UPDATE(ID_TEXTURE_3, OnUpdateTexture3)
+	ED_COMMAND(ID_TEXTURE_MODE_1, OnTextureMode1)
+	ED_COMMAND(ID_TEXTURE_MODE_2, OnTextureMode2)
+	ED_COMMAND(ID_TEXTURE_MODE_3, OnTextureMode3)
+	ED_COMMAND(ID_SAVE_THUMBNAIL, OnSaveThumbnail)
+	ED_COMMAND(ID_UPDATE_LINKS, OnUpdateLinks)
+	ED_COMMAND(ID_SNAPSHOT, OnSnapshot)
+	ED_COMMAND(ID_MIRROR_AND_STRETCH, OnMirrorAndStretch)
+	ED_COMMAND(ID_FLIP_LAYER, OnFlipLayer)
+	ED_UPDATE(ID_FLIP_LAYER, OnUpdateFlipLayer)
+	ED_COMMAND(ID_FILTER_SELECTION, OnFilterSelection)
+	ED_COMMAND(ID_UPDATE_CLONES, OnUpdateClones)
+	ED_UPDATE(ID_UPDATE_CLONES, OnUpdateUpdateClones)
+	ED_COMMAND(ID_HIDE_SELECTED, OnHideSelected)
+	ED_UPDATE(ID_HIDE_SELECTED, OnUpdateHideSelected)
+	ED_COMMAND(ID_HIDE_UNSELECTED, OnHideUnselected)
+	ED_COMMAND(ID_SHOW_ALL, OnShowAll)
+	ED_COMMAND(ID_CHECK_EDIT, OnCheckEdit)
+	ED_COMMAND(ID_CHECK_ADD, OnCheckAdd)
+        ED_COMMAND(ID_CHECK_DELETE, OnCheckDelete)
+	ED_UPDATE(ID_CHECK_EDIT, OnUpdateCheckEdit)
+	ED_UPDATE(ID_CHECK_ADD, OnUpdateCheckAdd)
+        ED_UPDATE(ID_CHECK_DELETE, OnUpdateCheckDelete)
+	ED_COMMAND(ID_UPDATE_BRUSHES, OnUpdateBrushes)
+	ED_COMMAND(ID_SELECT_BY_CLASS_IMPORTANT, OnSelectByClassImportant)
+	ED_COMMAND(ID_INSERT_3D_OBJECT, OnInsert3dObject)
+	ED_COMMAND(ID_EXPORT_3D_OBJECT, OnExport3dObject)
+	ED_UPDATE(ID_EXPORT_3D_OBJECT, OnUpdateExport3dObject)
+	ED_COMMAND(ID_CROSSROAD_FOR_N, OnCrossroadForN)
+	ED_COMMAND(ID_POPUP_VTX_ALLIGN, OnPopupVtxAllign)
+	ED_COMMAND(ID_POPUP_VTX_FILTER, OnPopupVtxFilter)
+	ED_COMMAND(ID_POPUP_VTX_NUMERIC, OnPopupVtxNumeric)
+	ED_COMMAND(ID_HIDE_SELECTED_SECTORS, OnHideSelectedSectors)
+	ED_COMMAND(ID_HIDE_UNSELECTED_SECTORS, OnHideUnselectedSectors)
+	ED_COMMAND(ID_SHOW_ALL_SECTORS, OnShowAllSectors)
+	ED_COMMAND(ID_TEXTURE_MODE_4, OnTextureMode4)
+	ED_COMMAND(ID_TEXTURE_MODE_5, OnTextureMode5)
+	ED_COMMAND(ID_TEXTURE_MODE_6, OnTextureMode6)
+	ED_COMMAND(ID_TEXTURE_MODE_7, OnTextureMode7)
+	ED_COMMAND(ID_TEXTURE_MODE_8, OnTextureMode8)
+	ED_COMMAND(ID_TEXTURE_MODE_9, OnTextureMode9)
+	ED_COMMAND(ID_TEXTURE_MODE_10, OnTextureMode10)
+  ED_COMMAND(ID_EXPORT_PLACEMENTS, OnExportPlacements)
+  ED_COMMAND(ID_EXPORT_ENTITIES, OnExportEntities)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CWorldEditorDoc construction/destruction
@@ -151,7 +140,7 @@ CWorldEditorDoc::CWorldEditorDoc()
   m_bPrimitiveMode = FALSE;
   m_pwoSecondLayer = NULL;
   m_penPrimitive = NULL;
-  m_bOrientationIcons=AfxGetApp()->GetProfileInt( L"World editor", L"Orientation icons", FALSE);
+  m_bOrientationIcons=AfxGetApp()->GetProfileInt( "World editor", "Orientation icons", FALSE);
   m_bBrowseEntitiesMode = FALSE;
   m_bReadOnly = FALSE;
 
@@ -173,15 +162,15 @@ CWorldEditorDoc::CWorldEditorDoc()
 
   // initialize create box vertices
   char strIni[ 128];
-  strcpy( strIni, CStringA(theApp.GetProfileString( L"World editor", L"Volume box min", L"0.0 0.0 0.0")));
+  strcpy( strIni, CStringA(theApp.GetProfileString( "World editor", "Volume box min", "0.0 0.0 0.0")));
   sscanf( strIni, "%f %f %f",
     &m_vCreateBoxVertice0(1), &m_vCreateBoxVertice0(2), &m_vCreateBoxVertice0(3));
-  strcpy( strIni, CStringA(theApp.GetProfileString( L"World editor", L"Volume box max", L"1.0 1.0 1.0")));
+  strcpy( strIni, CStringA(theApp.GetProfileString( "World editor", "Volume box max", "1.0 1.0 1.0")));
   sscanf( strIni, "%f %f %f",
     &m_vCreateBoxVertice1(1), &m_vCreateBoxVertice1(2), &m_vCreateBoxVertice1(3));
 
   // set default editing mode - polygon mode
-  INDEX iMode=AfxGetApp()->GetProfileInt( L"World editor", L"Last editing mode", POLYGON_MODE);
+  INDEX iMode=AfxGetApp()->GetProfileInt( "World editor", "Last editing mode", POLYGON_MODE);
   if(iMode==POLYGON_MODE || iMode==VERTEX_MODE  || iMode==SECTOR_MODE || iMode==ENTITY_MODE || iMode==TERRAIN_MODE)
   {
     SetEditingMode( iMode);
@@ -198,11 +187,11 @@ CWorldEditorDoc::~CWorldEditorDoc()
 
   if(m_iMode==POLYGON_MODE || m_iMode==VERTEX_MODE  || m_iMode==SECTOR_MODE || m_iMode==ENTITY_MODE || m_iMode==TERRAIN_MODE)
   {
-    theApp.WriteProfileInt(L"World editor", L"Last editing mode", m_iMode);
+    theApp.WriteProfileInt("World editor", "Last editing mode", m_iMode);
   }
   else
   {
-    theApp.WriteProfileInt(L"World editor", L"Last editing mode", POLYGON_MODE);
+    theApp.WriteProfileInt("World editor", "Last editing mode", POLYGON_MODE);
   }
 
   if( m_pwoSecondLayer != NULL)
@@ -239,7 +228,7 @@ void CWorldEditorDoc::SetStatusLineModeInfoMessage( void)
   BOOL bCtrl = (GetKeyState( VK_CONTROL)&0x8000) != 0;
 
   // initialy, we are in polygon edit mode
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   
   HICON hIcon;
 
@@ -371,7 +360,7 @@ BOOL CWorldEditorDoc::OnNewDocument()
   }
   catch (const char *err_str)
   {
-    AfxMessageBox( CString(err_str));
+    EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
     return FALSE;
   }
   // prepare the entity
@@ -485,7 +474,7 @@ BOOL CWorldEditorDoc::OnOpenDocument(LPCTSTR lpszPathName)
   }
   catch (const char *strError)
   {
-    AfxMessageBox( CString(strError));
+    EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
     return FALSE;
   }
 
@@ -504,7 +493,7 @@ BOOL CWorldEditorDoc::OnOpenDocument(LPCTSTR lpszPathName)
     catch (const char *strError)
     {
       // report errors
-      AfxMessageBox( CString(strError));
+      EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
     }
   }
 
@@ -521,7 +510,7 @@ BOOL CWorldEditorDoc::OnOpenDocument(LPCTSTR lpszPathName)
 // overridden from mfc
 void CWorldEditorDoc::SetModifiedFlag( BOOL bModified /*= TRUE*/ )
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   CDocument::SetModifiedFlag(bModified);
 
   if (!bModified) {
@@ -533,7 +522,7 @@ void CWorldEditorDoc::SetModifiedFlag( BOOL bModified /*= TRUE*/ )
     if (IsFileReadOnly(m_woWorld.wo_fnmFileName) && !m_bAskedToCheckOut)
     {
       // ask for check out
-      if( ::MessageBoxA( pMainFrame->m_hWnd, "Do you want to open the world for edit?",
+      if( EdMessageBoxA( "Do you want to open the world for edit?",
                       "Warning !", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON1 | 
                       MB_TASKMODAL | MB_TOPMOST) == IDYES)
       {
@@ -544,7 +533,7 @@ void CWorldEditorDoc::SetModifiedFlag( BOOL bModified /*= TRUE*/ )
   }
   catch (const char *strError)
   {
-    AfxMessageBox( CString(strError));
+    EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
     return;
   }
 }
@@ -576,11 +565,11 @@ BOOL CWorldEditorDoc::OnSaveDocument(LPCTSTR lpszPathName)
   }
   catch (const char *strError)
   {
-    AfxMessageBox( CString(strError));
+    EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
     return FALSE;
   }
   // write file's directory into application's .ini file
-  theApp.WriteProfileString(L"World editor", L"Open directory",
+  theApp.WriteProfileString("World editor", "Open directory",
                             CString(_fnmApplicationPath+fnSaveFileName.FileDir()));
   // save thumbnail
   SaveThumbnail();
@@ -601,8 +590,8 @@ void CWorldEditorDoc::ApplyCurrentPrimitiveSettings(void)
   // force not recreation of primitive base
   _bDontRecalculateBase = TRUE;
   StartPrimitiveCSG( theApp.m_vfpCurrent.vfp_plPrimitive, FALSE);
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-  pMainFrame->m_TriangularisationCombo.SetCurSel( (int)theApp.m_vfpCurrent.vfp_ttTriangularisationType);
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
+  pMainFrame->m_pTriangularisationCombo->SetCurSel( (int)theApp.m_vfpCurrent.vfp_ttTriangularisationType);
   m_iPreCSGMode = iPreCSGMode;
 }
 
@@ -612,7 +601,7 @@ void CWorldEditorDoc::StartPrimitiveCSG( CPlacement3D plPrimitive, BOOL bResetAn
   ApplyAutoColorize();
   if( theApp.m_ptdActiveTexture == NULL)
   {
-    AfxMessageBox( L"You have to select active texture first (double click on texture in browser).");
+    EdMessageBox("You have to select active texture first (double click on texture in browser).");
     return;
   }
   if( !((theApp.m_vfpCurrent.vfp_ptPrimitiveType == PT_CONUS) ||
@@ -655,7 +644,7 @@ void CWorldEditorDoc::StartPrimitiveCSG( CPlacement3D plPrimitive, BOOL bResetAn
   }
   catch (const char *err_str)
   {
-    AfxMessageBox( CString(err_str));
+    EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
     // discard initialized variables needed for CSG
     delete m_pwoSecondLayer;
     m_pwoSecondLayer = NULL;
@@ -674,7 +663,7 @@ void CWorldEditorDoc::StartPrimitiveCSG( CPlacement3D plPrimitive, BOOL bResetAn
   // if preferences say so, show info
   if( theApp.m_Preferences.ap_AutomaticInfo)
   {
-    CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+    CMainFrame *pMainFrame = theApp.m_pMainWnd;
     pMainFrame->ShowInfoWindow();
   }
   // invalidate document (i.e. all views)
@@ -716,7 +705,7 @@ void CWorldEditorDoc::StartTemplateCSG( CPlacement3D plTemplate,
   }
   catch (const char *err_str)
   {
-    AfxMessageBox( CString(err_str));
+    EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
     delete m_pwoSecondLayer;
     m_pwoSecondLayer = NULL;
     return;
@@ -733,7 +722,7 @@ void CWorldEditorDoc::StartTemplateCSG( CPlacement3D plTemplate,
   // if preferences say so, show info
   if( theApp.m_Preferences.ap_AutomaticInfo)
   {
-    CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+    CMainFrame *pMainFrame = theApp.m_pMainWnd;
     pMainFrame->ShowInfoWindow();
   }
   // don't join layers !!!!
@@ -751,7 +740,7 @@ void CWorldEditorDoc::StartTemplateCSG( CPlacement3D plTemplate,
       // if preferences say so, show info
       if( theApp.m_Preferences.ap_AutomaticInfo)
       {
-        CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+        CMainFrame *pMainFrame = theApp.m_pMainWnd;
         pMainFrame->ShowInfoWindow();
       }
       // don't join layers
@@ -866,7 +855,7 @@ void CWorldEditorDoc::ApplyCSG(enum CSGType CSGType)
     }
   }
 
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
 
   // join operations are not really CSG operations because we do not have second layer
   BOOL bJoinOperation = (
@@ -880,7 +869,7 @@ void CWorldEditorDoc::ApplyCSG(enum CSGType CSGType)
   if( !bJoinOperation)
   {
     // for real CSG operations search for invalving entities
-    penThis = pMainFrame->m_CSGDesitnationCombo.GetSelectedBrushEntity();
+    penThis = pMainFrame->m_pCSGDesitnationCombo->GetSelectedBrushEntity();
     if( penThis != NULL)
     {
       bThisFound = TRUE;
@@ -1042,7 +1031,7 @@ void CWorldEditorDoc::ApplyCSG(enum CSGType CSGType)
 void CWorldEditorDoc::StopCSG(void)
 {
   if( m_pwoSecondLayer == NULL) return;
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   // destroy second layer world
   delete m_pwoSecondLayer;
   m_pwoSecondLayer = NULL;
@@ -1422,7 +1411,7 @@ void CWorldEditorDoc::ConvertObject3DToBrush(CObject3D &ob, BOOL bApplyProjected
   // report errors
   catch (const char *err_str)
   {
-    AfxMessageBox( CString(err_str));
+    EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
   }
 }
 
@@ -2540,7 +2529,7 @@ void CWorldEditorDoc::CreatePrimitive(void)
  */
 void CWorldEditorDoc::RefreshPrimitivePage(void)
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   // if info exists and active page is primitive page
   if( (pMainFrame->m_pInfoFrame != NULL) &&
       (pMainFrame->m_pInfoFrame->m_pInfoSheet->GetActivePage() == 
@@ -2555,7 +2544,7 @@ void CWorldEditorDoc::RefreshPrimitivePage(void)
  */
 void CWorldEditorDoc::RefreshCurrentInfoPage(void)
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   // if info exists 
   if( pMainFrame->m_pInfoFrame != NULL)
   {
@@ -2637,7 +2626,7 @@ void CWorldEditorDoc::LoadWorldFromUndoRedoList( CUndo *pUndoRedo)
   // report errors
   catch (const char *err_str)
   {
-    AfxMessageBox( CString(err_str));
+    EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
   }
 }
 
@@ -2659,7 +2648,7 @@ void CWorldEditorDoc::SaveWorldIntoUndoRedoList( CListHead &lhList)
   // report errors
   catch (const char *err_str)
   {
-    AfxMessageBox( CString(err_str));
+    EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
   }
 }
 
@@ -2773,7 +2762,7 @@ void CWorldEditorDoc::OnEditUndo()
   UpdateAllViews( NULL);
 }
 
-void CWorldEditorDoc::OnUpdateEditUndo(CCmdUI* pCmdUI) 
+void CWorldEditorDoc::OnUpdateEditUndo(EdCmdUI* pCmdUI) 
 {
   if( GetEditingMode()==TERRAIN_MODE)
   {
@@ -2804,7 +2793,7 @@ void CWorldEditorDoc::OnEditRedo()
 }
 
 
-void CWorldEditorDoc::OnUpdateEditRedo(CCmdUI* pCmdUI) 
+void CWorldEditorDoc::OnUpdateEditRedo(EdCmdUI* pCmdUI) 
 {
   if( GetEditingMode()==TERRAIN_MODE)
   {
@@ -2916,7 +2905,7 @@ void CWorldEditorDoc::OnWorldSettings()
   }
   catch (const char *strError)
   {
-    AfxMessageBox( CString(strError));
+    EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
   }
   m_woWorld.SetBackgroundColor( dlgWorldSettings.m_BackgroundColor.GetColor());
   m_woWorld.SetDescription( CTString(CStringA(dlgWorldSettings.m_strMissionDescription)));
@@ -2939,11 +2928,11 @@ void CWorldEditorDoc::PreApplyCSG(enum CSGType CSGType)
   if( GetEditingMode() != CSG_MODE)
   {
     // search for destination entity
-    CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-    CEntity *penTarget = pMainFrame->m_CSGDesitnationCombo.GetSelectedBrushEntity();
+    CMainFrame *pMainFrame = theApp.m_pMainWnd;
+    CEntity *penTarget = pMainFrame->m_pCSGDesitnationCombo->GetSelectedBrushEntity();
     if( (penTarget == NULL) || (penTarget->IsSelected( ENF_SELECTED)) )
     {
-      AfxMessageBox( L"Illegal CSG operands (target must not be selected) !");
+      EdMessageBox("Illegal CSG operands (target must not be selected) !");
       return;
     }
     // create temporary world
@@ -3067,7 +3056,7 @@ BOOL CWorldEditorDoc::IsEntityCSGEnabled(void)
   return FALSE;
 }
 
-void CWorldEditorDoc::OnUpdateCsgAdd(CCmdUI* pCmdUI) 
+void CWorldEditorDoc::OnUpdateCsgAdd(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( IsEntityCSGEnabled());
 }
@@ -3079,7 +3068,7 @@ void CWorldEditorDoc::OnCsgRemove()
 {
   PreApplyCSG( CSG_REMOVE);
 }
-void CWorldEditorDoc::OnUpdateCsgRemove(CCmdUI* pCmdUI) 
+void CWorldEditorDoc::OnUpdateCsgRemove(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( IsEntityCSGEnabled());
 }
@@ -3092,7 +3081,7 @@ void CWorldEditorDoc::OnCsgSplitSectors()
   PreApplyCSG( CSG_SPLIT_SECTORS);
 }
 
-void CWorldEditorDoc::OnUpdateCsgSplitSectors(CCmdUI* pCmdUI) 
+void CWorldEditorDoc::OnUpdateCsgSplitSectors(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( IsEntityCSGEnabled());
 }
@@ -3105,7 +3094,7 @@ void CWorldEditorDoc::OnCsgJoinSectors()
   ApplyCSG( CSG_JOIN_SECTORS);
 }
 
-void CWorldEditorDoc::OnUpdateCsgJoinSectors(CCmdUI* pCmdUI) 
+void CWorldEditorDoc::OnUpdateCsgJoinSectors(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( m_woWorld.CanJoinSectors( m_selSectorSelection));
 }
@@ -3117,7 +3106,7 @@ void CWorldEditorDoc::OnCsgSplitPolygons()
 {
   PreApplyCSG( CSG_SPLIT_POLYGONS);
 }
-void CWorldEditorDoc::OnUpdateCsgSplitPolygons(CCmdUI* pCmdUI) 
+void CWorldEditorDoc::OnUpdateCsgSplitPolygons(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( IsEntityCSGEnabled() && m_selPolygonSelection.Count() > 0);
 }
@@ -3134,7 +3123,7 @@ void CWorldEditorDoc::OnCsgJoinPolygons()
     ApplyCSG(CSG_JOIN_POLYGONS);
   }
 }
-void CWorldEditorDoc::OnUpdateCsgJoinPolygons(CCmdUI* pCmdUI) 
+void CWorldEditorDoc::OnUpdateCsgJoinPolygons(EdCmdUI* pCmdUI) 
 {
   // check for polygon mode and count (crashed here right after merging vertices)
   if( (m_iMode == POLYGON_MODE) && (m_selPolygonSelection.Count() != 0) )
@@ -3157,7 +3146,7 @@ void CWorldEditorDoc::OnCsgJoinAllPolygons()
   }
 }
 
-void CWorldEditorDoc::OnUpdateCsgJoinAllPolygons(CCmdUI* pCmdUI) 
+void CWorldEditorDoc::OnUpdateCsgJoinAllPolygons(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( m_woWorld.CanJoinAllPossiblePolygons(m_selPolygonSelection));
 }
@@ -3181,11 +3170,11 @@ void CWorldEditorDoc::OnCsgCancel()
 void CWorldEditorDoc::OnShowOrientation() 
 {
   m_bOrientationIcons = !m_bOrientationIcons;
-  theApp.WriteProfileInt(L"World editor", L"Orientation icons", m_bOrientationIcons);
+  theApp.WriteProfileInt("World editor", "Orientation icons", m_bOrientationIcons);
   UpdateAllViews( NULL);
 }
 
-void CWorldEditorDoc::OnUpdateShowOrientation(CCmdUI* pCmdUI) 
+void CWorldEditorDoc::OnUpdateShowOrientation(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck( m_bOrientationIcons);
 }
@@ -3195,7 +3184,7 @@ void CWorldEditorDoc::OnAutoSnap()
   m_bAutoSnap = !m_bAutoSnap;		
 }
 
-void CWorldEditorDoc::OnUpdateAutoSnap(CCmdUI* pCmdUI) 
+void CWorldEditorDoc::OnUpdateAutoSnap(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck( m_bAutoSnap);
 }
@@ -3270,7 +3259,7 @@ void CWorldEditorDoc::OnShowAll()
   }
 }
 
-void CWorldEditorDoc::OnUpdateHideSelected(CCmdUI* pCmdUI) 
+void CWorldEditorDoc::OnUpdateHideSelected(EdCmdUI* pCmdUI) 
 {
 	// enable button if selection is not empty
   if( m_iMode == ENTITY_MODE)
@@ -3389,7 +3378,7 @@ void CWorldEditorDoc::SelectGivenEntity( INDEX iEntityToSelect)
   // mark that selections have been changed
   m_chSelections.MarkChanged();
   // obtain main frame ptr
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   // and refresh property combo manualy calling on idle
   pMainFrame->m_PropertyComboBar.m_PropertyComboBox.OnIdle( 0);
   // update all views
@@ -3470,16 +3459,16 @@ void CWorldEditorDoc::OnBrowseEntitiesMode()
     char strIni[ 128];
     sprintf( strIni, "%f %f %f",
       m_vCreateBoxVertice0(1), m_vCreateBoxVertice0(2), m_vCreateBoxVertice0(3));
-    theApp.WriteProfileString( L"World editor", L"Volume box min", CString(strIni));
+    theApp.WriteProfileString( "World editor", "Volume box min", CString(strIni));
     sprintf( strIni, "%f %f %f",
       m_vCreateBoxVertice1(1), m_vCreateBoxVertice1(2), m_vCreateBoxVertice1(3));
-    theApp.WriteProfileString( L"World editor", L"Volume box max", CString(strIni));
+    theApp.WriteProfileString( "World editor", "Volume box max", CString(strIni));
     m_chSelections.MarkChanged();
   }
   // update all views
   UpdateAllViews( NULL);
 }
-void CWorldEditorDoc::OnUpdateBrowseEntitiesMode(CCmdUI* pCmdUI) 
+void CWorldEditorDoc::OnUpdateBrowseEntitiesMode(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck(	m_bBrowseEntitiesMode);
   pCmdUI->Enable(	GetEditingMode() == ENTITY_MODE);
@@ -3487,7 +3476,7 @@ void CWorldEditorDoc::OnUpdateBrowseEntitiesMode(CCmdUI* pCmdUI)
 
 void CWorldEditorDoc::OnPreviousSelectedEntity() 
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   INDEX iEntityToSelect = (m_iSelectedEntityInVolume+
     m_cenEntitiesSelectedByVolume.Count()-1)%m_cenEntitiesSelectedByVolume.Count();
   
@@ -3506,7 +3495,7 @@ void CWorldEditorDoc::OnPreviousSelectedEntity()
 
 void CWorldEditorDoc::OnNextSelectedEntity() 
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   INDEX iEntityToSelect = (m_iSelectedEntityInVolume+1)%m_cenEntitiesSelectedByVolume.Count();
   // clip entity index
   if( iEntityToSelect >= m_cenEntitiesSelectedByVolume.Count() )
@@ -3521,11 +3510,11 @@ void CWorldEditorDoc::OnNextSelectedEntity()
   SelectGivenEntity( iEntityToSelect);
 }
 
-void CWorldEditorDoc::OnUpdatePreviousSelectedEntity(CCmdUI* pCmdUI) 
+void CWorldEditorDoc::OnUpdatePreviousSelectedEntity(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable(	m_cenEntitiesSelectedByVolume.Count()>0);
 }
-void CWorldEditorDoc::OnUpdateNextSelectedEntity(CCmdUI* pCmdUI) 
+void CWorldEditorDoc::OnUpdateNextSelectedEntity(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable(	m_cenEntitiesSelectedByVolume.Count()>0);
 }
@@ -3548,7 +3537,7 @@ void CWorldEditorDoc::OnSelectAllInVolume( void)
   // mark that selections have been changed
   m_chSelections.MarkChanged();
   // obtain main frame ptr
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   // and refresh property combo manualy calling on idle
   pMainFrame->m_PropertyComboBar.m_PropertyComboBox.OnIdle( 0);
   // update all views
@@ -3560,7 +3549,7 @@ void CWorldEditorDoc::OnJoinLayers()
   ApplyCSG( CSG_JOIN_LAYERS);
 }
 
-void CWorldEditorDoc::OnUpdateSelectByClass(CCmdUI* pCmdUI) 
+void CWorldEditorDoc::OnUpdateSelectByClass(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable(	TRUE);
 }
@@ -3640,7 +3629,7 @@ void CWorldEditorDoc::OnTexture1()
   UpdateAllViews( NULL);
 }
 
-void CWorldEditorDoc::OnUpdateTexture1(CCmdUI* pCmdUI) 
+void CWorldEditorDoc::OnUpdateTexture1(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck( theApp.m_bTexture1);
 }
@@ -3651,7 +3640,7 @@ void CWorldEditorDoc::OnTexture2()
   UpdateAllViews( NULL);
 }
 
-void CWorldEditorDoc::OnUpdateTexture2(CCmdUI* pCmdUI) 
+void CWorldEditorDoc::OnUpdateTexture2(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck( theApp.m_bTexture2);
 }
@@ -3662,7 +3651,7 @@ void CWorldEditorDoc::OnTexture3()
   UpdateAllViews( NULL);
 }
 
-void CWorldEditorDoc::OnUpdateTexture3(CCmdUI* pCmdUI) 
+void CWorldEditorDoc::OnUpdateTexture3(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck( theApp.m_bTexture3);
 }
@@ -3821,12 +3810,12 @@ void CWorldEditorDoc::SaveThumbnail()
     // if failed
     catch (const char *strError) {
       // report error
-      AfxMessageBox(CString(strError));
+      EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
     }
     _pGfx->DestroyWorkCanvas( pDrawPort);
     pDrawPort = NULL;
   }
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   // refresh browser (open and close current virtual directory)
   pMainFrame->m_Browser.CloseSelectedDirectory();
   pMainFrame->m_Browser.OpenSelectedDirectory();
@@ -3961,7 +3950,7 @@ void CWorldEditorDoc::OnFlipLayer()
   }
 }
 
-void CWorldEditorDoc::OnUpdateFlipLayer(CCmdUI* pCmdUI) 
+void CWorldEditorDoc::OnUpdateFlipLayer(EdCmdUI* pCmdUI) 
 {
   // enable only for second layer
   pCmdUI->Enable( m_pwoSecondLayer != NULL && !m_bPrimitiveMode);
@@ -3982,7 +3971,7 @@ void CWorldEditorDoc::ApplyMirrorAndStretch(INDEX iMirror, FLOAT fStretch)
     }
     else
     {
-      int iRes = AfxMessageBox(L"Are you sure you want to mirror/stretch entire world?", MB_ICONEXCLAMATION|MB_YESNO|MB_DEFBUTTON2);
+      int iRes = EdMessageBox("Are you sure you want to mirror/stretch entire world?", MB_ICONEXCLAMATION|MB_YESNO|MB_DEFBUTTON2);
       if (iRes!=IDYES) {
         return;
       }
@@ -4004,7 +3993,7 @@ void CWorldEditorDoc::ApplyMirrorAndStretch(INDEX iMirror, FLOAT fStretch)
   }
   catch (const char *strError)
   {
-    AfxMessageBox(CString(strError));
+    EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
   }
   UpdateAllViews( NULL);                                        
 }
@@ -4038,7 +4027,7 @@ BOOL CWorldEditorDoc::IsCloneUpdatingAllowed(void)
   return	FALSE;
 }
 
-void CWorldEditorDoc::OnUpdateUpdateClones(CCmdUI* pCmdUI) 
+void CWorldEditorDoc::OnUpdateUpdateClones(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable(	IsCloneUpdatingAllowed() );
 }
@@ -4073,8 +4062,8 @@ void CWorldEditorDoc::OnUpdateClones()
   CTString strName = penOnlySelected->GetName();
   if( strName == "World Base")
   {
-    CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-    if( ::MessageBoxA( pMainFrame->m_hWnd, "Are you sure that you want to execute update clones\n"
+    CMainFrame *pMainFrame = theApp.m_pMainWnd;
+    if( EdMessageBoxA( "Are you sure that you want to execute update clones\n"
       "on entity named: \"World Base\"?", "Warning !", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON1|
                MB_SYSTEMMODAL | MB_TOPMOST) != IDYES)
     {
@@ -4334,7 +4323,7 @@ void CWorldEditorDoc::ApplyCut( void)
   }
   catch (const char *err_str)
   {
-    AfxMessageBox( CString(err_str));
+    EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
     return;
   }
   // prepare the entity
@@ -4384,7 +4373,7 @@ void CWorldEditorDoc::ApplyCut( void)
     // report errors
     catch (const char *err_str)
     {
-      AfxMessageBox( CString(err_str));
+      EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
     }
 
 
@@ -4431,7 +4420,7 @@ void CWorldEditorDoc::ReloadWorld(void)
   // report errors
   catch (const char *err_str)
   {
-    AfxMessageBox( CString(err_str));
+    EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
   }
 }
 
@@ -4453,7 +4442,7 @@ void CWorldEditorDoc::OnCheckEdit(void)
 
   CTString strMessage;
   strMessage.PrintF("Opened for edit: %s", (const char *)m_woWorld.wo_fnmFileName);
-  AfxMessageBox( CString(strMessage));
+  EdMessageBox(EdWx(strMessage), wxOK|wxICON_ERROR);
 }
 
 void CWorldEditorDoc::OnCheckAdd() 
@@ -4474,7 +4463,7 @@ void CWorldEditorDoc::OnCheckAdd()
 
   CTString strMessage;
   strMessage.PrintF( "Marked for add: %s", (const char *)m_woWorld.wo_fnmFileName);
-  AfxMessageBox( CString(strMessage));
+  EdMessageBox(EdWx(strMessage), wxOK|wxICON_ERROR);
 }
 
 void CWorldEditorDoc::OnCheckDelete() 
@@ -4495,7 +4484,7 @@ void CWorldEditorDoc::OnCheckDelete()
 
   CTString strMessage;
   strMessage.PrintF( "Marked for delete: %s", (const char *)m_woWorld.wo_fnmFileName);
-  AfxMessageBox( CString(strMessage));
+  EdMessageBox(EdWx(strMessage), wxOK|wxICON_ERROR);
 }
 
 
@@ -4504,17 +4493,17 @@ BOOL CWorldEditorDoc::IsReadOnly(void)
   return IsFileReadOnly(m_woWorld.wo_fnmFileName);
 }
 
-void CWorldEditorDoc::OnUpdateCheckEdit(CCmdUI* pCmdUI) 
+void CWorldEditorDoc::OnUpdateCheckEdit(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable(TRUE);
 }
 
-void CWorldEditorDoc::OnUpdateCheckAdd(CCmdUI* pCmdUI) 
+void CWorldEditorDoc::OnUpdateCheckAdd(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable(TRUE);
 }
 
-void CWorldEditorDoc::OnUpdateCheckDelete(CCmdUI* pCmdUI) 
+void CWorldEditorDoc::OnUpdateCheckDelete(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable(TRUE);
 }
@@ -4597,11 +4586,11 @@ void CWorldEditorDoc::OnExport3dObject()
   }
   catch (const char *err_str)
   {
-    AfxMessageBox( CString(err_str));
+    EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
   }
 }
 
-void CWorldEditorDoc::OnUpdateExport3dObject(CCmdUI* pCmdUI) 
+void CWorldEditorDoc::OnUpdateExport3dObject(EdCmdUI* pCmdUI) 
 {
   pCmdUI->Enable( m_selPolygonSelection.Count()!=0);
 }
@@ -4724,11 +4713,11 @@ void CWorldEditorDoc::OnExportPlacements()
       strmSmlFile.PutLine_t(astrNeddedSmc[iSmc]);
     }
 
-    AfxMessageBox(L"Placements exported!", MB_OK|MB_ICONINFORMATION);
+    EdMessageBox("Placements exported!", MB_OK|MB_ICONINFORMATION);
   }
   catch (const char *err_str)
   {
-    AfxMessageBox( CString(err_str));
+    EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
   }
 }
 
@@ -5405,7 +5394,7 @@ void ExportEntityToAMF_t(CWorldEditorDoc *pDoc, CEntity &en, const CTFileName &f
     strmAmf.PutLine_t("}");
   }
   catch (const char *err_str) {
-    AfxMessageBox( CString(err_str));
+    EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
   }
 }
 
@@ -5658,10 +5647,10 @@ void CWorldEditorDoc::OnExportEntities()
       strmSmlFile.PutLine_t(astrNeddedSmc[iSmc]);
     }
 
-    AfxMessageBox(L"Entities exported!", MB_OK|MB_ICONINFORMATION);
+    EdMessageBox("Entities exported!", MB_OK|MB_ICONINFORMATION);
   }
   catch (const char *err_str)
   {
-    AfxMessageBox( CString(err_str));
+    EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
   }
 }

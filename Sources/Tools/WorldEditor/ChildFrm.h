@@ -19,15 +19,26 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #ifndef CHILDFRAME_H
 #define CHILDFRAME_H 1
 
-class CChildFrame : public CMDIChildWnd
+#include "ViewSplitter.h"
+
+// A document's page of the main frame (an MDI child before): its views in the
+// splitter, and what they share (the master viewer, the grid, the test game).
+class CChildFrame : public wxPanel, public CEdCommandTarget
 { 
-	DECLARE_DYNCREATE(CChildFrame)
 public:
-	CChildFrame();
+	CChildFrame(wxWindow *pwndParent, CWorldEditorDoc *pDoc);
+  CWorldEditorDoc *m_pDoc;
+  CWorldEditorDoc *GetActiveDocument(void) { return m_pDoc; }
+  // the view last active in this page
+  CWorldEditorView *m_pActiveView = NULL;
+  CWorldEditorView *GetActiveView(void) { return m_pActiveView; }
+  void SetActiveView(CWorldEditorView *pView) { m_pActiveView = pView; }
+  // the page's title follows its document
+  void SetWindowText(const char *str);
 
 // Attributes
 protected:
-	CSplitterWnd m_wndSplitter;
+	CViewSplitter &m_wndSplitter;
 public:
   BOOL m_bDisableVisibilityTweaks;
   BOOL m_bShowVisibilityTweaks;
@@ -43,8 +54,6 @@ public:
   BOOL m_bShowTargets;
   BOOL m_bShowEntityNames;
 
-	LONG m_OldStyleEx;
-	LONG m_OldStyle;
   BOOL m_bShadowsVisible;
   BOOL m_bShadowsCalculate;
   BOOL m_bViewFromEntity;
@@ -53,7 +62,7 @@ public:
   BOOL m_bAutoMipBrushingOn;
   FLOAT m_fManualMipBrushingFactor;
   BOOL m_bAncoredMovingAllowed;
-  UINT m_iAnchoredResetTimerID;
+  wxTimer m_tmAnchoredReset;
   BOOL m_bSceneRenderingTime;
   BOOL m_bInfoVisible;
   BOOL m_bRenderViewPictures;
@@ -73,82 +82,71 @@ public:
   void SetChildConfiguration( INDEX iViewConfiguration);
   void ApplySettingsFromPerspectiveView( CWorldEditorView *pwedView, INDEX iViewConfiguration);
   void DeleteViewsExcept( CWnd *pwndViewToLeave);
-  inline INDEX CChildFrame::GetHSplitters(void) {	return m_wndSplitter.GetColumnCount();}
-  inline INDEX CChildFrame::GetVSplitters(void) {	return m_wndSplitter.GetRowCount();}
+  inline INDEX GetHSplitters(void) {	return m_wndSplitter.GetColumnCount();}
+  inline INDEX GetVSplitters(void) {	return m_wndSplitter.GetRowCount();}
   CWorldEditorView *GetPerspectiveView(void);
   void TestGame( BOOL bFullScreen);
   void SetAdjusters(float ratio);
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CChildFrame)
-	public:
-	virtual BOOL OnCreateClient(LPCREATESTRUCT lpcs, CCreateContext* pContext);
-	virtual BOOL PreCreateWindow(CREATESTRUCT& cs);
-	virtual void ActivateFrame(int nCmdShow = -1);
-	//}}AFX_VIRTUAL
+	void ActivateFrame(void);
 
 // Implementation
 public:
 	virtual ~CChildFrame();
-#ifdef _DEBUG
-	virtual void AssertValid() const;
-	virtual void Dump(CDumpContext& dc) const;
-#endif
 
 // Generated message map functions
 public:
-	//{{AFX_MSG(CChildFrame)
-	afx_msg void OnGridOnOff();
-	afx_msg void OnUpdateGridOnOff(CCmdUI* pCmdUI);
-	afx_msg void OnTestGameWindowed();
-	afx_msg void OnTestGameFullScreen();
-	afx_msg void OnUpdateTestGame(CCmdUI* pCmdUI);
-	afx_msg void OnRenderTargets();
-	afx_msg void OnUpdateRenderTargets(CCmdUI* pCmdUI);
-	afx_msg void OnMoveAnchored();
-	afx_msg void OnUpdateMoveAnchored(CCmdUI* pCmdUI);
-	afx_msg void OnTimer(UINT_PTR nIDEvent);
-	afx_msg void OnSceneRenderingTime();
-	afx_msg void OnUpdateSceneRenderingTime(CCmdUI* pCmdUI);
-	afx_msg void OnAutoMipLeveling();
-	afx_msg void OnUpdateAutoMipLeveling(CCmdUI* pCmdUI);
-	afx_msg void OnWindowClose();
-	afx_msg void OnViewSelection();
-	afx_msg void OnUpdateViewSelection(CCmdUI* pCmdUI);
-	afx_msg void OnMaximizeView();
-	afx_msg void OnToggleViewPictures();
-	afx_msg void OnUpdateToggleViewPictures(CCmdUI* pCmdUI);
-	afx_msg void OnViewFromEntity();
-	afx_msg void OnUpdateViewFromEntity(CCmdUI* pCmdUI);
-	afx_msg void OnViewShadowsOnoff();
-	afx_msg void OnCalculateShadowsOnoff();
-	afx_msg void OnUpdateViewShadowsOnoff(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateCalculateShadowsOnoff(CCmdUI* pCmdUI);
-	afx_msg void OnStorePosition01();
-	afx_msg void OnStorePosition02();
-	afx_msg void OnRestorePosition01();
-	afx_msg void OnRestorePosition02();
-	afx_msg void OnToggleEntityNames();
-	afx_msg void OnUpdateToggleEntityNames(CCmdUI* pCmdUI);
-	afx_msg void OnToggleVisibilityTweaks();
-	afx_msg void OnUpdateToggleVisibilityTweaks(CCmdUI* pCmdUI);
-	afx_msg void OnEnableVisibilityTweaks();
-	afx_msg void OnUpdateEnableVisibilityTweaks(CCmdUI* pCmdUI);
-	afx_msg void OnRestorePosition03();
-	afx_msg void OnRestorePosition04();
-	afx_msg void OnStorePosition03();
-	afx_msg void OnStorePosition04();
-	afx_msg void OnKeyB();
-	afx_msg void OnUpdateKeyB(CCmdUI* pCmdUI);
-	afx_msg void OnKeyG();
-	afx_msg void OnUpdateKeyG(CCmdUI* pCmdUI);
-	afx_msg void OnKeyY();
-	afx_msg void OnUpdateKeyY(CCmdUI* pCmdUI);
-	afx_msg void OnKeyCtrlG();
-	afx_msg void OnUpdateKeyCtrlG(CCmdUI* pCmdUI);
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnGridOnOff();
+	void OnUpdateGridOnOff(EdCmdUI* pCmdUI);
+	void OnTestGameWindowed();
+	void OnTestGameFullScreen();
+	void OnUpdateTestGame(EdCmdUI* pCmdUI);
+	void OnRenderTargets();
+	void OnUpdateRenderTargets(EdCmdUI* pCmdUI);
+	void OnMoveAnchored();
+	void OnUpdateMoveAnchored(EdCmdUI* pCmdUI);
+	void OnTimer(void);
+	void OnSceneRenderingTime();
+	void OnUpdateSceneRenderingTime(EdCmdUI* pCmdUI);
+	void OnAutoMipLeveling();
+	void OnUpdateAutoMipLeveling(EdCmdUI* pCmdUI);
+	void OnWindowClose();
+	void OnViewSelection();
+	void OnUpdateViewSelection(EdCmdUI* pCmdUI);
+	void OnMaximizeView();
+	void OnToggleViewPictures();
+	void OnUpdateToggleViewPictures(EdCmdUI* pCmdUI);
+	void OnViewFromEntity();
+	void OnUpdateViewFromEntity(EdCmdUI* pCmdUI);
+	void OnViewShadowsOnoff();
+	void OnCalculateShadowsOnoff();
+	void OnUpdateViewShadowsOnoff(EdCmdUI* pCmdUI);
+	void OnUpdateCalculateShadowsOnoff(EdCmdUI* pCmdUI);
+	void OnStorePosition01();
+	void OnStorePosition02();
+	void OnRestorePosition01();
+	void OnRestorePosition02();
+	void OnToggleEntityNames();
+	void OnUpdateToggleEntityNames(EdCmdUI* pCmdUI);
+	void OnToggleVisibilityTweaks();
+	void OnUpdateToggleVisibilityTweaks(EdCmdUI* pCmdUI);
+	void OnEnableVisibilityTweaks();
+	void OnUpdateEnableVisibilityTweaks(EdCmdUI* pCmdUI);
+	void OnRestorePosition03();
+	void OnRestorePosition04();
+	void OnStorePosition03();
+	void OnStorePosition04();
+	void OnKeyB();
+	void OnUpdateKeyB(EdCmdUI* pCmdUI);
+	void OnKeyG();
+	void OnUpdateKeyG(EdCmdUI* pCmdUI);
+	void OnKeyY();
+	void OnUpdateKeyY(EdCmdUI* pCmdUI);
+	void OnKeyCtrlG();
+	void OnUpdateKeyCtrlG(EdCmdUI* pCmdUI);
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////

@@ -33,16 +33,16 @@ enum ModeID {
   INFO_MODE_TERRAIN,
 };
 
-class CInfoSheet : public CPropertySheet
+// The info sheet: the pages of what is selected, which change with the editing mode.
+class CInfoSheet : public CEdPropertySheet, public CEdCommandTarget
 {
-	DECLARE_DYNAMIC(CInfoSheet)
-
 // Construction
 public:
 	CInfoSheet(CWnd* pWndParent);
 	BOOL OnIdle(LONG lCount);
   // functions for dealing with pages
-  void DeleteAllPages();
+  // removes every page (they stay loaded)
+  void RemoveAllPages();
   void SetInfoModeGlobal(void);
   void SetInfoModePosition(void);
   void SetInfoModePrimitive(void);
@@ -68,13 +68,9 @@ public:
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CInfoSheet)
-	public:
-	virtual BOOL PreTranslateMessage(MSG* pMsg);
-	protected:
-	virtual void DoDataExchange(CDataExchange* pDX);
-	virtual void PostNcDestroy();
-	//}}AFX_VIRTUAL
+	BOOL PreTranslateMessage(MSG* pMsg);
+  // the active page's data, to or from its controls
+  BOOL UpdateData(BOOL bSave = TRUE);
 
 // Implementation
 public:
@@ -82,9 +78,7 @@ public:
 
 	// Generated message map functions
 protected:
-	//{{AFX_MSG(CInfoSheet)
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////

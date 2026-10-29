@@ -16,15 +16,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // ChildFrm.cpp : implementation of the CChildFrame class
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "ChildFrm.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 extern INDEX wed_bSaveTestGameFirstTime = TRUE;
 ENGINE_API extern INDEX snd_iFormat;
@@ -36,62 +30,57 @@ extern ENGINE_API FLOAT _fFragScorerHeightAdjuster;
 
 /////////////////////////////////////////////////////////////////////////////
 // CChildFrame
-
-IMPLEMENT_DYNCREATE(CChildFrame, CMDIChildWnd)
-
-BEGIN_MESSAGE_MAP(CChildFrame, CMDIChildWnd)
-	//{{AFX_MSG_MAP(CChildFrame)
-	ON_COMMAND(ID_GRID_ON_OFF, OnGridOnOff)
-	ON_UPDATE_COMMAND_UI(ID_GRID_ON_OFF, OnUpdateGridOnOff)
-	ON_COMMAND(ID_TEST_GAME, OnTestGameWindowed)
-	ON_COMMAND(ID_TEST_GAME_FULLSCREEN, OnTestGameFullScreen)
-	ON_UPDATE_COMMAND_UI(ID_TEST_GAME, OnUpdateTestGame)
-	ON_COMMAND(ID_RENDER_TARGETS, OnRenderTargets)
-	ON_UPDATE_COMMAND_UI(ID_RENDER_TARGETS, OnUpdateRenderTargets)
-	ON_COMMAND(ID_MOVE_ANCHORED, OnMoveAnchored)
-	ON_UPDATE_COMMAND_UI(ID_MOVE_ANCHORED, OnUpdateMoveAnchored)
-	ON_WM_TIMER()
-	ON_COMMAND(ID_SCENE_RENDERING_TIME, OnSceneRenderingTime)
-	ON_UPDATE_COMMAND_UI(ID_SCENE_RENDERING_TIME, OnUpdateSceneRenderingTime)
-	ON_COMMAND(ID_AUTO_MIP_LEVELING, OnAutoMipLeveling)
-	ON_UPDATE_COMMAND_UI(ID_AUTO_MIP_LEVELING, OnUpdateAutoMipLeveling)
-	ON_COMMAND(ID_WINDOW_CLOSE, OnWindowClose)
-	ON_COMMAND(ID_VIEW_SELECTION, OnViewSelection)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_SELECTION, OnUpdateViewSelection)
-	ON_COMMAND(ID_MAXIMIZE_VIEW, OnMaximizeView)
-	ON_COMMAND(ID_TOGGLE_VIEW_PICTURES, OnToggleViewPictures)
-	ON_UPDATE_COMMAND_UI(ID_TOGGLE_VIEW_PICTURES, OnUpdateToggleViewPictures)
-	ON_COMMAND(ID_VIEW_FROM_ENTITY, OnViewFromEntity)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_FROM_ENTITY, OnUpdateViewFromEntity)
-	ON_COMMAND(ID_VIEW_SHADOWS_ONOFF, OnViewShadowsOnoff)
-	ON_COMMAND(ID_CALCULATE_SHADOWS_ONOFF, OnCalculateShadowsOnoff)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_SHADOWS_ONOFF, OnUpdateViewShadowsOnoff)
-	ON_UPDATE_COMMAND_UI(ID_CALCULATE_SHADOWS_ONOFF, OnUpdateCalculateShadowsOnoff)
-	ON_COMMAND(ID_STORE_POSITION01, OnStorePosition01)
-	ON_COMMAND(ID_STORE_POSITION02, OnStorePosition02)
-	ON_COMMAND(ID_RESTORE_POSITION01, OnRestorePosition01)
-	ON_COMMAND(ID_RESTORE_POSITION02, OnRestorePosition02)
-	ON_COMMAND(ID_TOGGLE_ENTITY_NAMES, OnToggleEntityNames)
-	ON_UPDATE_COMMAND_UI(ID_TOGGLE_ENTITY_NAMES, OnUpdateToggleEntityNames)
-	ON_COMMAND(ID_TOGGLE_VISIBILITY_TWEAKS, OnToggleVisibilityTweaks)
-	ON_UPDATE_COMMAND_UI(ID_TOGGLE_VISIBILITY_TWEAKS, OnUpdateToggleVisibilityTweaks)
-	ON_COMMAND(ID_ENABLE_VISIBILITY_TWEAKS, OnEnableVisibilityTweaks)
-	ON_UPDATE_COMMAND_UI(ID_ENABLE_VISIBILITY_TWEAKS, OnUpdateEnableVisibilityTweaks)
-	ON_COMMAND(ID_RESTORE_POSITION03, OnRestorePosition03)
-	ON_COMMAND(ID_RESTORE_POSITION04, OnRestorePosition04)
-	ON_COMMAND(ID_STORE_POSITION03, OnStorePosition03)
-	ON_COMMAND(ID_STORE_POSITION04, OnStorePosition04)
-	ON_COMMAND(ID_KEY_B, OnKeyB)
-	ON_UPDATE_COMMAND_UI(ID_KEY_B, OnUpdateKeyB)
-	ON_COMMAND(ID_KEY_G, OnKeyG)
-	ON_UPDATE_COMMAND_UI(ID_KEY_G, OnUpdateKeyG)
-	ON_COMMAND(ID_KEY_Y, OnKeyY)
-	ON_UPDATE_COMMAND_UI(ID_KEY_Y, OnUpdateKeyY)
-	ON_UPDATE_COMMAND_UI(ID_TEST_GAME_FULLSCREEN, OnUpdateTestGame)
-	ON_COMMAND(ID_KEY_CTRL_G, OnKeyCtrlG)
-	ON_UPDATE_COMMAND_UI(ID_KEY_CTRL_G, OnUpdateKeyCtrlG)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CChildFrame)
+	ED_COMMAND(ID_GRID_ON_OFF, OnGridOnOff)
+	ED_UPDATE(ID_GRID_ON_OFF, OnUpdateGridOnOff)
+	ED_COMMAND(ID_TEST_GAME, OnTestGameWindowed)
+	ED_COMMAND(ID_TEST_GAME_FULLSCREEN, OnTestGameFullScreen)
+	ED_UPDATE(ID_TEST_GAME, OnUpdateTestGame)
+	ED_COMMAND(ID_RENDER_TARGETS, OnRenderTargets)
+	ED_UPDATE(ID_RENDER_TARGETS, OnUpdateRenderTargets)
+	ED_COMMAND(ID_MOVE_ANCHORED, OnMoveAnchored)
+	ED_UPDATE(ID_MOVE_ANCHORED, OnUpdateMoveAnchored)
+	// ED_WM ON_WM_TIMER()
+	ED_COMMAND(ID_SCENE_RENDERING_TIME, OnSceneRenderingTime)
+	ED_UPDATE(ID_SCENE_RENDERING_TIME, OnUpdateSceneRenderingTime)
+	ED_COMMAND(ID_AUTO_MIP_LEVELING, OnAutoMipLeveling)
+	ED_UPDATE(ID_AUTO_MIP_LEVELING, OnUpdateAutoMipLeveling)
+	ED_COMMAND(ID_WINDOW_CLOSE, OnWindowClose)
+	ED_COMMAND(ID_VIEW_SELECTION, OnViewSelection)
+	ED_UPDATE(ID_VIEW_SELECTION, OnUpdateViewSelection)
+	ED_COMMAND(ID_MAXIMIZE_VIEW, OnMaximizeView)
+	ED_COMMAND(ID_TOGGLE_VIEW_PICTURES, OnToggleViewPictures)
+	ED_UPDATE(ID_TOGGLE_VIEW_PICTURES, OnUpdateToggleViewPictures)
+	ED_COMMAND(ID_VIEW_FROM_ENTITY, OnViewFromEntity)
+	ED_UPDATE(ID_VIEW_FROM_ENTITY, OnUpdateViewFromEntity)
+	ED_COMMAND(ID_VIEW_SHADOWS_ONOFF, OnViewShadowsOnoff)
+	ED_COMMAND(ID_CALCULATE_SHADOWS_ONOFF, OnCalculateShadowsOnoff)
+	ED_UPDATE(ID_VIEW_SHADOWS_ONOFF, OnUpdateViewShadowsOnoff)
+	ED_UPDATE(ID_CALCULATE_SHADOWS_ONOFF, OnUpdateCalculateShadowsOnoff)
+	ED_COMMAND(ID_STORE_POSITION01, OnStorePosition01)
+	ED_COMMAND(ID_STORE_POSITION02, OnStorePosition02)
+	ED_COMMAND(ID_RESTORE_POSITION01, OnRestorePosition01)
+	ED_COMMAND(ID_RESTORE_POSITION02, OnRestorePosition02)
+	ED_COMMAND(ID_TOGGLE_ENTITY_NAMES, OnToggleEntityNames)
+	ED_UPDATE(ID_TOGGLE_ENTITY_NAMES, OnUpdateToggleEntityNames)
+	ED_COMMAND(ID_TOGGLE_VISIBILITY_TWEAKS, OnToggleVisibilityTweaks)
+	ED_UPDATE(ID_TOGGLE_VISIBILITY_TWEAKS, OnUpdateToggleVisibilityTweaks)
+	ED_COMMAND(ID_ENABLE_VISIBILITY_TWEAKS, OnEnableVisibilityTweaks)
+	ED_UPDATE(ID_ENABLE_VISIBILITY_TWEAKS, OnUpdateEnableVisibilityTweaks)
+	ED_COMMAND(ID_RESTORE_POSITION03, OnRestorePosition03)
+	ED_COMMAND(ID_RESTORE_POSITION04, OnRestorePosition04)
+	ED_COMMAND(ID_STORE_POSITION03, OnStorePosition03)
+	ED_COMMAND(ID_STORE_POSITION04, OnStorePosition04)
+	ED_COMMAND(ID_KEY_B, OnKeyB)
+	ED_UPDATE(ID_KEY_B, OnUpdateKeyB)
+	ED_COMMAND(ID_KEY_G, OnKeyG)
+	ED_UPDATE(ID_KEY_G, OnUpdateKeyG)
+	ED_COMMAND(ID_KEY_Y, OnKeyY)
+	ED_UPDATE(ID_KEY_Y, OnUpdateKeyY)
+	ED_UPDATE(ID_TEST_GAME_FULLSCREEN, OnUpdateTestGame)
+	ED_COMMAND(ID_KEY_CTRL_G, OnKeyCtrlG)
+	ED_UPDATE(ID_KEY_CTRL_G, OnUpdateKeyCtrlG)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CChildFrame construction/destruction
@@ -371,7 +360,7 @@ void CChildFrame::OnGridOnOff()
   Invalidate( FALSE);
 }
 
-void CChildFrame::OnUpdateGridOnOff(CCmdUI* pCmdUI) 
+void CChildFrame::OnUpdateGridOnOff(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck( m_bGridOn);
 }
@@ -452,7 +441,7 @@ void CChildFrame::SetAdjusters(float ratio)
 void CChildFrame::TestGame( BOOL bFullScreen) 
 {
   // turn off info window
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   pMainFrame->HideInfoWindow();
 
   CWorldEditorView *pPerspectiveView = GetPerspectiveView();
@@ -471,18 +460,18 @@ void CChildFrame::TestGame( BOOL bFullScreen)
       pDoc->m_woWorld.Save_t(fnmTempWorld);
       fnmWorldToPlay = fnmTempWorld;
     } catch (const char *strError) {
-      AfxMessageBox( CString(strError));
+      EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
       pPerspectiveView->EnableToolTips(TRUE);
       return;
     }
   // if the world is not modified (it is saved on disk)
   } else
   { // use the saved world
-    fnmWorldToPlay = CTString(CStringA(pDoc->GetPathName()));
+    fnmWorldToPlay = pDoc->GetPathName();
     try {
       fnmWorldToPlay.RemoveApplicationPath_t();
     } catch (const char *strError) {
-      AfxMessageBox( CString(strError));
+      EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
       pPerspectiveView->EnableToolTips(TRUE);
       return;
     }
@@ -578,7 +567,7 @@ void CChildFrame::TestGame( BOOL bFullScreen)
       return;
     }
     // set windows for engine
-    CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+    CMainFrame *pMainFrame = theApp.m_pMainWnd;
     SE_UpdateWindowHandle( hWndFullScreen);
 
     // set window title and show it
@@ -647,7 +636,7 @@ void CChildFrame::OnTestGameFullScreen()
 }
 
 
-void CChildFrame::OnUpdateTestGame(CCmdUI* pCmdUI) 
+void CChildFrame::OnUpdateTestGame(EdCmdUI* pCmdUI) 
 {
   CWorldEditorView *pPerspectiveView = GetPerspectiveView();
   pCmdUI->Enable( pPerspectiveView != NULL);
@@ -659,7 +648,7 @@ void CChildFrame::OnKeyG()
   OnRenderTargets();
 }
 
-void CChildFrame::OnUpdateKeyG(CCmdUI* pCmdUI) 
+void CChildFrame::OnUpdateKeyG(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck( TRUE);
 }
@@ -671,7 +660,7 @@ void CChildFrame::OnRenderTargets()
 }
 
 
-void CChildFrame::OnUpdateRenderTargets(CCmdUI* pCmdUI) 
+void CChildFrame::OnUpdateRenderTargets(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck( m_bShowTargets);
 }
@@ -738,7 +727,7 @@ void CChildFrame::OnSceneRenderingTime()
   Invalidate( FALSE);
 }
 
-void CChildFrame::OnUpdateSceneRenderingTime(CCmdUI* pCmdUI) 
+void CChildFrame::OnUpdateSceneRenderingTime(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck( m_bSceneRenderingTime);
 }
@@ -749,7 +738,7 @@ void CChildFrame::OnMoveAnchored()
   m_iAnchoredResetTimerID = SetTimer( 1, 60000*5, NULL);
 }
 
-void CChildFrame::OnUpdateMoveAnchored(CCmdUI* pCmdUI) 
+void CChildFrame::OnUpdateMoveAnchored(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck( m_bAncoredMovingAllowed);
 }
@@ -761,7 +750,7 @@ void CChildFrame::OnTimer(UINT_PTR nIDEvent)
   {
     m_bAncoredMovingAllowed = FALSE;
     // refresh "enable anchored moving" tool button
-    CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+    CMainFrame *pMainFrame = theApp.m_pMainWnd;
     pMainFrame->RecalcLayout();
     KillTimer( m_iAnchoredResetTimerID);
   }
@@ -782,7 +771,7 @@ void CChildFrame::OnAutoMipLeveling()
   Invalidate( FALSE);
 }
 
-void CChildFrame::OnUpdateAutoMipLeveling(CCmdUI* pCmdUI) 
+void CChildFrame::OnUpdateAutoMipLeveling(EdCmdUI* pCmdUI) 
 {
   if( theApp.GetDocument()->GetEditingMode() == CSG_MODE)
   {
@@ -807,7 +796,7 @@ void CChildFrame::OnViewSelection()
   pDoc->UpdateAllViews( NULL);
 }
 
-void CChildFrame::OnUpdateViewSelection(CCmdUI* pCmdUI) 
+void CChildFrame::OnUpdateViewSelection(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck( m_bSelectionVisible);
 }
@@ -825,7 +814,7 @@ void CChildFrame::OnToggleVisibilityTweaks()
   pDoc->UpdateAllViews( NULL);
 }
 
-void CChildFrame::OnUpdateToggleVisibilityTweaks(CCmdUI* pCmdUI) 
+void CChildFrame::OnUpdateToggleVisibilityTweaks(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck( m_bShowVisibilityTweaks);
 }
@@ -856,7 +845,7 @@ void CChildFrame::OnToggleViewPictures()
   Invalidate( FALSE);
 }
 
-void CChildFrame::OnUpdateToggleViewPictures(CCmdUI* pCmdUI) 
+void CChildFrame::OnUpdateToggleViewPictures(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck( m_bRenderViewPictures);
 }
@@ -867,7 +856,7 @@ void CChildFrame::OnViewFromEntity()
   Invalidate( FALSE);
 }
 
-void CChildFrame::OnUpdateViewFromEntity(CCmdUI* pCmdUI) 
+void CChildFrame::OnUpdateViewFromEntity(EdCmdUI* pCmdUI) 
 {
   /*
   CWorldEditorDoc* pDoc = theApp.GetActiveDocument();
@@ -913,9 +902,9 @@ void CChildFrame::OnViewShadowsOnoff()
   APPLY_SHADOW_TYPE( stNew);
 }
 
-void CChildFrame::OnUpdateViewShadowsOnoff(CCmdUI* pCmdUI) 
+void CChildFrame::OnUpdateViewShadowsOnoff(EdCmdUI* pCmdUI) 
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   UINT nIDView, nStyleView;
   int iViewImage;
   pMainFrame->m_wndShadowsAndTexture.GetButtonInfo( 3, nIDView, nStyleView, iViewImage);
@@ -968,9 +957,9 @@ void CChildFrame::OnCalculateShadowsOnoff()
   APPLY_SHADOW_TYPE( stNew);
 }
 
-void CChildFrame::OnUpdateCalculateShadowsOnoff(CCmdUI* pCmdUI) 
+void CChildFrame::OnUpdateCalculateShadowsOnoff(EdCmdUI* pCmdUI) 
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   UINT nIDCalculate, nStyleCalculate;
   int iCalculateImage;
   pMainFrame->m_wndShadowsAndTexture.GetButtonInfo( 4, nIDCalculate, nStyleCalculate, iCalculateImage);
@@ -1090,7 +1079,7 @@ void CChildFrame::OnKeyCtrlG()
   }
 }
 
-void CChildFrame::OnUpdateKeyCtrlG(CCmdUI* pCmdUI) 
+void CChildFrame::OnUpdateKeyCtrlG(EdCmdUI* pCmdUI) 
 {
   if( theApp.GetDocument()->GetEditingMode() == TERRAIN_MODE)
   {
@@ -1108,7 +1097,7 @@ void CChildFrame::OnToggleEntityNames()
   Invalidate( FALSE);
 }
 
-void CChildFrame::OnUpdateToggleEntityNames(CCmdUI* pCmdUI) 
+void CChildFrame::OnUpdateToggleEntityNames(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck( m_bShowEntityNames);
 }
@@ -1124,7 +1113,7 @@ void CChildFrame::OnEnableVisibilityTweaks()
   pDoc->UpdateAllViews( NULL);
 }
 
-void CChildFrame::OnUpdateEnableVisibilityTweaks(CCmdUI* pCmdUI) 
+void CChildFrame::OnUpdateEnableVisibilityTweaks(EdCmdUI* pCmdUI) 
 {
   pCmdUI->SetCheck( m_bDisableVisibilityTweaks);
 }
@@ -1145,7 +1134,7 @@ void CChildFrame::OnKeyB()
   }
 }
 
-void CChildFrame::OnUpdateKeyB(CCmdUI* pCmdUI) 
+void CChildFrame::OnUpdateKeyB(EdCmdUI* pCmdUI) 
 {
   if( theApp.GetDocument()->GetEditingMode() == TERRAIN_MODE)
   {
@@ -1173,7 +1162,7 @@ void CChildFrame::OnKeyY()
   }
 }
 
-void CChildFrame::OnUpdateKeyY(CCmdUI* pCmdUI) 
+void CChildFrame::OnUpdateKeyY(EdCmdUI* pCmdUI) 
 {
   CWorldEditorDoc* pDoc = theApp.GetActiveDocument();
   if( pDoc->GetEditingMode() == TERRAIN_MODE)

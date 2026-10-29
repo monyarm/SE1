@@ -16,15 +16,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // CSGDesitnationCombo.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "CSGDesitnationCombo.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CCSGDesitnationCombo
@@ -40,12 +34,10 @@ CCSGDesitnationCombo::~CCSGDesitnationCombo()
 }
 
 
-BEGIN_MESSAGE_MAP(CCSGDesitnationCombo, CComboBox)
-	//{{AFX_MSG_MAP(CCSGDesitnationCombo)
-	ON_CONTROL_REFLECT(CBN_SELCHANGE, OnSelchange)
-	ON_CONTROL_REFLECT(CBN_DROPDOWN, OnDropdown)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CCSGDesitnationCombo)
+	ED_REFLECT(CBN_SELCHANGE, OnSelchange)
+	ED_REFLECT(CBN_DROPDOWN, OnDropdown)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CCSGDesitnationCombo message handlers
@@ -76,7 +68,7 @@ BOOL CCSGDesitnationCombo::OnIdle(LONG lCount)
     // if document doesn't exist
     if( pDoc == NULL)
     {
-      AddString( L"None Available");
+      AddString( "None Available");
     }
     // if document exists
     else

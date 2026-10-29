@@ -21,10 +21,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgGlobal dialog
 
-class CDlgPgGlobal : public CPropertyPage
+class CDlgPgGlobal : public CEdPropertyPage
 {
-	DECLARE_DYNCREATE(CDlgPgGlobal)
-
 // Construction
 public:
 	CDlgPgGlobal();
@@ -35,30 +33,23 @@ public:
   CUpdateableRT m_udSelectionCounts;
 
 // Dialog Data
-	//{{AFX_DATA(CDlgPgGlobal)
-	enum { IDD = IDD_PG_GLOBAL };
 	CString	m_strTextureInfo;
 	CString	m_strSelectedEntitiesCt;
 	CString	m_strSelectedPolygonsCt;
 	CString	m_strSelectedSectorsCt;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generate virtual function overrides
-	//{{AFX_VIRTUAL(CDlgPgGlobal)
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 	// Generated message map functions
-	//{{AFX_MSG(CDlgPgGlobal)
 	virtual BOOL OnInitDialog();
-	afx_msg void OnDropFiles(HDROP hDropInfo);
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnDropFiles(const wxArrayString &astrFiles);
+	ED_DECLARE_COMMANDS()
 
 };
 #endif // DLGPGGLOBAL_H

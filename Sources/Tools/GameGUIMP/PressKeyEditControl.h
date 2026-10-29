@@ -21,7 +21,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CPressKeyEditControl window
 
-class CPressKeyEditControl : public CEdit
+class CPressKeyEditControl : public CEdMfcCtrl
 {
 // Construction
 public:
@@ -35,10 +35,8 @@ public:
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CPressKeyEditControl)
 	public:
 	virtual BOOL PreTranslateMessage(MSG* pMsg);
-	//}}AFX_VIRTUAL
 
 // Implementation
 public:
@@ -46,10 +44,8 @@ public:
 
 	// Generated message map functions
 protected:
-	//{{AFX_MSG(CPressKeyEditControl)
-	//}}AFX_MSG
 
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////

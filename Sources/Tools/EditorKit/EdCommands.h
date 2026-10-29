@@ -3,6 +3,8 @@
 
 #include "EditorKit.h"
 #include <functional>
+#include <wx/checklst.h>
+#include <wx/combobox.h>
 
 // Commands the way the MFC editors handled them: a table per class of what each
 // command ID runs (ED_COMMAND) and how its menu item or tool shows (ED_UPDATE), and
@@ -45,6 +47,8 @@ public:
   bool EdHandle(wxEvent &ev);
   // binds the events EdHandle takes on wnd to it (dialogs, pages, frames)
   void EdBindCommands(wxWindow *pwnd);
+  // binds this table's ED_REFLECT entries on the control pwnd
+  void EdBindReflected(wxWindow *pwnd);
   // the targets after this one in the route (the frame: view, document, itself, app)
   static bool EdRoute(wxEvent &ev, std::initializer_list<CEdCommandTarget *> apTargets);
 };
@@ -70,6 +74,27 @@ public:
 // (ON_CBN_SELCHANGE, a wxChoice or wxComboBox), ED_DBLCLK (ON_LBN_DBLCLK)
 #define ED_CONTROL(id, fn, ...) \
       {#id, [](CEdCommandTarget *p) { static_cast<ThisClass *>(p)->fn(); }, nullptr, 0, -1, nullptr, {__VA_ARGS__}},
+// a control's own notification, MFC's ON_CONTROL_REFLECT: the table of a control
+// class (CEdMfcCtrl), bound on its control when it is attached
+#define ED_REFLECT(code, fn) \
+      {"", [](CEdCommandTarget *p) { static_cast<ThisClass *>(p)->fn(); }, nullptr, 0, -1, nullptr, {code}},
+// MFC's notification codes, as the wx events that carry them
+#ifndef EN_CHANGE
+  #define EN_CHANGE      wxEVT_TEXT
+  #define EN_UPDATE      wxEVT_TEXT
+  #define EN_KILLFOCUS   wxEVT_KILL_FOCUS
+  #define EN_SETFOCUS    wxEVT_SET_FOCUS
+  #define CBN_SELCHANGE  wxEVT_CHOICE, wxEVT_COMBOBOX
+  #define CBN_SELENDOK   wxEVT_CHOICE, wxEVT_COMBOBOX
+  #define CBN_EDITCHANGE wxEVT_TEXT
+  #define CBN_DROPDOWN   wxEVT_COMBOBOX_DROPDOWN
+  #define CBN_KILLFOCUS  wxEVT_KILL_FOCUS
+  #define BN_CLICKED     wxEVT_BUTTON, wxEVT_CHECKBOX, wxEVT_RADIOBUTTON
+  #define BN_DOUBLECLICKED wxEVT_BUTTON
+  #define LBN_SELCHANGE  wxEVT_LISTBOX
+  #define LBN_DBLCLK     wxEVT_LISTBOX_DCLICK
+  #define CLBN_CHKCHANGE wxEVT_CHECKLISTBOX
+#endif
 #define ED_TEXT_CHANGE(id, fn) ED_CONTROL(id, fn, wxEVT_TEXT)
 #define ED_SELCHANGE(id, fn)   ED_CONTROL(id, fn, wxEVT_CHOICE, wxEVT_COMBOBOX, wxEVT_LISTBOX)
 #define ED_DBLCLK(id, fn)      ED_CONTROL(id, fn, wxEVT_LISTBOX_DCLICK)

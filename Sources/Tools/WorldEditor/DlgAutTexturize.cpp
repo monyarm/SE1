@@ -16,27 +16,19 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgAutTexturize.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include "DlgAutTexturize.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgAutTexturize dialog
 
 
 CDlgAutTexturize::CDlgAutTexturize(CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgAutTexturize::IDD, pParent)
+	: CEdDialog("IDD_AUTO_TEXTURIZE", pParent)
 {
-	//{{AFX_DATA_INIT(CDlgAutTexturize)
 	m_bExpandEdges = FALSE;
-	//}}AFX_DATA_INIT
 
   m_pixWidth=1;
   m_pixHeight=1;
@@ -50,20 +42,16 @@ void CDlgAutTexturize::DoDataExchange(CDataExchange* pDX)
   {
     CWorldEditorDoc* pDoc = theApp.GetActiveDocument();
   	COLOR colOld=pDoc->m_woWorld.wo_colBackground;
-    colOld=AfxGetApp()->GetProfileInt( L"World editor", L"Pretender bcg color", colOld);
+    colOld=AfxGetApp()->GetProfileInt( "World editor", "Pretender bcg color", colOld);
     m_bExpandEdges=TRUE;
-    m_bExpandEdges=AfxGetApp()->GetProfileInt( L"World editor", L"Auto expand edges", m_bExpandEdges);
+    m_bExpandEdges=AfxGetApp()->GetProfileInt( "World editor", "Auto expand edges", m_bExpandEdges);
     m_colBcg.SetColor(colOld);
     m_colBcg.SetPickerType( CColoredButton::PT_MFC);
   }
-
-	CDialog::DoDataExchange(pDX);
-	//{{AFX_DATA_MAP(CDlgAutTexturize)
 	DDX_Control(pDX, IDC_PRETENDER_TEXTURE_STYLE, m_ctrlPretenderTextureStyle);
 	DDX_Control(pDX, ID_SECTOR_COLOR, m_colBcg);
 	DDX_Control(pDX, IDC_PRETENDER_TEXTURE_SIZE, m_ctrPretenderTextureSize);
 	DDX_Check(pDX, IDC_EXPAND_EDGES, m_bExpandEdges);
-	//}}AFX_DATA_MAP
 
   // if dialog gives data
   if( pDX->m_bSaveAndValidate != FALSE)
@@ -73,28 +61,24 @@ void CDlgAutTexturize::DoDataExchange(CDataExchange* pDX)
     m_pixWidth=1<<iSelected;
     m_pixHeight=1<<iSelected;
     COLOR colResult=m_colBcg.GetColor();
-    AfxGetApp()->WriteProfileInt( L"World editor", L"Pretender bcg color", m_colBcg.GetColor());
-    AfxGetApp()->WriteProfileInt( L"World editor", L"Pretender resolution", iSelected);
-    AfxGetApp()->WriteProfileInt( L"World editor", L"Auto expand edges", m_bExpandEdges);
+    AfxGetApp()->WriteProfileInt( "World editor", "Pretender bcg color", m_colBcg.GetColor());
+    AfxGetApp()->WriteProfileInt( "World editor", "Pretender resolution", iSelected);
+    AfxGetApp()->WriteProfileInt( "World editor", "Auto expand edges", m_bExpandEdges);
     
     m_iPretenderStyle=m_ctrlPretenderTextureStyle.GetCurSel();
-    AfxGetApp()->WriteProfileInt( L"World editor", L"Pretender style", m_iPretenderStyle);
+    AfxGetApp()->WriteProfileInt( "World editor", "Pretender style", m_iPretenderStyle);
   }
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgAutTexturize, CDialog)
-	//{{AFX_MSG_MAP(CDlgAutTexturize)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgAutTexturize)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgAutTexturize message handlers
 
 BOOL CDlgAutTexturize::OnInitDialog() 
 {
-	CDialog::OnInitDialog();
-	
 	m_ctrPretenderTextureSize.ResetContent();
   // add all available frictions
   for(INDEX iW=0; iW<10; iW++)
@@ -104,15 +88,15 @@ BOOL CDlgAutTexturize::OnInitDialog()
     m_ctrPretenderTextureSize.AddString( CString(strSize));
   }
   INDEX iSelected=6;
-  iSelected=AfxGetApp()->GetProfileInt( L"World editor", L"Pretender resolution", iSelected);
+  iSelected=AfxGetApp()->GetProfileInt( "World editor", "Pretender resolution", iSelected);
   m_ctrPretenderTextureSize.SetCurSel(iSelected);
 
 	m_ctrlPretenderTextureStyle.ResetContent();
-  m_ctrlPretenderTextureStyle.AddString( L"Front view only");
-  m_ctrlPretenderTextureStyle.AddString( L"Cylindrical view (FRBL)");
-  m_ctrlPretenderTextureStyle.AddString( L"Boxed view (FRBLUD)");
+  m_ctrlPretenderTextureStyle.AddString( "Front view only");
+  m_ctrlPretenderTextureStyle.AddString( "Cylindrical view (FRBL)");
+  m_ctrlPretenderTextureStyle.AddString( "Boxed view (FRBLUD)");
   iSelected=1;
-  iSelected=AfxGetApp()->GetProfileInt( L"World editor", L"Pretender style", iSelected);
+  iSelected=AfxGetApp()->GetProfileInt( "World editor", "Pretender style", iSelected);
   m_ctrlPretenderTextureStyle.SetCurSel(iSelected);
 	return TRUE;
 }

@@ -16,7 +16,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // WorldEditor.cpp : Defines the class behaviors for the application.
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include "DlgTipOfTheDay.h"
 #include <Engine/Templates/Stock_CTextureData.h>
@@ -27,12 +27,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <process.h>
 
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 UINT _uiMessengerMsg=-1;
 UINT _uiMessengerForcePopup=-1;
@@ -48,12 +42,12 @@ CTFileName fnmPersistentSymbols = CTString("Scripts\\PersistentSymbols.ini");
 
 // Macros used for ini i/o operations
 #define INI_PRIMITIVE_READ( strname, default_val)                               \
-  strcpy( strIni, CStringA(theApp.GetProfileString( L"World editor prefs", CString(strPrimitiveType+" "+ strname ), CString( default_val ))))
+  strcpy( strIni, CStringA(theApp.GetProfileString( "World editor prefs", CString(strPrimitiveType+" "+ strname ), CString( default_val ))))
 #define INI_PRIMITIVE_WRITE( strname)                                   \
-  theApp.WriteProfileString( L"World editor prefs", CString(strPrimitiveType+" "+strname), CString(strIni))
+  theApp.WriteProfileString( "World editor prefs", CString(strPrimitiveType+" "+strname), CString(strIni))
 
 #define INI_READ( strname, default_val)                               \
-  strcpy( strIni, CStringA(theApp.GetProfileString( L"World editor prefs", CString( strname ), CString(default_val))))
+  strcpy( strIni, CStringA(theApp.GetProfileString( "World editor prefs", CString( strname ), CString(default_val))))
 #define GET_FLAG( var)                                        \
   if( strcmp( strIni, "YES") == 0)   var = TRUE;              \
   else                          var = FALSE;
@@ -82,7 +76,7 @@ CTFileName fnmPersistentSymbols = CTString("Scripts\\PersistentSymbols.ini");
   sprintf( strIni, "%s", var);
 
 #define INI_WRITE( strname)                                   \
-  theApp.WriteProfileString( L"World editor prefs", CString( strname ), CString(strIni))
+  theApp.WriteProfileString( "World editor prefs", CString( strname ), CString(strIni))
 
 void InitializeGame(void)
 {
@@ -114,22 +108,20 @@ void InitializeGame(void)
 /////////////////////////////////////////////////////////////////////////////
 // CWorldEditorApp
 
-BEGIN_MESSAGE_MAP(CWorldEditorApp, CWinApp)
-	//{{AFX_MSG_MAP(CWorldEditorApp)
-	ON_COMMAND(ID_APP_ABOUT, OnAppAbout)
-	ON_COMMAND(ID_FILE_PREFERENCES, OnFilePreferences)
-	ON_COMMAND(ID_FILE_OPEN, OnFileOpen)
-	ON_COMMAND(ID_IMPORT_3D_OBJECT, OnImport3DObject)
-	ON_COMMAND(ID_DECADIC_GRID, OnDecadicGrid)
-	ON_UPDATE_COMMAND_UI(ID_DECADIC_GRID, OnUpdateDecadicGrid)
-	ON_COMMAND(ID_CONVERT_WORLDS, OnConvertWorlds)
-	ON_COMMAND(ID_SET_AS_DEFAULT, OnSetAsDefault)
-	ON_COMMAND(ID_HELP_SHOWTIPOFTHEDAY, OnHelpShowTipOfTheDay)
-	//}}AFX_MSG_MAP
+ED_BEGIN_COMMANDS(CWorldEditorApp)
+	ED_COMMAND(ID_APP_ABOUT, OnAppAbout)
+	ED_COMMAND(ID_FILE_PREFERENCES, OnFilePreferences)
+	ED_COMMAND(ID_FILE_OPEN, OnFileOpen)
+	ED_COMMAND(ID_IMPORT_3D_OBJECT, OnImport3DObject)
+	ED_COMMAND(ID_DECADIC_GRID, OnDecadicGrid)
+	ED_UPDATE(ID_DECADIC_GRID, OnUpdateDecadicGrid)
+	ED_COMMAND(ID_CONVERT_WORLDS, OnConvertWorlds)
+	ED_COMMAND(ID_SET_AS_DEFAULT, OnSetAsDefault)
+	ED_COMMAND(ID_HELP_SHOWTIPOFTHEDAY, OnHelpShowTipOfTheDay)
 	// Standard file based document commands
-	ON_COMMAND(ID_FILE_NEW, OnFileNew)
-	ON_COMMAND(ID_FILE_OPEN, CWinApp::OnFileOpen)
-END_MESSAGE_MAP()
+	ED_COMMAND(ID_FILE_NEW, OnFileNew)
+	ED_COMMAND(ID_FILE_OPEN, CWinApp::OnFileOpen)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CWorldEditorApp construction
@@ -407,7 +399,7 @@ CWorldEditorDoc* CWorldEditorApp::GetActiveDocument(void)
 CWorldEditorView* CWorldEditorApp::GetActiveView(void)
 {
   CWorldEditorView *res;
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   res = DYNAMIC_DOWNCAST(CWorldEditorView, pMainFrame->GetActiveFrame()->GetActiveView());
   return res;
 }
@@ -540,7 +532,7 @@ BOOL CWorldEditorApp::SubInitInstance()
 	// Initialize OLE 2.0 libraries
 	if (!AfxOleInit())
 	{
-    AfxMessageBox(L"ERROR: Failed to initialize OLE 2.0 libraries");
+    EdMessageBox("ERROR: Failed to initialize OLE 2.0 libraries");
 		return FALSE;
 	}
 	AfxEnableControlContainer();
@@ -568,8 +560,8 @@ BOOL CWorldEditorApp::SubInitInstance()
   CPrintF("%s", cmd_strOutput);
 
   // if the registry is not set yet
-  CString strDefaultTexture = GetProfileString( L"World editor prefs", L"Default primitive texture", L"");
-  if (strDefaultTexture == L"") {
+  CString strDefaultTexture = GetProfileString( "World editor prefs", "Default primitive texture", "");
+  if (strDefaultTexture == "") {
     // load registry from the ini file
     CTString strCommand;
     strCommand.PrintF("regedit.exe -s \"%s%s\"",
@@ -605,7 +597,7 @@ BOOL CWorldEditorApp::SubInitInstance()
     logFont.lfOrientation = 10;
     logFont.lfQuality = PROOF_QUALITY;
     logFont.lfItalic = TRUE;
-		lstrcpy(logFont.lfFaceName, L"Arial");
+		lstrcpy(logFont.lfFaceName, "Arial");
     if( !m_Font.CreateFontIndirect(&logFont))
 			TRACE0("Could Not create font for combo\n");
 	}	else {
@@ -620,7 +612,7 @@ BOOL CWorldEditorApp::SubInitInstance()
     logFont.lfOrientation = 10;
     logFont.lfQuality = PROOF_QUALITY;
     logFont.lfItalic = FALSE;
-		lstrcpy(logFont.lfFaceName, L"Courier New");
+		lstrcpy(logFont.lfFaceName, "Courier New");
     if( !m_FixedFont.CreateFontIndirect(&logFont))
 			TRACE0("Could Not create fixed font\n");
 	}	else {
@@ -686,7 +678,7 @@ BOOL CWorldEditorApp::SubInitInstance()
   _EngineGUI.SetFullScreenModeToRegistry(   "Display modes", m_dmFullScreen, m_gatFullScreen);
 
   m_iApi=GAT_OGL;
-  m_iApi=AfxGetApp()->GetProfileInt(L"Display modes", L"SED Gfx API", GAT_OGL);
+  m_iApi=AfxGetApp()->GetProfileInt("Display modes", "SED Gfx API", GAT_OGL);
 
   // (re)set default display mode
   _pGfx->ResetDisplayMode((enum GfxAPIType) m_iApi);
@@ -745,7 +737,7 @@ BOOL CWorldEditorApp::SubInitInstance()
   }
   catch (const char *err_str)
   {
-    AfxMessageBox( CString(err_str));
+    EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
 		return FALSE;
   }
   m_ptoError = new CTextureObject;
@@ -830,7 +822,7 @@ BOOL CWorldEditorApp::SubInitInstance()
 
   // initialize browsing window's view port
   CBrowseWindow *pBrowseWindow = &pMainFrame->m_Browser.m_BrowseWindow;
-  _pGfx->CreateWindowCanvas( pMainFrame->m_Browser.m_BrowseWindow.m_hWnd, &pBrowseWindow->m_pViewPort,
+  _pGfx->CreateWindowCanvas( pMainFrame->m_Browser.m_BrowseWindow->m_hWnd, &pBrowseWindow->m_pViewPort,
                              &pBrowseWindow->m_pDrawPort);
   pMainFrame->m_Browser.OpenSelectedDirectory();
 
@@ -878,42 +870,29 @@ public:
 	CAboutDlg();
 
 // Dialog Data
-	//{{AFX_DATA(CAboutDlg)
 	enum { IDD = IDD_ABOUTBOX };
-	//}}AFX_DATA
 
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CAboutDlg)
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
-	//{{AFX_MSG(CAboutDlg)
 		// No message handlers
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
 
-CAboutDlg::CAboutDlg() : CDialog(CAboutDlg::IDD)
+CAboutDlg::CAboutDlg() : CEdDialog("CAboutDlg_IDD")
 {
-	//{{AFX_DATA_INIT(CAboutDlg)
-	//}}AFX_DATA_INIT
 }
 
 void CAboutDlg::DoDataExchange(CDataExchange* pDX)
 {
-	CDialog::DoDataExchange(pDX);
-	//{{AFX_DATA_MAP(CAboutDlg)
-	//}}AFX_DATA_MAP
 }
 
-BEGIN_MESSAGE_MAP(CAboutDlg, CDialog)
-	//{{AFX_MSG_MAP(CAboutDlg)
+ED_BEGIN_COMMANDS(CAboutDlg)
 		// No message handlers
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_END_COMMANDS()
 
 // App command to run the dialog
 void CWorldEditorApp::OnAppAbout()
@@ -931,7 +910,7 @@ BOOL CWorldEditorApp::SaveAllModified()
 
 	if( (pMainFrame != NULL) && (pMainFrame->m_Browser.m_bVirtualTreeChanged) )
   {
-    switch(::MessageBoxA( pMainFrame->m_hWnd,
+    switch(EdMessageBoxA(
       "Virtual tree changed but not saved. Do You want to save it?", "Warning !",
       MB_YESNOCANCEL | MB_ICONWARNING | MB_DEFBUTTON1 | MB_TASKMODAL | MB_TOPMOST) )
     {
@@ -958,9 +937,9 @@ void CWorldEditorApp::ReadFromIniFileOnInit(void)
   ReadFromIniFile();
 
   // obtain texture for primitive
-  CString strTexture = GetProfileString( L"World editor prefs", L"Default primitive texture", L"Textures\\Editor\\Default.tex");
+  CString strTexture = GetProfileString( "World editor prefs", "Default primitive texture", "Textures\\Editor\\Default.tex");
   // if exists in ini file
-  if( strTexture != L"")
+  if( strTexture != "")
   {
     theApp.SetNewActiveTexture( _fnmApplicationPath + CTString(CStringA(strTexture)));
   }
@@ -1013,8 +992,8 @@ void CWorldEditorApp::ReadFromIniFileOnInit(void)
   INI_READ( "FBM Random offset", "NO");
   GET_FLAG( m_bFBMRandomOffset);  
 
-  m_bShowTipOfTheDay = GetProfileInt(L"World editor", L"Show Tip of the Day", TRUE);
-  m_iCurrentTipOfTheDay = GetProfileInt(L"World editor", L"Current Tip of the Day", 0);
+  m_bShowTipOfTheDay = GetProfileInt("World editor", "Show Tip of the Day", TRUE);
+  m_iCurrentTipOfTheDay = GetProfileInt("World editor", "Current Tip of the Day", 0);
   _fFlyModeSpeedMultiplier=m_Preferences.ap_fDefaultFlyModeSpeed;
 }
 
@@ -1610,7 +1589,7 @@ void CWorldEditorApp::WriteToIniFileOnEnd(void)
     CTFileName fnTextureForPrimitive( theApp.m_ptdActiveTexture->GetName());
     fnTextureForPrimitive.SetAbsolutePath();
     strcpy( strIni, fnTextureForPrimitive);
-    WriteProfileString( L"World editor prefs", L"Default primitive texture", CString(strIni));
+    WriteProfileString( "World editor prefs", "Default primitive texture", CString(strIni));
   }
 
   SET_FLOAT( m_fPaintPower);
@@ -1661,9 +1640,9 @@ void CWorldEditorApp::WriteToIniFileOnEnd(void)
   SET_FLAG( m_bFBMRandomOffset);  
   INI_WRITE( "FBM Random offset");
 
-  WriteProfileInt(L"World editor", L"Show Tip of the Day", m_bShowTipOfTheDay);
-  WriteProfileInt(L"World editor", L"Current Tip of the Day", m_iCurrentTipOfTheDay);
-  WriteProfileInt(L"Display modes", L"SED Gfx API", m_iApi);
+  WriteProfileInt("World editor", "Show Tip of the Day", m_bShowTipOfTheDay);
+  WriteProfileInt("World editor", "Current Tip of the Day", m_iCurrentTipOfTheDay);
+  WriteProfileInt("Display modes", "SED Gfx API", m_iApi);
 }
 
 void CWorldEditorApp::WriteToIniFile()
@@ -1786,7 +1765,7 @@ BOOL CWorldEditorApp::LoadRenderingPreferences()
     char achrMessage[ 256];
     sprintf( achrMessage, "%s\nWorld editor's rendering preferences will be switched "
              "to defaults.", err_str);
-    AfxMessageBox( CString(achrMessage));
+    EdMessageBox(EdWx(achrMessage), wxOK|wxICON_ERROR);
     return FALSE;
   }
   return TRUE;
@@ -1812,7 +1791,7 @@ void CWorldEditorApp::SaveRenderingPreferences(void)
   }
   catch (const char *err_str)
   {
-    AfxMessageBox( CString(err_str));
+    EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
   }
 }
 
@@ -1877,7 +1856,7 @@ BOOL CWorldEditorApp::LoadChildConfigurations(void)
   {
     char achrMessage[ 256];
     sprintf( achrMessage, "%s\nSplit window configurations will be switched to defaults.", err_str);
-    AfxMessageBox( CString(achrMessage));
+    EdMessageBox(EdWx(achrMessage), wxOK|wxICON_ERROR);
     ClearInvalidConfigPointers();
     return FALSE;
   }
@@ -1906,7 +1885,7 @@ void CWorldEditorApp::SaveChildConfigurations(void)
   }
   catch (const char *err_str)
   {
-    AfxMessageBox( CString(err_str));
+    EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
   }
 }
 
@@ -2064,7 +2043,7 @@ int CWorldEditorApp::ExitInstance()
 
 void CWorldEditorApp::OnFilePreferences()
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   CDlgPreferences dlg;
 
   dlg.m_dmFullScreen  = m_dmFullScreen;
@@ -2144,7 +2123,7 @@ void CWorldEditorApp::SetNewActiveTexture( CTFileName fnFullTexName)
     pdtNewTexture = _pTextureStock->Obtain_t( CTFILENAME("Textures\\Editor\\Default.tex") );
     (void)err_str;
     // report error
-    //AfxMessageBox( CString(err_str));
+    //EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
     //return;
   }
   ASSERT(pdtNewTexture != NULL);
@@ -2186,7 +2165,7 @@ void CWorldEditorApp::SetNewActiveTexture( CTFileName fnFullTexName)
 // opens directory wich contains given item
 void CWorldEditorApp::FindItemInBrowser( CTFileName fnItemFileName)
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   pMainFrame->m_Browser.SelectItemDirectory( fnItemFileName);
 }
 
@@ -2213,7 +2192,7 @@ void CWorldEditorApp::TexturizeSelection(void)
     catch (const char *err_str)
     {
       // report error
-      AfxMessageBox( CString(err_str));
+      EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
       return;
     }
   }
@@ -2263,10 +2242,10 @@ void CWorldEditorApp::OnConvertWorlds()
   }
 
   // process list file
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   CDlgProgress dlgProgressDialog( pMainFrame, TRUE);
   dlgProgressDialog.Create( IDD_PROGRESS_DIALOG); // create progress dialog
-  dlgProgressDialog.SetWindowText( L"Convert files");
+  dlgProgressDialog.SetWindowText( "Convert files");
   dlgProgressDialog.ShowWindow( SW_SHOW); // show progress window
   dlgProgressDialog.CenterWindow(); // center window
   dlgProgressDialog.m_ctrlProgres.SetRange( 0, (short)ctLines); // set progress range
@@ -2417,7 +2396,7 @@ CEntity *CWorldEditorApp::CreateWorldBaseEntity(CWorld &woWorld, BOOL bZoning,
   catch (const char *err_str)
   {
     // report errors
-    AfxMessageBox( CString(err_str));
+    EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
     return NULL;
   }
   // prepare the entity
@@ -2489,7 +2468,7 @@ BOOL CWorldEditorApp::Add3DObject(CWorldEditorDoc *pDoc, CEntity *penwb, CTFileN
   catch (const char *err_str)
   {
     // report errors
-    AfxMessageBox( CString(err_str));
+    EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
     return FALSE;
   }
   return TRUE;
@@ -2642,7 +2621,7 @@ void CWorldEditorApp::OnFileNew()
   CWorldEditorDoc *pDoc = GetDocument();
 
   CTFileName fnDefaultBcg = CTString(CStringA(theApp.GetProfileString(
-    L"World editor prefs", L"Default background picture",
+    "World editor prefs", "Default background picture",
     CString("Textures\\Editor\\Default.tex"))));
 
   try
@@ -2660,14 +2639,14 @@ void CWorldEditorApp::OnFileNew()
   }
   catch (const char *strError)
   {
-    AfxMessageBox( CString(strError));
+    EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
   }
 
   char chrColor[ 16];
   COLOR colBackground;
   // obtain background color form INI file
-  strcpy( chrColor, CStringA(theApp.GetProfileString( L"World editor prefs",
-                                             L"Default background color", L"0XFF000000")));
+  strcpy( chrColor, CStringA(theApp.GetProfileString( "World editor prefs",
+                                             "Default background color", "0XFF000000")));
   sscanf( chrColor, "0X%08x", &colBackground);
   // set background color to color button
   pDoc->m_woWorld.SetBackgroundColor( colBackground);
@@ -2675,10 +2654,10 @@ void CWorldEditorApp::OnFileNew()
   pDoc->SetModifiedFlag( TRUE);
 
   CString strOpenPath;
-  strOpenPath = CStringA(theApp.GetProfileString(L"World editor", L"Open directory", L""));
+  strOpenPath = CStringA(theApp.GetProfileString("World editor", "Open directory", ""));
   // set default document's name and don't set it into MRU
   pDoc->SetPathName( strOpenPath + "Untitled.wld", FALSE);
-  pDoc->SetTitle( L"Untitled.wld");
+  pDoc->SetTitle( "Untitled.wld");
 }
 
 int CWorldEditorApp::Run()
@@ -2723,14 +2702,14 @@ void CWorldEditorApp::OnDecadicGrid()
   RefreshAllDocuments();
 }
 
-void CWorldEditorApp::OnUpdateDecadicGrid(CCmdUI* pCmdUI)
+void CWorldEditorApp::OnUpdateDecadicGrid(EdCmdUI* pCmdUI)
 {
   pCmdUI->SetCheck( m_bDecadicGrid);
 }
 
 void CCustomToolTip::ManualOn( PIX pixManualX, PIX pixManualY, TTCFunction_type *pCallBack, void *pThis)
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   cct_pCallback = pCallBack;
   cct_pThis = pThis;
 
@@ -2744,14 +2723,14 @@ void CCustomToolTip::ManualOn( PIX pixManualX, PIX pixManualY, TTCFunction_type 
 
 void CCustomToolTip::ManualOff( void)
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   pMainFrame->m_pwndToolTip->ManualOff();
   pMainFrame->m_pwndToolTip = NULL;
 }
 
 void CCustomToolTip::ManualUpdate(void)
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   pMainFrame->ManualToolTipUpdate();
 }
 
@@ -2761,7 +2740,7 @@ void CCustomToolTip::MouseMoveNotify( HWND hwndCaller, ULONG ulTime, TTCFunction
   cct_pCallback = pCallBack;
   cct_pThis = pThis;
 
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   pMainFrame->KillTimer( 0);
   pMainFrame->SetTimer( 0, ulTime, NULL);
 }

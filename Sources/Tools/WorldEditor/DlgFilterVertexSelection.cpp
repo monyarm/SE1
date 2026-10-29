@@ -16,32 +16,24 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgFilterVertexSelection.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include "DlgFilterVertexSelection.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgFilterVertexSelection dialog
 
 
 CDlgFilterVertexSelection::CDlgFilterVertexSelection(CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgFilterVertexSelection::IDD, pParent)
+	: CEdDialog("IDD_FILTER_VERTEX_SELECTION", pParent)
 {
-	//{{AFX_DATA_INIT(CDlgFilterVertexSelection)
 	m_fMaxY = 0.0f;
 	m_fMaxX = 0.0f;
 	m_fMaxZ = 0.0f;
 	m_fMinX = 0.0f;
 	m_fMinY = 0.0f;
 	m_fMinZ = 0.0f;
-	//}}AFX_DATA_INIT
 
   m_fMinX =-100000.0f;
 	m_fMinY =-100000.0f;
@@ -59,16 +51,12 @@ void CDlgFilterVertexSelection::DoDataExchange(CDataExchange* pDX)
   if( pDX->m_bSaveAndValidate == FALSE)
   {
   }
-
-	CDialog::DoDataExchange(pDX);
-	//{{AFX_DATA_MAP(CDlgFilterVertexSelection)
 	DDX_Text(pDX, IDC_MAX_Y, m_fMaxY);
 	DDX_Text(pDX, IDC_MAX_X, m_fMaxX);
 	DDX_Text(pDX, IDC_MAX_Z, m_fMaxZ);
 	DDX_Text(pDX, IDC_MIN_X, m_fMinX);
 	DDX_Text(pDX, IDC_MIN_Y, m_fMinY);
 	DDX_Text(pDX, IDC_MIN_Z, m_fMinZ);
-	//}}AFX_DATA_MAP
 
   // if dialog is giving data
   if( pDX->m_bSaveAndValidate != FALSE)
@@ -101,11 +89,9 @@ void CDlgFilterVertexSelection::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgFilterVertexSelection, CDialog)
-	//{{AFX_MSG_MAP(CDlgFilterVertexSelection)
+ED_BEGIN_COMMANDS(CDlgFilterVertexSelection)
 		// NOTE: the ClassWizard will add message map macros here
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgFilterVertexSelection message handlers

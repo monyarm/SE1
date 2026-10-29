@@ -16,16 +16,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // CustomComboWnd.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include "CustomComboWnd.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 
 #define SPACING_H PIX(4)
@@ -99,17 +93,15 @@ PIXaabbox2D CCustomComboWnd::GetLineBBox( INDEX iLine)
   return PIXaabbox2D( PIX2D(0, pixHeight*iLine), PIX2D(pixWidth, pixHeight*(iLine+1)-1) );
 }
 
-BEGIN_MESSAGE_MAP(CCustomComboWnd, CWnd)
-	//{{AFX_MSG_MAP(CCustomComboWnd)
-	ON_WM_PAINT()
-	ON_WM_KILLFOCUS()
-	ON_WM_LBUTTONDOWN()
-	ON_WM_MOUSEMOVE()
-	ON_WM_DESTROY()
-	ON_WM_TIMER()
-	ON_WM_LBUTTONUP()
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CCustomComboWnd)
+	// ED_WM ON_WM_PAINT()
+	// ED_WM ON_WM_KILLFOCUS()
+	// ED_WM ON_WM_LBUTTONDOWN()
+	// ED_WM ON_WM_MOUSEMOVE()
+	// ED_WM ON_WM_DESTROY()
+	// ED_WM ON_WM_TIMER()
+	// ED_WM ON_WM_LBUTTONUP()
+ED_END_COMMANDS()
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -207,14 +199,14 @@ BOOL CCustomComboWnd::Initialize(FLOAT *pfResult, void (*pOnSelect)(INDEX iSelec
   else
   {
     // create window
-    CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+    CMainFrame *pMainFrame = theApp.m_pMainWnd;
     BOOL bResult = CreateEx( WS_EX_TOOLWINDOW,
-      NULL, L"Custom combo", WS_CHILD|WS_POPUP|WS_VISIBLE,
+      NULL, "Custom combo", WS_CHILD|WS_POPUP|WS_VISIBLE,
       rectWindow.left, rectWindow.top, rectWindow.Width(), rectWindow.Height(),
       pMainFrame->m_hWnd, NULL, NULL);
     if( !bResult)
     {
-      AfxMessageBox( L"Error: Failed to create custom combo!");
+      EdMessageBox("Error: Failed to create custom combo!");
       return FALSE;
     }
     _pGfx->CreateWindowCanvas( m_hWnd, &m_pViewPort, &m_pDrawPort);
@@ -278,7 +270,7 @@ void CCustomComboWnd::RenderOneLine( INDEX iLine, PIXaabbox2D rectLine, CDrawPor
 
 void CCustomComboWnd::OnKillFocus(CWnd* pNewWnd) 
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   if( pNewWnd!=pMainFrame->m_pwndToolTip && pNewWnd!=this)
   {
     // destroy combo

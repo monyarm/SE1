@@ -22,7 +22,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgProgress dialog
 
-class CDlgProgress : public CDialog
+class CDlgProgress : public CEdDialog
 {
 // Construction
 public:
@@ -33,27 +33,20 @@ public:
   BOOL m_bHasCancel;
 
 // Dialog Data
-	//{{AFX_DATA(CDlgProgress)
-	enum { IDD = IDD_PROGRESS_DIALOG };
 	CProgressCtrl	m_ctrlProgres;
 	CString	m_strProgressMessage;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CDlgProgress)
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 
 	// Generated message map functions
-	//{{AFX_MSG(CDlgProgress)
-	afx_msg void OnCancel();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnCancel();
+	ED_DECLARE_COMMANDS()
 };
 #endif  // DLGPROGRESS_H

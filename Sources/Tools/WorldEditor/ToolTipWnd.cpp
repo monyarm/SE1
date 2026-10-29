@@ -16,16 +16,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // ToolTipWnd.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include "ToolTipWnd.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CToolTipWnd
@@ -41,14 +35,12 @@ CToolTipWnd::~CToolTipWnd()
 }
 
 
-BEGIN_MESSAGE_MAP(CToolTipWnd, CWnd)
-	//{{AFX_MSG_MAP(CToolTipWnd)
-	ON_WM_PAINT()
-	ON_WM_CREATE()
-	ON_WM_SETFOCUS()
-	ON_WM_TIMER()
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CToolTipWnd)
+	// ED_WM ON_WM_PAINT()
+	// ED_WM ON_WM_CREATE()
+	// ED_WM ON_WM_SETFOCUS()
+	// ED_WM ON_WM_TIMER()
+ED_END_COMMANDS()
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -220,7 +212,7 @@ void CToolTipWnd::ManualUpdate(void)
 
 void CToolTipWnd::ManualOff(void)
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   if( pMainFrame->m_pwndToolTip != NULL)
   {
     delete pMainFrame->m_pwndToolTip;
@@ -239,7 +231,7 @@ void CToolTipWnd::OnTimer(UINT_PTR nIDEvent)
         ((Abs(ptMouse.y-m_ptMouse.y)) > 2) )
     {
       KillTimer( 0);
-      CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+      CMainFrame *pMainFrame = theApp.m_pMainWnd;
       delete pMainFrame->m_pwndToolTip;
       pMainFrame->m_pwndToolTip = NULL;
     }

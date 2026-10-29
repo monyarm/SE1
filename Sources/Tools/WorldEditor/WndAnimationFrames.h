@@ -24,11 +24,11 @@ class CDlgLightAnimationEditor;
 /////////////////////////////////////////////////////////////////////////////
 // CWndAnimationFrames window
 
-class CWndAnimationFrames : public CWnd
+class CWndAnimationFrames : public CEdMfcCanvas
 {
 // Construction
 public:
-	CWndAnimationFrames();
+	CWndAnimationFrames(wxWindow *pwndParent);
 	inline void SetParentDlg( CDlgLightAnimationEditor *pParentDlg) {m_pParentDlg=pParentDlg;};
 	void DeleteSelectedFrame( void);
   INDEX GetFrame( INDEX iFramePosition);
@@ -45,16 +45,12 @@ public:
   INDEX m_iStartingFrame;
   INDEX m_iSelectedFrame;
   CDlgLightAnimationEditor *m_pParentDlg;
-  CDrawPort *m_pDrawPort;
-  CViewPort *m_pViewPort;
 
 // Operations
 public:
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CWndAnimationFrames)
-	//}}AFX_VIRTUAL
 
 // Implementation
 public:
@@ -62,13 +58,11 @@ public:
 
 	// Generated message map functions
 protected:
-	//{{AFX_MSG(CWndAnimationFrames)
-	afx_msg void OnPaint();
-	afx_msg void OnLButtonDown(UINT nFlags, CPoint point);
-	afx_msg void OnLButtonDblClk(UINT nFlags, CPoint point);
-	afx_msg void OnDestroy();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnPaint() override;
+	void OnLButtonDown(UINT nFlags, CPoint point);
+	void OnLButtonDblClk(UINT nFlags, CPoint point);
+	void OnDestroy();
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////

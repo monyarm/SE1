@@ -16,16 +16,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgTerrainProperties.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include "DlgTerrainProperties.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 static INDEX _iShadowMapShift=0;
 static INDEX _iShadingMapShift=1;
@@ -36,9 +30,8 @@ static PIX _pixGlobalPretenderTextureWidth=64;
 
 
 CDlgTerrainProperties::CDlgTerrainProperties(CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgTerrainProperties::IDD, pParent)
+	: CEdDialog("IDD_TERRAIN_PROPERTIES", pParent)
 {
-	//{{AFX_DATA_INIT(CDlgTerrainProperties)
 	m_strHeightmapSize = _T("");
 	m_strShadowMapSize = _T("");
 	m_strTerrainPretender = _T("");
@@ -51,7 +44,6 @@ CDlgTerrainProperties::CDlgTerrainProperties(CWnd* pParent /*=NULL*/)
 	m_strMemoryConsumption = _T("");
 	m_strLayerMemory = _T("");
 	m_strEdgeMap = _T("");
-	//}}AFX_DATA_INIT
   
   CTerrain *ptrTerrain=GetTerrain();
   if(ptrTerrain==NULL) return;
@@ -128,9 +120,6 @@ void CDlgTerrainProperties::DoDataExchange(CDataExchange* pDX)
     
     m_fLODSwitch=ptrTerrain->tr_fDistFactor;
   }
-
-	CDialog::DoDataExchange(pDX);
-	//{{AFX_DATA_MAP(CDlgTerrainProperties)
 	DDX_Control(pDX, IDC_GLOBAL_PRETENDER, m_ctrlGlobalPretenderTexture);
 	DDX_Control(pDX, IDC_TILE_PRETENDER, m_ctrlTilePretender);
 	DDX_Control(pDX, IDC_SHADING_MAP, m_ctrlShadingMapSlider);
@@ -154,7 +143,6 @@ void CDlgTerrainProperties::DoDataExchange(CDataExchange* pDX)
 	DDX_Text(pDX, IDC_TERRAIN_MEMORY_T, m_strMemoryConsumption);
 	DDX_Text(pDX, IDC_LAYER_MEMORY_T, m_strLayerMemory);
 	DDX_Text(pDX, IDC_TERRAIN_EDGE_MEMORY_T, m_strEdgeMap);
-	//}}AFX_DATA_MAP
 
   // if dialog is giving data
   if( pDX->m_bSaveAndValidate != FALSE)
@@ -238,15 +226,13 @@ void CDlgTerrainProperties::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgTerrainProperties, CDialog)
-	//{{AFX_MSG_MAP(CDlgTerrainProperties)
-	ON_WM_HSCROLL()
-	ON_CBN_SELCHANGE(IDC_TERRAIN_HM_WIDTH, OnSelchangeTerrainHmWidth)
-	ON_CBN_SELCHANGE(IDC_TERRAIN_HM_HEIGHT, OnSelchangeTerrainHmHeight)
-	ON_CBN_SELCHANGE(IDC_TILE_PRETENDER, OnSelchangeTilePretender)
-	ON_CBN_SELCHANGE(IDC_GLOBAL_PRETENDER, OnSelchangeGlobalPretender)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgTerrainProperties)
+	// ED_WM ON_WM_HSCROLL()
+	ED_SELCHANGE(IDC_TERRAIN_HM_WIDTH, OnSelchangeTerrainHmWidth)
+	ED_SELCHANGE(IDC_TERRAIN_HM_HEIGHT, OnSelchangeTerrainHmHeight)
+	ED_SELCHANGE(IDC_TILE_PRETENDER, OnSelchangeTilePretender)
+	ED_SELCHANGE(IDC_GLOBAL_PRETENDER, OnSelchangeGlobalPretender)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgTerrainProperties message handlers
@@ -352,8 +338,6 @@ void CDlgTerrainProperties::PrepareGlobalPretenderCombo(void)
 
 BOOL CDlgTerrainProperties::OnInitDialog() 
 {
-	CDialog::OnInitDialog();
-	
   // initialize combo boxes
   InitComboBoxes();
 
@@ -401,7 +385,7 @@ void CDlgTerrainProperties::OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScro
 
 void CDlgTerrainProperties::OnOK() 
 {
-	CDialog::OnOK();
+	CEdDialog::OnOK();
 }
 
 void CDlgTerrainProperties::OnSelchangeTilePretender() 

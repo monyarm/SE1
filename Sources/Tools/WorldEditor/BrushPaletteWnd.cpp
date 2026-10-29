@@ -16,16 +16,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // BrushPaletteWnd.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include "BrushPaletteWnd.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CBrushPaletteWnd
@@ -48,18 +42,16 @@ CBrushPaletteWnd::~CBrushPaletteWnd()
 }
 
 
-BEGIN_MESSAGE_MAP(CBrushPaletteWnd, CWnd)
-	//{{AFX_MSG_MAP(CBrushPaletteWnd)
-	ON_WM_PAINT()
-	ON_WM_KILLFOCUS()
-	ON_WM_LBUTTONDOWN()
-	ON_WM_RBUTTONDOWN()
-	ON_WM_MOUSEMOVE()
-	ON_WM_DESTROY()
-	ON_WM_TIMER()
-	ON_WM_LBUTTONUP()
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CBrushPaletteWnd)
+	// ED_WM ON_WM_PAINT()
+	// ED_WM ON_WM_KILLFOCUS()
+	// ED_WM ON_WM_LBUTTONDOWN()
+	// ED_WM ON_WM_RBUTTONDOWN()
+	// ED_WM ON_WM_MOUSEMOVE()
+	// ED_WM ON_WM_DESTROY()
+	// ED_WM ON_WM_TIMER()
+	// ED_WM ON_WM_LBUTTONUP()
+ED_END_COMMANDS()
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -156,7 +148,7 @@ void CBrushPaletteWnd::OnPaint()
 
 void CBrushPaletteWnd::OnKillFocus(CWnd* pNewWnd) 
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   if( pNewWnd!=pMainFrame->m_pwndToolTip && pNewWnd!=this)
   {
     // destroy brush palette

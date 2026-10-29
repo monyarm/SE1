@@ -23,7 +23,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 class CDlgPlayerControls;
 
-class CDlgPlayerSettings : public CDialog
+class CDlgPlayerSettings : public CEdDialog
 {
 // Construction
 public:
@@ -31,31 +31,24 @@ public:
   void InitPlayersAndControlsLists(void); 
 
 // Dialog Data
-	//{{AFX_DATA(CDlgPlayerSettings)
-	enum { IDD = IDD_SETTINGS_PLAYERS };
 	CListBox	m_listAvailableControls;
 	CListBox	m_listAvailablePlayers;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CDlgPlayerSettings)
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 public:
 
 	// Generated message map functions
-	//{{AFX_MSG(CDlgPlayerSettings)
-	afx_msg void OnPlayerAppearance();
+	void OnPlayerAppearance();
 	virtual BOOL OnInitDialog();
-	afx_msg void OnEditControls();
-	afx_msg void OnRenameControls();
-	afx_msg void OnRenamePlayer();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnEditControls();
+	void OnRenameControls();
+	void OnRenamePlayer();
+	ED_DECLARE_COMMANDS()
 };
 #endif // DLGPLAYERSETTINGS_H

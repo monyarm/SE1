@@ -16,36 +16,24 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgConsole.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgConsole dialog
 
 CDlgConsole::CDlgConsole(CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgConsole::IDD, pParent)
+	: CEdDialog("IDD_CONSOLE", pParent)
 {
-	//{{AFX_DATA_INIT(CDlgConsole)
 	m_strConsoleOutput = _T("");
-	//}}AFX_DATA_INIT
 }
 
 
 void CDlgConsole::DoDataExchange(CDataExchange* pDX)
 {
-	CDialog::DoDataExchange(pDX);
-
-	//{{AFX_DATA_MAP(CDlgConsole)
 	DDX_Control(pDX, IDC_CONSOLE_SYMBOLS, m_ctrConsoleSymbolsCombo);
 	DDX_Control(pDX, IDC_CONSOLE_INPUT, m_ctrlEditConsole);
 	DDX_Text(pDX, IDC_CONSOLE_OUTPUT, m_strConsoleOutput);
-	//}}AFX_DATA_MAP
 
   // if dialog is reciving data
   if( pDX->m_bSaveAndValidate == FALSE)
@@ -57,18 +45,14 @@ void CDlgConsole::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgConsole, CDialog)
-	//{{AFX_MSG_MAP(CDlgConsole)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgConsole)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgConsole message handlers
 
 BOOL CDlgConsole::OnInitDialog() 
 {
-	CDialog::OnInitDialog();
-
   // set default console text
   //m_ctrlEditConsole.SetWindowText( "Default input string");
   m_ctrlEditConsole.SetWindowText( CString(_pGame->gam_strConsoleInputBuffer));

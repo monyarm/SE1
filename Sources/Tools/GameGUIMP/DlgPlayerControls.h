@@ -21,7 +21,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPlayerControls dialog
 
-class CDlgPlayerControls : public CDialog
+class CDlgPlayerControls : public CEdDialog
 {
 // Construction
 public:
@@ -36,8 +36,6 @@ public:
   CButtonAction *GetSelectedButtonAction();
 
 // Dialog Data
-	//{{AFX_DATA(CDlgPlayerControls)
-	enum { IDD = IDD_PLAYER_CONTROLS };
 	CAxisListCtrl	m_listAxisActions;
 	CActionsListControl	m_listButtonActions;
 	CPressKeyEditControl	m_editSecondControl;
@@ -47,36 +45,31 @@ public:
 	BOOL	m_bInvertControler;
 	int		m_iRelativeAbsoluteType;
 	CString	m_strPressNewButton;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CDlgPlayerControls)
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 //protected:
 public:
 
 	// Generated message map functions
-	//{{AFX_MSG(CDlgPlayerControls)
 	virtual BOOL OnInitDialog();
-	afx_msg void OnSetfocusEditFirstControl();
-	afx_msg void OnSetfocusEditSecondControl();
-	afx_msg void OnFirstControlNone();
-	afx_msg void OnSecondControlNone();
-	afx_msg void OnDefault();
-	afx_msg void OnSelchangeControlerAxis();
-	afx_msg void OnMoveControlUp();
-	afx_msg void OnMoveControlDown();
-	afx_msg void OnButtonActionAdd();
-	afx_msg void OnButtonActionEdit();
-	afx_msg void OnButtonActionRemove();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnSetfocusEditFirstControl();
+	void OnSetfocusEditSecondControl();
+	void OnFirstControlNone();
+	void OnSecondControlNone();
+	void OnDefault();
+	void OnSelchangeControlerAxis();
+	void OnMoveControlUp();
+	void OnMoveControlDown();
+	void OnButtonActionAdd();
+	void OnButtonActionEdit();
+	void OnButtonActionRemove();
+	ED_DECLARE_COMMANDS()
 };
 
 #endif // DLGPLAYERCONTROLS_H

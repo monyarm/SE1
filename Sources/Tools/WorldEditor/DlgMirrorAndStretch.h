@@ -25,7 +25,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgMirrorAndStretch dialog
 
-class CDlgMirrorAndStretch : public CDialog
+class CDlgMirrorAndStretch : public CEdDialog
 {
 // Construction
 public:
@@ -33,30 +33,21 @@ public:
   CTString m_strName;
 
 // Dialog Data
-	//{{AFX_DATA(CDlgMirrorAndStretch)
-	enum { IDD = IDD_MIRROR_AND_STRETCH };
 	float	m_fStretch;
 	int		m_iMirror;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CDlgMirrorAndStretch)
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 
 	// Generated message map functions
-	//{{AFX_MSG(CDlgMirrorAndStretch)
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
-
-//{{AFX_INSERT_LOCATION}}
 // Microsoft Visual C++ will insert additional declarations immediately before the previous line.
 
 #endif // !defined(AFX_DLGMIRRORANDSTRETCH_H__74A2E0E6_311B_11D3_8611_004095812ACC__INCLUDED_)

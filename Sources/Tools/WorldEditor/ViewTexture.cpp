@@ -16,16 +16,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // ViewTexture.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include "ViewTexture.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CViewTexture
@@ -41,16 +35,14 @@ CViewTexture::~CViewTexture()
 }
 
 
-BEGIN_MESSAGE_MAP(CViewTexture, CWnd)
-	//{{AFX_MSG_MAP(CViewTexture)
-	ON_WM_PAINT()
-	ON_WM_LBUTTONDOWN()
-	ON_WM_LBUTTONDBLCLK()
-	ON_WM_CONTEXTMENU()
-	ON_COMMAND(ID_RECREATE_TEXTURE, OnRecreateTexture)
-	ON_WM_DESTROY()
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CViewTexture)
+	// ED_WM ON_WM_PAINT()
+	// ED_WM ON_WM_LBUTTONDOWN()
+	// ED_WM ON_WM_LBUTTONDBLCLK()
+	// ED_WM ON_WM_CONTEXTMENU()
+	ED_COMMAND(ID_RECREATE_TEXTURE, OnRecreateTexture)
+	// ED_WM ON_WM_DESTROY()
+ED_END_COMMANDS()
 
 
 /////////////////////////////////////////////////////////////////////////////

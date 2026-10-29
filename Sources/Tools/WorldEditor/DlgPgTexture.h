@@ -25,10 +25,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgTexture dialog
 
-class CDlgPgTexture : public CPropertyPage
+class CDlgPgTexture : public CEdPropertyPage
 {
-	DECLARE_DYNCREATE(CDlgPgTexture)
-
 // Construction
 public:
 	CDlgPgTexture();
@@ -40,8 +38,6 @@ public:
   CUpdateableRT m_udTextureData;
 
 // Dialog Data
-	//{{AFX_DATA(CDlgPgTexture)
-	enum { IDD = IDD_PG_TEXTURE };
 	CCtrlEditBoolean	m_checkAfterShadow;
 	CColoredButton	m_ctrlCombineColor;
 	CComboBox	m_comboBlend;
@@ -59,7 +55,6 @@ public:
 	float	m_fStretchU;
 	float	m_fStretchV;
 	CString	m_strTextureDim;
-	//}}AFX_DATA
 	
   BOOL m_bOffsetV;
 	BOOL m_bOffsetU;
@@ -72,34 +67,28 @@ public:
 
 // Overrides
 	// ClassWizard generate virtual function overrides
-	//{{AFX_VIRTUAL(CDlgPgTexture)
 	public:
 	virtual BOOL PreTranslateMessage(MSG* pMsg);
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 	// Generated message map functions
-	//{{AFX_MSG(CDlgPgTexture)
-	afx_msg void OnBrowseTexture();
-	afx_msg void OnRadioTexture();
-	afx_msg void OnTexture2();
-	afx_msg void OnTexture3();
-	afx_msg void OnRemoveTexture();
-	afx_msg void OnSelchangeScrollCombo();
+	void OnBrowseTexture();
+	void OnRadioTexture();
+	void OnTexture2();
+	void OnTexture3();
+	void OnRemoveTexture();
+	void OnSelchangeScrollCombo();
 	virtual BOOL OnInitDialog();
-	afx_msg void OnDropFiles(HDROP hDropInfo);
-	afx_msg void OnSelchangeBlendType();
-	afx_msg void OnDropdownScrollCombo();
-	afx_msg void OnDropdownBlendType();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnDropFiles(const wxArrayString &astrFiles);
+	void OnSelchangeBlendType();
+	void OnDropdownScrollCombo();
+	void OnDropdownBlendType();
+	ED_DECLARE_COMMANDS()
 
 };
-
-//{{AFX_INSERT_LOCATION}}
 // Microsoft Visual C++ will insert additional declarations immediately before the previous line.
 
 #endif // !defined(AFX_DLGPGTEXTURE_H__00278253_91BC_11D2_8478_004095812ACC__INCLUDED_)

@@ -25,7 +25,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CCtrlColorBrowsingModeRadio window
 
-class CCtrlColorBrowsingModeRadio : public CButton
+class CCtrlColorBrowsingModeRadio : public CEdMfcCtrl
 {
 // Construction
 public:
@@ -43,8 +43,6 @@ public:
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CCtrlColorBrowsingModeRadio)
-	//}}AFX_VIRTUAL
 
 // Implementation
 public:
@@ -52,16 +50,12 @@ public:
 
 	// Generated message map functions
 protected:
-	//{{AFX_MSG(CCtrlColorBrowsingModeRadio)
-	afx_msg void OnClicked();
-	//}}AFX_MSG
+	void OnClicked();
 
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////
-
-//{{AFX_INSERT_LOCATION}}
 // Microsoft Developer Studio will insert additional declarations immediately before the previous line.
 
 #endif // !defined(AFX_CTRLCOLORBROWSINGMODERADIO_H__9322F8B3_0DAA_11D2_8327_004095812ACC__INCLUDED_)

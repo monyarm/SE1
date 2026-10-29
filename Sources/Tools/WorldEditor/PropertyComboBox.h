@@ -56,7 +56,7 @@ public:
   CEntityProperty *pid_penpProperty;
 };
 
-class CPropertyComboBox : public CComboBox
+class CPropertyComboBox : public CEdMfcCtrl
 {
 // Construction
 public:
@@ -85,8 +85,6 @@ public:
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CPropertyComboBox)
-	//}}AFX_VIRTUAL
 
 // Implementation
 public:
@@ -95,13 +93,11 @@ public:
 
 	// Generated message map functions
 protected:
-	//{{AFX_MSG(CPropertyComboBox)
-	afx_msg void OnContextMenu(CWnd* pWnd, CPoint point);
-	afx_msg void OnSelchange();
-	afx_msg void OnDropdown();
-	//}}AFX_MSG
+	BOOL OnContextMenu(CWnd* pWnd, CPoint point) override;
+	void OnSelchange();
+	void OnDropdown();
 
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////

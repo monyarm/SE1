@@ -16,28 +16,20 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgTipOfTheDay.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include "DlgTipOfTheDay.h"
 #include "CtlTipOfTheDayText.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgTipOfTheDay dialog
 
 
 CDlgTipOfTheDay::CDlgTipOfTheDay(CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgTipOfTheDay::IDD, pParent)
+	: CEdDialog("IDD_TIPOFTHEDAY", pParent)
 {
-	//{{AFX_DATA_INIT(CDlgTipOfTheDay)
 	m_bShowTipsAtStartup = FALSE;
-	//}}AFX_DATA_INIT
   m_bShowTipsAtStartup = theApp.m_bShowTipOfTheDay;
 
   try {
@@ -54,8 +46,6 @@ CDlgTipOfTheDay::CDlgTipOfTheDay(CWnd* pParent /*=NULL*/)
 
 void CDlgTipOfTheDay::DoDataExchange(CDataExchange* pDX)
 {
-	CDialog::DoDataExchange(pDX);
-
   INDEX ctTips = m_astrTips.Count();
   if (ctTips>0) {
     theApp.m_iCurrentTipOfTheDay = (theApp.m_iCurrentTipOfTheDay+ctTips)%ctTips;
@@ -63,23 +53,18 @@ void CDlgTipOfTheDay::DoDataExchange(CDataExchange* pDX)
   } else {
     m_wndTipText.m_strTipText = "error";
   }
-
-	//{{AFX_DATA_MAP(CDlgTipOfTheDay)
 	DDX_Control(pDX, IDC_TIPTEXT, m_wndTipText);
 	DDX_Check(pDX, IDC_SHOWTIPSATSTARTUP, m_bShowTipsAtStartup);
-	//}}AFX_DATA_MAP
 
   theApp.m_bShowTipOfTheDay = m_bShowTipsAtStartup;
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgTipOfTheDay, CDialog)
-	//{{AFX_MSG_MAP(CDlgTipOfTheDay)
-	ON_WM_CLOSE()
-	ON_BN_CLICKED(IDC_NEXTTIP, OnNextTip)
-	ON_BN_CLICKED(IDC_PREVTIP, OnPrevTip)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgTipOfTheDay)
+	// ED_WM ON_WM_CLOSE()
+	ED_COMMAND(IDC_NEXTTIP, OnNextTip)
+	ED_COMMAND(IDC_PREVTIP, OnPrevTip)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgTipOfTheDay message handlers
@@ -96,7 +81,7 @@ void CDlgTipOfTheDay::OnClose()
 void CDlgTipOfTheDay::OnOK()
 {
   theApp.m_iCurrentTipOfTheDay++;
-	CDialog::OnOK();
+	CEdDialog::OnOK();
 }
 
 void CDlgTipOfTheDay::OnNextTip() 

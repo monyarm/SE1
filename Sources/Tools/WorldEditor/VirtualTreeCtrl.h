@@ -23,16 +23,16 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 class CBrowser;
 
-class CVirtualTreeCtrl : public CTreeCtrl
+// The browser's tree of virtual directories; items drag out as file lists.
+class CVirtualTreeCtrl : public CEdTreeCtrl, public CEdCommandTarget
 {
 // Construction
 public:
-	CVirtualTreeCtrl();
+	CVirtualTreeCtrl(wxWindow *pwndParent);
 
 // Attributes
 public:
   CBrowser *m_pBrowser;
-  COleDataSource m_DataSource;
   BOOL m_bIsOpen;
 
 // Operations
@@ -45,8 +45,6 @@ public:
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CVirtualTreeCtrl)
-	//}}AFX_VIRTUAL
 
 // Implementation
 public:
@@ -54,14 +52,12 @@ public:
 
 	// Generated message map functions
 protected:
-	//{{AFX_MSG(CVirtualTreeCtrl)
-	afx_msg void OnLButtonDblClk(UINT nFlags, CPoint point);
-	afx_msg void OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags);
-	afx_msg void OnLButtonDown(UINT nFlags, CPoint point);
-	afx_msg void OnDropFiles(HDROP hDropInfo);
-	//}}AFX_MSG
+	void OnLButtonDblClk(UINT nFlags, CPoint point);
+	void OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags);
+	void OnLButtonDown(UINT nFlags, CPoint point);
+	void OnDropFiles(const wxArrayString &astrFiles);
 
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////

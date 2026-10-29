@@ -16,25 +16,18 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgRenderingPreferences.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "DlgRenderingPreferences.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgRenderingPreferences dialog
 
 
 CDlgRenderingPreferences::CDlgRenderingPreferences( INDEX iBuffer, CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgRenderingPreferences::IDD, pParent)
+	: CEdDialog("IDD_RENDERING_PREFERENCES", pParent)
 {
   m_iBuffer = iBuffer;
-  //{{AFX_DATA_INIT(CDlgRenderingPreferences)
 	m_bBoundingBox = FALSE;
 	m_bHidenLines = FALSE;
 	m_bShadows = FALSE;
@@ -50,7 +43,6 @@ CDlgRenderingPreferences::CDlgRenderingPreferences( INDEX iBuffer, CWnd* pParent
 	m_strBcgTexture = _T("");
 	m_fFarClipPlane = 0.0f;
 	m_bApplyFarClipInIsometricProjection = FALSE;
-	//}}AFX_DATA_INIT
   m_VertexColors.SetPickerType( CColoredButton::PT_MFC);
   m_EdgesColors.SetPickerType( CColoredButton::PT_MFC);
   m_PolygonColors.SetPickerType( CColoredButton::PT_MFC);
@@ -62,8 +54,6 @@ CDlgRenderingPreferences::CDlgRenderingPreferences( INDEX iBuffer, CWnd* pParent
 
 void CDlgRenderingPreferences::DoDataExchange(CDataExchange* pDX)
 {
-	CDialog::DoDataExchange(pDX);
-
   CModelRenderPrefs &pmrpPrefs = theApp.m_vpViewPrefs[ m_iBuffer].m_mrpModelRenderPrefs;
   CWorldRenderPrefs &pwrpPrefs = theApp.m_vpViewPrefs[ m_iBuffer].m_wrpWorldRenderPrefs;
   // if dialog is recieving data
@@ -105,37 +95,37 @@ void CDlgRenderingPreferences::DoDataExchange(CDataExchange* pDX)
 
     // fill values for vertice's combo box
     m_VertexFillType.ResetContent();
-    m_VertexFillType.AddString( L"No vertices");
-    m_VertexFillType.AddString( L"Vertices ink");
-    m_VertexFillType.AddString( L"Polygon color");
-    m_VertexFillType.AddString( L"Sector color");
+    m_VertexFillType.AddString( "No vertices");
+    m_VertexFillType.AddString( "Vertices ink");
+    m_VertexFillType.AddString( "Polygon color");
+    m_VertexFillType.AddString( "Sector color");
     // fill values for edges's combo box
     m_EdgesFillType.ResetContent();
-    m_EdgesFillType.AddString( L"No edges");
-    m_EdgesFillType.AddString( L"Edges ink");
-    m_EdgesFillType.AddString( L"Polygon color");
-    m_EdgesFillType.AddString( L"Sector color");
+    m_EdgesFillType.AddString( "No edges");
+    m_EdgesFillType.AddString( "Edges ink");
+    m_EdgesFillType.AddString( "Polygon color");
+    m_EdgesFillType.AddString( "Sector color");
     // fill values for polygons's combo box
     m_PolygonFillType.ResetContent();
-    m_PolygonFillType.AddString( L"No polygons");
-    m_PolygonFillType.AddString( L"Polygons ink");
-    m_PolygonFillType.AddString( L"Polygon color");
-    m_PolygonFillType.AddString( L"Sector color");
-    m_PolygonFillType.AddString( L"Texture");
+    m_PolygonFillType.AddString( "No polygons");
+    m_PolygonFillType.AddString( "Polygons ink");
+    m_PolygonFillType.AddString( "Polygon color");
+    m_PolygonFillType.AddString( "Sector color");
+    m_PolygonFillType.AddString( "Texture");
     // fill values for model's texture combo
     m_TextureFillType.ResetContent();
-    m_TextureFillType.AddString( L"No fill");
-    m_TextureFillType.AddString( L"White color");
-    m_TextureFillType.AddString( L"Surface colors");
-    m_TextureFillType.AddString( L"On colors");
-    m_TextureFillType.AddString( L"Off colors");
-    m_TextureFillType.AddString( L"Texture");
+    m_TextureFillType.AddString( "No fill");
+    m_TextureFillType.AddString( "White color");
+    m_TextureFillType.AddString( "Surface colors");
+    m_TextureFillType.AddString( "On colors");
+    m_TextureFillType.AddString( "Off colors");
+    m_TextureFillType.AddString( "Texture");
     // fill values for flare FX combo
     m_comboFlareFX.ResetContent();
-    m_comboFlareFX.AddString( L"None");
-    m_comboFlareFX.AddString( L"Single flare");
-    m_comboFlareFX.AddString( L"Reflections");
-    m_comboFlareFX.AddString( L"Reflections and glare");
+    m_comboFlareFX.AddString( "None");
+    m_comboFlareFX.AddString( "Single flare");
+    m_comboFlareFX.AddString( "Reflections");
+    m_comboFlareFX.AddString( "Reflections and glare");
   	  
     INDEX iFillType;
     // set current fill type to vertices combo box
@@ -167,8 +157,6 @@ void CDlgRenderingPreferences::DoDataExchange(CDataExchange* pDX)
     m_bShadows = pmrpPrefs.GetShadowQuality() == 0;
     m_bWireFrame = pmrpPrefs.WireOn();
   }
-
-  //{{AFX_DATA_MAP(CDlgRenderingPreferences)
 	DDX_Control(pDX, IDC_FLARE_FX, m_comboFlareFX);
 	DDX_Control(pDX, IDC_SELECTION_COLOR, m_SelectionColor);
 	DDX_Control(pDX, IDC_GRID_COLOR, m_GridColor);
@@ -197,7 +185,6 @@ void CDlgRenderingPreferences::DoDataExchange(CDataExchange* pDX)
 	DDX_Text(pDX, IDC_FAR_CLIP_PLANE, m_fFarClipPlane);
 	DDV_MinMaxFloat(pDX, m_fFarClipPlane, -1.f, 1.e+007f);
 	DDX_Check(pDX, IDC_APPLY_CLIP_FOR_ISOMETRIC, m_bApplyFarClipInIsometricProjection);
-	//}}AFX_DATA_MAP
 
   // if dialog is giving data
   if( pDX->m_bSaveAndValidate != FALSE)
@@ -293,22 +280,18 @@ void CDlgRenderingPreferences::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgRenderingPreferences, CDialog)
-	//{{AFX_MSG_MAP(CDlgRenderingPreferences)
-	ON_BN_CLICKED(ID_LOAD_PREFERENCES, OnLoadPreferences)
-	ON_BN_CLICKED(ID_SAVE_PREFERENCES, OnSavePreferences)
-	ON_BN_CLICKED(IDC_AUTO_RENDERING_RANGE, OnAutoRenderingRange)
-	ON_BN_CLICKED(IDC_BROWSE_BCG_PICTURE, OnBrowseBcgPicture)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgRenderingPreferences)
+	ED_COMMAND(ID_LOAD_PREFERENCES, OnLoadPreferences)
+	ED_COMMAND(ID_SAVE_PREFERENCES, OnSavePreferences)
+	ED_COMMAND(IDC_AUTO_RENDERING_RANGE, OnAutoRenderingRange)
+	ED_COMMAND(IDC_BROWSE_BCG_PICTURE, OnBrowseBcgPicture)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgRenderingPreferences message handlers
 
 BOOL CDlgRenderingPreferences::OnInitDialog() 
 {
-  CDialog::OnInitDialog();
-
   CModelRenderPrefs &pmrpPrefs = theApp.m_vpViewPrefs[ m_iBuffer].m_mrpModelRenderPrefs;
   CWorldRenderPrefs &pwrpPrefs = theApp.m_vpViewPrefs[ m_iBuffer].m_wrpWorldRenderPrefs;
   // we will set window's name so we know on which buffer we are working on

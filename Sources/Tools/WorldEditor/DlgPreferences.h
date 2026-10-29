@@ -21,7 +21,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPreferences dialog
 
-class CDlgPreferences : public CDialog
+class CDlgPreferences : public CEdDialog
 {
 // Construction
 public:
@@ -32,8 +32,6 @@ public:
   CDlgPreferences( CWnd* pParent = NULL);
 
 // Dialog Data
-	//{{AFX_DATA(CDlgPreferences)
-	enum { IDD = IDD_PREFERENCES };
 	CComboBox	m_ctrlTerrainSelectionHidden;
 	CComboBox	m_ctrlTerrainSelectionVisible;
 	CComboBox	m_ctrGfxApi;
@@ -57,28 +55,23 @@ public:
 	BOOL	m_bHideShadowsOnStart;
 	BOOL	m_bAutoUpdateTerrainDistribution;
 	int		m_iMemoryForTerrainUndo;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CDlgPreferences)
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 
 	// Generated message map functions
-	//{{AFX_MSG(CDlgPreferences)
 	virtual BOOL OnInitDialog();
-	afx_msg void OnSavePreferences();
-	afx_msg void OnLoadPreferences();
-	afx_msg void OnChangeFullScreenDisplayMode();
-	afx_msg void OnReleasedcaptureCsgPrecission(NMHDR* pNMHDR, LRESULT* pResult);
-	//}}AFX_MSG
-  afx_msg void OnChangePreferences(UINT nID);
-	DECLARE_MESSAGE_MAP()
+	void OnSavePreferences();
+	void OnLoadPreferences();
+	void OnChangeFullScreenDisplayMode();
+	void OnReleasedcaptureCsgPrecission(NMHDR* pNMHDR, LRESULT* pResult);
+  void OnChangePreferences(UINT nID);
+	ED_DECLARE_COMMANDS()
 };
 #endif // DLGPREFERENCES_H

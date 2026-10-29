@@ -16,36 +16,25 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgPlayerControls.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPlayerControls dialog
 
 CDlgPlayerControls::CDlgPlayerControls(CControls &ctrlControls, CWnd* pParent /*=NULL*/)
-: CDialog(CDlgPlayerControls::IDD, pParent), m_ctrlControls(_pGame->gm_ctrlControlsExtra)
+: CEdDialog("IDD_PLAYER_CONTROLS", pParent), m_ctrlControls(_pGame->gm_ctrlControlsExtra)
 {
   // make copy of the controls, we will change them
   m_ctrlControls = ctrlControls;
-
-  //{{AFX_DATA_INIT(CDlgPlayerControls)
 	m_bInvertControler = FALSE;
 	m_iRelativeAbsoluteType = -1;
 	m_strPressNewButton = _T("");
-	//}}AFX_DATA_INIT
 }
 
 
 void CDlgPlayerControls::DoDataExchange(CDataExchange* pDX)
 {
-  CDialog::DoDataExchange(pDX);
-
   INDEX iSelectedAxis = -1;
   BOOL bEnableControls;
   
@@ -101,16 +90,14 @@ void CDlgPlayerControls::DoDataExchange(CDataExchange* pDX)
         bEnableControls = FALSE;
       }
       m_sliderControlerSensitivity.EnableWindow( bEnableControls);
-      GetDlgItem( IDC_INVERT_CONTROLER)->EnableWindow( bEnableControls);
-      GetDlgItem( IDC_RELATIVE_ABSOLUTE_TYPE)->EnableWindow( bEnableControls);
-      GetDlgItem( IDC_CONTROLER_SENSITIVITY)->EnableWindow( bEnableControls);
-      GetDlgItem( IDC_ABSOLUTE_RADIO)->EnableWindow(bEnableControls);
-      GetDlgItem( IDC_CONTROLER_TYPE_T)->EnableWindow(bEnableControls);
-      GetDlgItem( IDC_CONTROLER_SENSITIVITY_T)->EnableWindow(bEnableControls);
+      EdCtl(GetDlgItem( IDC_INVERT_CONTROLER)).EnableWindow( bEnableControls);
+      EdCtl(GetDlgItem( IDC_RELATIVE_ABSOLUTE_TYPE)).EnableWindow( bEnableControls);
+      EdCtl(GetDlgItem( IDC_CONTROLER_SENSITIVITY)).EnableWindow( bEnableControls);
+      EdCtl(GetDlgItem( IDC_ABSOLUTE_RADIO)).EnableWindow(bEnableControls);
+      EdCtl(GetDlgItem( IDC_CONTROLER_TYPE_T)).EnableWindow(bEnableControls);
+      EdCtl(GetDlgItem( IDC_CONTROLER_SENSITIVITY_T)).EnableWindow(bEnableControls);
     }
   }
-	
-  //{{AFX_DATA_MAP(CDlgPlayerControls)
 	DDX_Control(pDX, IDC_AXIS_ACTIONS_LIST, m_listAxisActions);
 	DDX_Control(pDX, IDC_BUTTON_ACTIONS_LIST, m_listButtonActions);
 	DDX_Control(pDX, IDC_EDIT_SECOND_CONTROL, m_editSecondControl);
@@ -120,7 +107,6 @@ void CDlgPlayerControls::DoDataExchange(CDataExchange* pDX)
 	DDX_Check(pDX, IDC_INVERT_CONTROLER, m_bInvertControler);
 	DDX_Radio(pDX, IDC_RELATIVE_ABSOLUTE_TYPE, m_iRelativeAbsoluteType);
 	DDX_Text(pDX, IDC_PRESS_MESSAGE, m_strPressNewButton);
-	//}}AFX_DATA_MAP
 
   // if dialog is giving data
   if( pDX->m_bSaveAndValidate != FALSE)
@@ -148,21 +134,19 @@ void CDlgPlayerControls::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgPlayerControls, CDialog)
-	//{{AFX_MSG_MAP(CDlgPlayerControls)
-	ON_EN_SETFOCUS(IDC_EDIT_FIRST_CONTROL, OnSetfocusEditFirstControl)
-	ON_EN_SETFOCUS(IDC_EDIT_SECOND_CONTROL, OnSetfocusEditSecondControl)
-	ON_BN_CLICKED(ID_FIRST_CONTROL_NONE, OnFirstControlNone)
-	ON_BN_CLICKED(ID_SECOND_CONTROL_NONE, OnSecondControlNone)
-	ON_BN_CLICKED(ID_DEFAULT, OnDefault)
-	ON_CBN_SELCHANGE(IDC_CONTROLER_AXIS, OnSelchangeControlerAxis)
-	ON_BN_CLICKED(ID_MOVE_CONTROL_UP, OnMoveControlUp)
-	ON_BN_CLICKED(ID_MOVE_CONTROL_DOWN, OnMoveControlDown)
-	ON_BN_CLICKED(ID_BUTTON_ACTION_ADD, OnButtonActionAdd)
-	ON_BN_CLICKED(ID_BUTTON_ACTION_EDIT, OnButtonActionEdit)
-	ON_BN_CLICKED(ID_BUTTON_ACTION_REMOVE, OnButtonActionRemove)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgPlayerControls)
+	// ED_WM ON_EN_SETFOCUS(IDC_EDIT_FIRST_CONTROL, OnSetfocusEditFirstControl)
+	// ED_WM ON_EN_SETFOCUS(IDC_EDIT_SECOND_CONTROL, OnSetfocusEditSecondControl)
+	ED_COMMAND(ID_FIRST_CONTROL_NONE, OnFirstControlNone)
+	ED_COMMAND(ID_SECOND_CONTROL_NONE, OnSecondControlNone)
+	ED_COMMAND(ID_DEFAULT, OnDefault)
+	ED_SELCHANGE(IDC_CONTROLER_AXIS, OnSelchangeControlerAxis)
+	ED_COMMAND(ID_MOVE_CONTROL_UP, OnMoveControlUp)
+	ED_COMMAND(ID_MOVE_CONTROL_DOWN, OnMoveControlDown)
+	ED_COMMAND(ID_BUTTON_ACTION_ADD, OnButtonActionAdd)
+	ED_COMMAND(ID_BUTTON_ACTION_EDIT, OnButtonActionEdit)
+	ED_COMMAND(ID_BUTTON_ACTION_REMOVE, OnButtonActionRemove)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPlayerControls message handlers
@@ -248,8 +232,6 @@ void CDlgPlayerControls::FillAxisList(void)
 
 BOOL CDlgPlayerControls::OnInitDialog() 
 {
-	CDialog::OnInitDialog();
-	
   // initialize controler sensitivity
   m_sliderControlerSensitivity.SetRange( 1, SENSITIVITY_SLIDER_POSITIONS);
   m_sliderControlerSensitivity.SetTicFreq( 1);
@@ -314,8 +296,8 @@ void CDlgPlayerControls::SetFirstAndSecondButtonNames(void)
   // enable/disable press key controls (edit boxes and "none" buttons)
   m_editFirstControl.EnableWindow( bEnablePressKeyControls);
   m_editSecondControl.EnableWindow( bEnablePressKeyControls);
-  GetDlgItem( ID_FIRST_CONTROL_NONE)->EnableWindow( bEnablePressKeyControls);
-  GetDlgItem( ID_SECOND_CONTROL_NONE)->EnableWindow( bEnablePressKeyControls);    
+  EdCtl(GetDlgItem( ID_FIRST_CONTROL_NONE)).EnableWindow( bEnablePressKeyControls);
+  EdCtl(GetDlgItem( ID_SECOND_CONTROL_NONE)).EnableWindow( bEnablePressKeyControls);    
 }
 
 void CDlgPlayerControls::ActivatePressKey( char *strFirstOrSecond)

@@ -16,29 +16,18 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgPgGlobal.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "DlgPgGlobal.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgGlobal property page
-
-IMPLEMENT_DYNCREATE(CDlgPgGlobal, CPropertyPage)
-
-CDlgPgGlobal::CDlgPgGlobal() : CPropertyPage(CDlgPgGlobal::IDD)
+CDlgPgGlobal::CDlgPgGlobal() : CEdPropertyPage("IDD_PG_GLOBAL")
 {
-	//{{AFX_DATA_INIT(CDlgPgGlobal)
 	m_strTextureInfo = _T("");
 	m_strSelectedEntitiesCt = _T("");
 	m_strSelectedPolygonsCt = _T("");
 	m_strSelectedSectorsCt = _T("");
-	//}}AFX_DATA_INIT
 }
 
 CDlgPgGlobal::~CDlgPgGlobal()
@@ -87,30 +76,22 @@ void CDlgPgGlobal::DoDataExchange(CDataExchange* pDX)
         theApp.m_ptdActiveTexture->GetDescription();
     }
   }
-
-  CPropertyPage::DoDataExchange(pDX);
-	//{{AFX_DATA_MAP(CDlgPgGlobal)
 	DDX_Text(pDX, IDC_TEXTURE_INFO, m_strTextureInfo);
 	DDX_Text(pDX, IDC_SELECTED_ENTITIES, m_strSelectedEntitiesCt);
 	DDX_Text(pDX, IDC_SELECTED_POLYGONS, m_strSelectedPolygonsCt);
 	DDX_Text(pDX, IDC_SELECTED_SECTORS, m_strSelectedSectorsCt);
-	//}}AFX_DATA_MAP
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgPgGlobal, CPropertyPage)
-	//{{AFX_MSG_MAP(CDlgPgGlobal)
-	ON_WM_DROPFILES()
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgPgGlobal)
+	// ED_WM ON_WM_DROPFILES()
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgGlobal message handlers
 
 BOOL CDlgPgGlobal::OnInitDialog() 
 {
-	CPropertyPage::OnInitDialog();
-  
   PIX pixLeft = 10;
   PIX pixTop = 10;
 
@@ -152,7 +133,7 @@ void CDlgPgGlobal::OnDropFiles(HDROP hDropInfo)
   
   if( iNoOfFiles != 1)
   {
-    AfxMessageBox( L"You can drop only one file at a time.");
+    EdMessageBox("You can drop only one file at a time.");
     return;
   }
 
@@ -165,7 +146,7 @@ void CDlgPgGlobal::OnDropFiles(HDROP hDropInfo)
   // if it is not texture, report error
   if( fnDropped.FileExt() != ".tex" )
   {
-    AfxMessageBox( L"You can only drop textures here.");
+    EdMessageBox("You can only drop textures here.");
     return;
   }
   theApp.SetNewActiveTexture( fnDropped);

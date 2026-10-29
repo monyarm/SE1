@@ -16,25 +16,18 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgEditTerrainLayer.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include "DlgEditTerrainLayer.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgEditTerrainLayer dialog
 
 
 CDlgEditTerrainLayer::CDlgEditTerrainLayer(CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgEditTerrainLayer::IDD, pParent)
+	: CEdDialog("IDD_EDIT_TERRAIN_LAYER", pParent)
 {
-	//{{AFX_DATA_INIT(CDlgEditTerrainLayer)
 	m_bAutoGenerate = FALSE;
 	m_fAltitudeMax = 0.0f;
 	m_fAltitudeMaxFade = 0.0f;
@@ -61,7 +54,6 @@ CDlgEditTerrainLayer::CDlgEditTerrainLayer(CWnd* pParent /*=NULL*/)
 	m_fAltitudeMinNoise = 0.0f;
 	m_fSlopeMaxNoise = 0.0f;
 	m_fSlopeMinNoise = 0.0f;
-	//}}AFX_DATA_INIT
 }
 
 
@@ -101,10 +93,6 @@ void CDlgEditTerrainLayer::DoDataExchange(CDataExchange* pDX)
 	    m_fSlopeMinNoise=ptlLayer->tl_fMinSlopeNoise*100.0f;
 	  }
   }
-
-	CDialog::DoDataExchange(pDX);
-
-	//{{AFX_DATA_MAP(CDlgEditTerrainLayer)
 	DDX_Check(pDX, IDC_AUTO_GENERATE_LAYER_DISTRIBUTION, m_bAutoGenerate);
 	DDX_Text(pDX, IDC_TRL_ALTITUDE_MAX, m_fAltitudeMax);
 	DDV_MinMaxFloat(pDX, m_fAltitudeMax, 0.f, 100.f);
@@ -145,7 +133,6 @@ void CDlgEditTerrainLayer::DoDataExchange(CDataExchange* pDX)
 	DDV_MinMaxFloat(pDX, m_fSlopeMaxNoise, 0.f, 100.f);
 	DDX_Text(pDX, IDC_TRL_SLOPE_MIN_NOISE, m_fSlopeMinNoise);
 	DDV_MinMaxFloat(pDX, m_fSlopeMinNoise, 0.f, 100.f);
-	//}}AFX_DATA_MAP
 
   // if dialog is giving data
   if( pDX->m_bSaveAndValidate != FALSE)
@@ -184,11 +171,9 @@ void CDlgEditTerrainLayer::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgEditTerrainLayer, CDialog)
-	//{{AFX_MSG_MAP(CDlgEditTerrainLayer)
+ED_BEGIN_COMMANDS(CDlgEditTerrainLayer)
 		// NOTE: the ClassWizard will add message map macros here
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgEditTerrainLayer message handlers

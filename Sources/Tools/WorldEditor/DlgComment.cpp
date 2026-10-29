@@ -16,44 +16,31 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgComment.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include "DlgComment.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgComment dialog
 
 
 CDlgComment::CDlgComment(CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgComment::IDD, pParent)
+	: CEdDialog("IDD_COMMENT", pParent)
 {
-	//{{AFX_DATA_INIT(CDlgComment)
 	m_strComment = _T("");
-	//}}AFX_DATA_INIT
 }
 
 
 void CDlgComment::DoDataExchange(CDataExchange* pDX)
 {
-	CDialog::DoDataExchange(pDX);
-	//{{AFX_DATA_MAP(CDlgComment)
 	DDX_Text(pDX, IDC_COMMENT, m_strComment);
-	//}}AFX_DATA_MAP
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgComment, CDialog)
-	//{{AFX_MSG_MAP(CDlgComment)
+ED_BEGIN_COMMANDS(CDlgComment)
 		// NOTE: the ClassWizard will add message map macros here
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgComment message handlers

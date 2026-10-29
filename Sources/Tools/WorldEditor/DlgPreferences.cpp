@@ -16,15 +16,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgPreferences.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "DlgPreferences.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPreferences dialog
@@ -32,9 +26,8 @@ static char THIS_FILE[] = __FILE__;
 
 
 CDlgPreferences::CDlgPreferences( CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgPreferences::IDD, pParent)
+	: CEdDialog("IDD_PREFERENCES", pParent)
 {
-	//{{AFX_DATA_INIT(CDlgPreferences)
 	m_PrefsCopy = FALSE;
 	m_AutoMaximize = FALSE;
 	m_SetDefaultColors = FALSE;
@@ -52,20 +45,17 @@ CDlgPreferences::CDlgPreferences( CWnd* pParent /*=NULL*/)
 	m_bHideShadowsOnStart = FALSE;
 	m_bAutoUpdateTerrainDistribution = FALSE;
 	m_iMemoryForTerrainUndo = 0;
-	//}}AFX_DATA_INIT
 }
 
 
 void CDlgPreferences::DoDataExchange(CDataExchange* pDX)
 {
-  CDialog::DoDataExchange(pDX);
-
   // if dialog is recieving data
   if( pDX->m_bSaveAndValidate == FALSE)
   {
-    GetDlgItem(IDC_STATIC_SOURCE_SAFE_BORDER)->EnableWindow( FALSE);
-    GetDlgItem(IDC_STATIC_SOURCE_SAFE_PROJECT)->EnableWindow( FALSE);
-    GetDlgItem(IDC_EDIT_SS_PROJECT)->EnableWindow( FALSE);
+    EdCtl(GetDlgItem(IDC_STATIC_SOURCE_SAFE_BORDER)).EnableWindow( FALSE);
+    EdCtl(GetDlgItem(IDC_STATIC_SOURCE_SAFE_PROJECT)).EnableWindow( FALSE);
+    EdCtl(GetDlgItem(IDC_EDIT_SS_PROJECT)).EnableWindow( FALSE);
     // select current api
     if( IsWindow(m_ctrGfxApi.m_hWnd))
     {
@@ -128,7 +118,6 @@ void CDlgPreferences::DoDataExchange(CDataExchange* pDX)
     }
     m_iWndStartupCfg = theApp.m_Preferences.ap_iStartupWindowSetup;
   }
-	//{{AFX_DATA_MAP(CDlgPreferences)
 	DDX_Control(pDX, IDC_TERRAIN_SELECTION_HIDDEN, m_ctrlTerrainSelectionHidden);
 	DDX_Control(pDX, IDC_TERRAIN_SELECTON_VISIBLE, m_ctrlTerrainSelectionVisible);
 	DDX_Control(pDX, IDC_API, m_ctrGfxApi);
@@ -155,7 +144,6 @@ void CDlgPreferences::DoDataExchange(CDataExchange* pDX)
 	DDX_Check(pDX, IDC_PREFS_AUTO_GENERATE_TD, m_bAutoUpdateTerrainDistribution);
 	DDX_Text(pDX, IDC_MEMORY_FOR_UNDO, m_iMemoryForTerrainUndo);
 	DDV_MinMaxInt(pDX, m_iMemoryForTerrainUndo, -1, 512);
-	//}}AFX_DATA_MAP
 
   // if dialog is giving data
   if( pDX->m_bSaveAndValidate != FALSE)
@@ -197,23 +185,19 @@ void CDlgPreferences::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgPreferences, CDialog)
-	//{{AFX_MSG_MAP(CDlgPreferences)
-	ON_BN_CLICKED(ID_SAVE_PREFERENCES, OnSavePreferences)
-	ON_BN_CLICKED(ID_LOAD_PREFERENCES, OnLoadPreferences)
-	ON_BN_CLICKED(IDC_CHANGE_FULL_SCREEN_DISPLAY_MODE, OnChangeFullScreenDisplayMode)
-	ON_NOTIFY(NM_RELEASEDCAPTURE, IDC_CSG_PRECISSION, OnReleasedcaptureCsgPrecission)
-	//}}AFX_MSG_MAP
-  ON_COMMAND_RANGE(IDC_RENDERING_PREFS01, IDC_RENDERING_PREFS10, OnChangePreferences)
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgPreferences)
+	ED_COMMAND(ID_SAVE_PREFERENCES, OnSavePreferences)
+	ED_COMMAND(ID_LOAD_PREFERENCES, OnLoadPreferences)
+	ED_COMMAND(IDC_CHANGE_FULL_SCREEN_DISPLAY_MODE, OnChangeFullScreenDisplayMode)
+	// ED_WM ON_NOTIFY(NM_RELEASEDCAPTURE, IDC_CSG_PRECISSION, OnReleasedcaptureCsgPrecission)
+  // ED_WM ON_COMMAND_RANGE(IDC_RENDERING_PREFS01, IDC_RENDERING_PREFS10, OnChangePreferences)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPreferences message handlers
 
 BOOL CDlgPreferences::OnInitDialog()
 {
-  CDialog::OnInitDialog();
-
   m_ctrlCSGPrecission.SetRange(0, 10);
   m_UndoLevels.SetRange( 0, 10);
 
@@ -221,21 +205,21 @@ BOOL CDlgPreferences::OnInitDialog()
   
   if( _pGfx->HasAPI( GAT_OGL))
   {
-    INDEX iAddedAs=m_ctrGfxApi.AddString(L"OpenGL");
+    INDEX iAddedAs=m_ctrGfxApi.AddString("OpenGL");
     m_ctrGfxApi.SetItemData(iAddedAs, GAT_OGL);
   }
 
   m_ctrlTerrainSelectionVisible.ResetContent();
-  m_ctrlTerrainSelectionVisible.AddString(L"Texture");
-  m_ctrlTerrainSelectionVisible.AddString(L"Wireframe");
-  m_ctrlTerrainSelectionVisible.AddString(L"Vertices");
-  m_ctrlTerrainSelectionVisible.AddString(L"None");
+  m_ctrlTerrainSelectionVisible.AddString("Texture");
+  m_ctrlTerrainSelectionVisible.AddString("Wireframe");
+  m_ctrlTerrainSelectionVisible.AddString("Vertices");
+  m_ctrlTerrainSelectionVisible.AddString("None");
 
   m_ctrlTerrainSelectionHidden.ResetContent();
-  m_ctrlTerrainSelectionHidden.AddString(L"Texture");
-  m_ctrlTerrainSelectionHidden.AddString(L"Wireframe");
-  m_ctrlTerrainSelectionHidden.AddString(L"Vertices");
-  m_ctrlTerrainSelectionHidden.AddString(L"None");
+  m_ctrlTerrainSelectionHidden.AddString("Texture");
+  m_ctrlTerrainSelectionHidden.AddString("Wireframe");
+  m_ctrlTerrainSelectionHidden.AddString("Vertices");
+  m_ctrlTerrainSelectionHidden.AddString("None");
 
 	UpdateData( FALSE);
   return TRUE;

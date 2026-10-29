@@ -16,14 +16,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // ActionsListControl.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CActionsListControl
@@ -37,21 +31,19 @@ CActionsListControl::~CActionsListControl()
 }
 
 
-BEGIN_MESSAGE_MAP(CActionsListControl, CListCtrl)
-	//{{AFX_MSG_MAP(CActionsListControl)
-	ON_WM_LBUTTONDOWN()
-	ON_WM_KEYUP()
-	ON_WM_KEYDOWN()
-	ON_WM_SETFOCUS()
-	ON_WM_KILLFOCUS()
-	ON_WM_CONTEXTMENU()
-	ON_COMMAND(ID_BUTTON_ACTION_ADD, OnButtonActionAdd)
-	ON_COMMAND(ID_BUTTON_ACTION_EDIT, OnButtonActionEdit)
-	ON_COMMAND(ID_BUTTON_ACTION_REMOVE, OnButtonActionRemove)
-	ON_UPDATE_COMMAND_UI(ID_BUTTON_ACTION_EDIT, OnUpdateButtonActionEdit)
-	ON_UPDATE_COMMAND_UI(ID_BUTTON_ACTION_REMOVE, OnUpdateButtonActionRemove)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CActionsListControl)
+	// ED_WM ON_WM_LBUTTONDOWN()
+	// ED_WM ON_WM_KEYUP()
+	// ED_WM ON_WM_KEYDOWN()
+	// ED_WM ON_WM_SETFOCUS()
+	// ED_WM ON_WM_KILLFOCUS()
+	// ED_WM ON_WM_CONTEXTMENU()
+	ED_COMMAND(ID_BUTTON_ACTION_ADD, OnButtonActionAdd)
+	ED_COMMAND(ID_BUTTON_ACTION_EDIT, OnButtonActionEdit)
+	ED_COMMAND(ID_BUTTON_ACTION_REMOVE, OnButtonActionRemove)
+	ED_UPDATE(ID_BUTTON_ACTION_EDIT, OnUpdateButtonActionEdit)
+	ED_UPDATE(ID_BUTTON_ACTION_REMOVE, OnUpdateButtonActionRemove)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CActionsListControl message handlers
@@ -66,7 +58,7 @@ void CActionsListControl::OnLButtonDown(UINT nFlags, CPoint point)
     ((CDlgPlayerControls *)GetParent())->m_listButtonActions.SetItemState( iListItem, 0, LVIS_FOCUSED|LVIS_SELECTED|LVIS_DROPHILITED);
   }
 
-  CListCtrl::OnLButtonDown(nFlags, point);
+  CEdListCtrl::OnLButtonDown(nFlags, point);
 
   /*
   // select wanted item
@@ -80,13 +72,13 @@ void CActionsListControl::OnLButtonDown(UINT nFlags, CPoint point)
 
 void CActionsListControl::OnKeyUp(UINT nChar, UINT nRepCnt, UINT nFlags) 
 {
-	CListCtrl::OnKeyUp(nChar, nRepCnt, nFlags);
+	CEdListCtrl::OnKeyUp(nChar, nRepCnt, nFlags);
 	((CDlgPlayerControls *)GetParent())->SetFirstAndSecondButtonNames();
 }
 
 void CActionsListControl::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags) 
 {
-	CListCtrl::OnKeyDown(nChar, nRepCnt, nFlags);
+	CEdListCtrl::OnKeyDown(nChar, nRepCnt, nFlags);
 	((CDlgPlayerControls *)GetParent())->SetFirstAndSecondButtonNames();
 }
 
@@ -107,12 +99,12 @@ void CActionsListControl::OnSetFocus(CWnd* pOldWnd)
     SetItemState( iSelectedAction, 0, LVIS_DROPHILITED);
   }
 
-	CListCtrl::OnSetFocus(pOldWnd);
+	CEdListCtrl::OnSetFocus(pOldWnd);
 }
 
 void CActionsListControl::OnKillFocus(CWnd* pNewWnd) 
 {
-	CListCtrl::OnKillFocus(pNewWnd);
+	CEdListCtrl::OnKillFocus(pNewWnd);
 
   // get selected action
   INDEX iSelectedAction = GetNextItem( -1, LVNI_SELECTED);
@@ -130,7 +122,7 @@ BOOL CActionsListControl::PreTranslateMessage(MSG* pMsg)
     // don't translate messages
     return TRUE;
   }
-	return CListCtrl::PreTranslateMessage(pMsg);
+	return CEdListCtrl::PreTranslateMessage(pMsg);
 }
 
 void CActionsListControl::OnContextMenu(CWnd* pWnd, CPoint point) 
@@ -183,14 +175,14 @@ void CActionsListControl::OnButtonActionRemove()
   ((CDlgPlayerControls *)GetParent())->FillActionsList();
 }
 
-void CActionsListControl::OnUpdateButtonActionEdit(CCmdUI* pCmdUI) 
+void CActionsListControl::OnUpdateButtonActionEdit(EdCmdUI* pCmdUI) 
 {
   // obtain selected button action
   CButtonAction *pbaToEdit = ((CDlgPlayerControls *)GetParent())->GetSelectedButtonAction();
   pCmdUI->Enable( pbaToEdit != NULL);
 }
 
-void CActionsListControl::OnUpdateButtonActionRemove(CCmdUI* pCmdUI) 
+void CActionsListControl::OnUpdateButtonActionRemove(EdCmdUI* pCmdUI) 
 {
   // obtain selected button action
   CButtonAction *pbaToEdit = ((CDlgPlayerControls *)GetParent())->GetSelectedButtonAction();

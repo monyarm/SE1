@@ -16,46 +16,33 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgAllignVertices.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include "DlgAllignVertices.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgAllignVertices dialog
 
 
 CDlgAllignVertices::CDlgAllignVertices(CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgAllignVertices::IDD, pParent)
+	: CEdDialog("IDD_ALLIGN_VERTICES", pParent)
 {
-	//{{AFX_DATA_INIT(CDlgAllignVertices)
 		// NOTE: the ClassWizard will add member initialization here
-	//}}AFX_DATA_INIT
 }
 
 
 void CDlgAllignVertices::DoDataExchange(CDataExchange* pDX)
 {
-	CDialog::DoDataExchange(pDX);
-	//{{AFX_DATA_MAP(CDlgAllignVertices)
 		// NOTE: the ClassWizard will add DDX and DDV calls here
-	//}}AFX_DATA_MAP
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgAllignVertices, CDialog)
-	//{{AFX_MSG_MAP(CDlgAllignVertices)
-	ON_BN_CLICKED(IDC_ALLIGN_X, OnAllignX)
-	ON_BN_CLICKED(IDC_ALLIGN_Y, OnAllignY)
-	ON_BN_CLICKED(IDC_ALLIGN_Z, OnAllignZ)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgAllignVertices)
+	ED_COMMAND(IDC_ALLIGN_X, OnAllignX)
+	ED_COMMAND(IDC_ALLIGN_Y, OnAllignY)
+	ED_COMMAND(IDC_ALLIGN_Z, OnAllignZ)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgAllignVertices message handlers

@@ -16,15 +16,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgPgTexture.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "DlgPgTexture.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 #define DIFFERENT_TEXTURE "Different\ntextures"
 #define NO_TEXTURE "No texture"
@@ -32,12 +26,8 @@ static char THIS_FILE[] = __FILE__;
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgTexture property page
-
-IMPLEMENT_DYNCREATE(CDlgPgTexture, CPropertyPage)
-
-CDlgPgTexture::CDlgPgTexture() : CPropertyPage(CDlgPgTexture::IDD)
+CDlgPgTexture::CDlgPgTexture() : CEdPropertyPage("IDD_PG_TEXTURE")
 {
-	//{{AFX_DATA_INIT(CDlgPgTexture)
 	m_strTextureFile = _T("");
 	m_fOffsetV = 0.0f;
 	m_fOffsetU = 0.0f;
@@ -47,7 +37,6 @@ CDlgPgTexture::CDlgPgTexture() : CPropertyPage(CDlgPgTexture::IDD)
 	m_fStretchU = 0.0f;
 	m_fStretchV = 0.0f;
 	m_strTextureDim = _T("");
-	//}}AFX_DATA_INIT
 
   m_ctrlCombineColor.SetPickerType(  CColoredButton::PT_MFC);
 }
@@ -59,9 +48,6 @@ CDlgPgTexture::~CDlgPgTexture()
 void CDlgPgTexture::DoDataExchange(CDataExchange* pDX)
 {
   if( theApp.m_bDisableDataExchange) return;
-
-  CPropertyPage::DoDataExchange(pDX);
-
   // mark that property page has been modified
   SetModified( TRUE);
 
@@ -92,35 +78,35 @@ void CDlgPgTexture::DoDataExchange(CDataExchange* pDX)
     m_udTextureData.MarkUpdated();
     BOOL bSelectionExists = pDoc->m_selPolygonSelection.Count() != 0;
     // controls for editing polygon mapping can exist only while one polygon is selected
-    GetDlgItem( IDC_STATIC_ROTATION_SHEAR)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_STATIC_STRETCH)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_ROTATION_U)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_ROTATION_V)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_STATIC_OFFSET)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_OFFSET_U)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_OFFSET_V)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_STRETCH_U)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_STRETCH_V)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_STATIC_BLEND)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_BLEND_TYPE)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_STATIC_SCROLL)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_SCROLL_COMBO)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_TEXTURE_FILE_T)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_BROWSE_TEXTURE)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_REMOVE_TEXTURE)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_CLAMP_U)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_CLAMP_V)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_REFLECTIVE)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_AFTER_SHADOW)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_PREVIEW_FRAME)->EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_STATIC_ROTATION_SHEAR)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_STATIC_STRETCH)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_ROTATION_U)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_ROTATION_V)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_STATIC_OFFSET)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_OFFSET_U)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_OFFSET_V)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_STRETCH_U)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_STRETCH_V)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_STATIC_BLEND)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_BLEND_TYPE)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_STATIC_SCROLL)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_SCROLL_COMBO)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_TEXTURE_FILE_T)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_BROWSE_TEXTURE)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_REMOVE_TEXTURE)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_CLAMP_U)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_CLAMP_V)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_REFLECTIVE)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_AFTER_SHADOW)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_PREVIEW_FRAME)).EnableWindow( bSelectionExists);
 	  m_ctrlCombineColor.EnableWindow( bSelectionExists);
 
     m_comboScroll.EnableWindow( bSelectionExists);
     m_comboBlend.EnableWindow( bSelectionExists);
 
-    GetDlgItem( IDC_RADIO_TEXTURE)->EnableWindow( TRUE);
-    GetDlgItem( IDC_TEXTURE_2)->EnableWindow( TRUE);
-    GetDlgItem( IDC_TEXTURE_3)->EnableWindow( TRUE);
+    EdCtl(GetDlgItem( IDC_RADIO_TEXTURE)).EnableWindow( TRUE);
+    EdCtl(GetDlgItem( IDC_TEXTURE_2)).EnableWindow( TRUE);
+    EdCtl(GetDlgItem( IDC_TEXTURE_3)).EnableWindow( TRUE);
 
     if( !bSelectionExists)
     {
@@ -136,7 +122,7 @@ void CDlgPgTexture::DoDataExchange(CDataExchange* pDX)
 
       UBYTE ubFlagsOn = MAX_UBYTE;
       UBYTE ubFlagsOff = MAX_UBYTE;
-      GetDlgItem( IDC_PREVIEW_FRAME)->EnableWindow( TRUE);
+      EdCtl(GetDlgItem( IDC_PREVIEW_FRAME)).EnableWindow( TRUE);
       INDEX ctPolygons = 0;
       // for each of the selected polygons
       FOREACHINDYNAMICCONTAINER(pDoc->m_selPolygonSelection, CBrushPolygon, itbpo)
@@ -150,7 +136,7 @@ void CDlgPgTexture::DoDataExchange(CDataExchange* pDX)
         CTextureData *ptdTexture = (CTextureData *) bpo.bpo_abptTextures[pDoc->m_iTexture].bpt_toTexture.GetData();
         if( ptdTexture == NULL)
         {
-          GetDlgItem( IDC_PREVIEW_FRAME)->EnableWindow( FALSE);
+          EdCtl(GetDlgItem( IDC_PREVIEW_FRAME)).EnableWindow( FALSE);
           m_strTextureFile = NO_TEXTURE;
           m_strTextureDim = "";
         }
@@ -171,7 +157,7 @@ void CDlgPgTexture::DoDataExchange(CDataExchange* pDX)
             }
             if( m_strTextureFile != CString( strTexture))
             {
-              GetDlgItem( IDC_PREVIEW_FRAME)->EnableWindow( FALSE);
+              EdCtl(GetDlgItem( IDC_PREVIEW_FRAME)).EnableWindow( FALSE);
               m_strTextureFile = DIFFERENT_TEXTURE;
               m_strTextureDim = "";
             }
@@ -221,8 +207,6 @@ void CDlgPgTexture::DoDataExchange(CDataExchange* pDX)
       else m_checkAfterShadow.SetCheck( 2);
     }
   }
-
-	//{{AFX_DATA_MAP(CDlgPgTexture)
 	DDX_Control(pDX, IDC_AFTER_SHADOW, m_checkAfterShadow);
 	DDX_Control(pDX, ID_COMBINE_COLOR, m_ctrlCombineColor);
 	DDX_Control(pDX, IDC_BLEND_TYPE, m_comboBlend);
@@ -233,7 +217,6 @@ void CDlgPgTexture::DoDataExchange(CDataExchange* pDX)
 	DDX_Text(pDX, IDC_TEXTURE_FILE_T, m_strTextureFile);
 	DDX_Radio(pDX, IDC_RADIO_TEXTURE, m_radioTexture);
 	DDX_Text(pDX, IDC_TEXTURE_DIM_T, m_strTextureDim);
-	//}}AFX_DATA_MAP
 
   DDX_SkyFloat(pDX, IDC_OFFSET_U, m_fOffsetU, m_bOffsetU);
   DDX_SkyFloat(pDX, IDC_OFFSET_V, m_fOffsetV, m_bOffsetV);
@@ -303,7 +286,7 @@ void CDlgPgTexture::DoDataExchange(CDataExchange* pDX)
 
   // set file name of texture for thumbnail window
   CString strWindowText;
-  GetDlgItem( IDC_TEXTURE_FILE_T)->GetWindowText( strWindowText);
+  EdCtl(GetDlgItem( IDC_TEXTURE_FILE_T)).GetWindowText( strWindowText);
   m_wndViewTexture.m_strTexture = CStringA(strWindowText);
   if( IsWindow( m_wndViewTexture.m_hWnd))
   {
@@ -312,28 +295,24 @@ void CDlgPgTexture::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgPgTexture, CPropertyPage)
-	//{{AFX_MSG_MAP(CDlgPgTexture)
-	ON_BN_CLICKED(IDC_BROWSE_TEXTURE, OnBrowseTexture)
-	ON_BN_CLICKED(IDC_RADIO_TEXTURE, OnRadioTexture)
-	ON_BN_CLICKED(IDC_TEXTURE_2, OnTexture2)
-	ON_BN_CLICKED(IDC_TEXTURE_3, OnTexture3)
-	ON_BN_CLICKED(IDC_REMOVE_TEXTURE, OnRemoveTexture)
-	ON_CBN_SELCHANGE(IDC_SCROLL_COMBO, OnSelchangeScrollCombo)
-	ON_WM_DROPFILES()
-	ON_CBN_SELCHANGE(IDC_BLEND_TYPE, OnSelchangeBlendType)
-	ON_CBN_DROPDOWN(IDC_SCROLL_COMBO, OnDropdownScrollCombo)
-	ON_CBN_DROPDOWN(IDC_BLEND_TYPE, OnDropdownBlendType)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgPgTexture)
+	ED_COMMAND(IDC_BROWSE_TEXTURE, OnBrowseTexture)
+	ED_COMMAND(IDC_RADIO_TEXTURE, OnRadioTexture)
+	ED_COMMAND(IDC_TEXTURE_2, OnTexture2)
+	ED_COMMAND(IDC_TEXTURE_3, OnTexture3)
+	ED_COMMAND(IDC_REMOVE_TEXTURE, OnRemoveTexture)
+	ED_SELCHANGE(IDC_SCROLL_COMBO, OnSelchangeScrollCombo)
+	// ED_WM ON_WM_DROPFILES()
+	ED_SELCHANGE(IDC_BLEND_TYPE, OnSelchangeBlendType)
+	// ED_WM ON_CBN_DROPDOWN(IDC_SCROLL_COMBO, OnDropdownScrollCombo)
+	// ED_WM ON_CBN_DROPDOWN(IDC_BLEND_TYPE, OnDropdownBlendType)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgTexture message handlers
 
 BOOL CDlgPgTexture::OnInitDialog()
 {
-	CPropertyPage::OnInitDialog();
-
   // obtain document
   CWorldEditorDoc* pDoc = theApp.GetDocument();
   m_ctrlCombineColor.SetDialogPtr( this);
@@ -390,7 +369,7 @@ void CDlgPgTexture::OnBrowseTexture()
   CTFileName fnTexture = _EngineGUI.BrowseTexture( CTString(""), achrDirectory, achrMessage);
   if( fnTexture != "")
   {
-    GetDlgItem( IDC_TEXTURE_FILE_T)->SetWindowText( CString(fnTexture));
+    EdCtl(GetDlgItem( IDC_TEXTURE_FILE_T)).SetWindowText( CString(fnTexture));
   }
   // to reflect data change
 	UpdateData( TRUE);
@@ -398,7 +377,7 @@ void CDlgPgTexture::OnBrowseTexture()
 
 void CDlgPgTexture::OnRemoveTexture()
 {
-  GetDlgItem( IDC_TEXTURE_FILE_T)->SetWindowText( L"No texture");
+  EdCtl(GetDlgItem( IDC_TEXTURE_FILE_T)).SetWindowText( "No texture");
   // apply data change
 	UpdateData( TRUE);
 }
@@ -448,7 +427,7 @@ void CDlgPgTexture::OnDropFiles(HDROP hDropInfo)
 
   if( iNoOfFiles != 1)
   {
-    AfxMessageBox( L"You can drop only one file at a time.");
+    EdMessageBox("You can drop only one file at a time.");
     return;
   }
 
@@ -461,19 +440,19 @@ void CDlgPgTexture::OnDropFiles(HDROP hDropInfo)
   // if it is not texture, report error
   if( fnDropped.FileExt() != ".tex" )
   {
-    AfxMessageBox( L"You can only drop textures here.");
+    EdMessageBox("You can only drop textures here.");
     return;
   }
   try
   {
     fnDropped.RemoveApplicationPath_t();
-    GetDlgItem( IDC_TEXTURE_FILE_T)->SetWindowText( CString(fnDropped));
+    EdCtl(GetDlgItem( IDC_TEXTURE_FILE_T)).SetWindowText( CString(fnDropped));
     // apply data change
 	  UpdateData( TRUE);
   }
   catch (const char *err_str)
   {
-    AfxMessageBox( CString(err_str));
+    EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
   }
 }
 

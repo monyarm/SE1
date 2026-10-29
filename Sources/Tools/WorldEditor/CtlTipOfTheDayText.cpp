@@ -16,16 +16,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // CtlTipOfTheDayText.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include "CtlTipOfTheDayText.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CCtlTipOfTheDayText
@@ -39,11 +33,9 @@ CCtlTipOfTheDayText::~CCtlTipOfTheDayText()
 }
 
 
-BEGIN_MESSAGE_MAP(CCtlTipOfTheDayText, CStatic)
-	//{{AFX_MSG_MAP(CCtlTipOfTheDayText)
-	ON_WM_PAINT()
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CCtlTipOfTheDayText)
+	// ED_WM ON_WM_PAINT()
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CCtlTipOfTheDayText message handlers
@@ -90,7 +82,7 @@ void CCtlTipOfTheDayText::OnPaint()
   lf.lfHeight = 145;
   lf.lfWeight = FW_BOLD;
   lf.lfItalic = FALSE;
-  wcscpy(lf.lfFaceName, L"Times New Roman");
+  wcscpy(lf.lfFaceName, "Times New Roman");
   CFont fontBig;
   fontBig.CreatePointFontIndirect (&lf);
 
@@ -98,7 +90,7 @@ void CCtlTipOfTheDayText::OnPaint()
   lf.lfHeight = 100;
   lf.lfWeight = FW_NORMAL;
   lf.lfItalic = FALSE;
-  wcscpy(lf.lfFaceName, L"Arial");
+  wcscpy(lf.lfFaceName, "Arial");
   CFont fontSmall;
   fontSmall.CreatePointFontIndirect (&lf);
 

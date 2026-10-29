@@ -21,7 +21,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgWorldSettings dialog
 
-class CDlgWorldSettings : public CDialog
+class CDlgWorldSettings : public CEdDialog
 {
 // Construction
 public:
@@ -29,8 +29,6 @@ public:
   void SetupBcgSettings( BOOL bOnNewDocument); // setups background settings dialog
 
 // Dialog Data
-	//{{AFX_DATA(CDlgWorldSettings)
-	enum { IDD = IDD_WORLD_SETTINGS };
 	CColoredButton	m_BackgroundColor;
 	CString	m_fnBackgroundPicture;
 	CString	m_strMissionDescription;
@@ -51,30 +49,25 @@ public:
 	float	m_fTopViewWidth;
 	CString	m_strBackdropObject;
 	CString	m_strLevelName;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CDlgWorldSettings)
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
 	virtual void OnOK();
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 
 	// Generated message map functions
-	//{{AFX_MSG(CDlgWorldSettings)
-	afx_msg void OnBrowseBackgroundPicture();
+	void OnBrowseBackgroundPicture();
 	virtual BOOL OnInitDialog();
-	afx_msg void OnBrowseFrontViewPicture();
-	afx_msg void OnBrowseRightViewPicture();
-	afx_msg void OnBrowseTopViewPicture();
-	afx_msg void OnBrowseBackdropObject();
-	afx_msg void OnApply();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnBrowseFrontViewPicture();
+	void OnBrowseRightViewPicture();
+	void OnBrowseTopViewPicture();
+	void OnBrowseBackdropObject();
+	void OnApply();
+	ED_DECLARE_COMMANDS()
 };
 #endif // DLGWORLDSETTINGS_H

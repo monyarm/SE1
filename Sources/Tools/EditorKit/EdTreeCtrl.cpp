@@ -1,4 +1,6 @@
 #include "EdTreeCtrl.h"
+#include "EdDialog.h"
+#include "EdCtrl.h"
 
 namespace {
 class CEdTreeData : public wxTreeItemData {
@@ -105,4 +107,14 @@ BOOL CEdTreeCtrl::IsOnIcon(const HTREEITEM &hItem, const wxPoint &pt)
   wxRect rcLabel;
   if (!GetBoundingRect(hItem, rcLabel, true)) return FALSE;
   return pt.x < rcLabel.x && pt.x >= rcLabel.x - FromDIP(18);
+}
+
+void EdDDX_Control(CEdDataExchange *pDX, const char *strId, CEdTreeCtrl *&pctrl)
+{
+  if (pctrl != NULL) return;
+  wxWindow *pwndOld = pDX->Control(strId);
+  if (pwndOld == NULL) return;
+  const long lStyle = pwndOld->GetWindowStyleFlag() & (wxTR_HAS_BUTTONS|wxTR_LINES_AT_ROOT|wxTR_NO_LINES|wxTR_FULL_ROW_HIGHLIGHT|wxTR_SINGLE|wxTR_MULTIPLE|wxBORDER_MASK);
+  pctrl = new CEdTreeCtrl(pwndOld->GetParent(), wxID_ANY, lStyle);
+  EdReplaceControl(pwndOld, pctrl);
 }

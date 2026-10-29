@@ -22,7 +22,7 @@ class CPropertyComboBar;
 /////////////////////////////////////////////////////////////////////////////
 // CCtrlEditString window
 
-class CCtrlEditString : public CEdit
+class CCtrlEditString : public CEdMfcCtrl
 {
 // Construction
 public:
@@ -40,10 +40,8 @@ public:
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CCtrlEditString)
 	public:
 	virtual BOOL PreTranslateMessage(MSG* pMsg);
-	//}}AFX_VIRTUAL
 
 // Implementation
 public:
@@ -51,11 +49,9 @@ public:
 
 	// Generated message map functions
 protected:
-	//{{AFX_MSG(CCtrlEditString)
-	afx_msg void OnChange();
-	//}}AFX_MSG
+	void OnChange();
 
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////

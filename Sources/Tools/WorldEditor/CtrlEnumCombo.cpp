@@ -16,15 +16,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // CtrlEnumCombo.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "CtrlEnumCombo.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CCtrlEnumCombo
@@ -43,12 +37,10 @@ void CCtrlEnumCombo::SetDialogPtr( CPropertyComboBar *pDialog)
 }
 
 
-BEGIN_MESSAGE_MAP(CCtrlEnumCombo, CComboBox)
-	//{{AFX_MSG_MAP(CCtrlEnumCombo)
-	ON_CONTROL_REFLECT(CBN_SELCHANGE, OnSelchange)
-	ON_CONTROL_REFLECT(CBN_DROPDOWN, OnDropdown)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CCtrlEnumCombo)
+	ED_REFLECT(CBN_SELCHANGE, OnSelchange)
+	ED_REFLECT(CBN_DROPDOWN, OnDropdown)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CCtrlEnumCombo message handlers

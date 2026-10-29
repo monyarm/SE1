@@ -16,16 +16,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgLinkTree.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include "DlgLinkTree.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgLinkTree dialog
@@ -33,14 +27,12 @@ static char THIS_FILE[] = __FILE__;
 
 CDlgLinkTree::CDlgLinkTree(CEntity *pen, CPoint pt, BOOL bWhoTargets, BOOL bPropertyNames,
                            CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgLinkTree::IDD, pParent)
+	: CEdDialog("IDD_LINK_TREE", pParent)
 {
-	//{{AFX_DATA_INIT(CDlgLinkTree)
 	m_bClass = FALSE;
 	m_bName = FALSE;
 	m_bProperty = FALSE;
 	m_bWho = FALSE;
-	//}}AFX_DATA_INIT
   m_pt=pt;
   m_pen=pen;
   m_bWho=bWhoTargets;
@@ -53,35 +45,30 @@ CDlgLinkTree::CDlgLinkTree(CEntity *pen, CPoint pt, BOOL bWhoTargets, BOOL bProp
 
 void CDlgLinkTree::DoDataExchange(CDataExchange* pDX)
 {
-	CDialog::DoDataExchange(pDX);
-	//{{AFX_DATA_MAP(CDlgLinkTree)
 	DDX_Control(pDX, IDC_LINK_TREE, m_ctrTree);
 	DDX_Check(pDX, IDC_LT_CLASS, m_bClass);
 	DDX_Check(pDX, IDC_LT_NAME, m_bName);
 	DDX_Check(pDX, IDC_LT_PROPERTY, m_bProperty);
 	DDX_Check(pDX, IDC_LT_WHO, m_bWho);
-	//}}AFX_DATA_MAP
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgLinkTree, CDialog)
-	//{{AFX_MSG_MAP(CDlgLinkTree)
-	ON_NOTIFY(NM_DBLCLK, IDC_LINK_TREE, OnDblclkLinkTree)
-	ON_WM_RBUTTONDOWN()
-	ON_COMMAND(ID_LT_CONTRACT_ALL, OnLtContractAll)
-	ON_COMMAND(ID_LT_CONTRACT_BRANCH, OnLtContractBranch)
-	ON_COMMAND(ID_LT_EXPAND_ALL, OnLtExpandAll)
-	ON_COMMAND(ID_LT_EXPAND_BRANCH, OnLtExpandBranch)
-	ON_COMMAND(ID_LT_LEAVE_BRANCH, OnLtLeaveBranch)
-	ON_COMMAND(ID_LT_LAST_LEVEL, OnLtLastLevel)
-	ON_BN_CLICKED(IDC_LT_CLASS, OnLtClass)
-	ON_BN_CLICKED(IDC_LT_NAME, OnLtName)
-	ON_BN_CLICKED(IDC_LT_PROPERTY, OnLtProperty)
-	ON_BN_CLICKED(IDC_LT_WHO, OnLtWho)
-	ON_WM_LBUTTONDOWN()
-	ON_WM_MOUSEMOVE()
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgLinkTree)
+	// ED_WM ON_NOTIFY(NM_DBLCLK, IDC_LINK_TREE, OnDblclkLinkTree)
+	// ED_WM ON_WM_RBUTTONDOWN()
+	ED_COMMAND(ID_LT_CONTRACT_ALL, OnLtContractAll)
+	ED_COMMAND(ID_LT_CONTRACT_BRANCH, OnLtContractBranch)
+	ED_COMMAND(ID_LT_EXPAND_ALL, OnLtExpandAll)
+	ED_COMMAND(ID_LT_EXPAND_BRANCH, OnLtExpandBranch)
+	ED_COMMAND(ID_LT_LEAVE_BRANCH, OnLtLeaveBranch)
+	ED_COMMAND(ID_LT_LAST_LEVEL, OnLtLastLevel)
+	ED_COMMAND(IDC_LT_CLASS, OnLtClass)
+	ED_COMMAND(IDC_LT_NAME, OnLtName)
+	ED_COMMAND(IDC_LT_PROPERTY, OnLtProperty)
+	ED_COMMAND(IDC_LT_WHO, OnLtWho)
+	// ED_WM ON_WM_LBUTTONDOWN()
+	// ED_WM ON_WM_MOUSEMOVE()
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgLinkTree message handlers
@@ -96,10 +83,8 @@ BOOL CDlgLinkTree::OnInitDialog()
 void CDlgLinkTree::InitializeTree(void)
 {
   CWorldEditorDoc *pDoc = theApp.GetDocument();
-	CDialog::OnInitDialog();
-  
   _penAdded.Clear();
-  m_ctrTree.DeleteAllItems();
+  m_ctrTree->DeleteAllItems();
   if( m_pen==NULL || m_pen->IsSelected( ENF_SELECTED))
   {
     FOREACHINDYNAMICCONTAINER(pDoc->m_selEntitySelection, CEntity, iten)
@@ -125,11 +110,11 @@ void CDlgLinkTree::InitializeTree(void)
 	int iScrH = ::GetSystemMetrics(SM_CYSCREEN) - 32;
 
   // expand all nodes
-  HTREEITEM pRootItem = m_ctrTree.GetRootItem();
+  HTREEITEM pRootItem = m_ctrTree->GetFirstRootItem();
   ExpandTree(pRootItem, TRUE);
   CRect result=CRect(0,0,0,0);
   CalculateOccupiedSpace(pRootItem, result);
-  PIX pixIndent=m_ctrTree.GetIndent();
+  PIX pixIndent=m_ctrTree->GetIndent();
   PIX pixOffset=pixIndent+1;
 
   // calculate tree wnd size
@@ -158,7 +143,7 @@ void CDlgLinkTree::InitializeTree(void)
   newTreePos.top=0;
   newTreePos.right=rectPopup.Width();
   newTreePos.bottom=rectPopup.Height()-dH-PIX_FLAG_LINE;
-  m_ctrTree.MoveWindow(newTreePos);
+  m_ctrTree->MoveWindow(newTreePos);
 
 #define MOVE_FLAG(id, no)\
   rectFlag.top=newTreePos.bottom;\
@@ -180,9 +165,9 @@ void CDlgLinkTree::AddEntityPtrsRecursiv(CEntity *pen, HTREEITEM hParent, CTStri
   if( _penAdded.IsMember( pen)) return;
   // Insert entity's ptrs into directory tree
   HTREEITEM InsertedEntity;
-  InsertedEntity = m_ctrTree.InsertItem( 0, L"", 0, 0,
+  InsertedEntity = m_ctrTree->InsertItem( 0, "", 0, 0,
     TVIS_SELECTED, TVIF_STATE, 0, hParent, 0);
-  m_ctrTree.SetItemData( InsertedEntity, (DWORD_PTR)(pen));
+  m_ctrTree->SetItemData( InsertedEntity, (DWORD_PTR)(pen));
   CTString strText="";
   if( m_bClass)
   {
@@ -210,7 +195,7 @@ void CDlgLinkTree::AddEntityPtrsRecursiv(CEntity *pen, HTREEITEM hParent, CTStri
   {
     strText=strText+pen->GetName();
   }
-  m_ctrTree.SetItemText( InsertedEntity, CString(strText));
+  m_ctrTree->SetItemText( InsertedEntity, CString(strText));
   _penAdded.Add(pen);
   if(_penAdded.Count()>16) return;
 
@@ -269,9 +254,9 @@ void CDlgLinkTree::AddEntityPtrsRecursiv(CEntity *pen, HTREEITEM hParent, CTStri
 void CDlgLinkTree::CalculateOccupiedSpace(HTREEITEM hItem, CRect &rect)
 {
   CRect rectThis;
-  m_ctrTree.GetItemRect( hItem, &rectThis, TRUE);
+  m_ctrTree->GetItemRect( hItem, &rectThis, TRUE);
   rect|=rectThis;
-  HTREEITEM pNext=m_ctrTree.GetNextItem( hItem, TVGN_NEXTVISIBLE);
+  HTREEITEM pNext=m_ctrTree->GetNextItem( hItem, TVGN_NEXTVISIBLE);
   if( pNext!=NULL)
   {
     CalculateOccupiedSpace(pNext, rect);
@@ -295,35 +280,35 @@ void CDlgLinkTree::ExpandRecursivly(HTREEITEM pItem, BOOL bExpand, BOOL bNoNextS
   HTREEITEM pCurrent=pItem;
   do
   {
-    if( m_ctrTree.ItemHasChildren( pCurrent))
+    if( m_ctrTree->ItemHasChildren( pCurrent))
     {
       if( bExpand&&!bForceContract)
       {
-        m_ctrTree.Expand( pCurrent, TVE_EXPAND);
+        m_ctrTree->Expand( pCurrent, TVE_EXPAND);
       }
       else
       {
-        m_ctrTree.Expand( pCurrent, TVE_COLLAPSE);
+        m_ctrTree->Expand( pCurrent, TVE_COLLAPSE);
       }
       // get its child
-      HTREEITEM pChild=m_ctrTree.GetNextItem( pCurrent, TVGN_CHILD);
+      HTREEITEM pChild=m_ctrTree->GetNextItem( pCurrent, TVGN_CHILD);
       ExpandRecursivly(pChild, bExpand, FALSE);
     }
     // get next in dir
     if( bNoNextSibling) break;
-    pCurrent=m_ctrTree.GetNextItem( pCurrent, TVGN_NEXT);
+    pCurrent=m_ctrTree->GetNextItem( pCurrent, TVGN_NEXT);
   }
   while( pCurrent!=NULL);
 }
 
 void CDlgLinkTree::OnDblclkLinkTree(NMHDR* pNMHDR, LRESULT* pResult) 
 {
-  HTREEITEM item = m_ctrTree.GetSelectedItem();
+  HTREEITEM item = m_ctrTree->GetSelectedItem();
   if( item!=NULL)
   {
     CWorldEditorDoc *pDoc = theApp.GetDocument();
     pDoc->m_selEntitySelection.Clear();
-    CEntity *pen=(CEntity *) m_ctrTree.GetItemData(item);
+    CEntity *pen=(CEntity *) m_ctrTree->GetItemData(item);
     pDoc->m_selEntitySelection.Select( *pen);
     pDoc->m_chSelections.MarkChanged();
     EndDialog( IDOK);
@@ -385,7 +370,7 @@ void CDlgLinkTree::OnLButtonDown(UINT nFlags, CPoint point)
 	
   TVHITTESTINFO testinfo;
   testinfo.pt=point;
-  HTREEITEM item=m_ctrTree.HitTest( &testinfo);
+  HTREEITEM item=m_ctrTree->HitTest( &testinfo);
   // allow only string clicks
   if( !(testinfo.flags&TVHT_ONITEMLABEL))
   {
@@ -419,7 +404,7 @@ void CDlgLinkTree::OnRButtonDown(UINT nFlags, CPoint point)
 
   TVHITTESTINFO testinfo;
   testinfo.pt=point;
-  HTREEITEM item=m_ctrTree.HitTest( &testinfo);
+  HTREEITEM item=m_ctrTree->HitTest( &testinfo);
   // allow only string clicks
   if( !(testinfo.flags&TVHT_ONITEMLABEL))
   {
@@ -467,14 +452,14 @@ void CDlgLinkTree::OnRButtonDown(UINT nFlags, CPoint point)
 void CDlgLinkTree::OnLtExpandAll() 
 {
   // expand all nodes
-  HTREEITEM pRootItem = m_ctrTree.GetRootItem();
+  HTREEITEM pRootItem = m_ctrTree->GetFirstRootItem();
   ExpandTree(pRootItem, TRUE);
 }
 
 void CDlgLinkTree::OnLtContractAll() 
 {
   // contract all nodes
-  HTREEITEM pRootItem = m_ctrTree.GetRootItem();
+  HTREEITEM pRootItem = m_ctrTree->GetFirstRootItem();
   ExpandTree(pRootItem, FALSE);
 }
 
@@ -492,7 +477,7 @@ void CDlgLinkTree::OnLtLastLevel()
 {
   OnLtContractAll();
   INDEX iLevel=GetItemLevel(m_HitItem);
-  HTREEITEM pRootItem = m_ctrTree.GetRootItem();
+  HTREEITEM pRootItem = m_ctrTree->GetFirstRootItem();
   ExpandTree(pRootItem, TRUE, iLevel);
 }
 
@@ -505,10 +490,10 @@ void CDlgLinkTree::OnLtLeaveBranch()
   HTREEITEM item = m_HitItem;
   while( item!=NULL)
   {
-    item=m_ctrTree.GetParentItem( item);
+    item=m_ctrTree->GetParentItem( item);
     if( item!=NULL)
     {
-      m_ctrTree.Expand( item, TVE_EXPAND);
+      m_ctrTree->Expand( item, TVE_EXPAND);
     }
   }
 }
@@ -518,7 +503,7 @@ INDEX CDlgLinkTree::GetItemLevel(HTREEITEM item)
   INDEX iLevel=-1;
   while( item!=NULL)
   {
-    item=m_ctrTree.GetParentItem( item);
+    item=m_ctrTree->GetParentItem( item);
     iLevel++;
   }
   return iLevel;

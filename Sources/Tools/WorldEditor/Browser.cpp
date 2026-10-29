@@ -16,15 +16,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // Browser.cpp : implementation file
 //
  
-#include "stdafx.h"
+#include "StdH.h"
 #include "Browser.h"
  
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 ////////////////////////////////////////////////////////////////////
 // CBrowser Construction/Destruction
@@ -51,15 +45,15 @@ BOOL CBrowser::Create( CWnd* pParentWnd, UINT nIDTemplate,
   m_TreeHeight = CLOSED_TREE;
   m_Size = m_sizeDefault;
 
-  m_BrowseWindow.AttachToControl( this);
-  m_BrowseWindow.SetBrowserPtr( this);
+  m_BrowseWindow->AttachToControl( this);
+  m_BrowseWindow->SetBrowserPtr( this);
   
-  m_TreeCtrl.SetBrowserPtr( this);
-  m_TreeCtrl.SubclassDlgItem(IDC_VIRTUALTREE, this);
-  m_TreeCtrl.DragAcceptFiles();
+  m_TreeCtrl->SetBrowserPtr( this);
+  m_TreeCtrl->SubclassDlgItem(IDC_VIRTUALTREE, this);
+  m_TreeCtrl->DragAcceptFiles();
   
   m_IconsImageList.Create( IDB_DIRECTORY_ICONS, 16, 1, CLR_NONE);
-  m_TreeCtrl.SetImageList( &m_IconsImageList, TVSIL_NORMAL);
+  m_TreeCtrl->SetImageList( &m_IconsImageList, TVSIL_NORMAL);
 	
   return TRUE;
 }
@@ -114,7 +108,7 @@ CSize CBrowser::CalcDynamicLayout(int nLength, DWORD nMode)
                          V_BORDER + ulNewTreeHeight,
                          csResult.cx - H_BORDER,
                          csResult.cy - V_BORDER);
-  m_BrowseWindow.MoveWindow( NewBrowserPos);
+  m_BrowseWindow->MoveWindow( NewBrowserPos);
 
   // Finaly we set new virtual tree control size
   NewTreePos = CRect(  H_BORDER,
@@ -126,30 +120,28 @@ CSize CBrowser::CalcDynamicLayout(int nLength, DWORD nMode)
 
   m_boxBrowseWnd = PIXaabbox2D( PIX2D(NewBrowserPos.TopLeft().x, NewBrowserPos.TopLeft().y),
                       PIX2D(NewBrowserPos.BottomRight().x, NewBrowserPos.BottomRight().y) );
-  m_BrowseWindow.m_BrowseWndWidth = NewBrowserPos.Width();
-  m_BrowseWindow.m_BrowseWndHeight = NewBrowserPos.Height();
+  m_BrowseWindow->m_BrowseWndWidth = NewBrowserPos.Width();
+  m_BrowseWindow->m_BrowseWndHeight = NewBrowserPos.Height();
   m_boxTreeWnd = PIXaabbox2D( PIX2D(NewTreePos.TopLeft().x, NewTreePos.TopLeft().y),
                       PIX2D(NewTreePos.BottomRight().x, NewTreePos.BottomRight().y) );
 
   return csResult;
 }
  
-BEGIN_MESSAGE_MAP(CBrowser, CDialogBar)
-  //{{AFX_MSG_MAP(CBrowser)
-	ON_COMMAND(ID_CREATE_DIRECTORY, OnCreateDirectory)
-	ON_COMMAND(ID_DELETE_DIRECTORY, OnDeleteDirectory)
-	ON_COMMAND(ID_SAVE_VIRTUAL_TREE, OnSaveVirtualTree)
-	ON_COMMAND(ID_LOAD_VIRTUAL_TREE, OnLoadVirtualTree)
-	ON_COMMAND(ID_RENAME_DIRECTORY, OnRenameDirectory)
-	ON_WM_CONTEXTMENU()
-	ON_COMMAND(ID_SAVE_AS_VIRTUAL_TREE, OnSaveAsVirtualTree)
-	ON_COMMAND(ID_IMPORT_VIRTUAL_TREE, OnImportVirtualTree)
-	ON_COMMAND(ID_EXPORT_VIRTUAL_TREE, OnExportVirtualTree)
-	ON_UPDATE_COMMAND_UI(ID_IMPORT_VIRTUAL_TREE, OnUpdateImportVirtualTree)
-	ON_UPDATE_COMMAND_UI(ID_EXPORT_VIRTUAL_TREE, OnUpdateExportVirtualTree)
-	ON_COMMAND(ID_DUMP_VT, OnDumpVt)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CBrowser)
+	ED_COMMAND(ID_CREATE_DIRECTORY, OnCreateDirectory)
+	ED_COMMAND(ID_DELETE_DIRECTORY, OnDeleteDirectory)
+	ED_COMMAND(ID_SAVE_VIRTUAL_TREE, OnSaveVirtualTree)
+	ED_COMMAND(ID_LOAD_VIRTUAL_TREE, OnLoadVirtualTree)
+	ED_COMMAND(ID_RENAME_DIRECTORY, OnRenameDirectory)
+	// ED_WM ON_WM_CONTEXTMENU()
+	ED_COMMAND(ID_SAVE_AS_VIRTUAL_TREE, OnSaveAsVirtualTree)
+	ED_COMMAND(ID_IMPORT_VIRTUAL_TREE, OnImportVirtualTree)
+	ED_COMMAND(ID_EXPORT_VIRTUAL_TREE, OnExportVirtualTree)
+	ED_UPDATE(ID_IMPORT_VIRTUAL_TREE, OnUpdateImportVirtualTree)
+	ED_UPDATE(ID_EXPORT_VIRTUAL_TREE, OnUpdateExportVirtualTree)
+	ED_COMMAND(ID_DUMP_VT, OnDumpVt)
+ED_END_COMMANDS()
  
 /////////////////////////////////////////////////////////////////////
 // CBrowser message handlers
@@ -159,13 +151,13 @@ void CBrowser::AddDirectoryRecursiv(CVirtualTreeNode *pOneDirectory, HTREEITEM h
 {
   // Insert one entry into virtual directory tree
   HTREEITEM InsertedDir;
-  InsertedDir = m_TreeCtrl.InsertItem( 0, L"", 0, 0, TVIS_SELECTED, TVIF_STATE, 0,
+  InsertedDir = m_TreeCtrl->InsertItem( 0, "", 0, 0, TVIS_SELECTED, TVIF_STATE, 0,
                                        hParent, TVI_SORT );
 
   pOneDirectory->vtn_Handle = (HTREEITEM) InsertedDir;
-  m_TreeCtrl.SetItemData( InsertedDir, (DWORD_PTR)(pOneDirectory));
-  m_TreeCtrl.SetItemText( InsertedDir, CString(pOneDirectory->vtn_strName));
-  m_TreeCtrl.SetItemImage( InsertedDir, pOneDirectory->vtn_itIconType,
+  m_TreeCtrl->SetItemData( InsertedDir, (DWORD_PTR)(pOneDirectory));
+  m_TreeCtrl->SetItemText( InsertedDir, CString(pOneDirectory->vtn_strName));
+  m_TreeCtrl->SetItemImage( InsertedDir, pOneDirectory->vtn_itIconType,
                            pOneDirectory->vtn_itIconType + NO_OF_ICONS);
 
   // Now add this directory's subdirectories recursively
@@ -188,7 +180,7 @@ void CBrowser::OnCreateDirectory()
     CloseSelectedDirectory();
     CVirtualTreeNode *pvtnCurrent;
     // Is this root directory ?
-    if( m_TreeCtrl.GetCount() == 0)
+    if( m_TreeCtrl->GetCount() == 0)
     {
       // Set data in instanciated CVirtualTreeNode because it is Root
       m_VirtualTree.vtn_bIsDirectory = TRUE;
@@ -207,46 +199,46 @@ void CBrowser::OnCreateDirectory()
       pvtnNewDir->vtn_itIconType = dlg.m_iSelectedIconType;
       pvtnNewDir->vtn_strName = CTString( CStringA(dlg.m_strDirectoryName));
       // Get ptr to parent CVirtualTreeNode
-      HTREEITEM pSelectedItem = m_TreeCtrl.GetSelectedItem();
+      HTREEITEM pSelectedItem = m_TreeCtrl->GetSelectedItem();
       if( pSelectedItem == NULL) return;
-      pvtnNewDir->vnt_pvtnParent = (CVirtualTreeNode *)m_TreeCtrl.GetItemData( pSelectedItem);
+      pvtnNewDir->vnt_pvtnParent = (CVirtualTreeNode *)m_TreeCtrl->GetItemData( pSelectedItem);
       // And add this new directory into its list
       pvtnNewDir->vnt_pvtnParent->vtn_lhChildren.AddTail( pvtnNewDir->vtn_lnInDirectory);
     }
     
     m_bVirtualTreeChanged = TRUE;
-    m_TreeCtrl.DeleteAllItems();
+    m_TreeCtrl->DeleteAllItems();
     AddDirectoryRecursiv( &m_VirtualTree, TVI_ROOT);   // Fill CTreeCtrl using recursion
-    m_TreeCtrl.SortChildren( NULL);
+    m_TreeCtrl->SortChildren( NULL);
     // Now select it
-    m_TreeCtrl.SelectItem( (HTREEITEM) pvtnCurrent->vtn_Handle);
+    m_TreeCtrl->SelectItem( (HTREEITEM) pvtnCurrent->vtn_Handle);
     OpenSelectedDirectory();
   }
-  m_TreeCtrl.SetFocus();
+  m_TreeCtrl->SetFocus();
 }
 
 void CBrowser::OnUpdateVirtualTreeControl(void) 
 {
   m_bVirtualTreeChanged = TRUE;
-  m_TreeCtrl.DeleteAllItems();
+  m_TreeCtrl->DeleteAllItems();
   AddDirectoryRecursiv( &m_VirtualTree, TVI_ROOT);
-  m_TreeCtrl.SortChildren( NULL);
+  m_TreeCtrl->SortChildren( NULL);
   // Now select it
-  m_TreeCtrl.SelectItem( (HTREEITEM) m_VirtualTree.vtn_Handle);
+  m_TreeCtrl->SelectItem( (HTREEITEM) m_VirtualTree.vtn_Handle);
   OpenSelectedDirectory();
-  m_TreeCtrl.SetFocus();
+  m_TreeCtrl->SetFocus();
 }
 
 void CBrowser::OnDeleteDirectory() 
 {
-  if( m_TreeCtrl.GetCount() == 0)
+  if( m_TreeCtrl->GetCount() == 0)
     return;
 
-  if( ::MessageBoxA( this->m_hWnd, "Do You really want to delete directory and all its subdirectories?",
+  if( EdMessageBoxA( "Do You really want to delete directory and all its subdirectories?",
                     "Warning !", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON1 | 
                     MB_TASKMODAL | MB_TOPMOST) != IDYES)
   {
-    m_TreeCtrl.SetFocus();
+    m_TreeCtrl->SetFocus();
     return;
   }
   CloseSelectedDirectory();
@@ -256,14 +248,14 @@ void CBrowser::OnDeleteDirectory()
 
 void CBrowser::DeleteDirectory(void)
 {
-  if( m_TreeCtrl.GetCount() == 0)
+  if( m_TreeCtrl->GetCount() == 0)
     return;
 
   CVirtualTreeNode *pvtnParent = NULL;
 
-  HTREEITEM pSelectedItem = m_TreeCtrl.GetSelectedItem();
+  HTREEITEM pSelectedItem = m_TreeCtrl->GetSelectedItem();
   if( pSelectedItem == NULL) return;
-  CVirtualTreeNode *pVTN = (CVirtualTreeNode *)m_TreeCtrl.GetItemData( pSelectedItem);
+  CVirtualTreeNode *pVTN = (CVirtualTreeNode *)m_TreeCtrl->GetItemData( pSelectedItem);
 
   // Delete all subdirectories
   FORDELETELIST( CVirtualTreeNode, vtn_lnInDirectory, pVTN->vtn_lhChildren, litDel)
@@ -279,22 +271,22 @@ void CBrowser::DeleteDirectory(void)
     delete pVTN;
   }
   
-  m_TreeCtrl.DeleteAllItems();
+  m_TreeCtrl->DeleteAllItems();
   // If it wasn't root directory, fill TreeCtrl with data
   if( pvtnParent != NULL)
   {
     AddDirectoryRecursiv( &m_VirtualTree, TVI_ROOT);   // Fill CTreeCtrl using recursion
-    m_TreeCtrl.SortChildren( NULL);
+    m_TreeCtrl->SortChildren( NULL);
     HTREEITEM NewActiveDir = (HTREEITEM) pvtnParent->vtn_Handle;
     
-    if( m_TreeCtrl.ItemHasChildren(NewActiveDir) )
+    if( m_TreeCtrl->ItemHasChildren(NewActiveDir) )
     {
-      NewActiveDir = m_TreeCtrl.GetChildItem( NewActiveDir);
+      NewActiveDir = m_TreeCtrl->GetChildItem( NewActiveDir);
     }
-    m_TreeCtrl.SelectItem( NewActiveDir);
+    m_TreeCtrl->SelectItem( NewActiveDir);
   }
   m_bVirtualTreeChanged = TRUE;
-  m_TreeCtrl.SetFocus();
+  m_TreeCtrl->SetFocus();
 }
 
 CVirtualTreeNode *CBrowser::FindItemDirectory(CVirtualTreeNode *pvtnCurrentDirectory,
@@ -333,7 +325,7 @@ void CBrowser::SelectItemDirectory( CTFileName fnItemFileName)
   {
     CloseSelectedDirectory();
     // Now select it
-    m_TreeCtrl.SelectItem( (HTREEITEM) pvtnItemDirectory->vtn_Handle);
+    m_TreeCtrl->SelectItem( (HTREEITEM) pvtnItemDirectory->vtn_Handle);
     OpenSelectedDirectory();
   }
 }
@@ -344,17 +336,17 @@ void CBrowser::SelectItemDirectory( CTFileName fnItemFileName)
 INDEX CBrowser::GetSelectedDirectory( CTString strArray[])
 {
   INDEX iSubDirsCt = 0;
-  HTREEITEM pItem = m_TreeCtrl.GetSelectedItem();
+  HTREEITEM pItem = m_TreeCtrl->GetSelectedItem();
   if( pItem == NULL) return -1;
   FOREVER
   {
-    CTString strItemName = CTString( CStringA(m_TreeCtrl.GetItemText(pItem)));
+    CTString strItemName = CTString( CStringA(m_TreeCtrl->GetItemText(pItem)));
     strArray[ iSubDirsCt] = strItemName;
     iSubDirsCt ++;
 
-    if( m_TreeCtrl.GetParentItem(pItem) == NULL)
+    if( m_TreeCtrl->GetParentItem(pItem) == NULL)
       break;
-    pItem = m_TreeCtrl.GetParentItem(pItem);
+    pItem = m_TreeCtrl->GetParentItem(pItem);
   }
   return iSubDirsCt;
 }
@@ -363,7 +355,7 @@ HTREEITEM CBrowser::GetVirtualDirectoryItem( CTString strArray[], INDEX iSubDirs
 {
   INDEX j;
   // pick up root item ptr if path finding fails, it will be selected
-  HTREEITEM pRootItem = m_TreeCtrl.GetRootItem();
+  HTREEITEM pRootItem = m_TreeCtrl->GetRootItem();
   HTREEITEM pItem = pRootItem;
   // loop all directories starting from root and search for selected subdirectory name 
   for( j=iSubDirsCt-1; j>=0; j--)
@@ -378,12 +370,12 @@ HTREEITEM CBrowser::GetVirtualDirectoryItem( CTString strArray[], INDEX iSubDirs
         break;
       }
       // get current directory's (starting from root) first subdirectory 
-      CTString strItemName = CTString( CStringA(m_TreeCtrl.GetItemText(pItem)));
+      CTString strItemName = CTString( CStringA(m_TreeCtrl->GetItemText(pItem)));
       // is this subdirectory's name same as one in list of selected along given path
       if( strArray[ j] == strItemName)
       {
         // subdirectory found, if it has children or selected subdirectories counter reached 0
-        if( m_TreeCtrl.ItemHasChildren( pItem) || (j==0) )
+        if( m_TreeCtrl->ItemHasChildren( pItem) || (j==0) )
         {
           // mark that we found current subdirectory
           bSucess = TRUE;
@@ -391,7 +383,7 @@ HTREEITEM CBrowser::GetVirtualDirectoryItem( CTString strArray[], INDEX iSubDirs
           if( j!=0)
           {
             // it becomes current and we will try to find his selected subdirectory
-            pItem = m_TreeCtrl.GetChildItem( pItem);
+            pItem = m_TreeCtrl->GetChildItem( pItem);
           }
           break;
         }
@@ -407,7 +399,7 @@ HTREEITEM CBrowser::GetVirtualDirectoryItem( CTString strArray[], INDEX iSubDirs
       else
       {
         // so skip to next item in current directory
-        pItem = m_TreeCtrl.GetNextItem( pItem, TVGN_NEXT);
+        pItem = m_TreeCtrl->GetNextItem( pItem, TVGN_NEXT);
         // if we have wrapped back to start of items list, we didn't find any dir with
         // selected name
         if( pStartItem == pItem)
@@ -438,19 +430,19 @@ void CBrowser::SelectVirtualDirectory( CTString strArray[], INDEX iSubDirsCt)
   // get virtual directory item
   HTREEITEM pItem = GetVirtualDirectoryItem( strArray, iSubDirsCt);
   // select last found directory
-  m_TreeCtrl.SelectItem( pItem);
+  m_TreeCtrl->SelectItem( pItem);
   // make it visible
-  m_TreeCtrl.EnsureVisible( pItem);
+  m_TreeCtrl->EnsureVisible( pItem);
 }
 
 CTFileName CBrowser::GetIOFileName(CTString strTitle, BOOL bSave) 
 {
   // You can't save with no directories
-  if( bSave && m_TreeCtrl.GetCount()==0)
+  if( bSave && m_TreeCtrl->GetCount()==0)
     return CTString("");
 
   CWorldEditorApp *pApp = (CWorldEditorApp *)AfxGetApp();
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   char chrChoosedFileName[ 256];
 
   OPENFILENAMEA ofnSaveVirtualTree;
@@ -483,7 +475,7 @@ CTFileName CBrowser::GetIOFileName(CTString strTitle, BOOL bSave)
   }
   if( !bResult)
   {
-    m_TreeCtrl.SetFocus();
+    m_TreeCtrl->SetFocus();
     return CTString("");
   }
   CTFileName fnTree = CTString(chrChoosedFileName);
@@ -493,7 +485,7 @@ CTFileName CBrowser::GetIOFileName(CTString strTitle, BOOL bSave)
   }
   catch (const char *str_err)
   {
-    AfxMessageBox( CString(str_err));
+    EdMessageBox(EdWx(str_err), wxOK|wxICON_ERROR);
     return CTString("");
   }
 
@@ -504,7 +496,7 @@ void CBrowser::SaveVirtualTree(CTFileName fnSave, CVirtualTreeNode *pvtn)
 {
   ASSERT(pvtn!=NULL);
   if(pvtn==NULL) return;
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   CTFileStream File;
   try
   {
@@ -552,24 +544,24 @@ void CBrowser::SaveVirtualTree(CTFileName fnSave, CVirtualTreeNode *pvtn)
   }
   catch (const char *str_err)
   {
-    AfxMessageBox( CString(str_err));
+    EdMessageBox(EdWx(str_err), wxOK|wxICON_ERROR);
     return;
   }
   
-  m_TreeCtrl.SetFocus();
+  m_TreeCtrl->SetFocus();
   m_bVirtualTreeChanged = FALSE;
 }
 
 void CBrowser::OnSaveVirtualTree() 
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   // save whole virtual tree
   SaveVirtualTree(pMainFrame->m_fnLastVirtualTree, &m_VirtualTree);
 }
 
 void CBrowser::OnSaveAsVirtualTree() 
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   CTFileName fnSave=GetIOFileName("Save virtual tree to file", TRUE);
   if( fnSave!="")
   {
@@ -582,14 +574,14 @@ void CBrowser::OnSaveAsVirtualTree()
 
 void CBrowser::OnLoadVirtualTree() 
 {
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   if( m_bVirtualTreeChanged)
   {
-    if( ::MessageBoxA( this->m_hWnd, "Current virtual directory not saved. Do You want to continue anyway?",
+    if( EdMessageBoxA( "Current virtual directory not saved. Do You want to continue anyway?",
                     "Warning !", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON1 | 
                     MB_TASKMODAL | MB_TOPMOST) != IDYES)
     {
-      m_TreeCtrl.SetFocus();
+      m_TreeCtrl->SetFocus();
       return;
     }
   }
@@ -609,9 +601,9 @@ void CBrowser::OnImportVirtualTree()
   CTFileName fnImport=GetIOFileName("Import virtual tree", FALSE);  
   if( fnImport!="")
   {
-    HTREEITEM pSelectedItem = m_TreeCtrl.GetSelectedItem();
+    HTREEITEM pSelectedItem = m_TreeCtrl->GetSelectedItem();
     if( pSelectedItem == NULL) return;
-    CVirtualTreeNode *pVTN = (CVirtualTreeNode *)m_TreeCtrl.GetItemData( pSelectedItem);
+    CVirtualTreeNode *pVTN = (CVirtualTreeNode *)m_TreeCtrl->GetItemData( pSelectedItem);
     // open virtual tree branch
     OnLoadVirtualTreeInternal(fnImport, pVTN);
   }
@@ -619,27 +611,27 @@ void CBrowser::OnImportVirtualTree()
 
 void CBrowser::OnExportVirtualTree() 
 {
-  HTREEITEM pSelectedItem = m_TreeCtrl.GetSelectedItem();
+  HTREEITEM pSelectedItem = m_TreeCtrl->GetSelectedItem();
   if( pSelectedItem == NULL) return;
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   CTFileName fnExport=GetIOFileName("Export virtual tree", TRUE);
   if( fnExport!="")
   {
-    CVirtualTreeNode *pVTN = (CVirtualTreeNode *)m_TreeCtrl.GetItemData( pSelectedItem);
+    CVirtualTreeNode *pVTN = (CVirtualTreeNode *)m_TreeCtrl->GetItemData( pSelectedItem);
     // save virtual tree branch
     SaveVirtualTree(fnExport, pVTN);
   }
 }
 
-void CBrowser::OnUpdateImportVirtualTree(CCmdUI* pCmdUI) 
+void CBrowser::OnUpdateImportVirtualTree(EdCmdUI* pCmdUI) 
 {
-  HTREEITEM pSelectedItem = m_TreeCtrl.GetSelectedItem();
+  HTREEITEM pSelectedItem = m_TreeCtrl->GetSelectedItem();
   pCmdUI->Enable( pSelectedItem != NULL);
 }
 
-void CBrowser::OnUpdateExportVirtualTree(CCmdUI* pCmdUI) 
+void CBrowser::OnUpdateExportVirtualTree(EdCmdUI* pCmdUI) 
 {
-  HTREEITEM pSelectedItem = m_TreeCtrl.GetSelectedItem();
+  HTREEITEM pSelectedItem = m_TreeCtrl->GetSelectedItem();
   pCmdUI->Enable( pSelectedItem != NULL);
 }
 
@@ -652,14 +644,14 @@ void CBrowser::OnLoadVirtualTreeInternal(CTFileName fnVirtulTree, CVirtualTreeNo
   }
   catch (const char *strError)
   {
-    AfxMessageBox( CString(strError));
+    EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
     FORDELETELIST( CVirtualTreeNode, vtn_lnInDirectory, m_VirtualTree.vtn_lhChildren, litDel)
     {
       delete &litDel.Current();
     }
     return;
   }
-  m_TreeCtrl.SetFocus();
+  m_TreeCtrl->SetFocus();
   m_bVirtualTreeChanged = FALSE;
   OpenSelectedDirectory();
 }
@@ -669,13 +661,13 @@ void CBrowser::LoadVirtualTree_t( CTFileName fnVirtulTree, CVirtualTreeNode *pvt
   if( pvtnRoot==NULL)
   {
     // If current tree is not empty, delete it
-    if( m_TreeCtrl.GetCount() != 0)
+    if( m_TreeCtrl->GetCount() != 0)
     {
       FORDELETELIST( CVirtualTreeNode, vtn_lnInDirectory, m_VirtualTree.vtn_lhChildren, litDel)
       {
         delete &litDel.Current();
       }
-      m_TreeCtrl.SelectItem( m_TreeCtrl.GetRootItem());
+      m_TreeCtrl->SelectItem( m_TreeCtrl->GetRootItem());
       DeleteDirectory();
     }
   }
@@ -702,7 +694,7 @@ void CBrowser::LoadVirtualTree_t( CTFileName fnVirtulTree, CVirtualTreeNode *pvt
   }
   
   // delete all items
-  m_TreeCtrl.DeleteAllItems();
+  m_TreeCtrl->DeleteAllItems();
   AddDirectoryRecursiv( &m_VirtualTree, TVI_ROOT);   // Fill CTreeCtrl using recursion
 
   if( pvtnRoot!=NULL)
@@ -759,11 +751,11 @@ void CBrowser::LoadVirtualTree_t( CTFileName fnVirtulTree, CVirtualTreeNode *pvt
 
 void CBrowser::OnRenameDirectory() 
 {
-  if( m_TreeCtrl.GetCount() != 0)
+  if( m_TreeCtrl->GetCount() != 0)
   {
-    HTREEITEM pSelectedItem = m_TreeCtrl.GetSelectedItem();
+    HTREEITEM pSelectedItem = m_TreeCtrl->GetSelectedItem();
     if( pSelectedItem == NULL) return;
-    CVirtualTreeNode *pVTN = (CVirtualTreeNode *)m_TreeCtrl.GetItemData( pSelectedItem);
+    CVirtualTreeNode *pVTN = (CVirtualTreeNode *)m_TreeCtrl->GetItemData( pSelectedItem);
       
     CDlgCreateVirtualDirectory dlg( pVTN->vtn_strName, CTString("Rename virtual directory") );
 
@@ -771,12 +763,12 @@ void CBrowser::OnRenameDirectory()
     {
       pVTN->vtn_itIconType = dlg.m_iSelectedIconType;
       pVTN->vtn_strName = CTString( CStringA(dlg.m_strDirectoryName));
-      m_TreeCtrl.SetItemImage( pSelectedItem, pVTN->vtn_itIconType,
+      m_TreeCtrl->SetItemImage( pSelectedItem, pVTN->vtn_itIconType,
                                               pVTN->vtn_itIconType + NO_OF_ICONS);
-      m_TreeCtrl.SetItemText( pSelectedItem, CString(pVTN->vtn_strName));
+      m_TreeCtrl->SetItemText( pSelectedItem, CString(pVTN->vtn_strName));
       m_bVirtualTreeChanged = TRUE;
     }
-    m_TreeCtrl.SetFocus();
+    m_TreeCtrl->SetFocus();
   }
 }
 
@@ -791,25 +783,25 @@ void CBrowser::OnContextMenu(CWnd* pWnd, CPoint point)
   
   if( (m_boxBrowseWnd & boxPoint) == boxPoint)
   {
-    m_BrowseWindow.OnContextMenu( point);
+    m_BrowseWindow->OnContextMenu( point);
   }	
   else if( (m_boxTreeWnd & boxPoint) == boxPoint)
   {
-    m_TreeCtrl.OnContextMenu( point);
+    m_TreeCtrl->OnContextMenu( point);
   }	
 }
 
 CVirtualTreeNode *CBrowser::GetSelectedDirectory(void)
 {
-	if (m_TreeCtrl.GetCount() != 0)
+	if (m_TreeCtrl->GetCount() != 0)
 	{
-		HTREEITEM pSelectedItem = m_TreeCtrl.GetSelectedItem();
+		HTREEITEM pSelectedItem = m_TreeCtrl->GetSelectedItem();
 		if (pSelectedItem != NULL)
 		{
-			DWORD_PTR hItem = m_TreeCtrl.GetItemData(pSelectedItem);
+			DWORD_PTR hItem = m_TreeCtrl->GetItemData(pSelectedItem);
 			CVirtualTreeNode * cthItem = reinterpret_cast<CVirtualTreeNode *>(hItem);
 			return cthItem;
-			//return (CVirtualTreeNode *)m_TreeCtrl.GetItemData(pSelectedItem);
+			//return (CVirtualTreeNode *)m_TreeCtrl->GetItemData(pSelectedItem);
 		}
 	}
 	return NULL;
@@ -820,7 +812,7 @@ void CBrowser::OpenSelectedDirectory(void)
   CVirtualTreeNode *pVTN = GetSelectedDirectory();
   if( pVTN != NULL)
   {
-    m_BrowseWindow.OpenDirectory( pVTN);
+    m_BrowseWindow->OpenDirectory( pVTN);
   }
 }
 
@@ -829,7 +821,7 @@ void CBrowser::CloseSelectedDirectory(void)
   CVirtualTreeNode *pVTN = GetSelectedDirectory();
   if( pVTN != NULL)
   {
-    m_BrowseWindow.CloseDirectory( pVTN);
+    m_BrowseWindow->CloseDirectory( pVTN);
   }
 }
 
@@ -848,6 +840,6 @@ void CBrowser::OnDumpVt()
   }
   catch (const char *str_err)
   {
-    AfxMessageBox( CString(str_err));
+    EdMessageBox(EdWx(str_err), wxOK|wxICON_ERROR);
   }
 }

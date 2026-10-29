@@ -16,15 +16,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgBrowseByClass.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "DlgBrowseByClass.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgBrowseByClass dialog
@@ -393,13 +387,11 @@ int CALLBACK SortEntities(LPARAM lParam1, LPARAM lParam2, LPARAM lParamSort)
 }
 
 CDlgBrowseByClass::CDlgBrowseByClass(CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgBrowseByClass::IDD, pParent)
+	: CEdDialog("IDD_BROWSE_BY_CLASS", pParent)
 {
-	//{{AFX_DATA_INIT(CDlgBrowseByClass)
 	m_strEntitiesInVolume = _T("");
 	m_bShowVolume = FALSE;
 	m_bShowImportants = FALSE;
-	//}}AFX_DATA_INIT
 
   m_bCenterSelected = FALSE;
 }
@@ -411,8 +403,6 @@ CDlgBrowseByClass::~CDlgBrowseByClass()
 
 void CDlgBrowseByClass::DoDataExchange(CDataExchange* pDX)
 {
-	CDialog::DoDataExchange(pDX);
-
   CWorldEditorDoc *pDoc = theApp.GetDocument();
 
   // if dialog is recieving data
@@ -427,14 +417,11 @@ void CDlgBrowseByClass::DoDataExchange(CDataExchange* pDX)
     INDEX iSelectedItem = m_listEntities.GetNextItem( -1, LVNI_ALL|LVNI_SELECTED);
     if( iSelectedItem != -1) m_listEntities.EnsureVisible( iSelectedItem, FALSE);
   }
-
-	//{{AFX_DATA_MAP(CDlgBrowseByClass)
 	DDX_Control(pDX, IDC_PLUGGINS, m_ctrlPluggins);
 	DDX_Control(pDX, IDC_ENTITY_LIST, m_listEntities);
 	DDX_Text(pDX, IDC_ENTITIES_IN_VOLUME_T, m_strEntitiesInVolume);
 	DDX_Check(pDX, IDC_DISPLAY_VOLUME, m_bShowVolume);
 	DDX_Check(pDX, IDC_DISPLAY_IMPORTANTS, m_bShowImportants);
-	//}}AFX_DATA_MAP
 
   // if dialog is giving data
   if( pDX->m_bSaveAndValidate != FALSE)
@@ -468,24 +455,22 @@ void CDlgBrowseByClass::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgBrowseByClass, CDialog)
-	//{{AFX_MSG_MAP(CDlgBrowseByClass)
-	ON_NOTIFY(NM_DBLCLK, IDC_ENTITY_LIST, OnDblclkEntityList)
-	ON_NOTIFY(LVN_COLUMNCLICK, IDC_ENTITY_LIST, OnColumnclickEntityList)
-	ON_NOTIFY(NM_RCLICK, IDC_ENTITY_LIST, OnRclickEntityList)
-	ON_NOTIFY(NM_CLICK, IDC_ENTITY_LIST, OnClickEntityList)
-	ON_BN_CLICKED(ID_REMOVE, OnRemove)
-	ON_BN_CLICKED(ID_LEAVE, OnLeave)
-	ON_BN_CLICKED(ID_SELECT_ALL, OnSelectAll)
-	ON_BN_CLICKED(ID_FEED_VOLUME, OnFeedVolume)
-	ON_BN_CLICKED(ID_REVERT, OnRevert)
-	ON_BN_CLICKED(ID_SELECT_SECTORS, OnSelectSectors)
-	ON_BN_CLICKED(ID_DELETE_BROWSE_BY_CLASS, OnDeleteBrowseByClass)
-	ON_BN_CLICKED(IDC_DISPLAY_VOLUME, OnDisplayVolume)
-	ON_CBN_SELENDOK(IDC_PLUGGINS, OnSelendokPluggins)
-	ON_BN_CLICKED(IDC_DISPLAY_IMPORTANTS, OnDisplayImportants)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgBrowseByClass)
+	// ED_WM ON_NOTIFY(NM_DBLCLK, IDC_ENTITY_LIST, OnDblclkEntityList)
+	// ED_WM ON_NOTIFY(LVN_COLUMNCLICK, IDC_ENTITY_LIST, OnColumnclickEntityList)
+	// ED_WM ON_NOTIFY(NM_RCLICK, IDC_ENTITY_LIST, OnRclickEntityList)
+	// ED_WM ON_NOTIFY(NM_CLICK, IDC_ENTITY_LIST, OnClickEntityList)
+	ED_COMMAND(ID_REMOVE, OnRemove)
+	ED_COMMAND(ID_LEAVE, OnLeave)
+	ED_COMMAND(ID_SELECT_ALL, OnSelectAll)
+	ED_COMMAND(ID_FEED_VOLUME, OnFeedVolume)
+	ED_COMMAND(ID_REVERT, OnRevert)
+	ED_COMMAND(ID_SELECT_SECTORS, OnSelectSectors)
+	ED_COMMAND(ID_DELETE_BROWSE_BY_CLASS, OnDeleteBrowseByClass)
+	ED_COMMAND(IDC_DISPLAY_VOLUME, OnDisplayVolume)
+	// ED_WM ON_CBN_SELENDOK(IDC_PLUGGINS, OnSelendokPluggins)
+	ED_COMMAND(IDC_DISPLAY_IMPORTANTS, OnDisplayImportants)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgBrowseByClass message handlers
@@ -520,7 +505,7 @@ void CDlgBrowseByClass::AddEntity( CEntity *pen)
     itItem.iSubItem = iColumn;
     INDEX iFormat;
     CTString strValue=::GetItemValue(pen, iColumn, iFormat);
-    swprintf( achrTemp, L"%s", CString(strValue));
+    swprintf( achrTemp, "%s", CString(strValue));
     itItem.pszText = achrTemp;
     m_listEntities.SetItem( &itItem);
   }
@@ -630,22 +615,22 @@ void CDlgBrowseByClass::InitializeListColumns(void)
   PIX pixEntityIndex      = rectListControl.Width()*INDEX_PERCENTAGE/100;
   PIX pixSpawnFlags       = rectListControl.Width()*FLAGS_PERCENTAGE/100;
   PIX pixDistance         = rectListControl.Width()*DISTANCE_PERCENTAGE/100;
-  m_listEntities.InsertColumn( COLUMN_CLASS, L"Class", LVCFMT_LEFT, pixEntityClassName);
-  m_listEntities.InsertColumn( COLUMN_NAME, L"Name", LVCFMT_LEFT, pixInstanceName);
-  m_listEntities.InsertColumn( COLUMN_DESCRIPTION, L"Description", LVCFMT_LEFT, pixDescription);
-  m_listEntities.InsertColumn( COLUMN_SECTOR_NAME, L"Sector name", LVCFMT_LEFT, pixSectorName);
-  m_listEntities.InsertColumn( COLUMN_INDEX, L"No", LVCFMT_LEFT, pixEntityIndex);
-  m_listEntities.InsertColumn( COLUMN_SPAWN_FLAGS, L"Spawn Flags", LVCFMT_LEFT, pixSpawnFlags);
-  m_listEntities.InsertColumn( COLUMN_DISTANCE, L"Distance", LVCFMT_LEFT, pixDistance);
+  m_listEntities.InsertColumn( COLUMN_CLASS, "Class", LVCFMT_LEFT, pixEntityClassName);
+  m_listEntities.InsertColumn( COLUMN_NAME, "Name", LVCFMT_LEFT, pixInstanceName);
+  m_listEntities.InsertColumn( COLUMN_DESCRIPTION, "Description", LVCFMT_LEFT, pixDescription);
+  m_listEntities.InsertColumn( COLUMN_SECTOR_NAME, "Sector name", LVCFMT_LEFT, pixSectorName);
+  m_listEntities.InsertColumn( COLUMN_INDEX, "No", LVCFMT_LEFT, pixEntityIndex);
+  m_listEntities.InsertColumn( COLUMN_SPAWN_FLAGS, "Spawn Flags", LVCFMT_LEFT, pixSpawnFlags);
+  m_listEntities.InsertColumn( COLUMN_DISTANCE, "Distance", LVCFMT_LEFT, pixDistance);
   PIX pixPlacement = (rectListControl.Width()-
     (pixEntityIndex+pixEntityClassName+pixInstanceName+
     pixDescription+pixSectorName+pixSpawnFlags+pixDistance))/6;
-  m_listEntities.InsertColumn( COLUMN_X, L"X", LVCFMT_LEFT, pixPlacement);
-  m_listEntities.InsertColumn( COLUMN_Y, L"Y", LVCFMT_LEFT, pixPlacement);
-  m_listEntities.InsertColumn( COLUMN_Z, L"Z", LVCFMT_LEFT, pixPlacement);
-  m_listEntities.InsertColumn( COLUMN_H, L"H", LVCFMT_LEFT, pixPlacement);
-  m_listEntities.InsertColumn( COLUMN_P, L"P", LVCFMT_LEFT, pixPlacement);
-  m_listEntities.InsertColumn( COLUMN_B, L"B", LVCFMT_LEFT, pixPlacement);
+  m_listEntities.InsertColumn( COLUMN_X, "X", LVCFMT_LEFT, pixPlacement);
+  m_listEntities.InsertColumn( COLUMN_Y, "Y", LVCFMT_LEFT, pixPlacement);
+  m_listEntities.InsertColumn( COLUMN_Z, "Z", LVCFMT_LEFT, pixPlacement);
+  m_listEntities.InsertColumn( COLUMN_H, "H", LVCFMT_LEFT, pixPlacement);
+  m_listEntities.InsertColumn( COLUMN_P, "P", LVCFMT_LEFT, pixPlacement);
+  m_listEntities.InsertColumn( COLUMN_B, "B", LVCFMT_LEFT, pixPlacement);
   
   // add properties if of the same class and not empty selection
   CDynamicContainer<class CEntity> *penContainer=GetCurrentContainer();
@@ -676,8 +661,6 @@ void CDlgBrowseByClass::InitializeListColumns(void)
 
 BOOL CDlgBrowseByClass::OnInitDialog() 
 {
-  CDialog::OnInitDialog();
-
   int iScreenX = ::GetSystemMetrics(SM_CXSCREEN);	// screen size
 	int iScreenY = ::GetSystemMetrics(SM_CYSCREEN) - 32;
   
@@ -745,13 +728,13 @@ void CDlgBrowseByClass::OnDblclkEntityList(NMHDR* pNMHDR, LRESULT* pResult)
 
   m_bCenterSelected = FALSE;
   *pResult = 0;
-  CDialog::OnOK();
+  CEdDialog::OnOK();
 }
 
 void CDlgBrowseByClass::OnOK() 
 {
   m_bCenterSelected = FALSE;
-  CDialog::OnOK();
+  CEdDialog::OnOK();
 }
 
 void CDlgBrowseByClass::OnColumnclickEntityList(NMHDR* pNMHDR, LRESULT* pResult) 
@@ -1046,12 +1029,12 @@ void CDlgBrowseByClass::OnDisplayVolume()
 
 void CDlgBrowseByClass::InitializePluggins(void)
 {
-  m_ctrlPluggins.AddString(L"None");
-  m_ctrlPluggins.AddString(L"Random select");
-  m_ctrlPluggins.AddString(L"Random deselect");
-  m_ctrlPluggins.AddString(L"Random heading");
-  m_ctrlPluggins.AddString(L"Random pitch");
-  m_ctrlPluggins.AddString(L"Random banking");
+  m_ctrlPluggins.AddString("None");
+  m_ctrlPluggins.AddString("Random select");
+  m_ctrlPluggins.AddString("Random deselect");
+  m_ctrlPluggins.AddString("Random heading");
+  m_ctrlPluggins.AddString("Random pitch");
+  m_ctrlPluggins.AddString("Random banking");
   m_ctrlPluggins.SetCurSel(0);
 }
 

@@ -56,4 +56,9 @@ public:
   BOOL IsOnIcon(const HTREEITEM &hItem, const wxPoint &pt);
 };
 
+// DDX_Control on a tree member: the dialog's XRC tree is replaced by a CEdTreeCtrl
+// (the first time) with the same style
+class CEdDataExchange;
+void EdDDX_Control(CEdDataExchange *pDX, const char *strId, CEdTreeCtrl *&pctrl);
+
 #endif  /* include-once check. */

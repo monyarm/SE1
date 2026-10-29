@@ -16,35 +16,24 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgTreeShortcuts.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "DlgTreeShortcuts.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgTreeShortcuts dialog
 
 
 CDlgTreeShortcuts::CDlgTreeShortcuts(CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgTreeShortcuts::IDD, pParent)
+	: CEdDialog("IDD_TREE_SHORTCUTS", pParent)
 {
-	//{{AFX_DATA_INIT(CDlgTreeShortcuts)
-	//}}AFX_DATA_INIT
   m_iPressedShortcut = -1;
 }
 
 
 void CDlgTreeShortcuts::DoDataExchange(CDataExchange* pDX)
 {
-	CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-
-  CDialog::DoDataExchange(pDX);
-
+	CMainFrame *pMainFrame = theApp.m_pMainWnd;
   // if dialog is recieving data
   if(pDX->m_bSaveAndValidate == FALSE)
   {
@@ -61,7 +50,7 @@ void CDlgTreeShortcuts::DoDataExchange(CDataExchange* pDX)
       ASSERT( pItem != NULL);
       // obtain shortcut's virtual tree node
       CVirtualTreeNode *pvtnNode = 
-        (CVirtualTreeNode *) pMainFrame->m_Browser.m_TreeCtrl.GetItemData( pItem);
+        (CVirtualTreeNode *) pMainFrame->m_Browser.m_TreeCtrl->GetItemData( pItem);
       char achrShortcutIndex[ 16];
       sprintf( achrShortcutIndex, "%d.  ", iShortcut+1);
       // obtain full path name
@@ -73,18 +62,13 @@ void CDlgTreeShortcuts::DoDataExchange(CDataExchange* pDX)
       GetDlgItem( IDC_SHORTCUT01+iCtrl)->SetWindowText( CString(astrShortcutNames[ iCtrl]));
     }
   }
-
-	//{{AFX_DATA_MAP(CDlgTreeShortcuts)
-	//}}AFX_DATA_MAP
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgTreeShortcuts, CDialog)
-	//{{AFX_MSG_MAP(CDlgTreeShortcuts)
+ED_BEGIN_COMMANDS(CDlgTreeShortcuts)
 		// NOTE: the ClassWizard will add message map macros here
-	//}}AFX_MSG_MAP
-  ON_COMMAND_RANGE(IDC_SHORTCUT01, IDC_SHORTCUT10, OnTreeShortcut)
-END_MESSAGE_MAP()
+  // ED_WM ON_COMMAND_RANGE(IDC_SHORTCUT01, IDC_SHORTCUT10, OnTreeShortcut)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgTreeShortcuts message handlers

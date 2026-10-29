@@ -23,7 +23,7 @@ class CWorldEditorDoc;
 /////////////////////////////////////////////////////////////////////////////
 // CCtrlBrowseFile window
 
-class CCtrlBrowseFile : public CButton
+class CCtrlBrowseFile : public CEdMfcCtrl
 {
 // Construction
 public:
@@ -43,8 +43,6 @@ public:
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CCtrlBrowseFile)
-	//}}AFX_VIRTUAL
 
 // Implementation
 public:
@@ -52,11 +50,9 @@ public:
 
 	// Generated message map functions
 protected:
-	//{{AFX_MSG(CCtrlBrowseFile)
-	afx_msg void OnClicked();
-	//}}AFX_MSG
+	void OnClicked();
 
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////

@@ -25,15 +25,13 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgFilterPolygonSelection dialog
 
-class CDlgFilterPolygonSelection : public CDialog
+class CDlgFilterPolygonSelection : public CEdDialog
 {
 // Construction
 public:
 	CDlgFilterPolygonSelection(CWnd* pParent = NULL);   // standard constructor
 
 // Dialog Data
-	//{{AFX_DATA(CDlgFilterPolygonSelection)
-	enum { IDD = IDD_FILTER_POLYGON_SELECTION };
 	CColoredButton	m_ctrlMultiplyColor;
 	CComboBox	m_ctrlFilterPolygonMirror;
 	CComboBox	m_ctrFilterPolygonSurface;
@@ -49,27 +47,20 @@ public:
 	float	m_fMaxX;
 	float	m_fMaxY;
 	float	m_fMaxZ;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CDlgFilterPolygonSelection)
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 
 	// Generated message map functions
-	//{{AFX_MSG(CDlgFilterPolygonSelection)
 	virtual BOOL OnInitDialog();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
-
-//{{AFX_INSERT_LOCATION}}
 // Microsoft Visual C++ will insert additional declarations immediately before the previous line.
 
 #endif // !defined(AFX_DLGFILTERPOLYGONSELECTION_H__AC59EE33_FCCF_11D3_8409_004095812ACC__INCLUDED_)

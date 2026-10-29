@@ -16,14 +16,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // PressKeyEditControl.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CPressKeyEditControl
@@ -37,10 +31,8 @@ CPressKeyEditControl::~CPressKeyEditControl()
 }
 
 
-BEGIN_MESSAGE_MAP(CPressKeyEditControl, CEdit)
-	//{{AFX_MSG_MAP(CPressKeyEditControl)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CPressKeyEditControl)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CPressKeyEditControl message handlers

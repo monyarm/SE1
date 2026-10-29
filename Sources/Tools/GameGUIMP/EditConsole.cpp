@@ -16,14 +16,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // EditConsole.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CEditConsole
@@ -37,10 +31,8 @@ CEditConsole::~CEditConsole()
 }
 
 
-BEGIN_MESSAGE_MAP(CEditConsole, CEdit)
-	//{{AFX_MSG_MAP(CEditConsole)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CEditConsole)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CEditConsole message handlers

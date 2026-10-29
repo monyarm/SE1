@@ -16,26 +16,15 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgPgRenderingStatistics.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "DlgPgRenderingStatistics.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgRenderingStatistics property page
-
-IMPLEMENT_DYNCREATE(CDlgPgRenderingStatistics, CPropertyPage)
-
-CDlgPgRenderingStatistics::CDlgPgRenderingStatistics() : CPropertyPage(CDlgPgRenderingStatistics::IDD)
+CDlgPgRenderingStatistics::CDlgPgRenderingStatistics() : CEdPropertyPage("IDD_PG_RENDERING_STATISTICS")
 {
-	//{{AFX_DATA_INIT(CDlgPgRenderingStatistics)
 	m_strRenderingStatistics = _T("");
-	//}}AFX_DATA_INIT
 }
 
 CDlgPgRenderingStatistics::~CDlgPgRenderingStatistics()
@@ -45,9 +34,6 @@ CDlgPgRenderingStatistics::~CDlgPgRenderingStatistics()
 void CDlgPgRenderingStatistics::DoDataExchange(CDataExchange* pDX)
 {
   if( theApp.m_bDisableDataExchange) return;
-
-	CPropertyPage::DoDataExchange(pDX);
-
   // if dialog is recieving data
   if( pDX->m_bSaveAndValidate == FALSE)
   {
@@ -81,18 +67,13 @@ void CDlgPgRenderingStatistics::DoDataExchange(CDataExchange* pDX)
     // notice that statistics have been updated
     m_udStatsUpdated.MarkUpdated();
   }
-  
-	//{{AFX_DATA_MAP(CDlgPgRenderingStatistics)
 	DDX_Text(pDX, IDC_RENDERING_STATISTICS, m_strRenderingStatistics);
-	//}}AFX_DATA_MAP
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgPgRenderingStatistics, CPropertyPage)
-	//{{AFX_MSG_MAP(CDlgPgRenderingStatistics)
+ED_BEGIN_COMMANDS(CDlgPgRenderingStatistics)
 		// NOTE: the ClassWizard will add message map macros here
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgRenderingStatistics message handlers

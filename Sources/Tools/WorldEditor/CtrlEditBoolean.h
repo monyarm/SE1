@@ -13,48 +13,17 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-// CtrlEditBoolean.h : header file
-//
 #ifndef CTRLEDITBOOLEAN_H
 #define CTRLEDITBOOLEAN_H 1
 
-class CPropertyComboBar;
-/////////////////////////////////////////////////////////////////////////////
-// CCtrlEditBoolean window
+#include <EditorKit/EdCtrlEditBoolean.h>
 
-class CCtrlEditBoolean : public CButton
+// a check box of the info pages: a click marks the selection and the world changed
+class CCtrlEditBoolean : public CEdCtrlEditBoolean
 {
-// Construction
-public:
-	CCtrlEditBoolean();
-
-// Attributes
-public:
-  // ptr to parent dialog
-  CWnd *m_pDialog;
-
-// Operations
-public:
-  // sets ptr to parent dialog
-  void SetDialogPtr( CWnd *pDialog);
-
-// Overrides
-	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CCtrlEditBoolean)
-	//}}AFX_VIRTUAL
-
-// Implementation
-public:
-	virtual ~CCtrlEditBoolean();
-
-	// Generated message map functions
 protected:
-	//{{AFX_MSG(CCtrlEditBoolean)
-	afx_msg void OnClicked();
-	//}}AFX_MSG
-
-	DECLARE_MESSAGE_MAP()
+  bool CanChange(void) override;
+  bool OnChanged(void) override;
 };
 
-/////////////////////////////////////////////////////////////////////////////
 #endif  // CTRLEDITBOOLEAN_H

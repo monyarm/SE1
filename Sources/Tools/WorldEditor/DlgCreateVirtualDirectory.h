@@ -21,7 +21,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgCreateVirtualDirectory dialog
 
-class CDlgCreateVirtualDirectory : public CDialog
+class CDlgCreateVirtualDirectory : public CEdDialog
 {
 // Construction
 public:
@@ -34,28 +34,21 @@ public:
   INDEX m_iSelectedIconType;
 
 // Dialog Data
-	//{{AFX_DATA(CDlgCreateVirtualDirectory)
-	enum { IDD = IDD_CREATE_VIRTUAL_DIRECTORY };
-	CListCtrl	m_DirectoryIconsList;
+	CEdListCtrl	m_DirectoryIconsList;
 	CString	m_strDirectoryName;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CDlgCreateVirtualDirectory)
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 
 	// Generated message map functions
-	//{{AFX_MSG(CDlgCreateVirtualDirectory)
 	virtual BOOL OnInitDialog();
-	afx_msg void OnDblclkDirectoryIconList(NMHDR* pNMHDR, LRESULT* pResult);
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnDblclkDirectoryIconList(NMHDR* pNMHDR, LRESULT* pResult);
+	ED_DECLARE_COMMANDS()
 };
 #endif // DLGCREATEVIRTUALDIRECTORY_H

@@ -16,15 +16,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // CtrlEditFloat.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "CtrlEditFloat.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CCtrlEditFloat
@@ -42,11 +36,9 @@ void CCtrlEditFloat::SetDialogPtr( CPropertyComboBar *pDialog)
   m_pDialog = pDialog;
 }
 
-BEGIN_MESSAGE_MAP(CCtrlEditFloat, CEdit)
-	//{{AFX_MSG_MAP(CCtrlEditFloat)
-	ON_CONTROL_REFLECT(EN_CHANGE, OnChange)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CCtrlEditFloat)
+	ED_REFLECT(EN_CHANGE, OnChange)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CCtrlEditFloat message handlers

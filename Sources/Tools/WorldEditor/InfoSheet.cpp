@@ -16,15 +16,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // InfoSheet.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "InfoSheet.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CInfoSheet
@@ -47,10 +41,6 @@ static char THIS_FILE[] = __FILE__;
     m_PgTexture.function( parameter);               \
   if( pgActivPage == &m_PgPrimitive)                \
     m_PgPrimitive.function( parameter);
-
-
-IMPLEMENT_DYNAMIC(CInfoSheet, CPropertySheet)
-
 CInfoSheet::CInfoSheet(CWnd* pWndParent)
 	: CPropertySheet(AFX_IDS_APP_TITLE, pWndParent)
 {
@@ -85,10 +75,8 @@ void CInfoSheet::SoftSetActivePage( INDEX iActivePage)
   }
 }
 
-BEGIN_MESSAGE_MAP(CInfoSheet, CPropertySheet)
-	//{{AFX_MSG_MAP(CInfoSheet)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CInfoSheet)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CInfoSheet message handlers
@@ -101,7 +89,7 @@ void CInfoSheet::DoDataExchange(CDataExchange* pDX)
   CPropertySheet::DoDataExchange(pDX);
 }
 
-void CInfoSheet::DeleteAllPages()
+void CInfoSheet::RemoveAllPages()
 {
   // disable data exchange
   theApp.m_bDisableDataExchange = TRUE;
@@ -116,7 +104,7 @@ void CInfoSheet::DeleteAllPages()
 void CInfoSheet::SetInfoModeGlobal(void)
 {
   m_ModeID = INFO_MODE_GLOBAL;
-  DeleteAllPages();
+  RemoveAllPages();
   AddPage( &m_PgGlobal);
   //AddPage( &m_PgRenderingStatistics);
   SoftSetActivePage(0);
@@ -125,7 +113,7 @@ void CInfoSheet::SetInfoModeGlobal(void)
 void CInfoSheet::SetInfoModePosition(void)
 {
   m_ModeID = INFO_MODE_POSITION;
-  DeleteAllPages();
+  RemoveAllPages();
   AddPage( &m_PgGlobal);
   //AddPage( &m_PgRenderingStatistics);
   AddPage( &m_PgPosition);
@@ -135,7 +123,7 @@ void CInfoSheet::SetInfoModePosition(void)
 void CInfoSheet::SetInfoModePrimitive(void)
 {
   m_ModeID = INFO_MODE_PRIMITIVE;
-  DeleteAllPages();
+  RemoveAllPages();
   AddPage( &m_PgGlobal);
   //AddPage( &m_PgRenderingStatistics);
   AddPage( &m_PgPosition);
@@ -147,7 +135,7 @@ INDEX _iLastActivePgInPolygonMode = 1;
 void CInfoSheet::SetInfoModePolygon(void)
 {
   m_ModeID = INFO_MODE_POLYGON;
-  DeleteAllPages();
+  RemoveAllPages();
   AddPage( &m_PgGlobal);
   //AddPage( &m_PgRenderingStatistics);
   AddPage( &m_PgPolygon);
@@ -159,7 +147,7 @@ void CInfoSheet::SetInfoModePolygon(void)
 void CInfoSheet::SetInfoModeSector(void)
 {
   m_ModeID = INFO_MODE_SECTOR;
-  DeleteAllPages();
+  RemoveAllPages();
   AddPage( &m_PgGlobal);
   //AddPage( &m_PgRenderingStatistics);
   AddPage( &m_PgSector);
@@ -169,7 +157,7 @@ void CInfoSheet::SetInfoModeSector(void)
 void CInfoSheet::SetInfoModeTerrain(void)
 {
   m_ModeID = INFO_MODE_TERRAIN;
-  DeleteAllPages();
+  RemoveAllPages();
   AddPage( &m_PgGlobal);
   AddPage( &m_PgTerrain);
   SoftSetActivePage(1);
@@ -189,7 +177,7 @@ BOOL CInfoSheet::OnIdle(LONG lCount)
     if( m_ModeID != INFO_MODE_GLOBAL)
     {
       SetInfoModeGlobal();
-      CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+      CMainFrame *pMainFrame = theApp.m_pMainWnd;
       pMainFrame->SetFocus();
     }
   }
@@ -281,7 +269,7 @@ void CInfoSheet::PostNcDestroy()
 BOOL CInfoSheet::PreTranslateMessage(MSG* pMsg) 
 {
   CWorldEditorDoc* pDoc = theApp.GetActiveDocument();
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+  CMainFrame *pMainFrame = theApp.m_pMainWnd;
   BOOL bAlt = (GetKeyState( VK_MENU)&0x8000) != 0;
 	if(pMsg->message==WM_KEYDOWN)
   {

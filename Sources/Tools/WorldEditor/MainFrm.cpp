@@ -17,17 +17,11 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // MainFrm.cpp : implementation of the CMainFrame class
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "MainFrm.h"
 #include <Engine/Templates/Stock_CTextureData.h>
 #include <process.h>
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 extern COLOR acol_ColorizePallete[];
 FLOAT _fLastNumKeyDownTime=-1;
@@ -39,92 +33,87 @@ FLOAT _fLastTimePressureApplied=-1;
   {char chrColor[ 16];\
   COLOR colResult;\
   sprintf( chrColor, "0x%08x", acol_ColorizePallete[iColor]);\
-  strcpy( chrColor, CStringA(theApp.GetProfileString( L"Custom picker colors", L"Color" strColorIndex, CString(chrColor))));\
+  strcpy( chrColor, CStringA(theApp.GetProfileString( "Custom picker colors", "Color" strColorIndex, CString(chrColor))));\
   sscanf( chrColor, "0x%08x", &colResult);\
   acol_ColorizePallete[iColor] = colResult;}
 
 #define SET_COLOR_TO_INI(iColor, strColorIndex) \
   {char chrColor[ 16];\
   sprintf( chrColor, "0x%08x", acol_ColorizePallete[iColor]);\
-  theApp.WriteProfileString( L"Custom picker colors", L"Color" strColorIndex, CString(chrColor));}
+  theApp.WriteProfileString( "Custom picker colors", "Color" strColorIndex, CString(chrColor));}
 
 /////////////////////////////////////////////////////////////////////////////
 // CMainFrame
-
-IMPLEMENT_DYNAMIC(CMainFrame, CMDIFrameWnd)
-
-BEGIN_MESSAGE_MAP(CMainFrame, CMDIFrameWnd)
+ED_BEGIN_COMMANDS(CMainFrame)
 	ON_COMMAND_EX(ID_VIEW_PROPERTYCOMBO, OnBarCheck)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_PROPERTYCOMBO, OnUpdateControlBarMenu)
+	ED_UPDATE(ID_VIEW_PROPERTYCOMBO, OnUpdateControlBarMenu)
 	ON_COMMAND_EX(ID_VIEW_BROWSEDIALOGBAR, OnBarCheck)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_BROWSEDIALOGBAR, OnUpdateControlBarMenu)
-	//{{AFX_MSG_MAP(CMainFrame)
-	ON_WM_CREATE()
-	ON_COMMAND(ID_VIRTUAL_TREE, OnVirtualTree)
-	ON_WM_CLOSE()
-	ON_WM_CANCELMODE()
-	ON_WM_INITMENU()
-	ON_COMMAND(ID_VIEW_INFOWINDOW, OnViewInfowindow)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_INFOWINDOW, OnUpdateViewInfowindow)
-	ON_COMMAND(ID_VIEW_CSGTOOLS, OnViewCsgtools)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_CSGTOOLS, OnUpdateViewCsgtools)
-	ON_COMMAND(ID_VIEW_PROJECTIONS_BAR, OnViewProjectionsBar)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_PROJECTIONS_BAR, OnUpdateViewProjectionsBar)
-	ON_COMMAND(ID_VIEW_WORK_BAR, OnViewWorkBar)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_WORK_BAR, OnUpdateViewWorkBar)
-	ON_WM_ACTIVATEAPP()
-	ON_COMMAND(ID_CREATE_TEXTURE, OnCreateTexture)
-	ON_COMMAND(ID_CALL_MODELER, OnCallModeler)
-	ON_COMMAND(ID_CALL_TEXMAKER, OnCallTexmaker)
-	ON_COMMAND(ID_VIEW_SETTINGS_AND_UTILITY_BAR, OnViewSettingsAndUtilityBar)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_SETTINGS_AND_UTILITY_BAR, OnUpdateViewSettingsAndUtilityBar)
-	ON_COMMAND(ID_VIEW_SHADOWS_AND_TEXTURE_BAR, OnViewShadowsAndTextureBar)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_SHADOWS_AND_TEXTURE_BAR, OnUpdateViewShadowsAndTextureBar)
-	ON_COMMAND(ID_VIEW_SELECT_ENTITY_BAR, OnViewSelectEntityBar)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_SELECT_ENTITY_BAR, OnUpdateViewSelectEntityBar)
-	ON_COMMAND(ID_VIEW_VIEW_TOOLS_BAR, OnViewViewToolsBar)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_VIEW_TOOLS_BAR, OnUpdateViewViewToolsBar)
-	ON_COMMAND(ID_VIEW_VIEW_TOOLS_BAR2, OnViewViewToolsBar2)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_VIEW_TOOLS_BAR2, OnUpdateViewViewToolsBar2)
-	ON_COMMAND(ID_GAME_AUDIO, OnGameAudio)
-	ON_COMMAND(ID_GAME_VIDEO, OnGameVideo)
-	ON_COMMAND(ID_GAME_PLAYER, OnGamePlayer)
-	ON_COMMAND(ID_GAME_SELECT_PLAYER, OnGameSelectPlayer)
-	ON_COMMAND(ID_SHOW_TREE_SHORTCUTS, OnShowTreeShortcuts)
-	ON_COMMAND(ID_MENU_SHORTCUT01, OnMenuShortcut01)
-	ON_COMMAND(ID_MENU_SHORTCUT02, OnMenuShortcut02)
-	ON_COMMAND(ID_MENU_SHORTCUT03, OnMenuShortcut03)
-	ON_COMMAND(ID_MENU_SHORTCUT04, OnMenuShortcut04)
-	ON_COMMAND(ID_MENU_SHORTCUT05, OnMenuShortcut05)
-	ON_COMMAND(ID_MENU_SHORTCUT06, OnMenuShortcut06)
-	ON_COMMAND(ID_MENU_SHORTCUT07, OnMenuShortcut07)
-	ON_COMMAND(ID_MENU_SHORTCUT08, OnMenuShortcut08)
-	ON_COMMAND(ID_MENU_SHORTCUT09, OnMenuShortcut09)
-	ON_COMMAND(ID_MENU_SHORTCUT10, OnMenuShortcut10)
-	ON_COMMAND(ID_STORE_MENU_SHORTCUT01, OnStoreMenuShortcut01)
-	ON_COMMAND(ID_STORE_MENU_SHORTCUT02, OnStoreMenuShortcut02)
-	ON_COMMAND(ID_STORE_MENU_SHORTCUT03, OnStoreMenuShortcut03)
-	ON_COMMAND(ID_STORE_MENU_SHORTCUT04, OnStoreMenuShortcut04)
-	ON_COMMAND(ID_STORE_MENU_SHORTCUT05, OnStoreMenuShortcut05)
-	ON_COMMAND(ID_STORE_MENU_SHORTCUT06, OnStoreMenuShortcut06)
-	ON_COMMAND(ID_STORE_MENU_SHORTCUT07, OnStoreMenuShortcut07)
-	ON_COMMAND(ID_STORE_MENU_SHORTCUT08, OnStoreMenuShortcut08)
-	ON_COMMAND(ID_STORE_MENU_SHORTCUT09, OnStoreMenuShortcut09)
-	ON_COMMAND(ID_STORE_MENU_SHORTCUT10, OnStoreMenuShortcut10)
-	ON_COMMAND(ID_CONSOLE, OnConsole)
-	ON_COMMAND(ID_VIEW_MIP_TOOLS_BAR, OnViewMipToolsBar)
-	ON_UPDATE_COMMAND_UI(ID_VIEW_MIP_TOOLS_BAR, OnUpdateViewMipToolsBar)
-	ON_COMMAND(ID_TOOL_RECREATE_TEXTURE, OnToolRecreateTexture)
-	ON_COMMAND(ID_RECREATE_CURRENT_TEXTURE, OnRecreateCurrentTexture)
-	ON_COMMAND(ID_LIGHT_ANIMATION, OnLightAnimation)
-	ON_WM_TIMER()
-	ON_COMMAND(ID_HELP_FINDER, OnHelpFinder)
-	//}}AFX_MSG_MAP
+	ED_UPDATE(ID_VIEW_BROWSEDIALOGBAR, OnUpdateControlBarMenu)
+	// ED_WM ON_WM_CREATE()
+	ED_COMMAND(ID_VIRTUAL_TREE, OnVirtualTree)
+	// ED_WM ON_WM_CLOSE()
+	// ED_WM ON_WM_CANCELMODE()
+	// ED_WM ON_WM_INITMENU()
+	ED_COMMAND(ID_VIEW_INFOWINDOW, OnViewInfowindow)
+	ED_UPDATE(ID_VIEW_INFOWINDOW, OnUpdateViewInfowindow)
+	ED_COMMAND(ID_VIEW_CSGTOOLS, OnViewCsgtools)
+	ED_UPDATE(ID_VIEW_CSGTOOLS, OnUpdateViewCsgtools)
+	ED_COMMAND(ID_VIEW_PROJECTIONS_BAR, OnViewProjectionsBar)
+	ED_UPDATE(ID_VIEW_PROJECTIONS_BAR, OnUpdateViewProjectionsBar)
+	ED_COMMAND(ID_VIEW_WORK_BAR, OnViewWorkBar)
+	ED_UPDATE(ID_VIEW_WORK_BAR, OnUpdateViewWorkBar)
+	// ED_WM ON_WM_ACTIVATEAPP()
+	ED_COMMAND(ID_CREATE_TEXTURE, OnCreateTexture)
+	ED_COMMAND(ID_CALL_MODELER, OnCallModeler)
+	ED_COMMAND(ID_CALL_TEXMAKER, OnCallTexmaker)
+	ED_COMMAND(ID_VIEW_SETTINGS_AND_UTILITY_BAR, OnViewSettingsAndUtilityBar)
+	ED_UPDATE(ID_VIEW_SETTINGS_AND_UTILITY_BAR, OnUpdateViewSettingsAndUtilityBar)
+	ED_COMMAND(ID_VIEW_SHADOWS_AND_TEXTURE_BAR, OnViewShadowsAndTextureBar)
+	ED_UPDATE(ID_VIEW_SHADOWS_AND_TEXTURE_BAR, OnUpdateViewShadowsAndTextureBar)
+	ED_COMMAND(ID_VIEW_SELECT_ENTITY_BAR, OnViewSelectEntityBar)
+	ED_UPDATE(ID_VIEW_SELECT_ENTITY_BAR, OnUpdateViewSelectEntityBar)
+	ED_COMMAND(ID_VIEW_VIEW_TOOLS_BAR, OnViewViewToolsBar)
+	ED_UPDATE(ID_VIEW_VIEW_TOOLS_BAR, OnUpdateViewViewToolsBar)
+	ED_COMMAND(ID_VIEW_VIEW_TOOLS_BAR2, OnViewViewToolsBar2)
+	ED_UPDATE(ID_VIEW_VIEW_TOOLS_BAR2, OnUpdateViewViewToolsBar2)
+	ED_COMMAND(ID_GAME_AUDIO, OnGameAudio)
+	ED_COMMAND(ID_GAME_VIDEO, OnGameVideo)
+	ED_COMMAND(ID_GAME_PLAYER, OnGamePlayer)
+	ED_COMMAND(ID_GAME_SELECT_PLAYER, OnGameSelectPlayer)
+	ED_COMMAND(ID_SHOW_TREE_SHORTCUTS, OnShowTreeShortcuts)
+	ED_COMMAND(ID_MENU_SHORTCUT01, OnMenuShortcut01)
+	ED_COMMAND(ID_MENU_SHORTCUT02, OnMenuShortcut02)
+	ED_COMMAND(ID_MENU_SHORTCUT03, OnMenuShortcut03)
+	ED_COMMAND(ID_MENU_SHORTCUT04, OnMenuShortcut04)
+	ED_COMMAND(ID_MENU_SHORTCUT05, OnMenuShortcut05)
+	ED_COMMAND(ID_MENU_SHORTCUT06, OnMenuShortcut06)
+	ED_COMMAND(ID_MENU_SHORTCUT07, OnMenuShortcut07)
+	ED_COMMAND(ID_MENU_SHORTCUT08, OnMenuShortcut08)
+	ED_COMMAND(ID_MENU_SHORTCUT09, OnMenuShortcut09)
+	ED_COMMAND(ID_MENU_SHORTCUT10, OnMenuShortcut10)
+	ED_COMMAND(ID_STORE_MENU_SHORTCUT01, OnStoreMenuShortcut01)
+	ED_COMMAND(ID_STORE_MENU_SHORTCUT02, OnStoreMenuShortcut02)
+	ED_COMMAND(ID_STORE_MENU_SHORTCUT03, OnStoreMenuShortcut03)
+	ED_COMMAND(ID_STORE_MENU_SHORTCUT04, OnStoreMenuShortcut04)
+	ED_COMMAND(ID_STORE_MENU_SHORTCUT05, OnStoreMenuShortcut05)
+	ED_COMMAND(ID_STORE_MENU_SHORTCUT06, OnStoreMenuShortcut06)
+	ED_COMMAND(ID_STORE_MENU_SHORTCUT07, OnStoreMenuShortcut07)
+	ED_COMMAND(ID_STORE_MENU_SHORTCUT08, OnStoreMenuShortcut08)
+	ED_COMMAND(ID_STORE_MENU_SHORTCUT09, OnStoreMenuShortcut09)
+	ED_COMMAND(ID_STORE_MENU_SHORTCUT10, OnStoreMenuShortcut10)
+	ED_COMMAND(ID_CONSOLE, OnConsole)
+	ED_COMMAND(ID_VIEW_MIP_TOOLS_BAR, OnViewMipToolsBar)
+	ED_UPDATE(ID_VIEW_MIP_TOOLS_BAR, OnUpdateViewMipToolsBar)
+	ED_COMMAND(ID_TOOL_RECREATE_TEXTURE, OnToolRecreateTexture)
+	ED_COMMAND(ID_RECREATE_CURRENT_TEXTURE, OnRecreateCurrentTexture)
+	ED_COMMAND(ID_LIGHT_ANIMATION, OnLightAnimation)
+	// ED_WM ON_WM_TIMER()
+	ED_COMMAND(ID_HELP_FINDER, OnHelpFinder)
 	// Global help commands - modified to use html-help
 	//ON_COMMAND(ID_HELP_FINDER, CMDIFrameWnd::OnHelpFinder)
 	//ON_COMMAND(ID_HELP, OnHelpFinder)
-	ON_COMMAND(ID_CONTEXT_HELP, CMDIFrameWnd::OnContextHelp)
-END_MESSAGE_MAP()
+	ED_COMMAND(ID_CONTEXT_HELP, CMDIFrameWnd::OnContextHelp)
+ED_END_COMMANDS()
 
 static UINT indicators[] =
 {
@@ -184,7 +173,7 @@ CMainFrame::~CMainFrame()
   // info frame window will be destroyed trough auto destroy object mechanism
 
   CWorldEditorApp *pApp = (CWorldEditorApp *)AfxGetApp();
-  pApp->WriteProfileString(L"World editor", L"Last virtual tree", CString(m_fnLastVirtualTree));
+  pApp->WriteProfileString("World editor", "Last virtual tree", CString(m_fnLastVirtualTree));
 
   // destroy color palette
   if( m_pColorPalette != NULL)
@@ -324,14 +313,14 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
   rect.top = 2;
 	// set combo's drop down height
   rect.bottom = rect.top + 100;
-  if (!m_CSGDesitnationCombo.Create(
+  if (!m_pCSGDesitnationCombo->Create(
 			CBS_DROPDOWNLIST|WS_VISIBLE|WS_TABSTOP|WS_VSCROLL,
 			rect, &m_wndCSGTools, ID_CSG_DESTINATION))
 	{
 		TRACE0("Failed to create CSG destination combo-box\n");
 		return FALSE;
 	}
-  m_CSGDesitnationCombo.SetDroppedWidth( 256);
+  m_pCSGDesitnationCombo->SetDroppedWidth( 256);
 
   // set horizontal size to item that will carry triangularisation type combo box
   m_wndCSGTools.SetButtonInfo(11, ID_TRIANGULARIZE, TBBS_SEPARATOR, 100);
@@ -341,7 +330,7 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
   rectCombo2.top = 2;
 	// set combo's drop down height
   rectCombo2.bottom = rectCombo2.top + 100;
-  if (!m_TriangularisationCombo.Create(
+  if (!m_pTriangularisationCombo->Create(
 			CBS_DROPDOWNLIST|WS_VISIBLE|WS_TABSTOP|WS_VSCROLL,
 			rectCombo2, &m_wndCSGTools, ID_TRIANGULARIZE))
 	{
@@ -357,7 +346,7 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
   rectEdit1.top = 2;
   rectEdit1.bottom = rectEdit1.top + 18;
   
-  if (!m_ctrlEditMipSwitchDistance.Create( WS_VISIBLE|WS_BORDER,
+  if (!m_pctrlEditMipSwitchDistance->Create( WS_VISIBLE|WS_BORDER,
     rectEdit1, &m_wndMipTools, ID_EDIT_MIP_SWITCH_DISTANCE) )
 	{
 		TRACE0("Failed to create mip switch distance edit control\n");
@@ -375,8 +364,8 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	}
 
 	// Try to load virtual tree to browser
-  m_fnLastVirtualTree = CTString( CStringA(pApp->GetProfileString(L"World editor",
-    L"Last virtual tree", L"VirtualTrees\\BasicVirtualTree.vrt")));
+  m_fnLastVirtualTree = CTString( CStringA(pApp->GetProfileString("World editor",
+    "Last virtual tree", "VirtualTrees\\BasicVirtualTree.vrt")));
   if( m_fnLastVirtualTree != "")
   {
     try
@@ -388,7 +377,7 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
       (void) strError;
       CTString strMessage;
       strMessage.PrintF("Error reading virtual tree file:\n%s.\n\nSwitching to empty virtual tree.", m_fnLastVirtualTree);
-      AfxMessageBox( CString(strMessage));
+      EdMessageBox(EdWx(strMessage), wxOK|wxICON_ERROR);
       m_Browser.m_VirtualTree.MakeRoot();
       m_Browser.OnUpdateVirtualTreeControl();
     }
@@ -405,60 +394,60 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	}
 
 	// Initialize windows classic tool bar
-  m_wndToolBar.SetWindowText(L"File tools");
+  m_wndToolBar.SetWindowText("File tools");
   m_wndToolBar.SetBarStyle(m_wndToolBar.GetBarStyle() |
 		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
 	m_wndToolBar.EnableDocking(CBRS_ALIGN_ANY);
 	// Initialize work tool bar
-  m_wndWorkTools.SetWindowText(L"Work tools");
+  m_wndWorkTools.SetWindowText("Work tools");
   m_wndWorkTools.SetBarStyle(m_wndWorkTools.GetBarStyle() |
 		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
 	m_wndWorkTools.EnableDocking(CBRS_ALIGN_ANY);
 	// Initialize CSG tools tool bar
-  m_wndCSGTools.SetWindowText(L"CSG tools");
+  m_wndCSGTools.SetWindowText("CSG tools");
   m_wndCSGTools.SetBarStyle(m_wndCSGTools.GetBarStyle() |
 		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
 	m_wndCSGTools.EnableDocking(CBRS_ALIGN_ANY);
 	// Initialize mip tools tool bar
-  m_wndMipTools.SetWindowText(L"Mip tools");
+  m_wndMipTools.SetWindowText("Mip tools");
   m_wndMipTools.SetBarStyle(m_wndMipTools.GetBarStyle() |
 		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
 	m_wndMipTools.EnableDocking(CBRS_ALIGN_ANY);
 	// Initialize projections tools tool bar
-  m_wndProjections.SetWindowText(L"Projections");
+  m_wndProjections.SetWindowText("Projections");
   m_wndProjections.SetBarStyle(m_wndProjections.GetBarStyle() |
 		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
 	m_wndProjections.EnableDocking(CBRS_ALIGN_ANY);
 	// Initialize setting and utility tools tool bar
-  m_wndSettingsAndUtility.SetWindowText(L"Settings and utility");
+  m_wndSettingsAndUtility.SetWindowText("Settings and utility");
   m_wndSettingsAndUtility.SetBarStyle(m_wndSettingsAndUtility.GetBarStyle() |
 		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
 	m_wndSettingsAndUtility.EnableDocking(CBRS_ALIGN_ANY);
 	// Initialize shadows and texture tool bar
-  m_wndShadowsAndTexture.SetWindowText(L"Shadows and texture");
+  m_wndShadowsAndTexture.SetWindowText("Shadows and texture");
   m_wndShadowsAndTexture.SetBarStyle(m_wndShadowsAndTexture.GetBarStyle() |
 		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
 	m_wndShadowsAndTexture.EnableDocking(CBRS_ALIGN_ANY);
 	// Initialize select entity tool bar
-  m_wndSelectEntity.SetWindowText(L"Select entity");
+  m_wndSelectEntity.SetWindowText("Select entity");
   m_wndSelectEntity.SetBarStyle(m_wndSelectEntity.GetBarStyle() |
 		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
 	m_wndSelectEntity.EnableDocking(CBRS_ALIGN_ANY);
   // Initialize view tools tool bar
-  m_wndViewTools.SetWindowText(L"View tools");
+  m_wndViewTools.SetWindowText("View tools");
   m_wndViewTools.SetBarStyle(m_wndViewTools.GetBarStyle() |
 		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
 	m_wndViewTools.EnableDocking(CBRS_ALIGN_ANY);
   // Initialize view tools tool bar
-  m_wndViewTools2.SetWindowText(L"View tools 2");
+  m_wndViewTools2.SetWindowText("View tools 2");
   m_wndViewTools2.SetBarStyle(m_wndViewTools2.GetBarStyle() |
 		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
 	m_wndViewTools2.EnableDocking(CBRS_ALIGN_ANY);
   // Initialize browser dialog bar
-  m_Browser.SetWindowText(L"Browser");
+  m_Browser.SetWindowText("Browser");
 	m_Browser.EnableDocking(CBRS_ALIGN_LEFT | CBRS_ALIGN_RIGHT);
   // Initialize property dialog bar
-  m_PropertyComboBar.SetWindowText(L"Entity properties");
+  m_PropertyComboBar.SetWindowText("Entity properties");
   m_PropertyComboBar.EnableDocking(CBRS_ALIGN_ANY);
 
 	EnableDocking(CBRS_ALIGN_ANY);
@@ -489,45 +478,45 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	LOAD_BAR_STATE("Property width", "Property height", m_PropertyComboBar,
     STD_PROPERTYCOMBO_WIDTH, STD_PROPERTYCOMBO_HEIGHT);
   // set font for combo and edit boxes
-  m_CSGDesitnationCombo.SetFont(&theApp.m_Font);
-  m_TriangularisationCombo.SetFont(&theApp.m_Font);
-  m_ctrlEditMipSwitchDistance.SetFont(&theApp.m_Font);
+  m_pCSGDesitnationCombo->SetFont(&theApp.m_Font);
+  m_pTriangularisationCombo->SetFont(&theApp.m_Font);
+  m_pctrlEditMipSwitchDistance->SetFont(&theApp.m_Font);
 
   LoadBarState(_T("General"));
 
   // load custom picker colors from registry
-  GET_COLOR_FROM_INI( 0, L"00");
-  GET_COLOR_FROM_INI( 1, L"01");
-  GET_COLOR_FROM_INI( 2, L"02");
-  GET_COLOR_FROM_INI( 3, L"03");
-  GET_COLOR_FROM_INI( 4, L"04");
-  GET_COLOR_FROM_INI( 5, L"05");
-  GET_COLOR_FROM_INI( 6, L"06");
-  GET_COLOR_FROM_INI( 7, L"07");
-  GET_COLOR_FROM_INI( 8, L"08");
-  GET_COLOR_FROM_INI( 9, L"09");
-  GET_COLOR_FROM_INI(10, L"10");
-  GET_COLOR_FROM_INI(11, L"11");
-  GET_COLOR_FROM_INI(12, L"12");
-  GET_COLOR_FROM_INI(13, L"13");
-  GET_COLOR_FROM_INI(14, L"14");
-  GET_COLOR_FROM_INI(15, L"15");
-  GET_COLOR_FROM_INI(16, L"16");
-  GET_COLOR_FROM_INI(17, L"17");
-  GET_COLOR_FROM_INI(18, L"18");
-  GET_COLOR_FROM_INI(19, L"19");
-  GET_COLOR_FROM_INI(20, L"20");
-  GET_COLOR_FROM_INI(21, L"21");
-  GET_COLOR_FROM_INI(22, L"22");
-  GET_COLOR_FROM_INI(23, L"23");
-  GET_COLOR_FROM_INI(24, L"24");
-  GET_COLOR_FROM_INI(25, L"25");
-  GET_COLOR_FROM_INI(26, L"26");
-  GET_COLOR_FROM_INI(27, L"27");
-  GET_COLOR_FROM_INI(28, L"28");
-  GET_COLOR_FROM_INI(29, L"29");
-  GET_COLOR_FROM_INI(30, L"30");
-  GET_COLOR_FROM_INI(31, L"31");
+  GET_COLOR_FROM_INI( 0, "00");
+  GET_COLOR_FROM_INI( 1, "01");
+  GET_COLOR_FROM_INI( 2, "02");
+  GET_COLOR_FROM_INI( 3, "03");
+  GET_COLOR_FROM_INI( 4, "04");
+  GET_COLOR_FROM_INI( 5, "05");
+  GET_COLOR_FROM_INI( 6, "06");
+  GET_COLOR_FROM_INI( 7, "07");
+  GET_COLOR_FROM_INI( 8, "08");
+  GET_COLOR_FROM_INI( 9, "09");
+  GET_COLOR_FROM_INI(10, "10");
+  GET_COLOR_FROM_INI(11, "11");
+  GET_COLOR_FROM_INI(12, "12");
+  GET_COLOR_FROM_INI(13, "13");
+  GET_COLOR_FROM_INI(14, "14");
+  GET_COLOR_FROM_INI(15, "15");
+  GET_COLOR_FROM_INI(16, "16");
+  GET_COLOR_FROM_INI(17, "17");
+  GET_COLOR_FROM_INI(18, "18");
+  GET_COLOR_FROM_INI(19, "19");
+  GET_COLOR_FROM_INI(20, "20");
+  GET_COLOR_FROM_INI(21, "21");
+  GET_COLOR_FROM_INI(22, "22");
+  GET_COLOR_FROM_INI(23, "23");
+  GET_COLOR_FROM_INI(24, "24");
+  GET_COLOR_FROM_INI(25, "25");
+  GET_COLOR_FROM_INI(26, "26");
+  GET_COLOR_FROM_INI(27, "27");
+  GET_COLOR_FROM_INI(28, "28");
+  GET_COLOR_FROM_INI(29, "29");
+  GET_COLOR_FROM_INI(30, "30");
+  GET_COLOR_FROM_INI(31, "31");
 
   // set distance for brush vertex selecting
   PIX pixResolutionWidth = GetSystemMetrics(SM_CXSCREEN);
@@ -629,15 +618,15 @@ void CMainFrame::Dump(CDumpContext& dc) const
 
 void CMainFrame::OnVirtualTree()
 {
-  if( m_Browser.m_TreeCtrl.m_bIsOpen)
+  if( m_Browser.m_TreeCtrl->m_bIsOpen)
   {
-    m_Browser.m_TreeCtrl.CloseTreeCtrl();
+    m_Browser.m_TreeCtrl->CloseTreeCtrl();
   }
   else
   {
-    m_Browser.m_TreeCtrl.OpenTreeCtrl();
+    m_Browser.m_TreeCtrl->OpenTreeCtrl();
   }
-  m_Browser.m_TreeCtrl.SetFocus();
+  m_Browser.m_TreeCtrl->SetFocus();
 }
 
 BOOL CMainFrame::DestroyWindow()
@@ -654,38 +643,38 @@ void CMainFrame::OnClose()
 	SAVE_BAR_STATE("Property width", "Property height", m_PropertyComboBar);
 
   // save custom picker colors to registry
-  SET_COLOR_TO_INI( 0, L"00");
-  SET_COLOR_TO_INI( 1, L"01");
-  SET_COLOR_TO_INI( 2, L"02");
-  SET_COLOR_TO_INI( 3, L"03");
-  SET_COLOR_TO_INI( 4, L"04");
-  SET_COLOR_TO_INI( 5, L"05");
-  SET_COLOR_TO_INI( 6, L"06");
-  SET_COLOR_TO_INI( 7, L"07");
-  SET_COLOR_TO_INI( 8, L"08");
-  SET_COLOR_TO_INI( 9, L"09");
-  SET_COLOR_TO_INI(10, L"10");
-  SET_COLOR_TO_INI(11, L"11");
-  SET_COLOR_TO_INI(12, L"12");
-  SET_COLOR_TO_INI(13, L"13");
-  SET_COLOR_TO_INI(14, L"14");
-  SET_COLOR_TO_INI(15, L"15");
-  SET_COLOR_TO_INI(16, L"16");
-  SET_COLOR_TO_INI(17, L"17");
-  SET_COLOR_TO_INI(18, L"18");
-  SET_COLOR_TO_INI(19, L"19");
-  SET_COLOR_TO_INI(20, L"20");
-  SET_COLOR_TO_INI(21, L"21");
-  SET_COLOR_TO_INI(22, L"22");
-  SET_COLOR_TO_INI(23, L"23");
-  SET_COLOR_TO_INI(24, L"24");
-  SET_COLOR_TO_INI(25, L"25");
-  SET_COLOR_TO_INI(26, L"26");
-  SET_COLOR_TO_INI(27, L"27");
-  SET_COLOR_TO_INI(28, L"28");
-  SET_COLOR_TO_INI(29, L"29");
-  SET_COLOR_TO_INI(30, L"30");
-  SET_COLOR_TO_INI(31, L"31");
+  SET_COLOR_TO_INI( 0, "00");
+  SET_COLOR_TO_INI( 1, "01");
+  SET_COLOR_TO_INI( 2, "02");
+  SET_COLOR_TO_INI( 3, "03");
+  SET_COLOR_TO_INI( 4, "04");
+  SET_COLOR_TO_INI( 5, "05");
+  SET_COLOR_TO_INI( 6, "06");
+  SET_COLOR_TO_INI( 7, "07");
+  SET_COLOR_TO_INI( 8, "08");
+  SET_COLOR_TO_INI( 9, "09");
+  SET_COLOR_TO_INI(10, "10");
+  SET_COLOR_TO_INI(11, "11");
+  SET_COLOR_TO_INI(12, "12");
+  SET_COLOR_TO_INI(13, "13");
+  SET_COLOR_TO_INI(14, "14");
+  SET_COLOR_TO_INI(15, "15");
+  SET_COLOR_TO_INI(16, "16");
+  SET_COLOR_TO_INI(17, "17");
+  SET_COLOR_TO_INI(18, "18");
+  SET_COLOR_TO_INI(19, "19");
+  SET_COLOR_TO_INI(20, "20");
+  SET_COLOR_TO_INI(21, "21");
+  SET_COLOR_TO_INI(22, "22");
+  SET_COLOR_TO_INI(23, "23");
+  SET_COLOR_TO_INI(24, "24");
+  SET_COLOR_TO_INI(25, "25");
+  SET_COLOR_TO_INI(26, "26");
+  SET_COLOR_TO_INI(27, "27");
+  SET_COLOR_TO_INI(28, "28");
+  SET_COLOR_TO_INI(29, "29");
+  SET_COLOR_TO_INI(30, "30");
+  SET_COLOR_TO_INI(31, "31");
 
   CMDIFrameWnd::OnClose();
 }
@@ -806,12 +795,12 @@ void CMainFrame::CustomColorPicker( PIX pixX, PIX pixY)
     m_pColorPalette = new CColorPaletteWnd;
     // create window
     BOOL bResult = m_pColorPalette->CreateEx( WS_EX_TOOLWINDOW,
-      NULL, L"Palette", WS_CHILD|WS_POPUP|WS_VISIBLE,
+      NULL, "Palette", WS_CHILD|WS_POPUP|WS_VISIBLE,
       rectWindow.left, rectWindow.top, rectWindow.Width(), rectWindow.Height(),
       m_hWnd, NULL, NULL);
     if( !bResult)
     {
-      AfxMessageBox( L"Error: Failed to create color palette");
+      EdMessageBox("Error: Failed to create color palette");
       return;
     }
     // initialize canvas for active texture button
@@ -845,9 +834,9 @@ BOOL CMainFrame::OnIdle(LONG lCount)
 
 
   // call on idle for combo boxes
-  m_CSGDesitnationCombo.OnIdle( lCount);
-  m_TriangularisationCombo.OnIdle( lCount);
-  m_ctrlEditMipSwitchDistance.OnIdle( lCount);
+  m_pCSGDesitnationCombo->OnIdle( lCount);
+  m_pTriangularisationCombo->OnIdle( lCount);
+  m_pctrlEditMipSwitchDistance->OnIdle( lCount);
 
   // call on idle for property combo bar
   m_PropertyComboBar.OnIdle( lCount);
@@ -924,10 +913,10 @@ void CMainFrame::OnViewInfowindow()
     m_pInfoFrame = new CInfoFrame;
     // set initial size of rect window
     CRect rectInfoWindow(0, 0, 0, 0);
-    if( !m_pInfoFrame->Create( NULL, L"Tools info",
+    if( !m_pInfoFrame->Create( NULL, "Tools info",
         MFS_SYNCACTIVE|WS_POPUP|WS_CAPTION|WS_SYSMENU, rectInfoWindow, this))
 	  {
-		  AfxMessageBox(L"Failed to create info frame window m_pInfoFrame");
+		  EdMessageBox("Failed to create info frame window m_pInfoFrame");
       return;
 	  }
     //m_pInfoFrame->DragAcceptFiles();
@@ -944,7 +933,7 @@ void CMainFrame::OnViewInfowindow()
   }
 }
 
-void CMainFrame::OnUpdateViewInfowindow(CCmdUI* pCmdUI)
+void CMainFrame::OnUpdateViewInfowindow(EdCmdUI* pCmdUI)
 {
   BOOL bInfoVisible = FALSE;
   if( m_pInfoFrame != NULL)
@@ -970,7 +959,7 @@ void CMainFrame::ApplyTreeShortcut( INDEX iVDirBuffer, BOOL bCtrl)
   {
     // get current directory
     CVirtualTreeNode *pVTN = m_Browser.GetSelectedDirectory();
-    m_Browser.m_BrowseWindow.CloseDirectory( pVTN);
+    m_Browser.m_BrowseWindow->CloseDirectory( pVTN);
     // try to select directory
     INDEX iSubDirsCt;
     iSubDirsCt = m_Browser.m_aiSubDirectoriesCt[ iVDirBuffer];
@@ -978,7 +967,7 @@ void CMainFrame::ApplyTreeShortcut( INDEX iVDirBuffer, BOOL bCtrl)
     // obtain newly selected directory
     pVTN = m_Browser.GetSelectedDirectory();
     // and open it
-    m_Browser.m_BrowseWindow.OpenDirectory( pVTN);
+    m_Browser.m_BrowseWindow->OpenDirectory( pVTN);
   }
 }
 
@@ -991,7 +980,7 @@ BOOL CMainFrame::PreTranslateMessage(MSG* pMsg)
   if(pMsg->message==_uiMessengerMsg)
   {
     // if one application allready started
-    HWND hwndMessenger = ::FindWindow(NULL, L"Croteam Messenger");
+    HWND hwndMessenger = ::FindWindow(NULL, "Croteam Messenger");
     if(hwndMessenger != NULL)
     {
       // force messenger to popup
@@ -1198,7 +1187,7 @@ void CMainFrame::OnViewCsgtools()
 	RecalcLayout();
 }
 
-void CMainFrame::OnUpdateViewCsgtools(CCmdUI* pCmdUI)
+void CMainFrame::OnUpdateViewCsgtools(EdCmdUI* pCmdUI)
 {
 	BOOL bVisible = ((m_wndCSGTools.GetStyle() & WS_VISIBLE) != 0);
 	pCmdUI->SetCheck(bVisible);
@@ -1212,7 +1201,7 @@ void CMainFrame::OnViewProjectionsBar()
 	RecalcLayout();
 }
 
-void CMainFrame::OnUpdateViewProjectionsBar(CCmdUI* pCmdUI)
+void CMainFrame::OnUpdateViewProjectionsBar(EdCmdUI* pCmdUI)
 {
 	BOOL bVisible = ((m_wndProjections.GetStyle() & WS_VISIBLE) != 0);
 	pCmdUI->SetCheck(bVisible);
@@ -1226,7 +1215,7 @@ void CMainFrame::OnViewWorkBar()
 	RecalcLayout();
 }
 
-void CMainFrame::OnUpdateViewWorkBar(CCmdUI* pCmdUI)
+void CMainFrame::OnUpdateViewWorkBar(EdCmdUI* pCmdUI)
 {
 	BOOL bVisible = ((m_wndWorkTools.GetStyle() & WS_VISIBLE) != 0);
 	pCmdUI->SetCheck(bVisible);
@@ -1240,7 +1229,7 @@ void CMainFrame::OnViewMipToolsBar()
 	RecalcLayout();
 }
 
-void CMainFrame::OnUpdateViewMipToolsBar(CCmdUI* pCmdUI)
+void CMainFrame::OnUpdateViewMipToolsBar(EdCmdUI* pCmdUI)
 {
 	BOOL bVisible = ((m_wndMipTools.GetStyle() & WS_VISIBLE) != 0);
 	pCmdUI->SetCheck(bVisible);
@@ -1257,7 +1246,7 @@ void CMainFrame::OnActivateApp(BOOL bActive, DWORD hTask)
     while (ShowCursor(TRUE)<0);
 
     // if browser is valid
-    if( ::IsWindow( m_Browser.m_BrowseWindow.m_hWnd))
+    if( ::IsWindow( m_Browser.m_BrowseWindow->m_hWnd))
     {
       // refresh it
       m_Browser.Invalidate( FALSE);
@@ -1328,7 +1317,7 @@ void CMainFrame::OnViewSettingsAndUtilityBar()
 	RecalcLayout();
 }
 
-void CMainFrame::OnUpdateViewSettingsAndUtilityBar(CCmdUI* pCmdUI)
+void CMainFrame::OnUpdateViewSettingsAndUtilityBar(EdCmdUI* pCmdUI)
 {
 	BOOL bVisible = ((m_wndSettingsAndUtility.GetStyle() & WS_VISIBLE) != 0);
 	pCmdUI->SetCheck(bVisible);
@@ -1342,7 +1331,7 @@ void CMainFrame::OnViewShadowsAndTextureBar()
 	RecalcLayout();
 }
 
-void CMainFrame::OnUpdateViewShadowsAndTextureBar(CCmdUI* pCmdUI)
+void CMainFrame::OnUpdateViewShadowsAndTextureBar(EdCmdUI* pCmdUI)
 {
 	BOOL bVisible = ((m_wndShadowsAndTexture.GetStyle() & WS_VISIBLE) != 0);
 	pCmdUI->SetCheck(bVisible);
@@ -1356,7 +1345,7 @@ void CMainFrame::OnViewSelectEntityBar()
 	RecalcLayout();
 }
 
-void CMainFrame::OnUpdateViewSelectEntityBar(CCmdUI* pCmdUI)
+void CMainFrame::OnUpdateViewSelectEntityBar(EdCmdUI* pCmdUI)
 {
 	BOOL bVisible = ((m_wndSelectEntity.GetStyle() & WS_VISIBLE) != 0);
 	pCmdUI->SetCheck(bVisible);
@@ -1370,7 +1359,7 @@ void CMainFrame::OnViewViewToolsBar()
 	RecalcLayout();
 }
 
-void CMainFrame::OnUpdateViewViewToolsBar(CCmdUI* pCmdUI)
+void CMainFrame::OnUpdateViewViewToolsBar(EdCmdUI* pCmdUI)
 {
 	BOOL bVisible = ((m_wndViewTools.GetStyle() & WS_VISIBLE) != 0);
 	pCmdUI->SetCheck(bVisible);
@@ -1384,7 +1373,7 @@ void CMainFrame::OnViewViewToolsBar2()
 	RecalcLayout();
 }
 
-void CMainFrame::OnUpdateViewViewToolsBar2(CCmdUI* pCmdUI)
+void CMainFrame::OnUpdateViewViewToolsBar2(EdCmdUI* pCmdUI)
 {
 	BOOL bVisible = ((m_wndViewTools2.GetStyle() & WS_VISIBLE) != 0);
 	pCmdUI->SetCheck(bVisible);
@@ -1480,8 +1469,8 @@ void CMainFrame::OnRecreateCurrentTexture()
     // obtain texture
     ptdTextureToReload = _pTextureStock->Obtain_t( fnTextureName);
   }
-  catch ( char *err_str) {
-    AfxMessageBox( CString(err_str));
+  catch( const char *err_str) {
+    EdMessageBox(EdWx(err_str), wxOK|wxICON_ERROR);
     return;
   }
   // reload the texture
@@ -1489,10 +1478,10 @@ void CMainFrame::OnRecreateCurrentTexture()
   // release the texture
   _pTextureStock->Release( ptdTextureToReload);
   // if browser is valid
-  if( ::IsWindow( m_Browser.m_BrowseWindow.m_hWnd))
+  if( ::IsWindow( m_Browser.m_BrowseWindow->m_hWnd))
   {
     // refresh it
-    m_Browser.m_BrowseWindow.Refresh();
+    m_Browser.m_BrowseWindow->Refresh();
   }
   // obtain document
   CWorldEditorDoc *pDoc = theApp.GetDocument();
@@ -1526,7 +1515,7 @@ void CMainFrame::ManualToolTipOn( PIX pixManualX, PIX pixManualY)
   m_pwndToolTip->m_pixManualY = pixManualY;
 
   const wchar_t *strWindowClass = AfxRegisterWndClass( CS_OWNDC|CS_NOCLOSE);
-  if( !m_pwndToolTip->CreateEx( WS_EX_TOPMOST, strWindowClass, L"Tool tip",
+  if( !m_pwndToolTip->CreateEx( WS_EX_TOPMOST, strWindowClass, "Tool tip",
       WS_BORDER|WS_POPUP|WS_VISIBLE, 0, 0, 10, 10, m_hWnd, 0))
   {
     // program must never reach this point
@@ -1576,7 +1565,7 @@ void CMainFrame::OnTimer(UINT_PTR nIDEvent)
       m_pwndToolTip->m_bManualControl = FALSE;
 
       const wchar_t *strWindowClass = AfxRegisterWndClass( CS_OWNDC|CS_NOCLOSE);
-      if( !m_pwndToolTip->CreateEx( WS_EX_TOPMOST, strWindowClass, L"Tool tip",
+      if( !m_pwndToolTip->CreateEx( WS_EX_TOPMOST, strWindowClass, "Tool tip",
           WS_BORDER|WS_POPUP|WS_VISIBLE, 0, 0, 10, 10, m_hWnd, 0))
       {
         // program must never reach this point

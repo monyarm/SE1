@@ -16,15 +16,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgSelectByName.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "DlgSelectByName.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgSelectByName dialog
@@ -32,11 +26,9 @@ static char THIS_FILE[] = __FILE__;
 #define ENTITYPROPERTY(thisptr, offset, type) (*((type *)(((UBYTE *)thisptr)+offset)))     
 
 CDlgSelectByName::CDlgSelectByName( CWorldEditorDoc *pDoc, CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgSelectByName::IDD, pParent)
+	: CEdDialog("IDD_SELECT_BY_NAME", pParent)
 {
-	//{{AFX_DATA_INIT(CDlgSelectByName)
 		// NOTE: the ClassWizard will add member initialization here
-	//}}AFX_DATA_INIT
 
   ASSERT( pDoc != NULL);
   m_pDoc = pDoc;
@@ -45,10 +37,7 @@ CDlgSelectByName::CDlgSelectByName( CWorldEditorDoc *pDoc, CWnd* pParent /*=NULL
 
 void CDlgSelectByName::DoDataExchange(CDataExchange* pDX)
 {
-	CDialog::DoDataExchange(pDX);
-	//{{AFX_DATA_MAP(CDlgSelectByName)
 	DDX_Control(pDX, IDC_ENTITY_LIST, m_ListBox);
-	//}}AFX_DATA_MAP
   
   // if dialog gives data
   if( pDX->m_bSaveAndValidate)
@@ -83,20 +72,16 @@ void CDlgSelectByName::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgSelectByName, CDialog)
-	//{{AFX_MSG_MAP(CDlgSelectByName)
-	ON_BN_CLICKED(ID_DESELECT_ALL, OnDeselectAll)
-	ON_BN_CLICKED(ID_SELECT_ALL, OnSelectAll)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgSelectByName)
+	ED_COMMAND(ID_DESELECT_ALL, OnDeselectAll)
+	ED_COMMAND(ID_SELECT_ALL, OnSelectAll)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgSelectByName message handlers
 
 BOOL CDlgSelectByName::OnInitDialog() 
 {
-	CDialog::OnInitDialog();
-	
   ASSERT( m_pDoc != NULL);
   // for all entities in world
   FOREACHINDYNAMICCONTAINER(m_pDoc->m_woWorld.wo_cenEntities, CEntity, iten)

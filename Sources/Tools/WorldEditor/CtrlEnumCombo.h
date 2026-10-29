@@ -22,7 +22,7 @@ class CPropertyComboBar;
 /////////////////////////////////////////////////////////////////////////////
 // CCtrlEnumCombo window
 
-class CCtrlEnumCombo : public CComboBox
+class CCtrlEnumCombo : public CEdMfcCtrl
 {
 // Construction
 public:
@@ -40,8 +40,6 @@ public:
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CCtrlEnumCombo)
-	//}}AFX_VIRTUAL
 
 // Implementation
 public:
@@ -49,12 +47,10 @@ public:
 
 	// Generated message map functions
 protected:
-	//{{AFX_MSG(CCtrlEnumCombo)
-	afx_msg void OnSelchange();
-	afx_msg void OnDropdown();
-	//}}AFX_MSG
+	void OnSelchange();
+	void OnDropdown();
 
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////

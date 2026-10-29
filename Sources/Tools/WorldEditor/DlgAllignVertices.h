@@ -25,7 +25,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgAllignVertices dialog
 
-class CDlgAllignVertices : public CDialog
+class CDlgAllignVertices : public CEdDialog
 {
 // Construction
 public:
@@ -33,34 +33,25 @@ public:
   DOUBLE3D GetLastSelectedVertex(void);
 
 // Dialog Data
-	//{{AFX_DATA(CDlgAllignVertices)
-	enum { IDD = IDD_ALLIGN_VERTICES };
 		// NOTE: the ClassWizard will add data members here
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CDlgAllignVertices)
 	public:
 	virtual BOOL PreTranslateMessage(MSG* pMsg);
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 
 	// Generated message map functions
-	//{{AFX_MSG(CDlgAllignVertices)
-	afx_msg void OnAllignX();
-	afx_msg void OnAllignY();
-	afx_msg void OnAllignZ();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnAllignX();
+	void OnAllignY();
+	void OnAllignZ();
+	ED_DECLARE_COMMANDS()
 };
-
-//{{AFX_INSERT_LOCATION}}
 // Microsoft Visual C++ will insert additional declarations immediately before the previous line.
 
 #endif // !defined(AFX_DLGALLIGNVERTICES_H__BE198008_81A4_11D5_871A_00002103143B__INCLUDED_)

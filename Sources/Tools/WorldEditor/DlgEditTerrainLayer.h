@@ -25,15 +25,13 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgEditTerrainLayer dialog
 
-class CDlgEditTerrainLayer : public CDialog
+class CDlgEditTerrainLayer : public CEdDialog
 {
 // Construction
 public:
 	CDlgEditTerrainLayer(CWnd* pParent = NULL);   // standard constructor 
 
 // Dialog Data
-	//{{AFX_DATA(CDlgEditTerrainLayer)
-	enum { IDD = IDD_EDIT_TERRAIN_LAYER };
 	BOOL	m_bAutoGenerate;
 	float	m_fAltitudeMax;
 	float	m_fAltitudeMaxFade;
@@ -60,27 +58,20 @@ public:
 	float	m_fAltitudeMinNoise;
 	float	m_fSlopeMaxNoise;
 	float	m_fSlopeMinNoise;
-	//}}AFX_DATA
 
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CDlgEditTerrainLayer)
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 
 	// Generated message map functions
-	//{{AFX_MSG(CDlgEditTerrainLayer)
 		// NOTE: the ClassWizard will add member functions here
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
-
-//{{AFX_INSERT_LOCATION}}
 // Microsoft Visual C++ will insert additional declarations immediately before the previous line.
 
 #endif // !defined(AFX_DLGEDITTERRAINLAYER_H__985474D0_7967_4656_8ED1_DB317AE52FA3__INCLUDED_)

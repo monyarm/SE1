@@ -16,14 +16,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // AxisListCtrl.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CAxisListCtrl
@@ -37,15 +31,13 @@ CAxisListCtrl::~CAxisListCtrl()
 }
 
 
-BEGIN_MESSAGE_MAP(CAxisListCtrl, CListCtrl)
-	//{{AFX_MSG_MAP(CAxisListCtrl)
-	ON_WM_LBUTTONDOWN()
-	ON_WM_KEYUP()
-	ON_WM_KEYDOWN()
-	ON_WM_SETFOCUS()
-	ON_WM_KILLFOCUS()
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CAxisListCtrl)
+	// ED_WM ON_WM_LBUTTONDOWN()
+	// ED_WM ON_WM_KEYUP()
+	// ED_WM ON_WM_KEYDOWN()
+	// ED_WM ON_WM_SETFOCUS()
+	// ED_WM ON_WM_KILLFOCUS()
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CAxisListCtrl message handlers
@@ -54,7 +46,7 @@ void CAxisListCtrl::OnLButtonDown(UINT nFlags, CPoint point)
 {
   // remember current state of controler's attributes
   ((CDlgPlayerControls *)GetParent())->UpdateData( TRUE);
-	CListCtrl::OnLButtonDown(nFlags, point);
+	CEdListCtrl::OnLButtonDown(nFlags, point);
   // set state of new controler's attributes
 	((CDlgPlayerControls *)GetParent())->UpdateData(FALSE);
 }
@@ -63,7 +55,7 @@ void CAxisListCtrl::OnKeyUp(UINT nChar, UINT nRepCnt, UINT nFlags)
 {
   // remember current state of controler's attributes
   ((CDlgPlayerControls *)GetParent())->UpdateData( TRUE);
-	CListCtrl::OnKeyUp(nChar, nRepCnt, nFlags);
+	CEdListCtrl::OnKeyUp(nChar, nRepCnt, nFlags);
   // set state of new controler's attributes
 	((CDlgPlayerControls *)GetParent())->UpdateData(FALSE);
 }
@@ -72,7 +64,7 @@ void CAxisListCtrl::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
 {
   // remember current state of controler's attributes
   ((CDlgPlayerControls *)GetParent())->UpdateData( TRUE);
-	CListCtrl::OnKeyDown(nChar, nRepCnt, nFlags);
+	CEdListCtrl::OnKeyDown(nChar, nRepCnt, nFlags);
   // set state of new controler's attributes
 	((CDlgPlayerControls *)GetParent())->UpdateData(FALSE);
 }
@@ -94,12 +86,12 @@ void CAxisListCtrl::OnSetFocus(CWnd* pOldWnd)
     SetItemState( iSelectedAction, 0, LVIS_DROPHILITED);
   }
 
-  CListCtrl::OnSetFocus(pOldWnd);
+  CEdListCtrl::OnSetFocus(pOldWnd);
 }
 
 void CAxisListCtrl::OnKillFocus(CWnd* pNewWnd) 
 {
-	CListCtrl::OnKillFocus(pNewWnd);
+	CEdListCtrl::OnKillFocus(pNewWnd);
 
   // get selected action
   INDEX iSelectedAction = GetNextItem( -1, LVNI_SELECTED);
@@ -116,5 +108,5 @@ BOOL CAxisListCtrl::PreTranslateMessage(MSG* pMsg)
     // don't translate messages
     return TRUE;
   }
-	return CListCtrl::PreTranslateMessage(pMsg);
+	return CEdListCtrl::PreTranslateMessage(pMsg);
 }

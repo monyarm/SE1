@@ -35,59 +35,62 @@ extern INDEX TestKeyBuffers(void);
 
 // macro used for writing text into status line
 #define STATUS_LINE_MESASGE( message) if(theApp.m_bShowStatusInfo){\
-  CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd()); \
+  CMainFrame *pMainFrame = theApp.m_pMainWnd; \
   ASSERT( pMainFrame != NULL); \
   pMainFrame->m_wndStatusBar.SetPaneText( STATUS_LINE_PANE, message, TRUE);};
 
-class CMainFrame : public CMDIFrameWnd
+// the frame's status bar as the old code reached it
+class CWedStatusBar {
+public:
+  wxStatusBar *sb_psb = NULL;
+  void SetPaneText(int iPane, const char *strText, BOOL bUpdate = TRUE);
+  CTString GetPaneText(int iPane) const;
+};
+
+// The main window: the documents' pages in a notebook, the browser and the entity
+// properties as panes, the info sheet, the toolbars and the status bar.
+class CMainFrame : public wxFrame, public CEdCommandTarget
 {
-	DECLARE_DYNAMIC(CMainFrame)
 public:
 	CMainFrame();
+  wxAuiManager m_mgr;
+  wxAuiNotebook *m_pNotebook;
+  // pages: each document's child frame
+  void AddDocumentPage(class CChildFrame *pChild);
+  void RemoveDocumentPage(class CChildFrame *pChild);
+  void ActivatePage(class CChildFrame *pChild);
+  class CChildFrame *GetActiveFrame(void);
+  // the page titles follow their documents' names and modified state
+  void UpdatePageTitles(void);
+  void RecalcLayout(void) { m_mgr.Update(); }
+  BOOL IsBarShown(wxWindow *pwnd);
+  void ShowPane(wxWindow *pwnd, BOOL bShow);
+  void ToggleBar(wxWindow *pwnd);
 
-// Attributes
-public:
-	// old window position and styles before full screen mode
-	
-  WINDOWPLACEMENT m_OldPlacement;
-	LONG m_OldStyleEx;
-	LONG m_OldStyle;
+  CWedStatusBar m_wndStatusBar;
+	wxAuiToolBar *m_wndToolBar;
+	wxAuiToolBar *m_wndWorkTools;
+  wxAuiToolBar *m_wndCSGTools;
+  wxAuiToolBar *m_wndMipTools;
+  wxAuiToolBar *m_wndProjections;
+  wxAuiToolBar *m_wndSettingsAndUtility;
+  wxAuiToolBar *m_wndShadowsAndTexture;
+  wxAuiToolBar *m_wndSelectEntity;
+  wxAuiToolBar *m_wndViewTools;
+  wxAuiToolBar *m_wndViewTools2;
 
-  // main menu
-  HMENU m_hMenu;
-  // Tool bars
-  CStatusBar m_wndStatusBar;
-	CToolBar m_wndToolBar;
-	CToolBar m_wndWorkTools;
-  CToolBar m_wndCSGTools;
-  CToolBar m_wndMipTools;
-  CToolBar m_wndProjections;
-  CToolBar m_wndSettingsAndUtility;
-  CToolBar m_wndShadowsAndTexture;
-  CToolBar m_wndSelectEntity; 
-  CToolBar m_wndViewTools;
-  CToolBar m_wndViewTools2;
-  
-  // CSG destination combo box
-  CCSGDesitnationCombo m_CSGDesitnationCombo;
-  // Triangularisation type combo box
-  CTriangularisationCombo m_TriangularisationCombo;
-  // Edit control for editing mip switch distance
-  CEditMipSwitchDistance m_ctrlEditMipSwitchDistance;
-
-  // Tool dialogs
-  CBrowser m_Browser;
-  CPropertyComboBar m_PropertyComboBar;
-  // mini frame used to hold property sheet with dialog pages
+  // the toolbars' combo boxes and edit
+  CCSGDesitnationCombo *m_pCSGDesitnationCombo = NULL;
+  CTriangularisationCombo *m_pTriangularisationCombo = NULL;
+  CEditMipSwitchDistance *m_pctrlEditMipSwitchDistance = NULL;
+  // the panes
+  CBrowser &m_Browser;
+  CPropertyComboBar &m_PropertyComboBar;
   CInfoFrame *m_pInfoFrame;
   CTFileName m_fnLastVirtualTree;
-  // color palette
   CColorPaletteWnd *m_pColorPalette;
   CToolTipWnd *m_pwndToolTip;
-// Operations
 public:
-  void DockControlBarRelativeTo(CControlBar* Bar,CControlBar* LeftOf,
-                                ULONG ulDockDirection = DOCK_RIGHT);
   BOOL OnIdle(LONG lCount);
   // toggle info window
   void ToggleInfoWindow();
@@ -109,88 +112,80 @@ public:
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CMainFrame)
-	public:
-	virtual BOOL PreCreateWindow(CREATESTRUCT& cs);
-	virtual BOOL DestroyWindow();
-	virtual BOOL PreTranslateMessage(MSG* pMsg);
-	protected:
-	virtual LRESULT DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam);
-	//}}AFX_VIRTUAL
+  // keys before the focused window: the old PreTranslateMessage
+	BOOL PreTranslateMessage(MSG* pMsg);
+protected:
+  wxMenuBar *m_pmbNone, *m_pmbDocument;
+  void UpdateMenuAndShortcuts(void);
+  void OnRoute(wxEvent &ev);
+  void OnCloseEvent(wxCloseEvent &ev);
 
 // Implementation
 public:
 	virtual ~CMainFrame();
-#ifdef _DEBUG
-	virtual void AssertValid() const;
-	virtual void Dump(CDumpContext& dc) const;
-#endif
 
 // Generated message map functions
 public:
-	//{{AFX_MSG(CMainFrame)
-	afx_msg int OnCreate(LPCREATESTRUCT lpCreateStruct);
-	afx_msg void OnVirtualTree();
-	afx_msg void OnClose();
-	afx_msg void OnCancelMode();
-	afx_msg void OnInitMenu(CMenu* pMenu);
-	afx_msg void OnViewInfowindow();
-	afx_msg void OnUpdateViewInfowindow(CCmdUI* pCmdUI);
-	afx_msg void OnViewCsgtools();
-	afx_msg void OnUpdateViewCsgtools(CCmdUI* pCmdUI);
-	afx_msg void OnViewProjectionsBar();
-	afx_msg void OnUpdateViewProjectionsBar(CCmdUI* pCmdUI);
-	afx_msg void OnViewWorkBar();
-	afx_msg void OnUpdateViewWorkBar(CCmdUI* pCmdUI);
-	afx_msg void OnActivateApp(BOOL bActive, DWORD hTask);
-	afx_msg void OnCreateTexture();
-	afx_msg void OnCallModeler();
-	afx_msg void OnCallTexmaker();
-	afx_msg void OnViewSettingsAndUtilityBar();
-	afx_msg void OnUpdateViewSettingsAndUtilityBar(CCmdUI* pCmdUI);
-	afx_msg void OnViewShadowsAndTextureBar();
-	afx_msg void OnUpdateViewShadowsAndTextureBar(CCmdUI* pCmdUI);
-	afx_msg void OnViewSelectEntityBar();
-	afx_msg void OnUpdateViewSelectEntityBar(CCmdUI* pCmdUI);
-	afx_msg void OnViewViewToolsBar();
-	afx_msg void OnUpdateViewViewToolsBar(CCmdUI* pCmdUI);
-	afx_msg void OnViewViewToolsBar2();
-	afx_msg void OnUpdateViewViewToolsBar2(CCmdUI* pCmdUI);
-	afx_msg void OnGameAudio();
-	afx_msg void OnGameVideo();
-	afx_msg void OnGamePlayer();
-	afx_msg void OnGameSelectPlayer();
-	afx_msg void OnShowTreeShortcuts();
-	afx_msg void OnMenuShortcut01();
-	afx_msg void OnMenuShortcut02();
-	afx_msg void OnMenuShortcut03();
-	afx_msg void OnMenuShortcut04();
-	afx_msg void OnMenuShortcut05();
-	afx_msg void OnMenuShortcut06();
-	afx_msg void OnMenuShortcut07();
-	afx_msg void OnMenuShortcut08();
-	afx_msg void OnMenuShortcut09();
-	afx_msg void OnMenuShortcut10();
-	afx_msg void OnStoreMenuShortcut01();
-	afx_msg void OnStoreMenuShortcut02();
-	afx_msg void OnStoreMenuShortcut03();
-	afx_msg void OnStoreMenuShortcut04();
-	afx_msg void OnStoreMenuShortcut05();
-	afx_msg void OnStoreMenuShortcut06();
-	afx_msg void OnStoreMenuShortcut07();
-	afx_msg void OnStoreMenuShortcut08();
-	afx_msg void OnStoreMenuShortcut09();
-	afx_msg void OnStoreMenuShortcut10();
-	afx_msg void OnConsole();
-	afx_msg void OnViewMipToolsBar();
-	afx_msg void OnUpdateViewMipToolsBar(CCmdUI* pCmdUI);
-	afx_msg void OnToolRecreateTexture();
-	afx_msg void OnRecreateCurrentTexture();
-	afx_msg void OnLightAnimation();
-	afx_msg void OnTimer(UINT_PTR nIDEvent);
-	afx_msg void OnHelpFinder();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnVirtualTree();
+	void OnClose();
+	void OnCancelMode();
+	void OnViewInfowindow();
+	void OnUpdateViewInfowindow(EdCmdUI* pCmdUI);
+	void OnViewCsgtools();
+	void OnUpdateViewCsgtools(EdCmdUI* pCmdUI);
+	void OnViewProjectionsBar();
+	void OnUpdateViewProjectionsBar(EdCmdUI* pCmdUI);
+	void OnViewWorkBar();
+	void OnUpdateViewWorkBar(EdCmdUI* pCmdUI);
+	void OnActivateApp(BOOL bActive);
+	void OnCreateTexture();
+	void OnCallModeler();
+	void OnCallTexmaker();
+	void OnViewSettingsAndUtilityBar();
+	void OnUpdateViewSettingsAndUtilityBar(EdCmdUI* pCmdUI);
+	void OnViewShadowsAndTextureBar();
+	void OnUpdateViewShadowsAndTextureBar(EdCmdUI* pCmdUI);
+	void OnViewSelectEntityBar();
+	void OnUpdateViewSelectEntityBar(EdCmdUI* pCmdUI);
+	void OnViewViewToolsBar();
+	void OnUpdateViewViewToolsBar(EdCmdUI* pCmdUI);
+	void OnViewViewToolsBar2();
+	void OnUpdateViewViewToolsBar2(EdCmdUI* pCmdUI);
+	void OnGameAudio();
+	void OnGameVideo();
+	void OnGamePlayer();
+	void OnGameSelectPlayer();
+	void OnShowTreeShortcuts();
+	void OnMenuShortcut01();
+	void OnMenuShortcut02();
+	void OnMenuShortcut03();
+	void OnMenuShortcut04();
+	void OnMenuShortcut05();
+	void OnMenuShortcut06();
+	void OnMenuShortcut07();
+	void OnMenuShortcut08();
+	void OnMenuShortcut09();
+	void OnMenuShortcut10();
+	void OnStoreMenuShortcut01();
+	void OnStoreMenuShortcut02();
+	void OnStoreMenuShortcut03();
+	void OnStoreMenuShortcut04();
+	void OnStoreMenuShortcut05();
+	void OnStoreMenuShortcut06();
+	void OnStoreMenuShortcut07();
+	void OnStoreMenuShortcut08();
+	void OnStoreMenuShortcut09();
+	void OnStoreMenuShortcut10();
+	void OnConsole();
+	void OnViewMipToolsBar();
+	void OnUpdateViewMipToolsBar(EdCmdUI* pCmdUI);
+	void OnToolRecreateTexture();
+	void OnRecreateCurrentTexture();
+	void OnLightAnimation();
+	void OnTimer(void);
+  wxTimer m_tmStatus;
+	void OnHelpFinder();
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////

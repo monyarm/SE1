@@ -27,13 +27,14 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #define CLOSED_TREE   40
 #define OPEN_TREE    200
 
-class CBrowser : public CDialogBar
+// The browser (a pane): the virtual directory tree over the thumbnails of the open
+// directory's files.
+class CBrowser : public CEdPropertyPage
 {
-// Construction
 public:
   CBrowser();
-  BOOL Create( CWnd* pParentWnd, UINT nIDTemplate, UINT nStyle,
-               UINT nID, BOOL = TRUE);
+  // loads the bar's template into the frame, with the tree and the thumbnails
+  BOOL Create(wxWindow *pwndParent);
  
 // Attributes
 public:
@@ -45,9 +46,8 @@ public:
   PIXaabbox2D m_boxBrowseWnd;
   PIXaabbox2D m_boxTreeWnd;
 
-  CBrowseWindow m_BrowseWindow;
-  CImageList m_IconsImageList;
-  CVirtualTreeCtrl m_TreeCtrl;
+  CBrowseWindow *m_BrowseWindow = NULL;
+  CVirtualTreeCtrl *m_TreeCtrl = NULL;
   CVirtualTreeNode m_VirtualTree;  // Internal virtual tree structure list head
   BOOL m_bVirtualTreeChanged;
 
@@ -72,31 +72,26 @@ public:
 
 // Overrides
 // ClassWizard generated virtual function overrides
-//{{AFX_VIRTUAL(CBrowser)
-	//}}AFX_VIRTUAL
  
 // Implementation
 public:
-  virtual CSize CalcDynamicLayout( int nLength, DWORD dwMode );
   void OnUpdateVirtualTreeControl(void);
  
 // Generated message map functions
 //protected:
-    //{{AFX_MSG(CBrowser)
-	afx_msg void OnCreateDirectory();
-	afx_msg void OnDeleteDirectory();
-	afx_msg void OnSaveVirtualTree();
-	afx_msg void OnLoadVirtualTree();
-	afx_msg void OnRenameDirectory();
-	afx_msg void OnContextMenu(CWnd* pWnd, CPoint point);
-	afx_msg void OnSaveAsVirtualTree();
-	afx_msg void OnImportVirtualTree();
-	afx_msg void OnExportVirtualTree();
-	afx_msg void OnUpdateImportVirtualTree(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateExportVirtualTree(CCmdUI* pCmdUI);
-	afx_msg void OnDumpVt();
-	//}}AFX_MSG
-    DECLARE_MESSAGE_MAP()
+	void OnCreateDirectory();
+	void OnDeleteDirectory();
+	void OnSaveVirtualTree();
+	void OnLoadVirtualTree();
+	void OnRenameDirectory();
+	void OnContextMenu(CWnd* pWnd, CPoint point);
+	void OnSaveAsVirtualTree();
+	void OnImportVirtualTree();
+	void OnExportVirtualTree();
+	void OnUpdateImportVirtualTree(EdCmdUI* pCmdUI);
+	void OnUpdateExportVirtualTree(EdCmdUI* pCmdUI);
+	void OnDumpVt();
+    ED_DECLARE_COMMANDS()
 };
  
 /////////////////////////////////////////////////////////////////////

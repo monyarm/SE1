@@ -25,7 +25,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CCtrlEditFlags window
 
-class CCtrlEditFlags : public CButton
+class CCtrlEditFlags : public CEdOwnerDrawButton, public CEdCommandTarget
 {
 // Construction
 public:
@@ -55,7 +55,6 @@ public:
   void ApplyChange(ULONG &ulOldFlags);
   RECT GetRectForArea(INDEX iArea) const;
   INDEX GetAreaUnderMouse( CPoint point) const;
-  INT_PTR OnToolHitTest( CPoint point, TOOLINFO* pTI ) const;
 
 // Attributes
 public:
@@ -65,10 +64,8 @@ public:
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CCtrlEditFlags)
 	public:
-	virtual void DrawItem(LPDRAWITEMSTRUCT lpDrawItemStruct);
-	//}}AFX_VIRTUAL
+	void DrawItem(wxDC &dc, const wxRect &rc) override;
 
 // Implementation
 public:
@@ -76,19 +73,15 @@ public:
 
 	// Generated message map functions
 protected:
-	//{{AFX_MSG(CCtrlEditFlags)
-	afx_msg void OnLButtonDown(UINT nFlags, CPoint point);
-	afx_msg void OnMouseMove(UINT nFlags, CPoint point);
-	afx_msg void OnLButtonUp(UINT nFlags, CPoint point);
-	afx_msg void OnKillFocus(CWnd* pNewWnd);
-	//}}AFX_MSG
+	void OnLButtonDown(UINT nFlags, CPoint point) override;
+	void OnMouseMove(UINT nFlags, CPoint point) override;
+	void OnLButtonUp(UINT nFlags, CPoint point) override;
+	void OnKillFocus(CWnd* pNewWnd);
 
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////
-
-//{{AFX_INSERT_LOCATION}}
 // Microsoft Visual C++ will insert additional declarations immediately before the previous line.
 
 #endif // !defined(AFX_CTRLEDITFLAGS_H__759EB1B4_55C4_11D5_86CA_00002103143B__INCLUDED_)

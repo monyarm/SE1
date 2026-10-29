@@ -21,6 +21,11 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #define ENGINE_INTERNAL 1
 #include <EditorKit/EdPortAids.h>
 #include <EditorKit/EdTextureView.h>
+#include <EditorKit/EdColoredButton.h>
+#include <EditorKit/EdTreeCtrl.h>
+#include <EditorKit/EdMfcWindow.h>
+#include <EditorKit/EdListCtrl.h>
+#include <EditorKit/EdPropertySheet.h>
 #include <Engine/GameShell.h>
 #include <Engine/Base/ChangeableRT.h>
 #include <Engine/Base/UpdateableRT.h>

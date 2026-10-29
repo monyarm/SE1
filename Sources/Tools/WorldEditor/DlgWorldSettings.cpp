@@ -16,24 +16,17 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgWorldSettings.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "DlgWorldSettings.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgWorldSettings dialog
 
 
 CDlgWorldSettings::CDlgWorldSettings(CWnd* pParent /*=NULL*/)
-	: CDialog(CDlgWorldSettings::IDD, pParent)
+	: CEdDialog("IDD_WORLD_SETTINGS", pParent)
 {
-	//{{AFX_DATA_INIT(CDlgWorldSettings)
 	m_fnBackgroundPicture = _T("");
 	m_strMissionDescription = _T("");
 	m_fFrontViewCenterX = 0.0f;
@@ -53,7 +46,6 @@ CDlgWorldSettings::CDlgWorldSettings(CWnd* pParent /*=NULL*/)
 	m_fTopViewWidth = 0.0f;
 	m_strBackdropObject = _T("");
 	m_strLevelName = _T("");
-	//}}AFX_DATA_INIT
 }
 
 
@@ -79,7 +71,7 @@ void CDlgWorldSettings::DoDataExchange(CDataExchange* pDX)
     if( m_fnBackgroundPicture == "")
     {
       // disable ok button
-      //GetDlgItem( IDOK)->EnableWindow( FALSE);
+      //EdCtl(GetDlgItem( IDOK)).EnableWindow( FALSE);
     }
     CWorldEditorDoc *pDoc = theApp.GetDocument();
     // obtain data for pictures used as view background
@@ -126,9 +118,6 @@ void CDlgWorldSettings::DoDataExchange(CDataExchange* pDX)
     DDX_SPAWN_FLAG_GET( SPF_COOPERATIVE<<5, IDC_GAME_MODE_5B);
     DDX_SPAWN_FLAG_GET( SPF_COOPERATIVE<<6, IDC_GAME_MODE_6B);
   }
-
-  CDialog::DoDataExchange(pDX);
-	//{{AFX_DATA_MAP(CDlgWorldSettings)
 	DDX_Control(pDX, IDC_BACKGROUND_COLOR, m_BackgroundColor);
 	DDX_Text(pDX, IDC_PICTURE_FILE_T, m_fnBackgroundPicture);
 	DDX_Text(pDX, IDC_MISSION_DESCRIPTION, m_strMissionDescription);
@@ -149,7 +138,6 @@ void CDlgWorldSettings::DoDataExchange(CDataExchange* pDX)
 	DDX_Text(pDX, IDC_TOP_VIEW_WIDTH, m_fTopViewWidth);
 	DDX_Text(pDX, IDC_BACKDROP_OBJECT_T, m_strBackdropObject);
 	DDX_Text(pDX, IDC_EDIT_LEVEL_NAME, m_strLevelName);
-	//}}AFX_DATA_MAP
 
   // if dialog is giving data
   if( pDX->m_bSaveAndValidate != FALSE)
@@ -190,21 +178,21 @@ void CDlgWorldSettings::DoDataExchange(CDataExchange* pDX)
       catch (const char *strError)
       {
         // report errors
-        AfxMessageBox( CString(strError));
+        EdMessageBox(EdWx(strError), wxOK|wxICON_ERROR);
         return;
       }
     }
 
     if( m_fnBackgroundPicture != "")
     {
-      theApp.WriteProfileString( L"World editor prefs", L"Default background picture",
+      theApp.WriteProfileString( "World editor prefs", "Default background picture",
         m_fnBackgroundPicture);
     }
 
     char chrColor[ 16];
     sprintf( chrColor, "0x%08x", m_BackgroundColor.GetColor());
     _strupr( chrColor);
-    theApp.WriteProfileString( L"World editor prefs", L"Default background color", CString(chrColor));
+    theApp.WriteProfileString( "World editor prefs", "Default background color", CString(chrColor));
 
     pDoc->m_woWorld.SetName( CTString(CStringA(m_strLevelName)));
 
@@ -233,16 +221,14 @@ void CDlgWorldSettings::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgWorldSettings, CDialog)
-	//{{AFX_MSG_MAP(CDlgWorldSettings)
-	ON_BN_CLICKED(IDC_BROWSE_BACKGROUND_PICTURE, OnBrowseBackgroundPicture)
-	ON_BN_CLICKED(IDC_BROWSE_FRONT_VIEW_PICTURE, OnBrowseFrontViewPicture)
-	ON_BN_CLICKED(IDC_BROWSE_RIGHT_VIEW_PICTURE, OnBrowseRightViewPicture)
-	ON_BN_CLICKED(IDC_BROWSE_TOP_VIEW_PICTURE, OnBrowseTopViewPicture)
-	ON_BN_CLICKED(IDC_BROWSE_BACKDROP_OBJECT, OnBrowseBackdropObject)
-	ON_BN_CLICKED(ID_APPLY, OnApply)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgWorldSettings)
+	ED_COMMAND(IDC_BROWSE_BACKGROUND_PICTURE, OnBrowseBackgroundPicture)
+	ED_COMMAND(IDC_BROWSE_FRONT_VIEW_PICTURE, OnBrowseFrontViewPicture)
+	ED_COMMAND(IDC_BROWSE_RIGHT_VIEW_PICTURE, OnBrowseRightViewPicture)
+	ED_COMMAND(IDC_BROWSE_TOP_VIEW_PICTURE, OnBrowseTopViewPicture)
+	ED_COMMAND(IDC_BROWSE_BACKDROP_OBJECT, OnBrowseBackdropObject)
+	ED_COMMAND(ID_APPLY, OnApply)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgWorldSettings message handlers
@@ -265,7 +251,7 @@ void CDlgWorldSettings::OnBrowseBackgroundPicture()
     m_fnBackgroundPicture = CTString(achrShortenedBcgName)+fnChoosedFile.FileExt();
   }
   // enable ok button
-  //GetDlgItem( IDOK)->EnableWindow( TRUE);
+  //EdCtl(GetDlgItem( IDOK)).EnableWindow( TRUE);
   UpdateData( FALSE);
 }
 
@@ -279,8 +265,8 @@ void CDlgWorldSettings::SetupBcgSettings( BOOL bOnNewDocument)
   if( bOnNewDocument)
   {
     // obtain background color form INI file
-    strcpy( chrColor, CStringA(theApp.GetProfileString( L"World editor prefs",
-                                               L"Default background color", L"0XFF000000")));
+    strcpy( chrColor, CStringA(theApp.GetProfileString( "World editor prefs",
+                                               "Default background color", "0XFF000000")));
     sscanf( chrColor, "0X%08x", &colBackground);
     // set background color to color button
     m_BackgroundColor.SetColor( colBackground);
@@ -303,8 +289,6 @@ void CDlgWorldSettings::SetupBcgSettings( BOOL bOnNewDocument)
 
 BOOL CDlgWorldSettings::OnInitDialog()
 {
-	CDialog::OnInitDialog();
-
   // call MFC color picker (windows)
   m_BackgroundColor.SetPickerType( CColoredButton::PT_MFC);
 	return TRUE;  // return TRUE unless you set the focus to a control
@@ -316,7 +300,7 @@ void CDlgWorldSettings::OnBrowseTopViewPicture()
   CTFileName fnPicture = _EngineGUI.FileRequester( "Picture for top view",
     FILTER_PICTURES FILTER_ALL FILTER_END, "Picture for view directory", "");
   if( fnPicture == "") return;
-  GetDlgItem( IDC_TOP_VIEW_PICTURE_T)->SetWindowText( CString(fnPicture));
+  EdCtl(GetDlgItem( IDC_TOP_VIEW_PICTURE_T)).SetWindowText( CString(fnPicture));
 	m_strTopViewPicture = fnPicture;
   CWorldEditorDoc *pDoc = theApp.GetDocument();
   pDoc->SetupBackdropTextureObject( CTString(CStringA(m_strTopViewPicture)), pDoc->m_toBackdropUp);
@@ -327,7 +311,7 @@ void CDlgWorldSettings::OnBrowseFrontViewPicture()
   CTFileName fnPicture = _EngineGUI.FileRequester( "Picture for front view",
     FILTER_PICTURES FILTER_ALL FILTER_END, "Picture for view directory", "");
   if( fnPicture == "") return;
-  GetDlgItem( IDC_FRONT_VIEW_PICTURE_T)->SetWindowText( CString(fnPicture));
+  EdCtl(GetDlgItem( IDC_FRONT_VIEW_PICTURE_T)).SetWindowText( CString(fnPicture));
 	m_strFrontViewPicture = fnPicture;
   CWorldEditorDoc *pDoc = theApp.GetDocument();
   pDoc->SetupBackdropTextureObject( CTString(CStringA(m_strFrontViewPicture)), pDoc->m_toBackdropFt);
@@ -338,7 +322,7 @@ void CDlgWorldSettings::OnBrowseRightViewPicture()
   CTFileName fnPicture = _EngineGUI.FileRequester( "Picture for right view",
     FILTER_PICTURES FILTER_ALL FILTER_END, "Picture for view directory", "");
   if( fnPicture == "") return;
-  GetDlgItem( IDC_RIGHT_VIEW_PICTURE_T)->SetWindowText( CString(fnPicture));
+  EdCtl(GetDlgItem( IDC_RIGHT_VIEW_PICTURE_T)).SetWindowText( CString(fnPicture));
 	m_strRightViewPicture = fnPicture;
   CWorldEditorDoc *pDoc = theApp.GetDocument();
   pDoc->SetupBackdropTextureObject( CTString(CStringA(m_strRightViewPicture)), pDoc->m_toBackdropRt);
@@ -350,7 +334,7 @@ void CDlgWorldSettings::OnBrowseBackdropObject()
   CTFileName fnObject = _EngineGUI.FileRequester( "Select background object",
     FILTER_3DOBJ FILTER_LWO FILTER_OBJ FILTER_3DS FILTER_ALL FILTER_END, "Backdrop object directory", "");
   if( fnObject == "") return;
-  GetDlgItem( IDC_BACKDROP_OBJECT_T)->SetWindowText( CString(fnObject));
+  EdCtl(GetDlgItem( IDC_BACKDROP_OBJECT_T)).SetWindowText( CString(fnObject));
 	m_strBackdropObject = fnObject;
 }
 
@@ -360,5 +344,5 @@ void CDlgWorldSettings::OnOK()
 
 void CDlgWorldSettings::OnApply()
 {
-  CDialog::OnOK();
+  CEdDialog::OnOK();
 }

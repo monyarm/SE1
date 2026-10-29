@@ -16,26 +16,16 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgPgPrimitive.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "DlgPgPrimitive.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 static CTFileName _fnPrimitiveSettingsSavedAs;
 BOOL _bForceRecreatePrimitive = FALSE;
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgPrimitive property page
-
-IMPLEMENT_DYNCREATE(CDlgPgPrimitive, CPropertyPage)
-
-CDlgPgPrimitive::CDlgPgPrimitive() : CPropertyPage(CDlgPgPrimitive::IDD)
+CDlgPgPrimitive::CDlgPgPrimitive() : CEdPropertyPage("IDD_PG_PRIMITIVE")
 {
-	//{{AFX_DATA_INIT(CDlgPgPrimitive)
 	m_fHeight = 0.0f;
 	m_fLenght = 0.0f;
 	m_fWidth = 0.0f;
@@ -49,7 +39,6 @@ CDlgPgPrimitive::CDlgPgPrimitive() : CPropertyPage(CDlgPgPrimitive::IDD)
 	m_bIfOuter = FALSE;
 	m_strDisplacePicture = _T("");
 	m_bAutoCreateMipBrushes = FALSE;
-	//}}AFX_DATA_INIT
   // set some initial colors;
 
   m_colLastSectorColor = 0x12345678;
@@ -63,9 +52,6 @@ CDlgPgPrimitive::~CDlgPgPrimitive()
 void CDlgPgPrimitive::DoDataExchange(CDataExchange* pDX)
 {
   if( theApp.m_bDisableDataExchange) return;
-
-  CPropertyPage::DoDataExchange(pDX);
-
   // get active document
   CWorldEditorDoc* pDoc = theApp.GetActiveDocument();
   // if document doesn't yet exist, return
@@ -84,39 +70,39 @@ void CDlgPgPrimitive::DoDataExchange(CDataExchange* pDX)
     m_PolygonColor.SetColor( theApp.m_vfpCurrent.vfp_colPolygonsColor);
     m_bAutoCreateMipBrushes = theApp.m_vfpCurrent.vfp_bAutoCreateMipBrushes;
 
-    GetDlgItem(IDC_DISPLACE_T)->ShowWindow( SW_HIDE);
-    GetDlgItem(IDC_DISPLACE_BROWSE)->ShowWindow( SW_HIDE);
-    GetDlgItem(IDC_DISPLACE_NONE)->ShowWindow( SW_HIDE);
-    GetDlgItem(IDC_DISPLACE_FILE)->ShowWindow( SW_HIDE);
-    GetDlgItem(IDC_AUTO_CREATE_MIP_BRUSHES)->ShowWindow( SW_HIDE);
+    EdCtl(GetDlgItem(IDC_DISPLACE_T)).ShowWindow( SW_HIDE);
+    EdCtl(GetDlgItem(IDC_DISPLACE_BROWSE)).ShowWindow( SW_HIDE);
+    EdCtl(GetDlgItem(IDC_DISPLACE_NONE)).ShowWindow( SW_HIDE);
+    EdCtl(GetDlgItem(IDC_DISPLACE_FILE)).ShowWindow( SW_HIDE);
+    EdCtl(GetDlgItem(IDC_AUTO_CREATE_MIP_BRUSHES)).ShowWindow( SW_HIDE);
 
     switch( theApp.m_vfpCurrent.vfp_ptPrimitiveType)
     {
     case PT_CONUS:
       {
-        GetDlgItem(IDC_LENGHT)->EnableWindow( TRUE);
-        GetDlgItem(IDC_LENGHT_T)->EnableWindow( TRUE);
-        GetDlgItem(IDC_HEIGHT)->EnableWindow( TRUE);
-        GetDlgItem(IDC_HEIGHT_T)->EnableWindow( TRUE);
-        GetDlgItem(IDC_EDIT1)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT1_T)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT1_T)->SetWindowText( L"Shear x:");
-        GetDlgItem(IDC_EDIT2)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT2_T)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT2_T)->SetWindowText( L"Shear y:");
-        GetDlgItem(IDC_EDIT3)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT3_T)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT3_T)->SetWindowText( L"Base vtx:");
-        GetDlgItem(IDC_EDIT4)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT4_T)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT4_T)->SetWindowText( L"Stretch x:");
-        GetDlgItem(IDC_EDIT5)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT5_T)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT5_T)->SetWindowText( L"Stretch y:");
-        GetDlgItem(IDC_IF_SPIRAL)->ShowWindow( SW_HIDE);
-        GetDlgItem(IDC_IF_OUTER)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_TOP_SHAPE)->ShowWindow( SW_HIDE);
-        GetDlgItem(IDC_BOTTOM_SHAPE)->ShowWindow( SW_HIDE);
+        EdCtl(GetDlgItem(IDC_LENGHT)).EnableWindow( TRUE);
+        EdCtl(GetDlgItem(IDC_LENGHT_T)).EnableWindow( TRUE);
+        EdCtl(GetDlgItem(IDC_HEIGHT)).EnableWindow( TRUE);
+        EdCtl(GetDlgItem(IDC_HEIGHT_T)).EnableWindow( TRUE);
+        EdCtl(GetDlgItem(IDC_EDIT1)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT1_T)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT1_T)).SetWindowText( "Shear x:");
+        EdCtl(GetDlgItem(IDC_EDIT2)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT2_T)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT2_T)).SetWindowText( "Shear y:");
+        EdCtl(GetDlgItem(IDC_EDIT3)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT3_T)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT3_T)).SetWindowText( "Base vtx:");
+        EdCtl(GetDlgItem(IDC_EDIT4)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT4_T)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT4_T)).SetWindowText( "Stretch x:");
+        EdCtl(GetDlgItem(IDC_EDIT5)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT5_T)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT5_T)).SetWindowText( "Stretch y:");
+        EdCtl(GetDlgItem(IDC_IF_SPIRAL)).ShowWindow( SW_HIDE);
+        EdCtl(GetDlgItem(IDC_IF_OUTER)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_TOP_SHAPE)).ShowWindow( SW_HIDE);
+        EdCtl(GetDlgItem(IDC_BOTTOM_SHAPE)).ShowWindow( SW_HIDE);
         m_fEdit1 = theApp.m_vfpCurrent.vfp_fShearX;
         m_fEdit2 = theApp.m_vfpCurrent.vfp_fShearZ;
         m_fEdit3 = (float) theApp.m_vfpCurrent.vfp_avVerticesOnBaseOfPrimitive.Count();
@@ -128,28 +114,28 @@ void CDlgPgPrimitive::DoDataExchange(CDataExchange* pDX)
       }
     case PT_TORUS:
       {
-        GetDlgItem(IDC_LENGHT)->EnableWindow( TRUE);
-        GetDlgItem(IDC_LENGHT_T)->EnableWindow( TRUE);
-        GetDlgItem(IDC_HEIGHT)->EnableWindow( TRUE);
-        GetDlgItem(IDC_HEIGHT_T)->EnableWindow( TRUE);
-        GetDlgItem(IDC_EDIT1)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT1_T)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT1_T)->SetWindowText( L"Slices in 360:");
-        GetDlgItem(IDC_EDIT2)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT2_T)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT2_T)->SetWindowText( L"No of slices:");
-        GetDlgItem(IDC_EDIT3)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT3_T)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT3_T)->SetWindowText( L"Base vtx:");
-        GetDlgItem(IDC_EDIT4)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT4_T)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT4_T)->SetWindowText( L"Radius:");
-        GetDlgItem(IDC_EDIT5)->ShowWindow( SW_HIDE);
-        GetDlgItem(IDC_EDIT5_T)->ShowWindow( SW_HIDE);
-        GetDlgItem(IDC_TOP_SHAPE)->ShowWindow( SW_HIDE);
-        GetDlgItem(IDC_BOTTOM_SHAPE)->ShowWindow( SW_HIDE);
-        GetDlgItem(IDC_IF_SPIRAL)->ShowWindow( SW_HIDE);
-        GetDlgItem(IDC_IF_OUTER)->ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_LENGHT)).EnableWindow( TRUE);
+        EdCtl(GetDlgItem(IDC_LENGHT_T)).EnableWindow( TRUE);
+        EdCtl(GetDlgItem(IDC_HEIGHT)).EnableWindow( TRUE);
+        EdCtl(GetDlgItem(IDC_HEIGHT_T)).EnableWindow( TRUE);
+        EdCtl(GetDlgItem(IDC_EDIT1)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT1_T)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT1_T)).SetWindowText( "Slices in 360:");
+        EdCtl(GetDlgItem(IDC_EDIT2)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT2_T)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT2_T)).SetWindowText( "No of slices:");
+        EdCtl(GetDlgItem(IDC_EDIT3)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT3_T)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT3_T)).SetWindowText( "Base vtx:");
+        EdCtl(GetDlgItem(IDC_EDIT4)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT4_T)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT4_T)).SetWindowText( "Radius:");
+        EdCtl(GetDlgItem(IDC_EDIT5)).ShowWindow( SW_HIDE);
+        EdCtl(GetDlgItem(IDC_EDIT5_T)).ShowWindow( SW_HIDE);
+        EdCtl(GetDlgItem(IDC_TOP_SHAPE)).ShowWindow( SW_HIDE);
+        EdCtl(GetDlgItem(IDC_BOTTOM_SHAPE)).ShowWindow( SW_HIDE);
+        EdCtl(GetDlgItem(IDC_IF_SPIRAL)).ShowWindow( SW_HIDE);
+        EdCtl(GetDlgItem(IDC_IF_OUTER)).ShowWindow( SW_SHOW);
         m_fEdit1 = (float)theApp.m_vfpCurrent.vfp_iSlicesIn360;
         m_fEdit2 = (float)theApp.m_vfpCurrent.vfp_iNoOfSlices;
         m_fEdit3 = (float)theApp.m_vfpCurrent.vfp_avVerticesOnBaseOfPrimitive.Count();
@@ -160,43 +146,43 @@ void CDlgPgPrimitive::DoDataExchange(CDataExchange* pDX)
       }
     case PT_STAIRCASES:
       {
-        GetDlgItem(IDC_HEIGHT)->EnableWindow( TRUE);
-        GetDlgItem(IDC_HEIGHT_T)->EnableWindow( TRUE);
-        GetDlgItem(IDC_EDIT2)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT2_T)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT2_T)->SetWindowText( L"No of stairs:");
-        GetDlgItem(IDC_EDIT3)->ShowWindow( SW_HIDE);
-        GetDlgItem(IDC_EDIT3_T)->ShowWindow( SW_HIDE);
-        GetDlgItem(IDC_EDIT4)->ShowWindow( SW_HIDE);
-        GetDlgItem(IDC_EDIT4_T)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT4_T)->SetWindowText( L"Top:");
-        GetDlgItem(IDC_EDIT5)->ShowWindow( SW_HIDE);
-        GetDlgItem(IDC_EDIT5_T)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT5_T)->SetWindowText( L"Bottom:");
-        GetDlgItem(IDC_TOP_SHAPE)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_BOTTOM_SHAPE)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_IF_SPIRAL)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_IF_SPIRAL)->SetWindowText( L"Spiral:");
+        EdCtl(GetDlgItem(IDC_HEIGHT)).EnableWindow( TRUE);
+        EdCtl(GetDlgItem(IDC_HEIGHT_T)).EnableWindow( TRUE);
+        EdCtl(GetDlgItem(IDC_EDIT2)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT2_T)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT2_T)).SetWindowText( "No of stairs:");
+        EdCtl(GetDlgItem(IDC_EDIT3)).ShowWindow( SW_HIDE);
+        EdCtl(GetDlgItem(IDC_EDIT3_T)).ShowWindow( SW_HIDE);
+        EdCtl(GetDlgItem(IDC_EDIT4)).ShowWindow( SW_HIDE);
+        EdCtl(GetDlgItem(IDC_EDIT4_T)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT4_T)).SetWindowText( "Top:");
+        EdCtl(GetDlgItem(IDC_EDIT5)).ShowWindow( SW_HIDE);
+        EdCtl(GetDlgItem(IDC_EDIT5_T)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT5_T)).SetWindowText( "Bottom:");
+        EdCtl(GetDlgItem(IDC_TOP_SHAPE)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_BOTTOM_SHAPE)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_IF_SPIRAL)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_IF_SPIRAL)).SetWindowText( "Spiral:");
 
 	      if( theApp.m_vfpCurrent.vfp_bLinearStaircases)
         {
-          GetDlgItem(IDC_LENGHT)->EnableWindow( TRUE);
-          GetDlgItem(IDC_LENGHT_T)->EnableWindow( TRUE);
-          GetDlgItem(IDC_EDIT1)->ShowWindow( SW_HIDE);
-          GetDlgItem(IDC_EDIT1_T)->ShowWindow( SW_HIDE);
-          GetDlgItem(IDC_IF_OUTER)->ShowWindow( SW_HIDE);
+          EdCtl(GetDlgItem(IDC_LENGHT)).EnableWindow( TRUE);
+          EdCtl(GetDlgItem(IDC_LENGHT_T)).EnableWindow( TRUE);
+          EdCtl(GetDlgItem(IDC_EDIT1)).ShowWindow( SW_HIDE);
+          EdCtl(GetDlgItem(IDC_EDIT1_T)).ShowWindow( SW_HIDE);
+          EdCtl(GetDlgItem(IDC_IF_OUTER)).ShowWindow( SW_HIDE);
         }
         else
         {
-          GetDlgItem(IDC_LENGHT)->EnableWindow( FALSE);
-          GetDlgItem(IDC_LENGHT_T)->EnableWindow( FALSE);
-          GetDlgItem(IDC_EDIT1)->ShowWindow( SW_SHOW);
-          GetDlgItem(IDC_EDIT1_T)->ShowWindow( SW_SHOW);
-          GetDlgItem(IDC_EDIT1_T)->SetWindowText( L"Slices in 360:");
-          GetDlgItem(IDC_EDIT3)->ShowWindow( SW_SHOW);
-          GetDlgItem(IDC_EDIT3_T)->ShowWindow( SW_SHOW);
-          GetDlgItem(IDC_EDIT3_T)->SetWindowText( L"Radius:");
-          GetDlgItem(IDC_IF_OUTER)->ShowWindow( SW_SHOW);
+          EdCtl(GetDlgItem(IDC_LENGHT)).EnableWindow( FALSE);
+          EdCtl(GetDlgItem(IDC_LENGHT_T)).EnableWindow( FALSE);
+          EdCtl(GetDlgItem(IDC_EDIT1)).ShowWindow( SW_SHOW);
+          EdCtl(GetDlgItem(IDC_EDIT1_T)).ShowWindow( SW_SHOW);
+          EdCtl(GetDlgItem(IDC_EDIT1_T)).SetWindowText( "Slices in 360:");
+          EdCtl(GetDlgItem(IDC_EDIT3)).ShowWindow( SW_SHOW);
+          EdCtl(GetDlgItem(IDC_EDIT3_T)).ShowWindow( SW_SHOW);
+          EdCtl(GetDlgItem(IDC_EDIT3_T)).SetWindowText( "Radius:");
+          EdCtl(GetDlgItem(IDC_IF_OUTER)).ShowWindow( SW_SHOW);
         }
         m_fEdit1 = (float)theApp.m_vfpCurrent.vfp_iSlicesIn360;
         m_fEdit2 = (float)theApp.m_vfpCurrent.vfp_iNoOfSlices;
@@ -210,23 +196,23 @@ void CDlgPgPrimitive::DoDataExchange(CDataExchange* pDX)
       }
     case PT_SPHERE:
       {
-        GetDlgItem(IDC_LENGHT)->EnableWindow( TRUE);
-        GetDlgItem(IDC_LENGHT_T)->EnableWindow( TRUE);
-        GetDlgItem(IDC_HEIGHT)->EnableWindow( TRUE);
-        GetDlgItem(IDC_HEIGHT_T)->EnableWindow( TRUE);
-        GetDlgItem(IDC_EDIT1)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT1_T)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT1_T)->SetWindowText( L"Meridians:");
-        GetDlgItem(IDC_EDIT2)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT2_T)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT2_T)->SetWindowText( L"Parallels:");
-        GetDlgItem(IDC_EDIT3)->ShowWindow( SW_HIDE);
-        GetDlgItem(IDC_EDIT3_T)->ShowWindow( SW_HIDE);
-        GetDlgItem(IDC_TOP_SHAPE)->ShowWindow( SW_HIDE);
-        GetDlgItem(IDC_BOTTOM_SHAPE)->ShowWindow( SW_HIDE);
-        GetDlgItem(IDC_IF_SPIRAL)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_IF_SPIRAL)->SetWindowText( L"Equal parallels:");
-        GetDlgItem(IDC_IF_OUTER)->ShowWindow( SW_HIDE);
+        EdCtl(GetDlgItem(IDC_LENGHT)).EnableWindow( TRUE);
+        EdCtl(GetDlgItem(IDC_LENGHT_T)).EnableWindow( TRUE);
+        EdCtl(GetDlgItem(IDC_HEIGHT)).EnableWindow( TRUE);
+        EdCtl(GetDlgItem(IDC_HEIGHT_T)).EnableWindow( TRUE);
+        EdCtl(GetDlgItem(IDC_EDIT1)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT1_T)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT1_T)).SetWindowText( "Meridians:");
+        EdCtl(GetDlgItem(IDC_EDIT2)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT2_T)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT2_T)).SetWindowText( "Parallels:");
+        EdCtl(GetDlgItem(IDC_EDIT3)).ShowWindow( SW_HIDE);
+        EdCtl(GetDlgItem(IDC_EDIT3_T)).ShowWindow( SW_HIDE);
+        EdCtl(GetDlgItem(IDC_TOP_SHAPE)).ShowWindow( SW_HIDE);
+        EdCtl(GetDlgItem(IDC_BOTTOM_SHAPE)).ShowWindow( SW_HIDE);
+        EdCtl(GetDlgItem(IDC_IF_SPIRAL)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_IF_SPIRAL)).SetWindowText( "Equal parallels:");
+        EdCtl(GetDlgItem(IDC_IF_OUTER)).ShowWindow( SW_HIDE);
         m_fEdit1 = (float)theApp.m_vfpCurrent.vfp_iMeridians;
         m_fEdit2 = (float)theApp.m_vfpCurrent.vfp_iParalels;
         m_fEdit4 = theApp.m_fTerrainSwitchStart;
@@ -237,56 +223,56 @@ void CDlgPgPrimitive::DoDataExchange(CDataExchange* pDX)
       }
     case PT_TERRAIN:
       {
-        GetDlgItem(IDC_LENGHT)->EnableWindow( TRUE);
-        GetDlgItem(IDC_LENGHT_T)->EnableWindow( TRUE);
-        GetDlgItem(IDC_HEIGHT)->EnableWindow( TRUE);
-        GetDlgItem(IDC_HEIGHT_T)->EnableWindow( TRUE);
-        GetDlgItem(IDC_EDIT1)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT1_T)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT1_T)->SetWindowText( L"Slices per W:");
-        GetDlgItem(IDC_EDIT2)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT2_T)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT2_T)->SetWindowText( L"Slices per H");
-        GetDlgItem(IDC_EDIT4)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT4_T)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT4_T)->SetWindowText( L"Mip start");
-        GetDlgItem(IDC_EDIT5)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT5_T)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT5_T)->SetWindowText( L"Mip step");
-        GetDlgItem(IDC_TOP_SHAPE)->ShowWindow( SW_HIDE);
-        GetDlgItem(IDC_BOTTOM_SHAPE)->ShowWindow( SW_HIDE);
-        GetDlgItem(IDC_IF_SPIRAL)->ShowWindow( SW_HIDE);
-        GetDlgItem(IDC_IF_OUTER)->ShowWindow( SW_HIDE);
-        GetDlgItem(IDC_AUTO_CREATE_MIP_BRUSHES)->ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_LENGHT)).EnableWindow( TRUE);
+        EdCtl(GetDlgItem(IDC_LENGHT_T)).EnableWindow( TRUE);
+        EdCtl(GetDlgItem(IDC_HEIGHT)).EnableWindow( TRUE);
+        EdCtl(GetDlgItem(IDC_HEIGHT_T)).EnableWindow( TRUE);
+        EdCtl(GetDlgItem(IDC_EDIT1)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT1_T)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT1_T)).SetWindowText( "Slices per W:");
+        EdCtl(GetDlgItem(IDC_EDIT2)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT2_T)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT2_T)).SetWindowText( "Slices per H");
+        EdCtl(GetDlgItem(IDC_EDIT4)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT4_T)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT4_T)).SetWindowText( "Mip start");
+        EdCtl(GetDlgItem(IDC_EDIT5)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT5_T)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT5_T)).SetWindowText( "Mip step");
+        EdCtl(GetDlgItem(IDC_TOP_SHAPE)).ShowWindow( SW_HIDE);
+        EdCtl(GetDlgItem(IDC_BOTTOM_SHAPE)).ShowWindow( SW_HIDE);
+        EdCtl(GetDlgItem(IDC_IF_SPIRAL)).ShowWindow( SW_HIDE);
+        EdCtl(GetDlgItem(IDC_IF_OUTER)).ShowWindow( SW_HIDE);
+        EdCtl(GetDlgItem(IDC_AUTO_CREATE_MIP_BRUSHES)).ShowWindow( SW_SHOW);
         m_fEdit1 = (float)theApp.m_vfpCurrent.vfp_iSlicesPerWidth;
         m_fEdit2 = (float)theApp.m_vfpCurrent.vfp_iSlicesPerHeight;
         m_fEdit3 = theApp.m_vfpCurrent.vfp_fAmplitude;
         m_fEdit4 = theApp.m_vfpCurrent.vfp_fMipStart;
         m_fEdit5 = theApp.m_vfpCurrent.vfp_fMipStep;
         m_bIfRoom = theApp.m_vfpCurrent.vfp_bClosed;
-        GetDlgItem(IDC_DISPLACE_T)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_DISPLACE_BROWSE)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_DISPLACE_NONE)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_DISPLACE_FILE)->ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_DISPLACE_T)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_DISPLACE_BROWSE)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_DISPLACE_NONE)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_DISPLACE_FILE)).ShowWindow( SW_SHOW);
 
-        GetDlgItem(IDC_EDIT3)->ShowWindow( SW_SHOW);
-        GetDlgItem(IDC_EDIT3_T)->SetWindowText( L"Amplitude:");
-        GetDlgItem(IDC_EDIT3_T)->ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT3)).ShowWindow( SW_SHOW);
+        EdCtl(GetDlgItem(IDC_EDIT3_T)).SetWindowText( "Amplitude:");
+        EdCtl(GetDlgItem(IDC_EDIT3_T)).ShowWindow( SW_SHOW);
         m_strDisplacePicture =
           theApp.m_vfpCurrent.vfp_fnDisplacement.FileName()+
           theApp.m_vfpCurrent.vfp_fnDisplacement.FileExt();
         if( m_strDisplacePicture == "")
         {
-          GetDlgItem(IDC_EDIT3)->EnableWindow( FALSE);
-          GetDlgItem(IDC_EDIT3_T)->EnableWindow( FALSE);
-          GetDlgItem(IDC_DISPLACE_NONE)->EnableWindow( FALSE);
+          EdCtl(GetDlgItem(IDC_EDIT3)).EnableWindow( FALSE);
+          EdCtl(GetDlgItem(IDC_EDIT3_T)).EnableWindow( FALSE);
+          EdCtl(GetDlgItem(IDC_DISPLACE_NONE)).EnableWindow( FALSE);
           m_strDisplacePicture = "<none>";
         }
         else
         {
-          GetDlgItem(IDC_EDIT3)->EnableWindow( TRUE);
-          GetDlgItem(IDC_EDIT3_T)->EnableWindow( TRUE);
-          GetDlgItem(IDC_DISPLACE_NONE)->EnableWindow( TRUE);
+          EdCtl(GetDlgItem(IDC_EDIT3)).EnableWindow( TRUE);
+          EdCtl(GetDlgItem(IDC_EDIT3_T)).EnableWindow( TRUE);
+          EdCtl(GetDlgItem(IDC_DISPLACE_NONE)).EnableWindow( TRUE);
         }
         break;
       }
@@ -296,8 +282,6 @@ void CDlgPgPrimitive::DoDataExchange(CDataExchange* pDX)
       }
     }
   }
-
-  //{{AFX_DATA_MAP(CDlgPgPrimitive)
 	DDX_Control(pDX, IDC_PRIMITIVE_HISTORY, m_comboPrimitiveHistory);
 	DDX_Control(pDX, IDC_TOP_SHAPE, m_comboTopShape);
 	DDX_Control(pDX, IDC_BOTTOM_SHAPE, m_comboBottomShape);
@@ -319,7 +303,6 @@ void CDlgPgPrimitive::DoDataExchange(CDataExchange* pDX)
 	DDX_Check(pDX, IDC_IF_OUTER, m_bIfOuter);
 	DDX_Text(pDX, IDC_DISPLACE_FILE, m_strDisplacePicture);
 	DDX_Check(pDX, IDC_AUTO_CREATE_MIP_BRUSHES, m_bAutoCreateMipBrushes);
-	//}}AFX_DATA_MAP
 
   // if dialog is giving data
   if( pDX->m_bSaveAndValidate != FALSE)
@@ -400,27 +383,25 @@ void CDlgPgPrimitive::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgPgPrimitive, CPropertyPage)
-	//{{AFX_MSG_MAP(CDlgPgPrimitive)
-	ON_CBN_SELCHANGE(IDC_BOTTOM_SHAPE, OnSelchangeBottomShape)
-	ON_CBN_SELCHANGE(IDC_TOP_SHAPE, OnSelchangeTopShape)
-	ON_BN_CLICKED(IDC_IF_ROOM, OnIfRoom)
-	ON_BN_CLICKED(IDC_IF_SPIRAL, OnIfSpiral)
-	ON_BN_CLICKED(IDC_IF_OUTER, OnIfOuter)
-	ON_CBN_SELCHANGE(IDC_PRIMITIVE_HISTORY, OnSelchangePrimitiveHistory)
-	ON_CBN_DROPDOWN(IDC_PRIMITIVE_HISTORY, OnDropdownPrimitiveHistory)
-	ON_BN_CLICKED(IDC_DISPLACE_BROWSE, OnDisplaceBrowse)
-	ON_BN_CLICKED(IDC_DISPLACE_NONE, OnDisplaceNone)
-	ON_WM_CONTEXTMENU()
-	ON_COMMAND(ID_LOAD_PRIMITIVE_SETTINGS, OnLoadPrimitiveSettings)
-	ON_COMMAND(ID_SAVE_PRIMITIVE_SETTINGS, OnSavePrimitiveSettings)
-	ON_COMMAND(ID_SAVE_AS_PRIMITIVE_SETTINGS, OnSaveAsPrimitiveSettings)
-	ON_COMMAND(ID_RESET_PRIMITIVE, OnResetPrimitive)
-	ON_CBN_DROPDOWN(IDC_TOP_SHAPE, OnDropdownTopShape)
-	ON_CBN_DROPDOWN(IDC_BOTTOM_SHAPE, OnDropdownBottomShape)
-	ON_BN_CLICKED(IDC_AUTO_CREATE_MIP_BRUSHES, OnAutoCreateMipBrushes)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgPgPrimitive)
+	ED_SELCHANGE(IDC_BOTTOM_SHAPE, OnSelchangeBottomShape)
+	ED_SELCHANGE(IDC_TOP_SHAPE, OnSelchangeTopShape)
+	ED_COMMAND(IDC_IF_ROOM, OnIfRoom)
+	ED_COMMAND(IDC_IF_SPIRAL, OnIfSpiral)
+	ED_COMMAND(IDC_IF_OUTER, OnIfOuter)
+	ED_SELCHANGE(IDC_PRIMITIVE_HISTORY, OnSelchangePrimitiveHistory)
+	// ED_WM ON_CBN_DROPDOWN(IDC_PRIMITIVE_HISTORY, OnDropdownPrimitiveHistory)
+	ED_COMMAND(IDC_DISPLACE_BROWSE, OnDisplaceBrowse)
+	ED_COMMAND(IDC_DISPLACE_NONE, OnDisplaceNone)
+	// ED_WM ON_WM_CONTEXTMENU()
+	ED_COMMAND(ID_LOAD_PRIMITIVE_SETTINGS, OnLoadPrimitiveSettings)
+	ED_COMMAND(ID_SAVE_PRIMITIVE_SETTINGS, OnSavePrimitiveSettings)
+	ED_COMMAND(ID_SAVE_AS_PRIMITIVE_SETTINGS, OnSaveAsPrimitiveSettings)
+	ED_COMMAND(ID_RESET_PRIMITIVE, OnResetPrimitive)
+	// ED_WM ON_CBN_DROPDOWN(IDC_TOP_SHAPE, OnDropdownTopShape)
+	// ED_WM ON_CBN_DROPDOWN(IDC_BOTTOM_SHAPE, OnDropdownBottomShape)
+	ED_COMMAND(IDC_AUTO_CREATE_MIP_BRUSHES, OnAutoCreateMipBrushes)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgPrimitive message handlers
@@ -484,8 +465,6 @@ BOOL CDlgPgPrimitive::PreTranslateMessage(MSG* pMsg)
 BOOL CDlgPgPrimitive::OnInitDialog()
 {
   _fnPrimitiveSettingsSavedAs = CTString("");
-  CPropertyPage::OnInitDialog();
-
   // set last colors as curent ones so OnIdle would not copy polygon color over sector
   m_colLastPolygonColor = m_PolygonColor.GetColor();
   m_colLastSectorColor = m_SectorColor.GetColor();

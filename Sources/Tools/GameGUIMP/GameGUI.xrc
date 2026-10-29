@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- converted from GameGUI.rc by tools/rc2xrc.py, then edited by hand -->
+<resource xmlns="http://www.wxwidgets.org/wxxrc" version="2.5.3.0">
+  <object class="wxDialog" name="IDD_SINGLE_PLAYER_NEW">
+    <title>Single player game settings</title>
+    <size>277,134d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxStaticText"><label>Player to play with:</label><pos>7,12d</pos><size>68,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxChoice" name="ID_AVAILABLE_PLAYERS"><pos>75,8d</pos><size>195,-1d</size><style>wxCB_SORT</style></object>
+    <object class="wxStaticText"><label>Dificulty level:</label><pos>7,42d</pos><size>63,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxRadioButton" name="IDC_DIFICULTY_LEVEL"><label>&amp;Easy</label><pos>75,42d</pos><size>50,8d</size><style>wxRB_GROUP</style></object>
+    <object class="wxRadioButton" name="IDC_SINGLE_NORMAL"><label>&amp;Normal</label><pos>75,52d</pos><size>50,8d</size></object>
+    <object class="wxRadioButton" name="IDC_SINGLE_HARD"><label>&amp;Hard</label><pos>75,62d</pos><size>50,8d</size></object>
+    <object class="wxRadioButton" name="IDC_SINGLE_EXTREME"><label>E&amp;xtreme</label><pos>75,72d</pos><size>50,8d</size></object>
+    <object class="wxButton" name="wxID_OK"><label>OK</label><pos>157,113d</pos><size>50,14d</size><default>1</default></object>
+    <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>220,113d</pos><size>50,14d</size></object>
+    <object class="wxButton" name="IDC_CHOOSE_LEVEL"><label>&amp;Browse...</label><pos>220,85d</pos><size>50,13d</size></object>
+    <object class="wxStaticText"><label>&amp;World to play:</label><pos>7,90d</pos><size>68,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText" name="IDC_LEVEL_NAME"><label>C:\FLESH\WORLDS\EGYPT01.WLD</label><pos>75,90d</pos><size>142,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>Controls to play with:</label><pos>7,28d</pos><size>68,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxChoice" name="ID_AVAILABLE_CONTROLS"><pos>75,24d</pos><size>195,-1d</size><style>wxCB_SORT</style></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_VIDEO_QUALITY">
+    <title>Video quality</title>
+    <size>296,87d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxStaticText"><label>Texture quality:</label><pos>101,9d</pos><size>94,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxRadioButton" name="IDC_TEXTURE_QUALITY"><label>Low</label><pos>101,22d</pos><size>94,8d</size><style>wxRB_GROUP</style></object>
+    <object class="wxRadioButton" name="IDC_TEXTURE_QUALITY_NORMAL"><label>Normal</label><pos>101,32d</pos><size>94,8d</size></object>
+    <object class="wxRadioButton" name="IDC_TEXTURE_QUALITY_HIGH"><label>High</label><pos>101,42d</pos><size>94,8d</size></object>
+    <object class="wxStaticText"><label>Object shadow quality:</label><pos>195,9d</pos><size>94,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxRadioButton" name="IDC_OBJECT_SHADOW_QUALITY"><label>Off</label><pos>195,22d</pos><size>94,8d</size><style>wxRB_GROUP</style></object>
+    <object class="wxRadioButton" name="IDC_OBJECT_SHADOW_QUALITY_LOW"><label>Low</label><pos>195,32d</pos><size>94,8d</size></object>
+    <object class="wxRadioButton" name="IDC_OBJECT_SHADOW_QUALITY_HIGH"><label>High</label><pos>195,42d</pos><size>94,8d</size></object>
+    <object class="wxStaticText"><label>World shadow quality:</label><pos>7,9d</pos><size>94,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxRadioButton" name="IDC_WORLD_SHADOW_QUALITY"><label>Low</label><pos>7,22d</pos><size>94,8d</size><style>wxRB_GROUP</style></object>
+    <object class="wxRadioButton" name="IDC_WORLD_SHADOW_QUALITY_NORMAL"><label>Normal</label><pos>7,32d</pos><size>94,8d</size></object>
+    <object class="wxRadioButton" name="IDC_WORLD_SHADOW_QUALITY_HIGH"><label>High</label><pos>7,42d</pos><size>94,8d</size></object>
+    <object class="wxButton" name="wxID_OK"><label>OK</label><pos>181,66d</pos><size>50,14d</size><default>1</default></object>
+    <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>239,66d</pos><size>50,14d</size></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_AUDIO_QUALITY">
+    <title>Audio quality</title>
+    <size>257,65d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxButton" name="wxID_OK"><label>OK</label><pos>139,44d</pos><size>50,14d</size><default>1</default></object>
+    <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>200,44d</pos><size>50,14d</size></object>
+    <object class="wxStaticText"><label>Audio quality:</label><pos>7,12d</pos><size>93,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxRadioButton" name="IDC_AUDIO_QUALITY_LOW"><label>&amp;Low</label><pos>100,12d</pos><size>50,8d</size><style>wxRB_GROUP</style></object>
+    <object class="wxRadioButton" name="IDC_AUDIO_QUALITY_NORMAL"><label>&amp;Normal</label><pos>150,12d</pos><size>50,8d</size></object>
+    <object class="wxRadioButton" name="IDC_AUDIO_QUALITY_HIGH"><label>&amp;High</label><pos>200,12d</pos><size>50,8d</size></object>
+    <object class="wxCheckBox" name="IDC_USE_DSOUND3D"><label>Use Direct Sound &amp;3D</label><pos>7,28d</pos><size>102,8d</size><style>wxALIGN_RIGHT</style></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_SETTINGS_PLAYERS">
+    <title>Players and controls</title>
+    <size>315,212d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxButton" name="IDC_PLAYER_APPEARANCE"><label>&amp;Appearance</label><pos>11,18d</pos><size>57,14d</size></object>
+    <object class="wxButton" name="IDC_RENAME_PLAYER"><label>&amp;Rename</label><pos>11,37d</pos><size>57,14d</size></object>
+    <object class="wxStaticText"><label>Players</label><pos>74,8d</pos><size>234,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxListBox" name="IDC_AVAILABLE_PLAYERS"><pos>74,18d</pos><size>234,74d</size></object>
+    <object class="wxButton" name="IDC_EDIT_CONTROLS"><label>&amp;Edit</label><pos>11,106d</pos><size>57,14d</size></object>
+    <object class="wxButton" name="IDC_RENAME_CONTROLS"><label>Re&amp;name</label><pos>11,125d</pos><size>57,14d</size></object>
+    <object class="wxStaticText"><label>Controls</label><pos>74,96d</pos><size>234,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxListBox" name="IDC_AVAILABLE_CONTROLS"><pos>74,106d</pos><size>234,74d</size></object>
+    <object class="wxButton" name="wxID_OK"><label>OK</label><pos>258,191d</pos><size>50,14d</size><default>1</default></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_PLAYER_CONTROLS">
+    <title>Player controls</title>
+    <size>386,260d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxStaticBox"><label>Button controls</label><pos>2,3d</pos><size>382,106d</size></object>
+    <object class="wxStaticBox"><label>Axis controls</label><pos>2,110d</pos><size>382,126d</size></object>
+    <object class="wxListCtrl" name="IDC_BUTTON_ACTIONS_LIST"><pos>8,13d</pos><size>231,80d</size><style>wxLC_REPORT|wxLC_SINGLE_SEL</style></object>
+    <object class="wxButton" name="wxID_OK"><label>OK</label><pos>269,239d</pos><size>50,14d</size><default>1</default></object>
+    <object class="wxStaticText" name="IDC_PRESS_MESSAGE"><label></label><pos>244,16d</pos><size>132,19d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxStaticText"><label>First control:</label><pos>254,47d</pos><size>68,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_EDIT_FIRST_CONTROL"><pos>249,55d</pos><size>79,13d</size><style>wxTE_PROCESS_ENTER</style><enabled>0</enabled></object>
+    <object class="wxButton" name="ID_FIRST_CONTROL_NONE"><label>None</label><pos>332,55d</pos><size>44,12d</size><enabled>0</enabled></object>
+    <object class="wxStaticText"><label>Second control:</label><pos>254,72d</pos><size>68,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_EDIT_SECOND_CONTROL"><pos>249,80d</pos><size>79,13d</size><style>wxTE_PROCESS_ENTER</style><enabled>0</enabled></object>
+    <object class="wxButton" name="ID_SECOND_CONTROL_NONE"><label>None</label><pos>332,80d</pos><size>44,12d</size><enabled>0</enabled></object>
+    <object class="wxButton" name="ID_MOVE_CONTROL_DOWN"><label>&amp;Down</label><pos>8,95d</pos><size>35,12d</size></object>
+    <object class="wxButton" name="ID_MOVE_CONTROL_UP"><label>&amp;Up</label><pos>48,95d</pos><size>35,12d</size></object>
+    <object class="wxButton" name="ID_BUTTON_ACTION_EDIT"><label>&amp;Edit</label><pos>105,95d</pos><size>41,12d</size></object>
+    <object class="wxButton" name="ID_BUTTON_ACTION_ADD"><label>&amp;Add</label><pos>151,95d</pos><size>41,12d</size></object>
+    <object class="wxButton" name="ID_BUTTON_ACTION_REMOVE"><label>&amp;Remove</label><pos>198,95d</pos><size>41,12d</size></object>
+    <object class="wxListCtrl" name="IDC_AXIS_ACTIONS_LIST"><pos>8,120d</pos><size>231,91d</size><style>wxLC_REPORT|wxLC_SINGLE_SEL</style></object>
+    <object class="wxStaticText"><label>Available axis-type controlers:</label><pos>2,212d</pos><size>237,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
+    <object class="wxChoice" name="IDC_CONTROLER_AXIS"><pos>8,220d</pos><size>231,-1d</size><enabled>0</enabled></object>
+    <object class="wxCheckBox" name="IDC_INVERT_CONTROLER"><label>&amp;Invert controler input:</label><pos>250,126d</pos><size>83,10d</size><style>wxALIGN_RIGHT</style><enabled>0</enabled></object>
+    <object class="wxStaticText" name="IDC_CONTROLER_TYPE_T"><label>Controler type:</label><pos>250,144d</pos><size>58,8d</size><style>wxST_NO_AUTORESIZE</style><enabled>0</enabled></object>
+    <object class="wxRadioButton" name="IDC_RELATIVE_ABSOLUTE_TYPE"><label>&amp;Relative controler</label><pos>308,144d</pos><size>68,8d</size><style>wxRB_GROUP</style><enabled>0</enabled></object>
+    <object class="wxRadioButton" name="IDC_ABSOLUTE_RADIO"><label>&amp;Absolute controler</label><pos>308,154d</pos><size>68,8d</size><enabled>0</enabled></object>
+    <object class="wxStaticText" name="IDC_CONTROLER_SENSITIVITY_T"><label>Controler sensitivity</label><pos>250,176d</pos><size>126,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style><enabled>0</enabled></object>
+    <object class="wxSlider" name="IDC_CONTROLER_SENSITIVITY"><pos>250,184d</pos><size>126,26d</size><style>wxSL_HORIZONTAL|wxSL_AUTOTICKS</style><min>0</min><max>100</max><enabled>0</enabled></object>
+    <object class="wxButton" name="ID_DEFAULT"><label>Default</label><pos>212,239d</pos><size>50,14d</size></object>
+    <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>326,239d</pos><size>50,14d</size></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_PLAYER_APPEARANCE">
+    <title>Player appearance</title>
+    <size>234,164d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxButton" name="wxID_OK"><label>OK</label><pos>117,143d</pos><size>50,14d</size><default>1</default></object>
+    <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>177,143d</pos><size>50,14d</size></object>
+    <object class="wxChoice" name="IDC_AVAILABLE_APPEARANCES"><pos>91,7d</pos><size>136,-1d</size><style>wxCB_SORT</style></object>
+    <object class="wxStaticText"><label>Available appearances:</label><pos>7,11d</pos><size>84,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_CONSOLE">
+    <title>Console</title>
+    <size>443,286d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxTextCtrl" name="IDC_CONSOLE_INPUT"><pos>7,193d</pos><size>429,86d</size><style>wxTE_MULTILINE|wxTE_PROCESS_ENTER</style></object>
+    <object class="wxTextCtrl" name="IDC_CONSOLE_OUTPUT"><pos>7,7d</pos><size>429,169d</size><style>wxTE_MULTILINE|wxTE_READONLY</style></object>
+    <object class="wxStaticText"><label>Available symbols:</label><pos>7,181d</pos><size>69,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxChoice" name="IDC_CONSOLE_SYMBOLS"><pos>76,179d</pos><size>360,-1d</size><style>wxCB_SORT</style></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_EDIT_BUTTON_ACTION">
+    <title>Button action</title>
+    <size>398,153d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxButton" name="wxID_OK"><label>OK</label><pos>273,132d</pos><size>50,14d</size><default>1</default></object>
+    <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>341,132d</pos><size>50,14d</size></object>
+    <object class="wxStaticText"><label>Button action name:</label><pos>7,14d</pos><size>111,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_BUTTON_ACTION_NAME"><pos>118,10d</pos><size>87,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxStaticText"><label>Command line for button down:</label><pos>7,33d</pos><size>111,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_BUTTON_DOWN_COMMAND"><pos>118,27d</pos><size>273,46d</size><style>wxTE_MULTILINE</style></object>
+    <object class="wxStaticText"><label>Command line for button up:</label><pos>7,83d</pos><size>111,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxTextCtrl" name="IDC_BUTTON_UP_COMMAND"><pos>118,77d</pos><size>273,46d</size><style>wxTE_MULTILINE</style></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_RENAME_CONTROLS">
+    <title>Rename</title>
+    <size>183,58d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxTextCtrl" name="IDC_EDIT_CONTROLS_NAME"><pos>51,12d</pos><size>124,12d</size><style>wxTE_PROCESS_ENTER</style></object>
+    <object class="wxButton" name="wxID_OK"><label>OK</label><pos>66,37d</pos><size>50,14d</size><default>1</default></object>
+    <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>126,37d</pos><size>50,14d</size></object>
+    <object class="wxStaticText"><label>New name:</label><pos>7,16d</pos><size>42,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+  </object>
+
+  <object class="wxDialog" name="IDD_SELECT_PLAYER">
+    <title>Select player and controls for testing game</title>
+    <size>272,81d</size>
+    <style>wxDEFAULT_DIALOG_STYLE</style>
+    <object class="wxButton" name="wxID_OK"><label>OK</label><pos>157,60d</pos><size>50,14d</size><default>1</default></object>
+    <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>215,60d</pos><size>50,14d</size></object>
+    <object class="wxStaticText"><label>Available players:</label><pos>7,17d</pos><size>72,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxChoice" name="IDC_COMBO_AVAILABLE_PLAYERS"><pos>79,13d</pos><size>186,-1d</size></object>
+    <object class="wxStaticText"><label>Player's controls:</label><pos>7,36d</pos><size>72,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxChoice" name="IDC_COMBO_AVAILABLE_CONTROLS"><pos>79,32d</pos><size>186,-1d</size></object>
+  </object>
+
+  <object class="wxMenuBar" name="IDR_BUTTON_ACTION_POPUP">
+    <object class="wxMenu"><label>Main</label>
+      <object class="wxMenuItem" name="ID_BUTTON_ACTION_EDIT"><label>Edit</label><help>Edit button action</help></object>
+      <object class="wxMenuItem" name="ID_BUTTON_ACTION_ADD"><label>Add</label><help>Add button action</help></object>
+      <object class="wxMenuItem" name="ID_BUTTON_ACTION_REMOVE"><label>Remove</label><help>Remove button action</help></object>
+    </object>
+  </object>
+</resource>

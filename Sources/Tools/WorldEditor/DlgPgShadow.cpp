@@ -16,26 +16,15 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgPgShadow.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "DlgPgShadow.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgShadow property page
-
-IMPLEMENT_DYNCREATE(CDlgPgShadow, CPropertyPage)
-
-CDlgPgShadow::CDlgPgShadow() : CPropertyPage(CDlgPgShadow::IDD)
+CDlgPgShadow::CDlgPgShadow() : CEdPropertyPage("IDD_PG_SHADOW")
 {
   m_ctrlShadowColor.SetPickerType(  CColoredButton::PT_MFC);
-	//{{AFX_DATA_INIT(CDlgPgShadow)
-	//}}AFX_DATA_INIT
 }
 
 CDlgPgShadow::~CDlgPgShadow()
@@ -45,8 +34,6 @@ CDlgPgShadow::~CDlgPgShadow()
 void CDlgPgShadow::DoDataExchange(CDataExchange* pDX)
 {
   if( theApp.m_bDisableDataExchange) return;
-
-  CPropertyPage::DoDataExchange(pDX);
   // mark that property page has been modified
   SetModified( TRUE);
 
@@ -79,11 +66,11 @@ void CDlgPgShadow::DoDataExchange(CDataExchange* pDX)
 	  m_comboShadowBlend.EnableWindow( bSelectionExists);
 	  m_ComboIllumination.EnableWindow( bSelectionExists);
 	  m_ctrlComboGradient.EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_STATIC_CLUSTER_SIZE)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_STATIC_ILLUMINATION)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_STATIC_GRADIENT)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_STATIC_SHADOW_COLOR)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_STATIC_SHADOW_BLEND)->EnableWindow( bSelectionExists);    
+    EdCtl(GetDlgItem( IDC_STATIC_CLUSTER_SIZE)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_STATIC_ILLUMINATION)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_STATIC_GRADIENT)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_STATIC_SHADOW_COLOR)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_STATIC_SHADOW_BLEND)).EnableWindow( bSelectionExists);    
 	  m_ctrlShadowColor.EnableWindow( bSelectionExists);
 
     // if selection exists, calculate tri-state value of attribute intersection
@@ -171,8 +158,6 @@ void CDlgPgShadow::DoDataExchange(CDataExchange* pDX)
     // mark that page is updated
     m_udPolygonSelection.MarkUpdated();
   }
-
-  //{{AFX_DATA_MAP(CDlgPgShadow)
 	DDX_Control(pDX, IDC_GRADIENT_COMBO, m_ctrlComboGradient);
 	DDX_Control(pDX, IDC_DARK_CORNERS, m_bDarkCorners);
 	DDX_Control(pDX, IDC_NO_DYNAMIC_LIGHTS, m_bNoDynamicLights);
@@ -188,7 +173,6 @@ void CDlgPgShadow::DoDataExchange(CDataExchange* pDX)
 	DDX_Control(pDX, IDC_SHADOW_BLEND_COMBO, m_comboShadowBlend);
 	DDX_Control(pDX, IDC_CLUSTER_SIZE_COMBO, m_ctrlComboClusterSize);
 	DDX_Control(pDX, IDC_ILLUMINATION_COMBO, m_ComboIllumination);
-	//}}AFX_DATA_MAP
 
   // if dialog is giving data
   if( pDX->m_bSaveAndValidate != FALSE)
@@ -283,20 +267,18 @@ void CDlgPgShadow::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgPgShadow, CPropertyPage)
-	//{{AFX_MSG_MAP(CDlgPgShadow)
-	ON_CBN_SELCHANGE(IDC_CLUSTER_SIZE_COMBO, OnSelchangeShadowClusterSizeCombo)
-	ON_CBN_SELCHANGE(IDC_ILLUMINATION_COMBO, OnSelchangeIlluminationCombo)
-	ON_CBN_DROPDOWN(IDC_ILLUMINATION_COMBO, OnDropdownIlluminationCombo)
-	ON_CBN_SELCHANGE(IDC_SHADOW_BLEND_COMBO, OnSelchangeShadowBlendCombo)
-	ON_CBN_DROPDOWN(IDC_SHADOW_BLEND_COMBO, OnDropdownShadowBlendCombo)
-	ON_CBN_DROPDOWN(IDC_CLUSTER_SIZE_COMBO, OnDropdownClusterSizeCombo)
-	ON_WM_CONTEXTMENU()
-	ON_CBN_DROPDOWN(IDC_GRADIENT_COMBO, OnDropdownGradientCombo)
-	ON_CBN_SELCHANGE(IDC_GRADIENT_COMBO, OnSelchangeGradientCombo)
-  ON_NOTIFY_EX( TTN_NEEDTEXT, 0, OnToolTipNotify )
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgPgShadow)
+	ED_SELCHANGE(IDC_CLUSTER_SIZE_COMBO, OnSelchangeShadowClusterSizeCombo)
+	ED_SELCHANGE(IDC_ILLUMINATION_COMBO, OnSelchangeIlluminationCombo)
+	// ED_WM ON_CBN_DROPDOWN(IDC_ILLUMINATION_COMBO, OnDropdownIlluminationCombo)
+	ED_SELCHANGE(IDC_SHADOW_BLEND_COMBO, OnSelchangeShadowBlendCombo)
+	// ED_WM ON_CBN_DROPDOWN(IDC_SHADOW_BLEND_COMBO, OnDropdownShadowBlendCombo)
+	// ED_WM ON_CBN_DROPDOWN(IDC_CLUSTER_SIZE_COMBO, OnDropdownClusterSizeCombo)
+	// ED_WM ON_WM_CONTEXTMENU()
+	// ED_WM ON_CBN_DROPDOWN(IDC_GRADIENT_COMBO, OnDropdownGradientCombo)
+	ED_SELCHANGE(IDC_GRADIENT_COMBO, OnSelchangeGradientCombo)
+  // ED_WM ON_NOTIFY_EX( TTN_NEEDTEXT, 0, OnToolTipNotify )
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgShadow message handlers
@@ -325,7 +307,7 @@ void CDlgPgShadow::InitComboBoxes(void)
   }    
 
   // none must exist
-  m_ctrlComboGradient.AddString( L"None");
+  m_ctrlComboGradient.AddString( "None");
 
   // add gradients
   if( pDoc->m_selPolygonSelection.Count() != 0)
@@ -365,22 +347,22 @@ void CDlgPgShadow::InitComboBoxes(void)
   }
 
   // add all available shadow cluster sizes
-  m_ctrlComboClusterSize.AddString( L"3.125 cm");
-  m_ctrlComboClusterSize.AddString( L"6.25 cm");
-  m_ctrlComboClusterSize.AddString( L"12.5 cm");
-  m_ctrlComboClusterSize.AddString( L"25 cm");
-  m_ctrlComboClusterSize.AddString( L"0.5 m");
-  m_ctrlComboClusterSize.AddString( L"1 m");
-  m_ctrlComboClusterSize.AddString( L"2 m");
-  m_ctrlComboClusterSize.AddString( L"4 m");
-  m_ctrlComboClusterSize.AddString( L"8 m");
-  m_ctrlComboClusterSize.AddString( L"16 m");
-  m_ctrlComboClusterSize.AddString( L"32 m");
-  m_ctrlComboClusterSize.AddString( L"64 m");
-  m_ctrlComboClusterSize.AddString( L"128 m");
-  m_ctrlComboClusterSize.AddString( L"256 m");
-  m_ctrlComboClusterSize.AddString( L"512 m");
-  m_ctrlComboClusterSize.AddString( L"1024 m");
+  m_ctrlComboClusterSize.AddString( "3.125 cm");
+  m_ctrlComboClusterSize.AddString( "6.25 cm");
+  m_ctrlComboClusterSize.AddString( "12.5 cm");
+  m_ctrlComboClusterSize.AddString( "25 cm");
+  m_ctrlComboClusterSize.AddString( "0.5 m");
+  m_ctrlComboClusterSize.AddString( "1 m");
+  m_ctrlComboClusterSize.AddString( "2 m");
+  m_ctrlComboClusterSize.AddString( "4 m");
+  m_ctrlComboClusterSize.AddString( "8 m");
+  m_ctrlComboClusterSize.AddString( "16 m");
+  m_ctrlComboClusterSize.AddString( "32 m");
+  m_ctrlComboClusterSize.AddString( "64 m");
+  m_ctrlComboClusterSize.AddString( "128 m");
+  m_ctrlComboClusterSize.AddString( "256 m");
+  m_ctrlComboClusterSize.AddString( "512 m");
+  m_ctrlComboClusterSize.AddString( "1024 m");
 }
 
 BOOL CDlgPgShadow::OnIdle(LONG lCount)
@@ -414,7 +396,6 @@ BOOL CDlgPgShadow::PreTranslateMessage(MSG* pMsg)
 BOOL CDlgPgShadow::OnInitDialog() 
 {
   EnableToolTips( TRUE);
-	CPropertyPage::OnInitDialog();
   if( IsWindow( m_ComboIllumination.m_hWnd))
   {
     InitComboBoxes();

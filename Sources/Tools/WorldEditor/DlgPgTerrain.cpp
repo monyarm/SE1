@@ -16,27 +16,16 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgPgTerrain.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include "DlgPgTerrain.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgTerrain property page
-
-IMPLEMENT_DYNCREATE(CDlgPgTerrain, CPropertyPage)
-
-CDlgPgTerrain::CDlgPgTerrain() : CPropertyPage(CDlgPgTerrain::IDD)
+CDlgPgTerrain::CDlgPgTerrain() : CEdPropertyPage("IDD_PG_TERRAIN")
 {
-	//{{AFX_DATA_INIT(CDlgPgTerrain)
 		// NOTE: the ClassWizard will add member initialization here
-	//}}AFX_DATA_INIT
 }
 
 CDlgPgTerrain::~CDlgPgTerrain()
@@ -45,17 +34,12 @@ CDlgPgTerrain::~CDlgPgTerrain()
 
 void CDlgPgTerrain::DoDataExchange(CDataExchange* pDX)
 {
-	CPropertyPage::DoDataExchange(pDX);
-	//{{AFX_DATA_MAP(CDlgPgTerrain)
 		// NOTE: the ClassWizard will add DDX and DDV calls here
-	//}}AFX_DATA_MAP
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgPgTerrain, CPropertyPage)
-	//{{AFX_MSG_MAP(CDlgPgTerrain)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgPgTerrain)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgTerrain message handlers
@@ -71,8 +55,6 @@ BOOL CDlgPgTerrain::OnIdle(LONG lCount)
 
 BOOL CDlgPgTerrain::OnInitDialog() 
 {
-	CPropertyPage::OnInitDialog();
-  
   CRect rect;
   GetClientRect(rect);
 

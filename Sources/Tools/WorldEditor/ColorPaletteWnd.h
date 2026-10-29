@@ -23,18 +23,16 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 extern COLOR *_pcolColorToSet;
 
-class CColorPaletteWnd : public CWnd
+class CColorPaletteWnd : public CEdMfcCanvas
 {
 // Construction
 public:
-	CColorPaletteWnd();
+	CColorPaletteWnd(wxWindow *pwndParent);
 
 // Attributes
 public:
   INDEX m_iSelectedColor;
 
-  CDrawPort *m_pDrawPort;
-  CViewPort *m_pViewPort;
 
 // Operations
 public:
@@ -43,8 +41,6 @@ public:
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CColorPaletteWnd)
-	//}}AFX_VIRTUAL
 
 // Implementation
 public:
@@ -52,13 +48,11 @@ public:
 
 	// Generated message map functions
 protected:
-	//{{AFX_MSG(CColorPaletteWnd)
-	afx_msg void OnPaint();
-	afx_msg void OnLButtonDown(UINT nFlags, CPoint point);
-	afx_msg void OnKillFocus(CWnd* pNewWnd);
-	afx_msg void OnRButtonDown(UINT nFlags, CPoint point);
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	void OnPaint() override;
+	void OnLButtonDown(UINT nFlags, CPoint point);
+	void OnKillFocus(CWnd* pNewWnd);
+	void OnRButtonDown(UINT nFlags, CPoint point);
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////

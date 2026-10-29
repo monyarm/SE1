@@ -16,25 +16,14 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // DlgPgPolygon.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "DlgPgPolygon.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgPolygon property page
-
-IMPLEMENT_DYNCREATE(CDlgPgPolygon, CPropertyPage)
-
-CDlgPgPolygon::CDlgPgPolygon() : CPropertyPage(CDlgPgPolygon::IDD)
+CDlgPgPolygon::CDlgPgPolygon() : CEdPropertyPage("IDD_PG_POLYGON")
 {
-	//{{AFX_DATA_INIT(CDlgPgPolygon)
-	//}}AFX_DATA_INIT
 }
 
 CDlgPgPolygon::~CDlgPgPolygon()
@@ -44,8 +33,6 @@ CDlgPgPolygon::~CDlgPgPolygon()
 void CDlgPgPolygon::DoDataExchange(CDataExchange* pDX)
 {
   if( theApp.m_bDisableDataExchange) return;
-
-  CPropertyPage::DoDataExchange(pDX);
   // mark that property page has been modified
   SetModified( TRUE);
 
@@ -77,10 +64,10 @@ void CDlgPgPolygon::DoDataExchange(CDataExchange* pDX)
     m_IsTransparent.EnableWindow( bSelectionExists);
 	  m_ComboMirror.EnableWindow( bSelectionExists);
 	  m_ComboFriction.EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_STATIC_MIRROR)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_STATIC_FRICTION)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_PRETENDER_DISTANCE)->EnableWindow( bSelectionExists);
-    GetDlgItem( IDC_STATIC_PRETENDER_DISTANCE)->EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_STATIC_MIRROR)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_STATIC_FRICTION)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_PRETENDER_DISTANCE)).EnableWindow( bSelectionExists);
+    EdCtl(GetDlgItem( IDC_STATIC_PRETENDER_DISTANCE)).EnableWindow( bSelectionExists);
 
     // if selection exists, calculate tri-state value of attribute intersection
     if( bSelectionExists)
@@ -145,8 +132,6 @@ void CDlgPgPolygon::DoDataExchange(CDataExchange* pDX)
     // mark that page is updated
     m_udPolygonSelection.MarkUpdated();
   }
-
-  //{{AFX_DATA_MAP(CDlgPgPolygon)
 	DDX_Control(pDX, IDC_DOUBLESIDED, m_IsDoubleSided);
 	DDX_Control(pDX, IDC_SHOOTTROUGH, m_bShootThru);
 	DDX_Control(pDX, IDC_IS_TRANSPARENT, m_IsTransparent);
@@ -160,7 +145,6 @@ void CDlgPgPolygon::DoDataExchange(CDataExchange* pDX)
 	DDX_Control(pDX, IDC_IS_PASSABLE, m_IsPassable);
 	DDX_Control(pDX, IDC_IS_PORTAL, m_IsPortal);
 	DDX_Control(pDX, IDC_FRICTION_COMBO, m_ComboFriction);
-	//}}AFX_DATA_MAP
 
   DDX_SkyFloat(pDX, IDC_PRETENDER_DISTANCE, m_fPretenderDistance, m_bPretenderDistance);
 
@@ -256,15 +240,13 @@ void CDlgPgPolygon::DoDataExchange(CDataExchange* pDX)
 }
 
 
-BEGIN_MESSAGE_MAP(CDlgPgPolygon, CPropertyPage)
-	//{{AFX_MSG_MAP(CDlgPgPolygon)
-	ON_CBN_SELCHANGE(IDC_FRICTION_COMBO, OnSelchangeFrictionCombo)
-	ON_CBN_DROPDOWN(IDC_FRICTION_COMBO, OnDropdownFrictionCombo)
-	ON_CBN_SELCHANGE(IDC_MIRROR_COMBO, OnSelchangeMirrorCombo)
-	ON_CBN_DROPDOWN(IDC_MIRROR_COMBO, OnDropdownMirrorCombo)
-	ON_WM_CONTEXTMENU()
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CDlgPgPolygon)
+	ED_SELCHANGE(IDC_FRICTION_COMBO, OnSelchangeFrictionCombo)
+	// ED_WM ON_CBN_DROPDOWN(IDC_FRICTION_COMBO, OnDropdownFrictionCombo)
+	ED_SELCHANGE(IDC_MIRROR_COMBO, OnSelchangeMirrorCombo)
+	// ED_WM ON_CBN_DROPDOWN(IDC_MIRROR_COMBO, OnDropdownMirrorCombo)
+	// ED_WM ON_WM_CONTEXTMENU()
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPgPolygon message handlers
@@ -286,7 +268,7 @@ void CDlgPgPolygon::InitComboBoxes(void)
   }
 
   // none must exist
-  m_ComboMirror.AddString( L"None");
+  m_ComboMirror.AddString( "None");
 
   // if there is polygon selection
   if( pDoc->m_selPolygonSelection.Count() != 0)
@@ -356,7 +338,6 @@ BOOL CDlgPgPolygon::PreTranslateMessage(MSG* pMsg)
 
 BOOL CDlgPgPolygon::OnInitDialog() 
 {
-	CPropertyPage::OnInitDialog();
   if( IsWindow( m_ComboFriction.m_hWnd))
   {
     InitComboBoxes();

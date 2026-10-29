@@ -16,16 +16,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // CtrlAxisRadio.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include "CtrlAxisRadio.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CCtrlAxisRadio
@@ -43,11 +37,9 @@ void CCtrlAxisRadio::SetDialogPtr( CPropertyComboBar *pDialog)
   m_pDialog = pDialog;
 }
 
-BEGIN_MESSAGE_MAP(CCtrlAxisRadio, CButton)
-	//{{AFX_MSG_MAP(CCtrlAxisRadio)
-	ON_CONTROL_REFLECT(BN_CLICKED, OnClicked)
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CCtrlAxisRadio)
+	ED_REFLECT(BN_CLICKED, OnClicked)
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CCtrlAxisRadio message handlers

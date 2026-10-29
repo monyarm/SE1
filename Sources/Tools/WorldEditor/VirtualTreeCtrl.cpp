@@ -16,16 +16,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // VirtualTreeCtrl.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "WorldEditor.h"
 #include "VirtualTreeCtrl.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CVirtualTreeCtrl
@@ -44,14 +38,12 @@ void CVirtualTreeCtrl::SetBrowserPtr( CBrowser *pBrowser)
   m_pBrowser = pBrowser;
 }
 
-BEGIN_MESSAGE_MAP(CVirtualTreeCtrl, CTreeCtrl)
-	//{{AFX_MSG_MAP(CVirtualTreeCtrl)
-	ON_WM_LBUTTONDBLCLK()
-	ON_WM_KEYDOWN()
-	ON_WM_LBUTTONDOWN()
-	ON_WM_DROPFILES()
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CVirtualTreeCtrl)
+	// ED_WM ON_WM_LBUTTONDBLCLK()
+	// ED_WM ON_WM_KEYDOWN()
+	// ED_WM ON_WM_LBUTTONDOWN()
+	// ED_WM ON_WM_DROPFILES()
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CVirtualTreeCtrl message handlers
@@ -170,7 +162,7 @@ void CVirtualTreeCtrl::OnContextMenu( CPoint point)
 
 void CVirtualTreeCtrl::OnDropFiles(HDROP hDropInfo) 
 {
-	CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+	CMainFrame *pMainFrame = theApp.m_pMainWnd;
   INDEX ctFiles = DragQueryFile( hDropInfo, 0xFFFFFFFF, NULL, 0);
 
   // get dropped coordinates

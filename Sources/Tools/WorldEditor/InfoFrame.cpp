@@ -16,21 +16,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // InfoFrame.cpp : implementation file
 //
 
-#include "stdafx.h"
+#include "StdH.h"
 #include "InfoFrame.h"
 
-#ifdef _DEBUG
-#undef new
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CInfoFrame
-
-IMPLEMENT_DYNCREATE(CInfoFrame, CMiniFrameWnd)
-
 CInfoFrame::CInfoFrame()
 {
 	m_pInfoSheet = NULL;
@@ -45,12 +36,10 @@ CInfoFrame::~CInfoFrame()
 }
 
 
-BEGIN_MESSAGE_MAP(CInfoFrame, CMiniFrameWnd)
-	//{{AFX_MSG_MAP(CInfoFrame)
-	ON_WM_CREATE()
-	ON_WM_CLOSE()
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+ED_BEGIN_COMMANDS(CInfoFrame)
+	// ED_WM ON_WM_CREATE()
+	// ED_WM ON_WM_CLOSE()
+ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
 // CInfoFrame message handlers
@@ -61,7 +50,7 @@ int CInfoFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	if (CMiniFrameWnd::OnCreate(lpCreateStruct) == -1)
 		return -1;
 	
-	CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+	CMainFrame *pMainFrame = theApp.m_pMainWnd;
 
   // create sheet object to hold numerous pages
   m_pInfoSheet = new CInfoSheet(this);
@@ -114,6 +103,6 @@ int CInfoFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 void CInfoFrame::OnClose() 
 {
 	// Instead of closing the modeless property sheet, just hide it.
-	CMainFrame* pMainFrame = STATIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+	CMainFrame *pMainFrame = theApp.m_pMainWnd;
 	pMainFrame->m_pInfoFrame->ShowWindow(SW_HIDE);
 }

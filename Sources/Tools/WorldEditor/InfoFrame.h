@@ -21,9 +21,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CInfoFrame frame
 
-class CInfoFrame : public CMiniFrameWnd
+// The info sheet's pane (a floating mini frame before).
+class CInfoFrame : public wxPanel, public CEdCommandTarget
 {
-	DECLARE_DYNCREATE(CInfoFrame)
 protected:
 
 // Attributes
@@ -34,24 +34,18 @@ public:
 
 // Operations
 public:
-	CInfoFrame();           // protected constructor used by dynamic creation
+	CInfoFrame(wxWindow *pwndParent);
 	virtual ~CInfoFrame();
 
 // Overrides
 	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CInfoFrame)
-	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 public:
 
 	// Generated message map functions
-	//{{AFX_MSG(CInfoFrame)
-	afx_msg int OnCreate(LPCREATESTRUCT lpCreateStruct);
-	afx_msg void OnClose();
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
+	ED_DECLARE_COMMANDS()
 };
 
 /////////////////////////////////////////////////////////////////////////////
