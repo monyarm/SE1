@@ -61,7 +61,10 @@ int CEdCtrl::GetCount(void) const { return Items() != NULL ? (int)Items()->GetCo
 void CEdCtrl::SetItemDataPtr(int iItem, void *pData) { if (Items() != NULL) Items()->SetClientData(iItem, pData); }
 void *CEdCtrl::GetItemDataPtr(int iItem) const
 {
-  return Items() != NULL && iItem >= 0 && iItem < (int)Items()->GetCount() ? Items()->GetClientData(iItem) : NULL;
+  // (an item that was given no data has none, as MFC's 0)
+  wxItemContainer *pic = Items();
+  return pic != NULL && pic->HasClientUntypedData() && iItem >= 0 && iItem < (int)pic->GetCount()
+    ? pic->GetClientData(iItem) : NULL;
 }
 
 static int FindItem(wxItemContainer *pic, int iStart, const char *str, bool bExact)
@@ -127,6 +130,7 @@ wxWindow *EdReplaceControl(wxWindow *pwndOld, wxWindow *pwndNew)
   pwndNew->SetName(pwndOld->GetName());
   if (wxSizer *psz = pwndOld->GetContainingSizer()) psz->Replace(pwndOld, pwndNew);
   else pwndNew->SetSize(pwndOld->GetRect());
+  pwndNew->Show(pwndOld->IsShown());
   pwndOld->Destroy();
   return pwndNew;
 }

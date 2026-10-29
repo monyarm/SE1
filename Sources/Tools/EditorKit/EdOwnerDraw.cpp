@@ -6,13 +6,21 @@
 bool CEdOwnerDrawButton::Attach(wxWindow *pwndDialog, const char *strName)
 {
   if (IsAttached()) return true;
-  if (pwndDialog->FindWindow(wxString(strName) + "_container") == NULL) return false;
+  wxWindow *pwndContainer = pwndDialog->FindWindow(wxString(strName) + "_container");
+  if (pwndContainer == NULL) return false;
   if (!CreateButton(pwndDialog, EdCommandId(strName), wxDefaultSize, strName)) return false;
   // the number at the end of the name, from 1
   const char *pch = strName + strlen(strName);
   while (pch > strName && isdigit((unsigned char)pch[-1])) pch--;
   if (*pch != 0) eodb_iIndex = atoi(pch) - 1;
-  return wxXmlResource::Get()->AttachUnknownControl(strName, this, pwndDialog);
+  // a hidden placeholder is a hidden button (shown and hidden as the old one was)
+  const bool bShown = pwndContainer->IsShown();
+  if (!wxXmlResource::Get()->AttachUnknownControl(strName, this, pwndDialog)) return false;
+  if (!bShown) {
+    Hide();
+    pwndContainer->Show();
+  }
+  return true;
 }
 
 bool CEdOwnerDrawButton::CreateButton(wxWindow *pwndParent, wxWindowID id, const wxSize &size, const char *strName)

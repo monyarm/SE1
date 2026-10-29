@@ -29,6 +29,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <EditorKit/EdDragDrop.h>
 #include <EditorKit/EdEngineInput.h>
 #include <EditorKit/EdHelp.h>
+#include <EditorKit/EdRecentFiles.h>
 #include <Engine/GameShell.h>
 #include <Engine/Base/ChangeableRT.h>
 #include <Engine/Base/UpdateableRT.h>

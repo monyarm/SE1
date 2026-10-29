@@ -1474,6 +1474,7 @@ if(SE1_PART_EDITORS)
     Tools/EditorKit/EdDragDrop.cpp
     Tools/EditorKit/EdEngineInput.cpp
     Tools/EditorKit/EdHelp.cpp
+    Tools/EditorKit/EdRecentFiles.cpp
     Tools/EditorKit/EdCtrl.cpp
     Tools/EditorKit/Ed3DImport.cpp
     Tools/EditorKit/EdContent.cpp

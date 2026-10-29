@@ -125,6 +125,10 @@ public:
 	BOOL PreTranslateMessage(MSG* pMsg);
 protected:
   wxMenuBar *m_pmbNone, *m_pmbDocument;
+public:
+  // the recent worlds (the File menus' list)
+  CEdRecentFiles m_rfRecent;
+protected:
   void UpdateMenuAndShortcuts(void);
   void OnRoute(wxEvent &ev);
   void OnCloseEvent(wxCloseEvent &ev);

@@ -861,7 +861,7 @@ BOOL CPropertyComboBar::OnIdle(LONG lCount)
   m_PropertyComboBox.OnIdle( lCount);
   
   // if we are curently changing color
-  if( m_EditColorCtrl.IsWindowVisible())
+  if( pDoc != NULL && m_EditColorCtrl.IsWindowVisible())
   {
     COLOR colCurrentColor = m_EditColorCtrl.GetColor();
     if( colCurrentColor != m_colLastColor)

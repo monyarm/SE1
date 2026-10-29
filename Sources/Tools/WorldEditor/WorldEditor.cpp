@@ -693,6 +693,7 @@ BOOL CWorldEditorApp::OpenDocument( const CTFileName &fnWorld)
   }
   // the views start at the world's focus
   CChildFrame *pChild = ShowDocument( pDoc);
+  if( m_pMainWnd != NULL) m_pMainWnd->m_rfRecent.AddRecentFile( fnWorld);
   pChild->m_mvViewer.mv_plViewer = pDoc->m_woWorld.wo_plFocus;
   pChild->m_mvViewer.mv_fTargetDistance = pDoc->m_woWorld.wo_fTargetDistance;
   return TRUE;

@@ -311,6 +311,9 @@ CMainFrame::CMainFrame()
 
   m_pmbNone = wxXmlResource::Get()->LoadMenuBar( "IDR_MAINFRAME");
   m_pmbDocument = wxXmlResource::Get()->LoadMenuBar( "IDR_WEDTYPE");
+  // the recent worlds in both File menus
+  m_rfRecent.AttachMenuBar( m_pmbNone);
+  m_rfRecent.AttachMenuBar( m_pmbDocument);
   UpdateMenuAndShortcuts();
 
   // the saved layout of the bars
@@ -369,6 +372,12 @@ CMainFrame::CMainFrame()
 
 void CMainFrame::OnRoute( wxEvent &ev)
 {
+  // a recent world: opened (and out of the list when it isn't there any more)
+  if( ev.GetEventType() == wxEVT_MENU && CEdRecentFiles::IsRecentFile( ev.GetId())) {
+    const CTFileName fnm = m_rfRecent.GetRecentFile( ev.GetId());
+    if( fnm != "" && !theApp.OpenDocument( fnm)) m_rfRecent.RemoveRecentFile( fnm);
+    return;
+  }
   CChildFrame *pChild = GetActiveFrame();
   CWorldEditorView *pView = pChild != NULL ? pChild->GetActiveView() : NULL;
   CWorldEditorDoc *pDoc = pChild != NULL ? pChild->m_pDoc : NULL;
@@ -1248,7 +1257,10 @@ void CMainFrame::OnFileSaveAs()
     pDoc->GetPathName().FileDir(), pDoc->GetPathName(), NULL, FALSE);
   if( fnm == "") return;
   if( fnm.FileExt() == "") fnm += ".wld";
-  if( pDoc->OnSaveDocument( fnm)) pDoc->SetPathName( fnm);
+  if( pDoc->OnSaveDocument( fnm)) {
+    pDoc->SetPathName( fnm);
+    m_rfRecent.AddRecentFile( fnm);
+  }
   UpdatePageTitles();
 }
 
