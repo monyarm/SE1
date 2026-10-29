@@ -33,8 +33,25 @@ SLONG EdSdlKey(const wxKeyEvent &ev)
   return 0;
 }
 
-CEdEngineInput::CEdEngineInput(wxWindow *pwnd, CViewPort *pvp) : eei_pwnd(pwnd)
+// the editor's events, from inside the game's message loop
+static void EdPumpEvents(void)
 {
+  if (wxTheApp != NULL) wxTheApp->Yield(true);
+}
+
+CEdEngineInput::CEdEngineInput(wxWindow *pwnd, CViewPort *pvp, BOOL bGameMessages)
+  : eei_pwnd(pwnd), eei_bGameMessages(bGameMessages)
+{
+  // the keys are the engine's, not shortcuts
+  eei_pwndFrame = wxGetTopLevelParent(pwnd);
+  if (pwnd->GetAcceleratorTable() != NULL) eei_atWindow = *pwnd->GetAcceleratorTable();
+  if (eei_pwndFrame != NULL && eei_pwndFrame->GetAcceleratorTable() != NULL) eei_atFrame = *eei_pwndFrame->GetAcceleratorTable();
+  pwnd->SetAcceleratorTable(wxNullAcceleratorTable);
+  if (eei_pwndFrame != NULL) eei_pwndFrame->SetAcceleratorTable(wxNullAcceleratorTable);
+  if (bGameMessages) {
+    pwnd->Bind(wxEVT_CHAR, &CEdEngineInput::OnChar, this);
+    _pInput->SetHostEventPump(EdPumpEvents);
+  }
   eei_ptCentre = wxPoint(pwnd->GetClientSize().x/2, pwnd->GetClientSize().y/2);
   pwnd->Bind(wxEVT_KEY_DOWN, &CEdEngineInput::OnKey, this);
   pwnd->Bind(wxEVT_KEY_UP, &CEdEngineInput::OnKey, this);
@@ -60,6 +77,10 @@ CEdEngineInput::~CEdEngineInput(void)
 {
   _pInput->DisableInput();
   _pInput->SetHostInput(FALSE);
+  if (eei_bGameMessages) {
+    _pInput->SetHostEventPump(NULL);
+    eei_pwnd->Unbind(wxEVT_CHAR, &CEdEngineInput::OnChar, this);
+  }
   eei_pwnd->Unbind(wxEVT_KEY_DOWN, &CEdEngineInput::OnKey, this);
   eei_pwnd->Unbind(wxEVT_KEY_UP, &CEdEngineInput::OnKey, this);
   eei_pwnd->Unbind(wxEVT_MOTION, &CEdEngineInput::OnMouse, this);
@@ -73,13 +94,17 @@ CEdEngineInput::~CEdEngineInput(void)
   eei_pwnd->Unbind(wxEVT_KILL_FOCUS, &CEdEngineInput::OnLost, this);
   eei_pwnd->Unbind(wxEVT_MOUSE_CAPTURE_LOST, &CEdEngineInput::OnLost, this);
   if (eei_pwnd->HasCapture()) eei_pwnd->ReleaseMouse();
+  eei_pwnd->SetAcceleratorTable(eei_atWindow);
+  if (eei_pwndFrame != NULL) eei_pwndFrame->SetAcceleratorTable(eei_atFrame);
   eei_pwnd->SetCursor(wxNullCursor);
 }
 
 void CEdEngineInput::OnKey(wxKeyEvent &ev)
 {
   const SLONG slKey = EdSdlKey(ev);
-  if (slKey != 0) _pInput->HostKey(slKey, ev.GetEventType() == wxEVT_KEY_DOWN);
+  const BOOL bDown = ev.GetEventType() == wxEVT_KEY_DOWN;
+  if (slKey != 0) _pInput->HostKey(slKey, bDown);
+  if (slKey != 0 && eei_bGameMessages) _pInput->HostKeyMessage(slKey, bDown, ev.AltDown());
   // the owner's handlers still see the key (Esc ends fly mode)
   ev.Skip();
 }
@@ -107,8 +132,17 @@ void CEdEngineInput::OnMouse(wxMouseEvent &ev)
   // for the wheel)
 }
 
+void CEdEngineInput::OnChar(wxKeyEvent &ev)
+{
+  const wxChar ch = ev.GetUnicodeKey();
+  if (ch != WXK_NONE && ch >= ' ') _pInput->HostCharMessage((UWORD)ch);
+  ev.Skip();
+}
+
 void CEdEngineInput::OnLost(wxEvent &ev)
 {
+  // the game stops as if Esc was pressed
+  if (!eei_bLost && eei_bGameMessages) _pInput->HostKeyMessage(SDLK_ESCAPE, TRUE, FALSE);
   eei_bLost = TRUE;
   ev.Skip();
 }

@@ -109,6 +109,13 @@ public:
   void HostMouseButton(INDEX iButton, BOOL bDown);
   void HostMouseMotion(SLONG slDX, SLONG slDY);
   void HostMouseWheel(INDEX iNotches);
+  // what the game's message loop (PeekMessage) reads, as SDL's events would be: a
+  // key going down or up (an SDL keycode) and a typed character
+  void HostKeyMessage(SLONG slSDLKey, BOOL bDown, BOOL bAlt);
+  void HostCharMessage(UWORD uwChar);
+  // a function that message loop calls first, so the host handles its own events
+  // (and posts the game's) while the game runs; NULL for none
+  void SetHostEventPump(void (*pfnPump)(void));
   // enable/disable joystick polling (it can be slow to poll if user doesn't realy use the joystick)
   void SetJoyPolling(BOOL bPoll);
   // Test input activity

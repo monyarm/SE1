@@ -14,6 +14,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #include <stdlib.h>
+#include <deque>
 
 #include <Engine/Base/Types.h>
 #include <Engine/Base/Assert.h>
@@ -30,6 +31,19 @@ SDL_EventType WM_PAINT;
 // This keeps the input subsystem in sync with everything else, by
 //  making sure all SDL events tunnel through one function.
 extern int SE_SDL_InputEventPoll(SDL_Event *event);
+// a host running the game handles its own events first (CInput::SetHostEventPump)
+extern void SE_SDL_HostEventPump(void);
+
+// the messages a host posted for the game (CInput::HostKeyMessage), read first
+static std::deque<MSG> _amsgHost;
+void SE_SDL_HostPostMessage(const MSG &msg)
+{
+  _amsgHost.push_back(msg);
+}
+void SE_SDL_HostClearMessages(void)
+{
+  _amsgHost.clear();
+}
 
 
 // !!! FIXME: maybe not try to emulate win32 here?
@@ -41,6 +55,12 @@ BOOL PeekMessage(MSG *msg, void *hwnd, UINT wMsgFilterMin,
     ASSERT(wMsgFilterMin == 0);
     ASSERT(wMsgFilterMax == 0);
 
+    SE_SDL_HostEventPump();
+    if (!_amsgHost.empty()) {
+      *msg = _amsgHost.front();
+      _amsgHost.pop_front();
+      return TRUE;
+    }
     SDL_Event sdlevent;
     while (SE_SDL_InputEventPoll(&sdlevent))
     {

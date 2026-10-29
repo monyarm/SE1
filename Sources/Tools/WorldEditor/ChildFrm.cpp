@@ -510,7 +510,12 @@ void CChildFrame::TestGame( BOOL bFullScreen)
   // run quick test game
   extern BOOL _bInOnDraw; 
   _bInOnDraw = TRUE;
-  _pGameGUI->QuickTest( fnmWorldToPlay, pdp, pvp);
+  {
+    // the view's (or the full screen frame's) keys and mouse are the game's
+    wxWindow *pwndGame = pfrFullScreen != NULL ? (wxWindow *)pfrFullScreen->GetChildren().GetFirst()->GetData() : (wxWindow *)pPerspectiveView;
+    CEdEngineInput eiGame( pwndGame, pvp, TRUE);
+    _pGameGUI->QuickTest( fnmWorldToPlay, pdp, pvp);
+  }
   _bInOnDraw = FALSE;
 
   // disable sound

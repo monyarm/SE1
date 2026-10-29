@@ -2422,7 +2422,8 @@ void CWorldEditorApp::OnFileNew()
 
 CTString CWorldEditorApp::GetNameForVirtualTreeNode( CVirtualTreeNode *pvtnNode)
 {
-  ASSERT( pvtnNode != NULL);
+  // (a shortcut to a directory the tree no longer has)
+  if( pvtnNode == NULL) return CTString("");
   // start from selected directory
   CVirtualTreeNode *pvtnCurrentDir = pvtnNode;
   // reset curently opened virtual directory name

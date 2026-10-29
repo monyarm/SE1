@@ -335,6 +335,11 @@ CMainFrame::CMainFrame()
       ev.Skip();
       return;
     }
+    // test play: the game has the keys
+    if( _pInput->IsInputEnabled()) {
+      ev.Skip();
+      return;
+    }
     if( !PreTranslateMessage( &msg)) ev.Skip();
   });
   // a double click where no world is open opens one
@@ -414,7 +419,8 @@ void CMainFrame::UpdateMenuAndShortcuts(void)
 {
   wxMenuBar *pmb = GetActiveFrame() != NULL ? m_pmbDocument : m_pmbNone;
   if( pmb != NULL && GetMenuBar() != pmb) SetMenuBar( pmb);
-  EdLoadAccelerators( this, "IDR_MAINFRAME", EAK_COMMANDS);
+  if( GetActiveFrame() != NULL) EdLoadAccelerators( this, { "IDR_MAINFRAME", "IDR_WEDTYPE"}, EAK_COMMANDS);
+  else                          EdLoadAccelerators( this, "IDR_MAINFRAME", EAK_COMMANDS);
 }
 
 BOOL CMainFrame::IsBarShown( wxWindow *pwnd)

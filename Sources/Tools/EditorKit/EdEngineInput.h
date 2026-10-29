@@ -14,13 +14,20 @@ SLONG EdSdlKey(const wxKeyEvent &ev);
 // and the wheel. The engine's input is enabled on pvp.
 class CEdEngineInput {
 public:
-  CEdEngineInput(wxWindow *pwnd, CViewPort *pvp);
+  // bGameMessages: the keys and characters also go to the game's message loop (test
+  // play), which pumps the editor's events while it runs (EdPumpEvents)
+  CEdEngineInput(wxWindow *pwnd, CViewPort *pvp, BOOL bGameMessages = FALSE);
   ~CEdEngineInput(void);
   // the window lost the focus or the capture: the owner should stop
   BOOL IsLost(void) const { return eei_bLost; }
 private:
   wxWindow *eei_pwnd;
   BOOL eei_bLost = FALSE;
+  BOOL eei_bGameMessages = FALSE;
+  // the shortcuts of the window and its frame, off while the engine has the keys
+  wxWindow *eei_pwndFrame;
+  wxAcceleratorTable eei_atWindow, eei_atFrame;
+  void OnChar(wxKeyEvent &ev);
   wxPoint eei_ptCentre;
   void OnKey(wxKeyEvent &ev);
   void OnMouse(wxMouseEvent &ev);

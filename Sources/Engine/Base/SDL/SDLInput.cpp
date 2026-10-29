@@ -649,9 +649,52 @@ BOOL CInput::CheckJoystick(INDEX iJoy)
 }
 
 
+// the game's messages from a host, before SDL's (SDLEvents.cpp)
+extern void SE_SDL_HostPostMessage(const MSG &msg);
+extern void SE_SDL_HostClearMessages(void);
+
 void CInput::SetHostInput(BOOL bOn)
 {
   _bHostInput = bOn;
+  SE_SDL_HostClearMessages();
+}
+
+void CInput::HostKeyMessage(SLONG slSDLKey, BOOL bDown, BOOL bAlt)
+{
+  // as PeekMessage makes them of SDL's key events
+  MSG msg;
+  SDL_zero(msg);
+  msg.message = bDown ? (bAlt ? (UINT)WM_SYSKEYDOWN : (UINT)WM_KEYDOWN) : (UINT)WM_KEYUP;
+  msg.wParam = slSDLKey;
+  if (slSDLKey == SDLK_BACKQUOTE) msg.unicode = '~';
+  SE_SDL_HostPostMessage(msg);
+}
+
+void CInput::HostCharMessage(UWORD uwChar)
+{
+  if (uwChar == 0 || uwChar >= 0x80) return;
+  MSG msg;
+  SDL_zero(msg);
+  msg.message = WM_CHAR;
+  msg.wParam = uwChar;
+  SE_SDL_HostPostMessage(msg);
+}
+
+static void (*_pfnHostEventPump)(void) = NULL;
+
+void CInput::SetHostEventPump(void (*pfnPump)(void))
+{
+  _pfnHostEventPump = pfnPump;
+}
+
+// the game's message loop lets the host pump its events first (not again while it does)
+void SE_SDL_HostEventPump(void)
+{
+  static BOOL bPumping = FALSE;
+  if (_pfnHostEventPump == NULL || bPumping) return;
+  bPumping = TRUE;
+  _pfnHostEventPump();
+  bPumping = FALSE;
 }
 
 void CInput::HostKey(SLONG slSDLKey, BOOL bDown)

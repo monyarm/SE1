@@ -347,6 +347,8 @@ CWorldEditorView::CWorldEditorView(wxWindow *pwndParent, CWorldEditorDoc *pDoc)
     m_pDoc(pDoc)
 {
   pDoc->ed_apwndViews.push_back(this);
+  // the view takes every shortcut, the plain keys too (its commands go up to the frame)
+  EdLoadAccelerators(this, { "IDR_MAINFRAME", "IDR_WEDTYPE"}, EAK_ALL);
   m_pdpDrawPort = NULL;
   m_pvpViewPort = NULL;
   // files and content dropped on the view
