@@ -16,10 +16,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #ifndef SKYFLOAT_H
 #define SKYFLOAT_H 1
 
-// a float in an edit box, three decimals; a lone "-" or an empty box keep the value
-void EdDDX_SkyFloat(CDataExchange* pDX, const char *strId, float &fNumber);
-#define DDX_SkyFloat(pDX, id, var) EdDDX_SkyFloat(pDX, #id, var)
-BOOL FloatFromString(wxWindow* pWnd, float &fNumber);
-void StringFromFloat(wxWindow* pWnd, float fNumber);
+#include <EditorKit/EdSkyFloat.h>
+
+// the Modeler's floats show three decimals
+#define DDX_SkyFloat(pDX, id, var) EdDDX_SkyFloat(pDX, #id, var, "%.3f")
 
 #endif // SKYFLOAT_H

@@ -1457,6 +1457,8 @@ if(SE1_PART_EDITORS)
     Tools/EditorKit/EdKeys.cpp
     Tools/EditorKit/EdOwnerDraw.cpp
     Tools/EditorKit/EdColoredButton.cpp
+    Tools/EditorKit/EdCtrlEditBoolean.cpp
+    Tools/EditorKit/EdSkyFloat.cpp
     Tools/EditorKit/EdCtrl.cpp
     Tools/EditorKit/Ed3DImport.cpp
     Tools/EditorKit/EdContent.cpp
@@ -1520,7 +1522,6 @@ if(SE1_PART_EDITORS)
     Tools/Modeler/PatchPaletteButton.cpp
     Tools/Modeler/ScriptDoc.cpp
     Tools/Modeler/ScriptView.cpp
-    Tools/Modeler/SkyFloat.cpp
     Tools/Modeler/StainsComboBox.cpp
     Tools/Modeler/TextureComboBox.cpp
     ${SE1_EDITORS_RC})
