@@ -3,17 +3,21 @@
 <resource xmlns="http://www.wxwidgets.org/wxxrc" version="2.5.3.0">
   <object class="wxDialog" name="IDD_ABOUTBOX">
     <title>About WorldEditor</title>
-    <size>216,87d</size>
     <style>wxDEFAULT_DIALOG_STYLE</style>
-    <object class="wxStaticBitmap"><pos>108,7d</pos><bitmap stock_id="wxART_INFORMATION"/></object>
-    <object class="wxButton" name="wxID_OK"><label>OK</label><pos>177,7d</pos><size>32,13d</size><default>1</default></object>
-    <object class="wxStaticText"><label>Serious Engine</label><pos>7,9d</pos><size>58,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
-    <object class="wxStaticText"><label>Copyright © 2001 CroTeam Ltd. All rights reserved.</label><pos>7,72d</pos><size>197,8d</size><style>wxST_NO_AUTORESIZE</style></object>
-    <object class="wxStaticText"><label>Serious Editor</label><pos>7,18d</pos><size>60,8d</size><style>wxALIGN_CENTRE_HORIZONTAL|wxST_NO_AUTORESIZE</style></object>
-    <object class="wxStaticText"><label>For licensing Serious Engine email:</label><pos>7,42d</pos><size>115,8d</size><style>wxST_NO_AUTORESIZE</style></object>
-    <object class="wxStaticText"><label>licensing@croteam.com</label><pos>129,42d</pos><size>80,8d</size><style>wxST_NO_AUTORESIZE</style></object>
-    <object class="wxStaticText"><label>Please visit Croteam's WWW site at:</label><pos>7,51d</pos><size>121,8d</size><style>wxST_NO_AUTORESIZE</style></object>
-    <object class="wxStaticText"><label>www.croteam.com</label><pos>129,51d</pos><size>80,8d</size><style>wxST_NO_AUTORESIZE</style></object>
+    <object class="wxBoxSizer">
+      <orient>wxVERTICAL</orient>
+      <object class="sizeritem"><flag>wxALL</flag><border>10</border>
+        <object class="wxStaticText"><label>WorldEditor</label></object>
+      </object>
+      <object class="sizeritem"><flag>wxLEFT|wxRIGHT</flag><border>10</border>
+        <object class="wxStaticText"><label>An editor of SE1, built on Serious Engine 1.10.
+Copyright (c) 2000-2012 Croteam Ltd., released under the GNU GPL v2;
+this port and its changes are under the same licence.</label></object>
+      </object>
+      <object class="sizeritem"><flag>wxALL|wxALIGN_RIGHT</flag><border>10</border>
+        <object class="wxButton" name="wxID_OK"><label>OK</label><default>1</default></object>
+      </object>
+    </object>
   </object>
 
   <object class="wxDialog" name="IDD_CREATE_VIRTUAL_DIRECTORY">

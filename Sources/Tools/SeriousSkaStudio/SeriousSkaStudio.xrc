@@ -3,12 +3,21 @@
 <resource xmlns="http://www.wxwidgets.org/wxxrc" version="2.5.3.0">
   <object class="wxDialog" name="IDD_ABOUTBOX">
     <title>About SeriousSkaStudio</title>
-    <size>235,55d</size>
     <style>wxDEFAULT_DIALOG_STYLE</style>
-    <object class="wxStaticBitmap"><pos>11,17d</pos><bitmap stock_id="wxART_INFORMATION"/></object>
-    <object class="wxStaticText"><label>SeriousSkaStudio Version 1.0</label><pos>40,10d</pos><size>119,8d</size><style>wxST_NO_AUTORESIZE</style></object>
-    <object class="wxStaticText"><label>Copyright (C) 2001</label><pos>40,25d</pos><size>119,8d</size><style>wxST_NO_AUTORESIZE</style></object>
-    <object class="wxButton" name="wxID_OK"><label>OK</label><pos>178,7d</pos><size>50,14d</size><default>1</default></object>
+    <object class="wxBoxSizer">
+      <orient>wxVERTICAL</orient>
+      <object class="sizeritem"><flag>wxALL</flag><border>10</border>
+        <object class="wxStaticText"><label>SeriousSkaStudio</label></object>
+      </object>
+      <object class="sizeritem"><flag>wxLEFT|wxRIGHT</flag><border>10</border>
+        <object class="wxStaticText"><label>An editor of SE1, built on Serious Engine 1.10.
+Copyright (c) 2000-2012 Croteam Ltd., released under the GNU GPL v2;
+this port and its changes are under the same licence.</label></object>
+      </object>
+      <object class="sizeritem"><flag>wxALL|wxALIGN_RIGHT</flag><border>10</border>
+        <object class="wxButton" name="wxID_OK"><label>OK</label><default>1</default></object>
+      </object>
+    </object>
   </object>
 
   <object class="wxPanel" name="IDD_TREEBAR">
