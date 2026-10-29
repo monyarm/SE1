@@ -743,8 +743,8 @@
       <object class="wxMenuItem" name="ID_VIEW_ALL_SURFACES"><label>Toggle all surfaces</label><accel>A</accel><help>Toggle visibility of all surfaces</help></object>
       <object class="separator"/>
       <object class="wxMenu"><label>Zoom</label>
-        <object class="wxMenuItem" name="ID_MAGNIFY_MORE"><label>Zoom in</label><accel>Ctrl, KP_ADD</accel><help>Magnify more, zoom in</help></object>
-        <object class="wxMenuItem" name="ID_MAGNIFY_LESS"><label>Zoom out</label><accel>Ctrl, KP_SUBTRACT</accel><help>Magnify less, zoom out</help></object>
+        <object class="wxMenuItem" name="ID_MAGNIFY_MORE"><label>Zoom in  (Ctrl, KP_ADD)</label><help>Magnify more, zoom in</help></object>
+        <object class="wxMenuItem" name="ID_MAGNIFY_LESS"><label>Zoom out  (Ctrl, KP_SUBTRACT)</label><help>Magnify less, zoom out</help></object>
       </object>
       <object class="wxMenu"><label>Window</label>
         <object class="wxMenuItem" name="ID_WINDOW_TOGGLEMAX"><label>Restore</label><help>Toggles maximization of current window</help></object>

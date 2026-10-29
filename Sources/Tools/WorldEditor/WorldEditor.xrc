@@ -263,10 +263,9 @@
     <object class="wxCheckBox" name="IDC_APPLY_CLIP_FOR_ISOMETRIC"><label>Use far clip plane in isometric projections</label><pos>20,222d</pos><size>140,8d</size><style>wxALIGN_RIGHT</style></object>
   </object>
 
-  <object class="wxDialog" name="IDD_PG_GLOBAL">
+  <object class="wxPanel" name="IDD_PG_GLOBAL">
     <title>Global</title>
     <size>208,82d</size>
-    <style>wxDEFAULT_DIALOG_STYLE</style>
     <object class="wxStaticText"><label>Selected polygons:</label><pos>89,8d</pos><size>62,8d</size><style>wxST_NO_AUTORESIZE</style></object>
     <object class="wxStaticText" name="IDC_SELECTED_POLYGONS"><label>1000</label><pos>154,8d</pos><size>25,8d</size><style>wxST_NO_AUTORESIZE</style></object>
     <object class="wxStaticText"><label>Selected sectors:</label><pos>89,20d</pos><size>62,8d</size><style>wxST_NO_AUTORESIZE</style></object>
@@ -381,10 +380,9 @@
     <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>287,291d</pos><size>50,14d</size></object>
   </object>
 
-  <object class="wxDialog" name="IDD_PG_RENDERING_STATISTICS">
+  <object class="wxPanel" name="IDD_PG_RENDERING_STATISTICS">
     <title>Stats</title>
     <size>186,82d</size>
-    <style>wxDEFAULT_DIALOG_STYLE</style>
     <object class="wxTextCtrl" name="IDC_RENDERING_STATISTICS"><pos>7,7d</pos><size>172,68d</size><style>wxTE_MULTILINE|wxTE_READONLY|wxTE_PROCESS_ENTER</style></object>
   </object>
 
@@ -557,10 +555,9 @@
     <object class="wxButton" name="ID_CLOSE"><label>Close</label><pos>343,146d</pos><size>50,14d</size></object>
   </object>
 
-  <object class="wxDialog" name="IDD_PG_TEXTURE">
+  <object class="wxPanel" name="IDD_PG_TEXTURE">
     <title>Texture</title>
     <size>208,82d</size>
-    <style>wxDEFAULT_DIALOG_STYLE</style>
     <object class="wxButton" name="IDC_BROWSE_TEXTURE"><label>...</label><pos>2,1d</pos><size>16,12d</size></object>
     <object class="wxButton" name="IDC_REMOVE_TEXTURE"><label>&amp;None</label><pos>22,1d</pos><size>27,12d</size></object>
     <object class="wxRadioButton" name="IDC_RADIO_TEXTURE"><label>Texture &amp;1</label><pos>64,2d</pos><size>43,8d</size><style>wxRB_GROUP</style></object>
@@ -803,10 +800,9 @@
     <object class="wxButton" name="wxID_CANCEL"><label>Cancel</label><pos>64,43d</pos><size>50,14d</size></object>
   </object>
 
-  <object class="wxDialog" name="IDD_PG_TERRAIN">
+  <object class="wxPanel" name="IDD_PG_TERRAIN">
     <title>Terrain</title>
     <size>208,82d</size>
-    <style>wxDEFAULT_DIALOG_STYLE</style>
 
   </object>
 
@@ -1134,7 +1130,7 @@
       <object class="separator"/>
       <object class="wxMenuItem" name="ID_CREATE_AND_ADD_TEXTURE"><label>Create and add texture</label><help>Create and add texture</help></object>
       <object class="wxMenuItem" name="ID_RECREATE_TEXTURE"><label>Recreate texture</label><help>Recreate texture</help></object>
-      <object class="wxMenuItem"><label>Set as current texture</label><accel>(LMB x 2)</accel></object>
+      <object class="wxMenuItem"><label>Set as current texture  ((LMB x 2))</label></object>
       <object class="wxMenuItem" name="ID_EXPORT_TEXTURE"><label>Export texture</label><help>Export texture</help></object>
       <object class="wxMenuItem"><label>Select by texture(s) in sectors</label></object>
       <object class="wxMenuItem"><label>Select by texture(s) in world</label></object>
@@ -1183,7 +1179,7 @@
         <object class="wxMenuItem" name="ID_POPUP_SPHERE"><label>Sphere</label><help>Create sphere primitive</help></object>
         <object class="wxMenuItem" name="ID_POPUP_TERRAIN"><label>Terrain</label><help>Create terrain primitive</help></object>
       </object>
-      <object class="wxMenuItem" name="ID_SET_AS_CSG_TARGET"><label>Select brush</label><accel>Ctrl+Alt+LMB</accel><help>Select active brush (Ctrl+LMB)</help></object>
+      <object class="wxMenuItem" name="ID_SET_AS_CSG_TARGET"><label>Select brush  (Ctrl+Alt+LMB)</label><help>Select active brush (Ctrl+LMB)</help></object>
       <object class="wxMenu"><label>Select</label>
         <object class="wxMenuItem" name="ID_SELECT_ALL_ENTITIES_IN_WORLD"><label>All entities</label><help>Select all entities in world</help></object>
         <object class="wxMenuItem"><label>All sectors in entity</label><accel>Ctrl+Alt+A</accel></object>
@@ -1191,8 +1187,8 @@
         <object class="separator"/>
         <object class="wxMenuItem" name="ID_DESELECT_HIDDEN"><label>Deselect hidden</label><help>Deselect hidden entities</help></object>
         <object class="wxMenuItem" name="ID_SELECT_HIDDEN"><label>Select hidden</label><help>Select hidden entities</help></object>
-        <object class="wxMenuItem"><label>Using target tree</label><accel>Shift+RMB, L</accel></object>
-        <object class="wxMenuItem" name="ID_SELECT_BY_CLASS"><label>Using dialog</label><accel>Ctrl+Shift+A,N</accel><help>Select entities by description (Ctrl+Shift+A, Ctrl+Shift+I, N)</help></object>
+        <object class="wxMenuItem"><label>Using target tree  (Shift+RMB, L)</label></object>
+        <object class="wxMenuItem" name="ID_SELECT_BY_CLASS"><label>Using dialog  (Ctrl+Shift+A,N)</label><help>Select entities by description (Ctrl+Shift+A, Ctrl+Shift+I, N)</help></object>
         <object class="wxMenuItem" name="ID_SELECT_CLONES_ON_CONTEXT"><label>Clones</label><accel>Ctrl+E</accel><help>Select clones (Ctrl+E)</help></object>
         <object class="wxMenuItem"><label>All of the same class</label><accel>Ctrl+Shift+E</accel></object>
         <object class="wxMenuItem" name="ID_SELECT_TARGET"><label>Target entity</label><accel>\</accel><help>Select current entity's target (\)</help></object>
@@ -1275,13 +1271,13 @@
         <object class="wxMenuItem" name="ID_POPUP_SPHERE"><label>Sphere</label><help>Create sphere primitive</help></object>
         <object class="wxMenuItem" name="ID_POPUP_TERRAIN"><label>Terrain</label><help>Create terrain primitive</help></object>
       </object>
-      <object class="wxMenuItem" name="ID_SET_AS_CSG_TARGET"><label>Select brush</label><accel>Ctrl+Alt+LMB</accel><help>Select active brush (Ctrl+LMB)</help></object>
+      <object class="wxMenuItem" name="ID_SET_AS_CSG_TARGET"><label>Select brush  (Ctrl+Alt+LMB)</label><help>Select active brush (Ctrl+LMB)</help></object>
       <object class="wxMenu"><label>Select</label>
         <object class="wxMenuItem" name="ID_SELECT_LIGHTS"><label>Lights with influence</label><help>Select light entities that affect this polygon</help></object>
         <object class="wxMenuItem"><label>Polygons with bad triangulation</label></object>
-        <object class="wxMenuItem"><label>By texture adjacent</label><accel>Ctrl+RMBx2</accel></object>
-        <object class="wxMenuItem"><label>By color in sector</label><accel>Ctrl+Shift+RMBx2</accel></object>
-        <object class="wxMenuItem"><label>By texture in sector</label><accel>Ctrl+Shift+LMBx2</accel></object>
+        <object class="wxMenuItem"><label>By texture adjacent  (Ctrl+RMBx2)</label></object>
+        <object class="wxMenuItem"><label>By color in sector  (Ctrl+Shift+RMBx2)</label></object>
+        <object class="wxMenuItem"><label>By texture in sector  (Ctrl+Shift+LMBx2)</label></object>
         <object class="wxMenuItem"><label>Select sectors from other side</label></object>
         <object class="wxMenuItem" name="ID_SELECT_ALL_VERTICES"><label>Seelct all vertices</label><accel>Ctrl+A</accel><help>Select all vertices in polygon under mouse (Ctrl+A)</help></object>
       </object>
@@ -1293,7 +1289,7 @@
       <object class="separator"/>
       <object class="wxMenu"><label>Copy</label>
         <object class="wxMenuItem" name="wxID_COPY"><label>Polygon properties</label><accel>Ctrl+C</accel><help>Copy selected sectors without entities</help></object>
-        <object class="wxMenuItem" name="ID_COPY_TEXTURE"><label>Texture</label><accel>,</accel><help>Click on texture and make it active</help></object>
+        <object class="wxMenuItem" name="ID_COPY_TEXTURE"><label>Texture  (,)</label><help>Click on texture and make it active</help></object>
         <object class="wxMenuItem" name="ID_MENU_COPY_MAPPING"><label>Mapping</label><accel>M</accel><help>Copy mapping parameters and put them on Clipboard (M)</help></object>
       </object>
       <object class="wxMenu"><label>Paste</label>
@@ -1305,9 +1301,9 @@
       </object>
       <object class="wxMenu"><label>Filter selection</label>
         <object class="wxMenuItem" name="ID_FILTER_SELECTION"><label>Filter selection</label><accel>F</accel><help>Filter selection (F)</help></object>
-        <object class="wxMenuItem"><label>Remain selected by orientation</label><accel>Alt+Shift+LMB</accel></object>
-        <object class="wxMenuItem"><label>Remain selected by orientation one side</label><accel>Alt+Ctrl+Shift+LMB</accel></object>
-        <object class="wxMenuItem"><label>Deselect by orientation</label><accel>Alt+Shift+RMB</accel></object>
+        <object class="wxMenuItem"><label>Remain selected by orientation  (Alt+Shift+LMB)</label></object>
+        <object class="wxMenuItem"><label>Remain selected by orientation one side  (Alt+Ctrl+Shift+LMB)</label></object>
+        <object class="wxMenuItem"><label>Deselect by orientation  (Alt+Shift+RMB)</label></object>
       </object>
       <object class="wxMenu"><label>Mapping</label>
         <object class="wxMenuItem" name="ID_RESET_MAPPING_ROTATION"><label>Reset rotation</label><help>Reset mapping rotation</help></object>
@@ -1351,7 +1347,7 @@
         <object class="wxMenuItem" name="ID_POPUP_SPHERE"><label>Sphere</label><help>Create sphere primitive</help></object>
         <object class="wxMenuItem" name="ID_POPUP_TERRAIN"><label>Terrain</label><help>Create terrain primitive</help></object>
       </object>
-      <object class="wxMenuItem" name="ID_SET_AS_CSG_TARGET"><label>Select active brush</label><accel>Ctrl+Alt+LMB</accel><help>Select active brush (Ctrl+LMB)</help></object>
+      <object class="wxMenuItem" name="ID_SET_AS_CSG_TARGET"><label>Select active brush  (Ctrl+Alt+LMB)</label><help>Select active brush (Ctrl+LMB)</help></object>
       <object class="wxMenu"><label>Select</label>
         <object class="wxMenuItem" name="ID_SELECT_VISIBLE_SECTORS"><label>Visible sectors</label><help>Select visible sectors</help></object>
         <object class="wxMenuItem" name="ID_SELECT_SECTORS_WITH_SAME_NAME"><label>Sectors with same name</label><help>Select all sectors with same name</help></object>
@@ -1372,7 +1368,7 @@
       <object class="wxMenuItem" name="ID_PASTE_SECTORS"><label>Paste sectors</label><help>Paste sectors from clipboard</help></object>
       <object class="wxMenuItem" name="ID_DELETE_SECTORS"><label>Delete sectors</label><help>Delete selected sectors</help></object>
       <object class="separator"/>
-      <object class="wxMenuItem" name="ID_COPY_SECTOR_AMBIENT"><label>Copy ambient color</label><accel>,</accel><help>Copy ambient from right-clicked sector</help></object>
+      <object class="wxMenuItem" name="ID_COPY_SECTOR_AMBIENT"><label>Copy ambient color  (,)</label><help>Copy ambient from right-clicked sector</help></object>
       <object class="wxMenuItem" name="ID_PASTE_SECTOR_AMBIENT"><label>Paste ambient color</label><accel>k</accel><help>Paste ambient to right-clicked sector</help></object>
       <object class="separator"/>
       <object class="wxMenuItem" name="ID_CSG_JOIN_SECTORS"><label>Join sectors</label><help>Join selected sectors</help></object>
@@ -1387,11 +1383,11 @@
   <object class="wxMenuBar" name="IDR_CSG_PRIMITIVE_POPUP">
     <object class="wxMenu"><label>Main</label>
       <object class="wxMenuItem" name="ID_CSG_CANCEL"><label>Cancel CSG</label><help>Cancel current CSG operation</help></object>
-      <object class="wxMenuItem" name="ID_SET_AS_CSG_TARGET"><label>Select brush</label><accel>Ctrl+Alt+LMB</accel><help>Select active brush (Ctrl+LMB)</help></object>
+      <object class="wxMenuItem" name="ID_SET_AS_CSG_TARGET"><label>Select brush  (Ctrl+Alt+LMB)</label><help>Select active brush (Ctrl+LMB)</help></object>
       <object class="wxMenuItem" name="ID_CSG_SELECT_SECTOR"><label>Select sector</label><help>Select sector</help></object>
       <object class="separator"/>
-      <object class="wxMenuItem" name="ID_INSERT_VERTEX"><label>Insert vertex</label><accel>Shift+LMB</accel><help>Insert vertex (Shift+LMB)</help></object>
-      <object class="wxMenuItem" name="ID_DELETE_VERTEX"><label>Delete vertex</label><accel>Shift+RMB</accel><help>Delete vertex (Shift+RMB)</help></object>
+      <object class="wxMenuItem" name="ID_INSERT_VERTEX"><label>Insert vertex  (Shift+LMB)</label><help>Insert vertex (Shift+LMB)</help></object>
+      <object class="wxMenuItem" name="ID_DELETE_VERTEX"><label>Delete vertex  (Shift+RMB)</label><help>Delete vertex (Shift+RMB)</help></object>
       <object class="separator"/>
       <object class="wxMenuItem" name="ID_CSG_ADD"><label>Add primitive</label><help>Add second layer to world, hold down Shift for reverse priorities</help></object>
       <object class="wxMenuItem" name="ID_CSG_REMOVE"><label>Remove primitive</label><help>Remove second layer from world</help></object>
@@ -1406,7 +1402,7 @@
   <object class="wxMenuBar" name="IDR_CSG_TEMPLATE_POPUP">
     <object class="wxMenu"><label>Main</label>
       <object class="wxMenuItem" name="ID_CSG_CANCEL"><label>Cancel CSG</label><help>Cancel current CSG operation</help></object>
-      <object class="wxMenuItem" name="ID_SET_AS_CSG_TARGET"><label>Select brush</label><accel>Ctrl+Alt+LMB</accel><help>Select active brush (Ctrl+LMB)</help></object>
+      <object class="wxMenuItem" name="ID_SET_AS_CSG_TARGET"><label>Select brush  (Ctrl+Alt+LMB)</label><help>Select active brush (Ctrl+LMB)</help></object>
       <object class="wxMenuItem" name="ID_CSG_SELECT_SECTOR"><label>Select sector</label><help>Select sector</help></object>
       <object class="wxMenuItem"><label>Mirror and stretch second layer</label><accel>Shift+/</accel></object>
       <object class="separator"/>
@@ -1459,10 +1455,10 @@
         <object class="wxMenuItem" name="ID_POPUP_SPHERE"><label>Sphere</label><help>Create sphere primitive</help></object>
         <object class="wxMenuItem" name="ID_POPUP_TERRAIN"><label>Terrain</label><help>Create terrain primitive</help></object>
       </object>
-      <object class="wxMenuItem" name="ID_SET_AS_CSG_TARGET"><label>Select brush</label><accel>Ctrl+Alt+LMB</accel><help>Select active brush (Ctrl+LMB)</help></object>
+      <object class="wxMenuItem" name="ID_SET_AS_CSG_TARGET"><label>Select brush  (Ctrl+Alt+LMB)</label><help>Select active brush (Ctrl+LMB)</help></object>
       <object class="wxMenuItem" name="ID_REOPTIMIZE_BRUSHES"><label>Reoptimize brush</label><help>Reoptimize brushes</help></object>
       <object class="wxMenuItem" name="ID_SELECT_ALL_VERTICES"><label>Select all vertices</label><accel>Ctrl+A</accel><help>Select all vertices in polygon under mouse (Ctrl+A)</help></object>
-      <object class="wxMenuItem" name="ID_CREATE_POLYGON"><label>Create polygon</label><accel>Shift+RMB</accel><help>Create polygon</help></object>
+      <object class="wxMenuItem" name="ID_CREATE_POLYGON"><label>Create polygon  (Shift+RMB)</label><help>Create polygon</help></object>
       <object class="wxMenuItem" name="ID_DISCARD_SHADOWS"><label>Discard shadows</label><help>Discard shadows</help></object>
       <object class="wxMenuItem" name="ID_POPUP_VTX_NUMERIC"><label>Numeric</label><accel>N</accel><help>Set vertex coordinates numerically</help></object>
       <object class="wxMenuItem" name="ID_POPUP_VTX_ALLIGN"><label>Align</label><accel>Alt+A</accel><help>Align to last vertex</help></object>
@@ -1496,12 +1492,12 @@
 
   <object class="wxMenuBar" name="IDR_LINK_TREE_POPUP">
     <object class="wxMenu"><label>Main</label>
-      <object class="wxMenuItem" name="ID_LT_CONTRACT_ALL"><label>Contract all</label><accel>Ctrl+Shift+LMB</accel><help>Contract all nodes (Ctrl+Shift+LMB)</help></object>
-      <object class="wxMenuItem" name="ID_LT_EXPAND_ALL"><label>Expand all</label><accel>Ctrl+Shift+RMB</accel><help>Expand all nodes (Ctrl+Shift+RMB)</help></object>
-      <object class="wxMenuItem" name="ID_LT_CONTRACT_BRANCH"><label>Contract branch</label><accel>Ctrl+LMB</accel><help>Contract branch (Ctrl+LMB)</help></object>
-      <object class="wxMenuItem" name="ID_LT_EXPAND_BRANCH"><label>Expand branch</label><accel>Ctrl+RMB</accel><help>Expand branch (Ctrl+RMB)</help></object>
-      <object class="wxMenuItem" name="ID_LT_LEAVE_BRANCH"><label>Leave branch</label><accel>Shift+LMB</accel><help>Leave branch (Shift+LMB)</help></object>
-      <object class="wxMenuItem" name="ID_LT_LAST_LEVEL"><label>Last level</label><accel>Shift+RMB</accel><help>Last level (Shift+RMB)</help></object>
+      <object class="wxMenuItem" name="ID_LT_CONTRACT_ALL"><label>Contract all  (Ctrl+Shift+LMB)</label><help>Contract all nodes (Ctrl+Shift+LMB)</help></object>
+      <object class="wxMenuItem" name="ID_LT_EXPAND_ALL"><label>Expand all  (Ctrl+Shift+RMB)</label><help>Expand all nodes (Ctrl+Shift+RMB)</help></object>
+      <object class="wxMenuItem" name="ID_LT_CONTRACT_BRANCH"><label>Contract branch  (Ctrl+LMB)</label><help>Contract branch (Ctrl+LMB)</help></object>
+      <object class="wxMenuItem" name="ID_LT_EXPAND_BRANCH"><label>Expand branch  (Ctrl+RMB)</label><help>Expand branch (Ctrl+RMB)</help></object>
+      <object class="wxMenuItem" name="ID_LT_LEAVE_BRANCH"><label>Leave branch  (Shift+LMB)</label><help>Leave branch (Shift+LMB)</help></object>
+      <object class="wxMenuItem" name="ID_LT_LAST_LEVEL"><label>Last level  (Shift+RMB)</label><help>Last level (Shift+RMB)</help></object>
     </object>
   </object>
 
@@ -1509,8 +1505,8 @@
     <object class="wxMenu"><label>Main</label>
       <object class="wxMenuItem" name="ID_SELECT_BRUSH"><label>Select brush</label><accel>\</accel><help>Select brush (\)</help></object>
       <object class="wxMenuItem" name="ID_SELECT_TERRAIN"><label>Select terrain</label><help>Select terrain</help></object>
-      <object class="wxMenuItem" name="ID_PICK_LAYER"><label>Pick layer</label><accel>Ctrl+Alt+LMB</accel><help>Pick layer (Ctrl+Alt+LMB)</help></object>
-      <object class="wxMenuItem" name="ID_SELECT_LAYER"><label>Select layer</label><accel>Ctrl+RMB</accel><help>Select layer (Ctrl+RMB)</help></object>
+      <object class="wxMenuItem" name="ID_PICK_LAYER"><label>Pick layer  (Ctrl+Alt+LMB)</label><help>Pick layer (Ctrl+Alt+LMB)</help></object>
+      <object class="wxMenuItem" name="ID_SELECT_LAYER"><label>Select layer  (Ctrl+RMB)</label><help>Select layer (Ctrl+RMB)</help></object>
       <object class="wxMenu"><label>Edit mode</label>
         <object class="wxMenuItem" name="ID_ALTITUDE_EDIT_MODE"><label>Altitude</label><accel>(U)</accel><help>Altitude editing (U)</help></object>
         <object class="wxMenuItem" name="ID_LAYER_TEXTURE_EDIT_MODE"><label>Texture</label><accel>(L)</accel><help>Texture editing mode (L)</help></object>
@@ -1797,12 +1793,12 @@
     <accel key="Alt+0">ID_BUFFER10</accel>
     <accel key="Ctrl+Alt+0">ID_EDIT_BUFFER10</accel>
     <accel key="Shift+0">ID_TEXTURE_MODE_10</accel>
-    <accel key="28">ID_SELECT_ALL_TARGETS</accel>
+    <accel key="Ctrl+\">ID_SELECT_ALL_TARGETS</accel>
     <accel key="Alt+1">ID_BUFFER01</accel>
     <accel key="Ctrl+Alt+1">ID_EDIT_BUFFER01</accel>
     <accel key="Shift+1">ID_TEXTURE_MODE_1</accel>
     <accel key="Ctrl+Shift+1">ID_TEXTURE_1</accel>
-    <accel key="190">ID_VERTEX_MODE</accel>
+    <accel key=".">ID_VERTEX_MODE</accel>
     <accel key="Alt+2">ID_BUFFER02</accel>
     <accel key="Ctrl+Alt+2">ID_EDIT_BUFFER02</accel>
     <accel key="Shift+2">ID_TEXTURE_MODE_2</accel>

@@ -19,6 +19,8 @@ void CEdPropertySheet::AddPage(CEdPropertyPage *ppg)
     ppg->LoadTemplate(this);
     eps_appgLoaded.push_back(ppg);
   }
+  // (a page RemovePage took out was hidden)
+  ppg->Show();
   wxNotebook::AddPage(ppg, ppg->GetLabel());
 }
 

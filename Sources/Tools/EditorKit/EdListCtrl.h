@@ -32,7 +32,7 @@ public:
   int InsertColumn(int iColumn, const char *strHeading, int iFormat = LVCFMT_LEFT, int iWidth = -1);
   int GetItemCount(void) const { return List() != NULL ? List()->GetItemCount() : 0; }
   int GetSelectedCount(void) const { return List() != NULL ? List()->GetSelectedItemCount() : 0; }
-  BOOL DeleteColumn(int iColumn) { return List() != NULL && List()->DeleteColumn(iColumn); }
+  BOOL DeleteColumn(int iColumn) { return List() != NULL && iColumn >= 0 && iColumn < List()->GetColumnCount() && List()->DeleteColumn(iColumn); }
   void ScreenToClient(wxPoint *ppt) const { if (m_hWnd != NULL) *ppt = m_hWnd->ScreenToClient(*ppt); }
   int InsertItem(int iItem, const char *strText, int iImage = -1);
   BOOL SetItemText(int iItem, int iColumn, const char *strText);
