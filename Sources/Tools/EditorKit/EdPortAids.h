@@ -54,7 +54,9 @@ typedef wxWindow CScrollBar;
 #endif
 typedef wxImageList CImageList;
 typedef const char *LPCTSTR;
-typedef size_t ULONG_PTR;
+#ifndef _WIN32
+typedef size_t ULONG_PTR;  // (windows.h has its own)
+#endif
 #define ASSERT_VALID(p) ASSERT((p) != NULL)
 // the mouse on the screen, as the old code read and moved it (moving it is not
 // possible everywhere: Wayland doesn't let a program warp the pointer)

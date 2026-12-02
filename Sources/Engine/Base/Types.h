@@ -206,11 +206,14 @@ MY_STATIC_ASSERT(size_tSize, sizeof(size_t) == sizeof(void*));
       #define PAGESIZE 4096
     #endif
 
+    // (MinGW has them all, and on 32-bit x86 the calling conventions matter)
+    #ifndef PLATFORM_MINGW
     #define FAR
     #define __forceinline inline
     #define __stdcall
     #define __cdecl
     #define WINAPI
+    #endif
 
     #if (!defined MAX_PATH)
       #if (defined MAXPATHLEN)

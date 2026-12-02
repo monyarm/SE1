@@ -234,8 +234,9 @@ plan. Ordered roughly by the recommended implementation sequence.
   screen frame and has only been tried on a private X server.
 - **Windows build under Wine.** The MinGW build (the SDL/POSIX path) starts under
   Wine and `--print-game-info` works, but creating the OpenGL context failed under
-  Wine on Xvfb, so rendering on Windows is unverified. The Nix Windows package (its
-  DLLs collected from the imports) has not been built yet.
+  Wine on Xvfb, so rendering on Windows is unverified. The Nix Windows package (the
+  game and the editors, with the DLLs they import) builds but has not been run on
+  Windows.
 - **A converter to SKA from glTF (and more).** SeriousSkaStudio works on SKA files
   that already exist (the ASCII `.am`/`.as`/`.aa` and their lists, and the binary
   files). New skinned meshes, skeletons and animations come from glTF first, through

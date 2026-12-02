@@ -23,9 +23,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 /* rcg10042001 wraped for platform. */
 #if   (defined PLATFORM_UNIX)
+  // (Windows' GL functions are __stdcall, which matters on 32-bit x86)
+  #ifndef PLATFORM_MINGW
+    #define __stdcall
+  #endif
 #define DLLFUNCTION(dll, output, name, inputs, params, required) \
-  extern output (*p##name) inputs
-  #define __stdcall
+  extern output (__stdcall *p##name) inputs
 #else
   #error please define your platform here.
 #endif
