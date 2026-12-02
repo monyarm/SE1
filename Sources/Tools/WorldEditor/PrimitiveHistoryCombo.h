@@ -16,9 +16,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #if !defined(AFX_PRIMITIVEHISTORYCOMBO_H__6365B946_B440_11D2_84C0_004095812ACC__INCLUDED_)
 #define AFX_PRIMITIVEHISTORYCOMBO_H__6365B946_B440_11D2_84C0_004095812ACC__INCLUDED_
 
-#if _MSC_VER > 1000
-#pragma once
-#endif // _MSC_VER > 1000
 // PrimitiveHistoryCombo.h : header file
 //
 

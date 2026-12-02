@@ -16,9 +16,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #if !defined(AFX_DLGPGTERRAIN_H__975072E6_95F9_4E23_B861_89835AF46634__INCLUDED_)
 #define AFX_DLGPGTERRAIN_H__975072E6_95F9_4E23_B861_89835AF46634__INCLUDED_
 
-#if _MSC_VER > 1000
-#pragma once
-#endif // _MSC_VER > 1000
 // DlgPgTerrain.h : header file
 //
 

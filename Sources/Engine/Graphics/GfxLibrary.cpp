@@ -92,9 +92,6 @@ extern BOOL CVA_bModels;
 static FLOAT _fLastBrightness, _fLastContrast, _fLastGamma;
 static FLOAT _fLastBiasR, _fLastBiasG, _fLastBiasB;
 static INDEX _iLastLevels;
-#ifdef PLATFORM_WIN32 // DG: not used on other platforms
-static UWORD _auwGammaTable[256*3];
-#endif
 
 // table for clipping [-512..+1024] to [0..255]
 static UBYTE aubClipByte[256*2+ 256 +256*3];
@@ -308,88 +305,8 @@ static INDEX sys_bUsingOpenGL = 0;
  */
 #define WH_KEYBOARD_LL 13
 
-#ifdef PLATFORM_WIN32
-__extern void EnableWindowsKeys(void);
-
-#pragma message(">> doublecheck me!!!")
-
-// these are commented because they are already defined in winuser.h
-//#define LLKHF_EXTENDED 0x00000001
-//#define LLKHF_INJECTED 0x00000010
-//#define LLKHF_ALTDOWN  0x00000020
-//#define LLKHF_UP       0x00000080
-
-//#define LLMHF_INJECTED 0x00000001
-
-/*
- * Structure used by WH_KEYBOARD_LL
- */
-// this is commented because there's a variant for this struct in winuser.h
-/*typedef struct tagKBDLLHOOKSTRUCT {
-    DWORD   vkCode;
-    DWORD   scanCode;
-    DWORD   flags;
-    DWORD   time;
-    DWORD   dwExtraInfo;
-} KBDLLHOOKSTRUCT, FAR *LPKBDLLHOOKSTRUCT, *PKBDLLHOOKSTRUCT;*/
-
-static HHOOK _hLLKeyHook = NULL;
-
-LRESULT CALLBACK LowLevelKeyboardProc (INT nCode, WPARAM wParam, LPARAM lParam)
-{
-  // By returning a non-zero value from the hook procedure, the
-  // message does not get passed to the target window
-  KBDLLHOOKSTRUCT *pkbhs = (KBDLLHOOKSTRUCT *) lParam;
-  BOOL bControlKeyDown = 0;
-
-  switch (nCode)
-  {
-      case HC_ACTION:
-      {
-          // Check to see if the CTRL key is pressed
-          bControlKeyDown = GetAsyncKeyState (VK_CONTROL) >> ((sizeof(SHORT) * 8) - 1);
-          
-          // Disable CTRL+ESC
-          if (pkbhs->vkCode == VK_ESCAPE && bControlKeyDown)
-              return 1;
-
-          // Disable ALT+TAB
-          if (pkbhs->vkCode == VK_TAB && pkbhs->flags & LLKHF_ALTDOWN)
-              return 1;
-
-          // Disable ALT+ESC
-          if (pkbhs->vkCode == VK_ESCAPE && pkbhs->flags & LLKHF_ALTDOWN)
-              return 1;
-
-          break;
-      }
-
-      default:
-          break;
-  }
-  return CallNextHookEx (_hLLKeyHook, nCode, wParam, lParam);
-} 
-
-void DisableWindowsKeys(void)
-{
-  //if( _hLLKeyHook!=NULL) UnhookWindowsHookEx(_hLLKeyHook);
-  //_hLLKeyHook = SetWindowsHookEx(WH_KEYBOARD_LL, &LowLevelKeyboardProc, NULL, GetCurrentThreadId());
-
-  INDEX iDummy;
-  SystemParametersInfo(SPI_SETSCREENSAVERRUNNING, TRUE, &iDummy, 0);
-}
-
-void EnableWindowsKeys(void)
-{
-  INDEX iDummy;
-  SystemParametersInfo(SPI_SETSCREENSAVERRUNNING, FALSE, &iDummy, 0);
-  // if( _hLLKeyHook!=NULL) UnhookWindowsHookEx(_hLLKeyHook);
-}
-
-#else
     #define DisableWindowsKeys()
     #define EnableWindowsKeys()
-#endif
 
 // texture size reporting
 
@@ -1010,32 +927,12 @@ void CGfxLibrary::Init(void)
 {
   ASSERT( this!=NULL);
 
-#ifdef PLATFORM_WIN32
-  // we will never allow glide splash screen
-  putenv( "FX_GLIDE_NO_SPLASH=1");
-
-  // report desktop settings
-  CPrintF(TRANSV("Desktop settings...\n"));
-
-  HDC hdc = GetDC(NULL); 
-  SLONG slBPP = GetDeviceCaps(hdc, PLANES) * GetDeviceCaps(hdc, BITSPIXEL); 
-  ReleaseDC(NULL, hdc);  
-
-  gfx_ctMonitors = GetSystemMetrics(SM_CMONITORS);
-
-  CPrintF(TRANSV("  Color Depth: %dbit\n"), slBPP);
-  CPrintF(TRANSV("  Screen: %dx%d\n"), GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
-  CPrintF(TRANSV("  Virtual screen: %dx%d\n"), GetSystemMetrics(SM_CXVIRTUALSCREEN), GetSystemMetrics(SM_CYVIRTUALSCREEN));
-  CPrintF(TRANSV("  Monitors directly reported: %d\n"), gfx_ctMonitors);
-
-#else
 
   // we will never allow glide splash screen
   setenv("FX_GLIDE_NO_SPLASH", "1", 1);
 
   gfx_ctMonitors = 1;
 
-#endif
 
   CPrintF("\n");
 
@@ -1106,10 +1003,6 @@ void CGfxLibrary::Init(void)
     // !!! FIXME : rcg11232001 references non-existing cvars, so I'm adding
     // !!! FIXME : rcg11232001 them here for now.
     // FXME: DG: so why are they commented out?
-#ifdef PLATFORM_WIN32
-  _pShell->DeclareSymbol("persistent user INDEX mdl_bRenderBump;", (void *) &mdl_bRenderBump);
-  _pShell->DeclareSymbol("persistent user FLOAT ogl_fTextureAnisotropy;", (void *) &ogl_fTextureAnisotropy);
-#endif
   _pShell->DeclareSymbol("persistent user FLOAT tex_fNormalSize;", (void *) &tex_fNormalSize);
 
 
@@ -1372,13 +1265,8 @@ void CGfxLibrary::StopDisplayMode(void)
 
   // free driver DLL
   // free driver DLL
-#ifdef PLATFORM_WIN32
-  if (gl_hiDriver != NONE) 
-	FreeLibrary((HMODULE)gl_hiDriver);
-#else
   if (gl_hiDriver != NULL)
     delete gl_hiDriver;
-#endif
   gl_hiDriver = NULL;
 
   // reset some vars
@@ -1658,9 +1546,6 @@ __extern INDEX _ctProbeShdU = 0;
 __extern INDEX _ctProbeShdB = 0;
 __extern INDEX _ctFullShdU  = 0;
 __extern SLONG _slFullShdUBytes = 0;
-#ifdef PLATFORM_WIN32 // only used there
-static BOOL GenerateGammaTable(void);
-#endif
 
 
 
@@ -1779,18 +1664,7 @@ void CGfxLibrary::SwapBuffers(CViewPort *pvp)
   //pvp->vp_Raster.ra_MainDrawPort.FillZBuffer(ZBUF_BACK);
 
   // adjust gamma table if supported ...
-#ifdef PLATFORM_WIN32
-  if( gl_ulFlags & GLF_ADJUSTABLEGAMMA) {
-    // ... and required
-    const BOOL bTableSet = GenerateGammaTable();
-    if( bTableSet) {
-      if( gl_eCurrentAPI==GAT_OGL && pvp->vp_hWnd!=NULL) {
-        SDL_SetWindowGammaRamp( (SDL_Window*)pvp->vp_hWnd, &_auwGammaTable[0], &_auwGammaTable[256], &_auwGammaTable[512]);
-      } 
-    }
-  }
-  else
-#elif defined(PLATFORM_PANDORA)
+#if   defined(PLATFORM_PANDORA)
   if( gl_ulFlags & GLF_ADJUSTABLEGAMMA) {
     //hacky Gamma only (no Contrast/Brightness) support.
     static float old_pandora_gamma = 0.0f;
@@ -1854,83 +1728,6 @@ void CGfxLibrary::UnlockRaster( CRaster *praToUnlock)
 }
 
 
-#ifdef PLATFORM_WIN32 // DG: only used on windows
-// generates gamma table and returns true if gamma table has been changed
-static BOOL GenerateGammaTable(void)
-{
-  // only if needed
-  if( _fLastBrightness == gfx_fBrightness
-   && _fLastContrast   == gfx_fContrast
-   && _fLastGamma      == gfx_fGamma
-   && _iLastLevels == gfx_iLevels
-   && _fLastBiasR  == gfx_fBiasR
-   && _fLastBiasG  == gfx_fBiasG
-   && _fLastBiasB  == gfx_fBiasB) return FALSE;
-
-  // guess it's needed
-  INDEX i;
-  gfx_fBrightness = Clamp( gfx_fBrightness, -0.8f, 0.8f);
-  gfx_fContrast   = Clamp( gfx_fContrast,    0.2f, 4.0f);
-  gfx_fGamma      = Clamp( gfx_fGamma,  0.2f, 4.0f);    
-  gfx_iLevels = Clamp( gfx_iLevels, (INDEX)2, (INDEX)256);
-  gfx_fBiasR  = Clamp( gfx_fBiasR, 0.0f, 2.0f);
-  gfx_fBiasG  = Clamp( gfx_fBiasG, 0.0f, 2.0f);
-  gfx_fBiasB  = Clamp( gfx_fBiasB, 0.0f, 2.0f);
-  _fLastBrightness = gfx_fBrightness;
-  _fLastContrast   = gfx_fContrast;
-  _fLastGamma      = gfx_fGamma;
-  _iLastLevels = gfx_iLevels;
-  _fLastBiasR  = gfx_fBiasR;
-  _fLastBiasG  = gfx_fBiasG;
-  _fLastBiasB  = gfx_fBiasB;
-                
-  // fill and adjust gamma
-  const FLOAT f1oGamma = 1.0f / gfx_fGamma;
-  for( i=0; i<256; i++) {
-    FLOAT fVal = i/255.0f;
-    fVal = Clamp( (FLOAT)pow(fVal,f1oGamma), 0.0f, 1.0f);
-    _auwGammaTable[i] = (UWORD)(fVal*65280);
-  }
-
-  // adjust contrast
-  for( i=0; i<256; i++) {
-    FLOAT fVal = _auwGammaTable[i]/65280.0f;
-    fVal = Clamp( (fVal-0.5f)*gfx_fContrast +0.5f, 0.0f, 1.0f);
-    _auwGammaTable[i] = (UWORD)(fVal*65280);
-  }
-
-  // adjust brightness
-  INDEX iAdd = (INDEX) (256* 256*gfx_fBrightness);
-  for( i=0; i<256; i++) {
-    _auwGammaTable[i] = Clamp( _auwGammaTable[i]+iAdd, (INDEX)0, (INDEX)65280);
-  }
-
-  // adjust levels (posterize)
-  if( gfx_iLevels<256) {
-    const FLOAT fLevels = 256 * 256.0f/gfx_iLevels;
-    for( i=0; i<256; i++) {
-      INDEX iVal = _auwGammaTable[i];
-      iVal = (INDEX) (((INDEX)(iVal/fLevels)) *fLevels);
-      _auwGammaTable[i] = ClampUp( iVal, (INDEX)0xFF00);
-    }
-  }
-
-  // copy R to G and B array
-  for( i=0; i<256; i++) {
-    FLOAT fR,fG,fB;
-    fR=fG=fB = _auwGammaTable[i]/65280.0f;
-    fR = Clamp( fR*gfx_fBiasR, 0.0f, 1.0f);
-    fG = Clamp( fG*gfx_fBiasG, 0.0f, 1.0f);
-    fB = Clamp( fB*gfx_fBiasB, 0.0f, 1.0f);
-    _auwGammaTable[i+0]   = (UWORD)(fR*65280);
-    _auwGammaTable[i+256] = (UWORD)(fG*65280);
-    _auwGammaTable[i+512] = (UWORD)(fB*65280);
-  }
-
-  // done
-  return TRUE;
-}
-#endif // PLATFORM_WIN32
 
 
 #if 0

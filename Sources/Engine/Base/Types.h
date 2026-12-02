@@ -59,26 +59,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include <Engine/Graphics/gl_types.h>
 
-#ifdef PLATFORM_WIN32
-typedef signed long  int    SLONG;
-typedef signed short int    SWORD;
-typedef signed char	        SBYTE;
-typedef signed int          SINT;
-
-typedef unsigned long  int  ULONG;
-typedef unsigned short int  UWORD;
-typedef unsigned char       UBYTE;
-typedef unsigned int        UINT;
-
-//typedef  long long  __int64;
-typedef unsigned long long  __uint64;
-typedef unsigned long  int  DWORD;
-typedef signed long  int    LONG;
-
-//#ifndef __uint64
-//typedef uint64_t __uint64;
-//#endif
-#else
 #include <stdint.h>
 // use the defined typesizes from MSDN to create an equivalent translation on
 // non windows platforms
@@ -94,13 +74,6 @@ typedef uint32_t UINT;
 #ifdef PLATFORM_MINGW
 typedef unsigned long long  __uint64;
 #endif
-#endif
-
-// Flip this to 1 to turn off these messages everywhere.
-// !!! FIXME: I have it forced off for Windows because fprintf.
-//#if 0 || PLATFORM_WIN32
-//#define STUBBED(txt) do {} while (0)
-//#endif
 
 #ifndef STUBBED
     #define STUBBED(txt) do { \

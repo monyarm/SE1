@@ -1012,11 +1012,6 @@ expression
         bool callfunc = true;
 
 // !!! FIXME: maybe just dump the win32 codepath here? This will break on Win64, and maybe break on different compilers/compiler versions, etc.
-#ifdef PLATFORM_WIN32
-        #define CALLPARAMS
-        #define FUNCSIG void
-        #define PUSHPARAMS memcpy(_alloca($3.ctBytes), _ubStack+_iStack-$3.ctBytes, $3.ctBytes);
-#else
         // This is possibly more portable, but no less scary than the alloca hack.
         #define MAXSCRIPTFUNCARGS 5
         void *ARG[MAXSCRIPTFUNCARGS];
@@ -1033,7 +1028,6 @@ expression
         #define PUSHPARAMS
         #define FUNCSIG void*, void*, void*, void*, void*
         #define CALLPARAMS ARG[0], ARG[1], ARG[2], ARG[3], ARG[4]
-#endif
   
         if (callfunc) {
           // if void

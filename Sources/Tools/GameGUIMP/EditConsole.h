@@ -16,9 +16,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #if !defined(AFX_EDITCONSOLE_H__833B8174_E923_11D1_82A7_000000000000__INCLUDED_)
 #define AFX_EDITCONSOLE_H__833B8174_E923_11D1_82A7_000000000000__INCLUDED_
 
-#if _MSC_VER >= 1000
-#pragma once
-#endif // _MSC_VER >= 1000
 // EditConsole.h : header file
 //
 

@@ -25,29 +25,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 __extern FLOAT _bCheckAllAllocations = FALSE;
 
-#ifdef PLATFORM_WIN32
-/*
- * Declarations for setting up the 'new_handler'.
- */
-_CRTIMP int __cdecl _query_new_mode( void );
-_CRTIMP int __cdecl _set_new_mode( int );        
-
-#ifndef _PNH_DEFINED
-typedef int (__cdecl * _PNH)( size_t );
-#define _PNH_DEFINED
-#endif
-
-/*_CRTIMP _PNH __cdecl _query_new_handler( void );
-_CRTIMP _PNH __cdecl _set_new_handler( _PNH );*/
-
-#ifndef NDEBUG
-// include this for debug version of operator new
-#pragma comment (lib, "msvcrtd.lib")
-#endif
-
-// include user32 library (because of message box)
-#pragma comment (lib, "user32.lib")
-#endif
 
 
 // if not enough memory

@@ -16,9 +16,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #if !defined(AFX_DLGSNAPVERTEX_H__BE198005_81A4_11D5_871A_00002103143B__INCLUDED_)
 #define AFX_DLGSNAPVERTEX_H__BE198005_81A4_11D5_871A_00002103143B__INCLUDED_
 
-#if _MSC_VER > 1000
-#pragma once
-#endif // _MSC_VER > 1000
 // DlgSnapVertex.h : header file
 //
 

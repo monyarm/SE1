@@ -31,9 +31,6 @@ template class CStaticStackArray<long>;
 
 const char *CTFileName::convertFromWin32(const char *src)
 {
-#if (defined PLATFORM_WIN32)
-    return(src);
-#else
     static const char *dirsep = NULL;
     static size_t seplen = 0;
     static char buf[MAX_PATH];  // This is NOT thread safe, fyi.
@@ -66,15 +63,11 @@ const char *CTFileName::convertFromWin32(const char *src)
 
     *dest = '\0';
     return(buf);
-#endif
 }
 
 
 const char *CTFileName::convertToWin32(const char *src)
 {
-#if (defined PLATFORM_WIN32)
-    return(src);
-#else
     static const char *dirsep = NULL;
     static size_t seplen = 0;
     static char buf[MAX_PATH];  // This is NOT thread safe, fyi.
@@ -107,7 +100,6 @@ const char *CTFileName::convertToWin32(const char *src)
 
     *dest = '\0';
     return(buf);
-#endif
 }
 
 
@@ -276,13 +268,9 @@ void CTFileName::RemoveApplicationPath_t(void) // throws char *
     strmStream.ExpectID_t(strTag);    // data filename
 
     // read the string
-#ifdef PLATFORM_WIN32
-    strmStream>>(CTString &)fnmFileName;
-#else
     CTString ctstr;
     strmStream>>ctstr;
     fnmFileName = CTString(CTFileName::convertFromWin32(ctstr));  // converts from win32 paths.
-#endif
 
     fnmFileName.fnm_pserPreloaded = NULL;
   }
@@ -315,11 +303,7 @@ void CTFileName::RemoveApplicationPath_t(void) // throws char *
     // write dependency catcher header
     strmStream.WriteID_t(strTag);     // data filename
     // write the string
-#ifdef PLATFORM_WIN32
-    strmStream<<(CTString &)fnmFileName;
-#else
     strmStream<<CTString(CTFileName::convertToWin32(fnmFileName));
-#endif
   }
 
   return strmStream;

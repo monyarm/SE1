@@ -822,19 +822,11 @@ void CShader::Read_t(CTStream *istrFile)
   #endif
 
   // !!! FIXME : rcg12142001 Should I move this into CWin32DynamicLoader?
-  #ifdef PLATFORM_WIN32
-  // set new error mode
-  const UINT iOldErrorMode = SetErrorMode(SEM_NOOPENFILEERRORBOX|SEM_FAILCRITICALERRORS);
-  #endif
 
   // load dll
   hLibrary = CDynamicLoader::GetInstance(fnmExpanded);
 
   // !!! FIXME : rcg12142001 Should I move this into CWin32DynamicLoader?
-  #ifdef PLATFORM_WIN32
-  // return last error mode
-  SetErrorMode(iOldErrorMode);
-  #endif
 
   // check if library has loaded
   const char *errmsg = hLibrary->GetError();

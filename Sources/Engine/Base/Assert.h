@@ -80,15 +80,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
   /* CT assertion macros */
   #ifndef ASSERT
-    #ifdef PLATFORM_WIN32
-    #define ASSERT(expr) 				            \
-      if(!(expr)) {				                  \
-        /*SAFEBREAKPOINT;*/                     \
-        _assert(#expr,__FILE__,__LINE__);		\
-      } else NOTHING
-    #else
     #define ASSERT(expr) SDL_assert(expr)
-    #endif
   #endif
 
   #define ASSERTALWAYS(msg)			                \

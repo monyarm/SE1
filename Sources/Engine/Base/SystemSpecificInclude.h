@@ -33,13 +33,5 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <float.h>    // for FPU control
 
 /* rcg10042001 !!! FIXME: Move these somewhere. */
-#if (defined PLATFORM_WIN32)
-#include <malloc.h>
-#include <conio.h>
-#include <crtdbg.h>
-#include <winsock2.h>
-#include <windows.h>
-#include <mmsystem.h> // for timers
-#endif
 
 #endif

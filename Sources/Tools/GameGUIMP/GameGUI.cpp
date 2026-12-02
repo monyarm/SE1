@@ -29,18 +29,6 @@ void Initialize(const CTFileName &fnGameSettings)
 {
   try {
     // the game module of the game type, beside the editor (as SE1 loads it)
-#ifdef PLATFORM_WIN32
-    CTFileName fnmExpanded;
-    ExpandFilePath(EFP_READ, _fnmApplicationExe.FileDir()+"Game"+_strModExt+".dll", fnmExpanded);
-    HMODULE hGame = LoadLibraryA(fnmExpanded);
-    if (hGame==NULL) {
-      ThrowF_t("%s", GetWindowsError(GetLastError()));
-    }
-    CGame* (*GAME_Create)(void) = (CGame* (*)(void))GetProcAddress(hGame, "GAME_Create");
-    if (GAME_Create==NULL) {
-      ThrowF_t("%s", GetWindowsError(GetLastError()));
-    }
-#else
     CTFileName fnmDLL = CDynamicLoader::ConvertLibNameToPlatform( CTString("Bin\\Game")+_strModExt+".dll");
     CTFileName fnmExpanded;
     ExpandFilePath(EFP_READ | EFP_NOZIPS, fnmDLL, fnmExpanded);
@@ -54,7 +42,6 @@ void Initialize(const CTFileName &fnGameSettings)
     if ((err = hGame->GetError()) != NULL) {
       ThrowF_t("%s", err);
     }
-#endif
     _pGame = GAME_Create();
 
   } catch( const char *strError) {

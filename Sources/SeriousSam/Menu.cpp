@@ -7,9 +7,6 @@
 #endif
 #include <time.h>
 
-#ifdef PLATFORM_WIN32
-#include <io.h>
-#endif
 
 #include "MainWindow.h"
 #include "SDL.h"

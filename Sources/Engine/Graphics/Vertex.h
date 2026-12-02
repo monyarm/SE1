@@ -25,9 +25,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // !!! FIXME: rcg11162001 I have the structures packed to assure positioning.
 // !!! FIXME: rcg11162001 This should be fixed on win32, and then this
 // !!! FIXME: rcg11162001 ifndef should be removed.
-#ifndef PLATFORM_WIN32
 #pragma pack(1)
-#endif
 
 struct GFXVertex3
 {
@@ -135,9 +133,7 @@ struct GFXNormal4
 // !!! FIXME: rcg11162001 I have the structures packed to assure positioning.
 // !!! FIXME: rcg11162001 This should be fixed on win32, and then this
 // !!! FIXME: rcg11162001 ifndef should be removed.
-#ifndef PLATFORM_WIN32
 #pragma pack()
-#endif
 
 #endif  /* include-once check. */
 

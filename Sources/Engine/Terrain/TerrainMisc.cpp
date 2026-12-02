@@ -41,11 +41,7 @@ CStaticStackArray<GFXColor>   _aiExtColors;
 CStaticStackArray<INDEX>      _aiHitTiles;
 
 static ULONG *_pulSharedTopMap = NULL; // Shared memory used for topmap regeneration
-#ifdef PLATFORM_WIN32
-extern SLONG  _slSharedTopMapSize = 0; // Size of shared memory allocated for topmap regeneration
-#else
 SLONG  _slSharedTopMapSize = 0; // Size of shared memory allocated for topmap regeneration
-#endif
 extern INDEX  _ctShadowMapUpdates;
 //#pragma message(">> Create class with destructor to clear shared topmap memory")
 

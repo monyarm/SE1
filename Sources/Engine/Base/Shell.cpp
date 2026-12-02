@@ -111,17 +111,10 @@ CDynamicStackArray<CTString> _shell_astrExtStrings;
 CDynamicStackArray<FLOAT> _shell_afExtFloats;
 
 //static const char *strCommandLine = "";
-#ifdef PLATFORM_WIN32
-ENGINE_API extern FLOAT tmp_af[10] = { 0 };
-ENGINE_API extern INDEX tmp_ai[10] = { 0 };
-ENGINE_API extern INDEX tmp_fAdd   = 0.0f;
-ENGINE_API extern INDEX tmp_i      = 0;
-#else
 FLOAT tmp_af[10] = { 0 };
 INDEX tmp_ai[10] = { 0 };
 INDEX tmp_fAdd   = 0;
 INDEX tmp_i      = 0;
-#endif
 
 void CShellSymbol::Clear(void)
 {
@@ -216,59 +209,12 @@ void MakeFatalError(void* pArgs)
 
 extern void ReportGlobalMemoryStatus(void)
 {
-#ifdef PLATFORM_WIN32
-   CPrintF(TRANSV("Global memory status...\n"));
-
-   MEMORYSTATUS ms;
-   GlobalMemoryStatus(&ms);
-
-#define MB (1024*1024)
-   CPrintF(TRANSV("  Physical memory used: %4d/%4dMB\n"), (ms.dwTotalPhys    -ms.dwAvailPhys    )/MB, ms.dwTotalPhys    /MB);
-   CPrintF(TRANSV("  Page file used:       %4d/%4dMB\n"), (ms.dwTotalPageFile-ms.dwAvailPageFile)/MB, ms.dwTotalPageFile/MB);
-   CPrintF(TRANSV("  Virtual memory used:  %4d/%4dMB\n"), (ms.dwTotalVirtual -ms.dwAvailVirtual )/MB, ms.dwTotalVirtual /MB);
-   CPrintF(TRANSV("  Memory load: %3d%%\n"), ms.dwMemoryLoad);
-
-   DWORD dwMin;
-   DWORD dwMax;
-   GetProcessWorkingSetSize(GetCurrentProcess(), &dwMin, &dwMax);
-   CPrintF(TRANSV("  Process working set: %dMB-%dMB\n\n"), dwMin/(1024*1024), dwMax/(1024*1024));
-#endif
 }
 
 static void MemoryInfo(void)
 {
   ReportGlobalMemoryStatus();
 
-#ifdef PLATFORM_WIN32
-   _HEAPINFO hinfo;
-   int heapstatus;
-   hinfo._pentry = NULL;
-   SLONG slTotalUsed = 0;
-   SLONG slTotalFree = 0;
-   INDEX ctUsed = 0;
-   INDEX ctFree = 0;
-
-   CPrintF( "Walking heap...\n");
-   while( ( heapstatus = _heapwalk( &hinfo ) ) == _HEAPOK )
-   {
-     if (hinfo._useflag == _USEDENTRY ) {
-       slTotalUsed+=hinfo._size;
-       ctUsed++;
-     } else {
-       slTotalFree+=hinfo._size;
-       ctFree++;
-     }
-   }
-   switch( heapstatus )   {
-     case _HEAPEMPTY:     CPrintF( "Heap empty?!?\n" );                break;
-     case _HEAPEND:       CPrintF( "Heap ok.\n" );                     break;
-     case _HEAPBADPTR:    CPrintF( "ERROR - bad pointer to heap\n" );  break;
-     case _HEAPBADBEGIN:  CPrintF( "ERROR - bad start of heap\n" );    break;
-     case _HEAPBADNODE:   CPrintF( "ERROR - bad node in heap\n" );     break;
-   }
-   CPrintF( "Total used: %d bytes (%.2f MB) in %d blocks\n", slTotalUsed, slTotalUsed/1024.0f/1024.0f, ctUsed);
-   CPrintF( "Total free: %d bytes (%.2f MB) in %d blocks\n", slTotalFree, slTotalFree/1024.0f/1024.0f, ctFree);
-#endif
 }
 
 // get help for a shell symbol

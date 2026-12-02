@@ -27,9 +27,10 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Unified Sources tree is compiled as C++17.
-if(NOT MSVC)
-  add_compile_options(-std=c++17)
+if(MSVC)
+  message(FATAL_ERROR "Windows builds use MinGW (GCC); MSVC is not supported")
 endif()
+add_compile_options(-std=c++17)
 
 # Set @rpath for Mac OS X shared library install names.
 #cmake_policy(SET CMP0042 NEW)
@@ -243,7 +244,7 @@ if(APPLE)
     endif()
 endif()
 
-if(MSVC OR MINGW)
+if(MINGW)
     set(WINDOWS TRUE)
 endif()
 
@@ -562,11 +563,6 @@ if(CMAKE_COMPILER_IS_GNUCC OR CMAKE_C_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_
 		# the SDL port, as everywhere (Engine/Base/Base.h)
 		add_definitions(-DPLATFORM_UNIX=1 -DPLATFORM_MINGW=1)
     		add_definitions(-DPRAGMA_ONCE=1)
-	elseif(WINDOWS)
-		add_definitions(-DPLATFORM_WIN32=1)
-    		add_definitions(-DPRAGMA_ONCE=1)
-                add_definitions(-D_CRT_SECURE_NO_WARNINGS=1)
-                add_definitions(-D_CRT_SECURE_NO_DEPRECATE=1)
 	elseif(LINUX)
 	    	set(CMAKE_SKIP_RPATH ON CACHE BOOL "Skip RPATH" FORCE)
     		add_definitions(-DPLATFORM_UNIX=1)
@@ -593,20 +589,6 @@ if(CMAKE_COMPILER_IS_GNUCC OR CMAKE_C_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_
     		add_compile_options(-Wno-invalid-offsetof)
 	endif()
 
-elseif(MSVC) # RAKE! I don't know if this will build with MSVC
-	add_compile_options(/W4)
-	add_compile_options(/wd4100) # unreferenced formal parameter
-	add_compile_options(/wd4127) # conditional expression is constant
-	add_compile_options(/wd4244) # possible loss of data
-	add_compile_options(/wd4245) # signed/unsigned mismatch
-	add_compile_options(/wd4267) # possible loss of data
-	add_compile_options(/wd4714) # 'function' marked as __forceinline not inlined
-	add_compile_options(/wd4996) # 'function': was declared deprecated
-	add_compile_options(/wd4068) # unknown pragma
-	set(CMAKE_C_FLAGS_DEBUG "-D_DEBUG /Od /Zi /MDd")
-	set(CMAKE_C_FLAGS_RELEASE "/Ox /Oy /MD")
-	set(CMAKE_C_FLAGS_RELWITHDEBINFO "/Ox /Oy /Zi /MD")
-	set(CMAKE_C_FLAGS_MINSIZEREL "/Ox /Oy /Os /MD")
 else()
 	message(FATAL_ERROR "Unsupported compiler")
 endif()

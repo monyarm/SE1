@@ -33,38 +33,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
   #ifndef PRAGMA_ONCE
     #define PRAGMA_ONCE
   #endif
-#elif (defined _WIN32) || (defined _WIN64) 
-  #ifndef PLATFORM_WIN32
-    #define PLATFORM_WIN32 1
-  #endif
-
-  #ifndef PRAGMA_ONCE
-    #define PRAGMA_ONCE
-  #endif
-
-  // disable problematic warnings
-
-  #pragma warning(disable: 4251)  // dll interfacing problems
-  #pragma warning(disable: 4275)  // dll interfacing problems
-  #pragma warning(disable: 4018)  // signed/unsigned mismatch
-  #pragma warning(disable: 4244)  // type conversion warnings
-  #pragma warning(disable: 4284)  // using -> for UDT
-  #pragma warning(disable: 4355)  // 'this' : used in base member initializer list
-  #pragma warning(disable: 4660)  // template-class specialization is already instantiated
-  #pragma warning(disable: 4723)  // potential divide by 0
-
-  // define engine api exporting declaration specifiers
-  #ifdef ENGINE_EXPORTS
-    #define ENGINE_API __declspec(dllexport)
-  #else
-    #define ENGINE_API __declspec(dllimport)
-
-    #ifdef NDEBUG
-      #pragma comment(lib, "Engine.lib")
-    #else
-      #pragma comment(lib, "EngineD.lib")
-    #endif
-  #endif
+#elif (defined _WIN32) || (defined _WIN64)
+  #error "Windows builds use MinGW (GCC); MSVC is not supported"
 
 #elif (defined __linux__) 
   #if (defined __ANDROID__) || (defined __android__) 

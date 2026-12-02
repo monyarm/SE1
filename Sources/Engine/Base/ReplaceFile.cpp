@@ -54,36 +54,10 @@ extern INDEX wed_bUseBaseForReplacement;
 
 static CTFileName CallFileRequester(char *achrTitle, char *achrSelectedFile, const char *pFilter)
 {
-#ifdef PLATFORM_WIN32
-  typedef CTFileName FileRequester_t(
-    char *pchrTitle, 
-    char *pchrFilters,
-    char *pchrRegistry,
-    char *pchrDefaultFileSelected);
-
-  HMODULE hGUI = GetModuleHandleA(ENGINEGUI_DLL_NAME);
-  if (hGUI==NULL) {
-    WarningMessage(TRANS("Cannot load %s:\n%s\nCannot replace files!"), 
-      ENGINEGUI_DLL_NAME, GetWindowsError(GetLastError()));
-    return CTString("");
-  }
-  FileRequester_t *pFileRequester = (FileRequester_t*)GetProcAddress(hGUI, 
-    "?FileRequester@@YA?AVCTFileName@@PAD000@Z");
-  if (pFileRequester==NULL) {
-    WarningMessage(TRANS("Error in %s:\nFileRequester() function not found\nCannot replace files!"),
-      ENGINEGUI_DLL_NAME);
-    return CTString("");
-  }
-
-  // !!! FIXME: make this const correct?  --ryan.
-  return pFileRequester( achrTitle, (char *) pFilter, "Replace file directory", achrSelectedFile);
-
-#else
 
     STUBBED("wtf?!");
     return CTString("");
 
-#endif
 
 }
 

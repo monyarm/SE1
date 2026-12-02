@@ -18,9 +18,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #if !defined(AFX_TRIANGULARISATIONCOMBO_H__1FB481F3_78B0_11D2_8437_004095812ACC__INCLUDED_)
 #define AFX_TRIANGULARISATIONCOMBO_H__1FB481F3_78B0_11D2_8437_004095812ACC__INCLUDED_
 
-#if _MSC_VER >= 1000
-#pragma once
-#endif // _MSC_VER >= 1000
 // TriangularisationCombo.h : header file
 //
 

@@ -26,9 +26,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include <Engine/Graphics/Adapter.h>
 
-#ifdef PLATFORM_WIN32
-#include <intrin.h>
-#endif
 #include "SDL.h"
 
 INDEX con_bNoWarnings = 0;
@@ -78,17 +75,8 @@ void FatalError(const char *strFormat, ...)
     _bInFatalError = FALSE;
     exit(EXIT_FAILURE);
   }
-#ifdef PLATFORM_WIN32
-  // create message box with just OK button
-  MessageBoxA(NULL, strBuffer, TRANS("Fatal Error"),
-    MB_OK|MB_ICONHAND|MB_SETFOREGROUND|MB_TASKMODAL);
-
-  extern void EnableWindowsKeys(void);
-  EnableWindowsKeys();
-#else
   SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, TRANSV("Fatal Error"), strBuffer, NULL);
   SDL_Quit();
-#endif
 
   _bInFatalError = FALSE;
   // exit program
@@ -114,11 +102,7 @@ void WarningMessage(const char *strFormat, ...)
     fprintf(stderr, "Warning: %s\n", (const char *)strBuffer);
   } else if( !con_bNoWarnings) {
     // create message box
-    #ifdef PLATFORM_WIN32
-    MessageBoxA(NULL, (const char *) strBuffer, TRANS("Warning"), MB_OK|MB_ICONEXCLAMATION|MB_SETFOREGROUND|MB_TASKMODAL);
-    #else
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, TRANSV("Warning"), strBuffer, (SDL_Window *) _hwndEngineMain);
-    #endif
   }
 }
 
@@ -136,11 +120,7 @@ void InfoMessage(const char *strFormat, ...)
   if (_bNoErrorDialogs) return;
 
   // create message box
-  #ifdef PLATFORM_WIN32
-  MessageBoxA(NULL, (const char *) strBuffer, TRANS("Information"), MB_OK|MB_ICONINFORMATION|MB_SETFOREGROUND|MB_TASKMODAL);
-  #else
   SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, TRANSV("Information"), strBuffer, (SDL_Window *) _hwndEngineMain);
-  #endif
 }
 
 /* Ask user for yes/no answer(stops program until user responds). */
@@ -158,9 +138,6 @@ BOOL YesNoMessage(const char *strFormat, ...)
   if (_bNoErrorDialogs) return FALSE;
 
   // create message box
-  #ifdef PLATFORM_WIN32
-  return MessageBoxA(NULL, strBuffer, TRANS("Question"), MB_YESNO|MB_ICONQUESTION|MB_SETFOREGROUND|MB_TASKMODAL)==IDYES;
-  #else
   const SDL_MessageBoxButtonData ynbuttons[] = {
     { SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, TRANSV("No") },
     { SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, TRANSV("Yes") },
@@ -178,7 +155,6 @@ BOOL YesNoMessage(const char *strFormat, ...)
 
   int button = 0;
   return ((SDL_ShowMessageBox(&ynbox, &button) != -1) && (button == 1));
-  #endif
 }
 
 /*
@@ -233,21 +209,7 @@ void ThrowF_t(const char *strFormat, ...)  // throws char *
  */
 extern const CTString GetWindowsError(DWORD dwWindowsErrorCode)
 {
-#ifdef PLATFORM_WIN32
-  // buffer to recieve error description
-  LPVOID lpMsgBuf;
-  // call function that will prepare text abount given windows error code
-  FormatMessage( FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM,
-      NULL, dwWindowsErrorCode, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
-      (LPTSTR) &lpMsgBuf, 0, NULL );
-  // create result CTString from prepared message
-  CTString strResultMessage = (char *)lpMsgBuf;
-  // Free the buffer.
-  LocalFree( lpMsgBuf );
-  return strResultMessage;
-#else
   return CTString("This isn't Windows, so calling this function is probably a portability bug.");
-#endif
 }
 
 // must be in separate function to disable stupid optimizer

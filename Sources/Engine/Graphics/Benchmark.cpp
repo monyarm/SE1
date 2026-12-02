@@ -328,9 +328,6 @@ static DOUBLE _dX;
 static DOUBLE _dD;
 static void RunTest(DOUBLE (*pTest)(void), INDEX ct)
 {
-#ifdef PLATFORM_WIN32
-  CSetPriority sp(REALTIME_PRIORITY_CLASS, THREAD_PRIORITY_TIME_CRITICAL);
-#endif
 
   DOUBLE dSum  = 0.0;
   DOUBLE dSum2 = 0.0;

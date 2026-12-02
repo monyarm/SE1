@@ -24,10 +24,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <time.h>
 #include <locale.h>
 
-#ifdef PLATFORM_WIN32
-#include <direct.h> // for _mkdir()
-#include <io.h>
-#endif
 
 #include <Engine/Base/Profiling.h>
 #include <Engine/Base/Statistics.h>
@@ -91,11 +87,7 @@ CGame *_pGame = NULL;
 extern "C" 
 {
 
-#ifdef PLATFORM_WIN32
-#define EXPORTABLE __declspec (dllexport) 
-#else
 #define EXPORTABLE
-#endif
 
 EXPORTABLE CGame *GAME_Create(void)
 {

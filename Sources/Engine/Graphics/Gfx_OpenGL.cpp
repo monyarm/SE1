@@ -28,9 +28,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include <Engine/Base/ListIterator.inl>
 
-#ifdef PLATFORM_WIN32
-#include <Engine/Graphics/Gfx_OpenGL.h>
-#endif
 
 BOOL _TBCapability = FALSE;
 
@@ -102,19 +99,10 @@ void   (__stdcall *pglFramebufferRenderbuffer)(GLenum target, GLenum attachment,
 void (__stdcall *pglLockArraysEXT)(GLint first, GLsizei count) = NULL;
 void (__stdcall *pglUnlockArraysEXT)(void) = NULL;
 
-#if PLATFORM_WIN32  // SDL handles this elsewhere.
-GLboolean (__stdcall *pwglSwapIntervalEXT)(GLint interval) = NULL;
-GLint     (__stdcall *pwglGetSwapIntervalEXT)(void) = NULL;
-#endif
 
 void (__stdcall *pglActiveTextureARB)(GLenum texunit) = NULL;
 void (__stdcall *pglClientActiveTextureARB)(GLenum texunit) = NULL;
 
-#ifdef PLATFORM_WIN32
-char *(__stdcall *pwglGetExtensionsStringARB)(HDC hdc);
-BOOL  (__stdcall *pwglChoosePixelFormatARB)(HDC hdc, const int *piAttribIList, const FLOAT *pfAttribFList, UINT nMaxFormats, int *piFormats, UINT *nNumFormats);
-BOOL  (__stdcall *pwglGetPixelFormatAttribivARB)(HDC hdc, int iPixelFormat, int iLayerPlane, UINT nAttributes, int *piAttributes, int *piValues);
-#endif
 
 // t-buffer support
 void  (__stdcall *pglTBufferMask3DFX)(GLuint mask);

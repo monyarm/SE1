@@ -215,11 +215,7 @@ ENGINE_API void shaSetHazeColorArray(GFXColor *paHazeColors);
 // Is overbrightning enabled
 ENGINE_API BOOL shaOverBrightningEnabled(void);
 
-#ifdef PLATFORM_WIN32
-#define SHADER_DECLSPEC _declspec(dllexport)
-#else
 #define SHADER_DECLSPEC
-#endif
 #define SHADER_MAIN(name) extern "C" void SHADER_DECLSPEC Shader_##name (void)
 #define SHADER_DESC(name,x) extern "C" void SHADER_DECLSPEC Shader_Desc_##name (x)
 

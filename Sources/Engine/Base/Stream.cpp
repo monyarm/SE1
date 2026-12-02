@@ -21,11 +21,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <fcntl.h>
 
 // !!! FIXME : rcg10162001 Need this anymore, since _findfirst() is abstracted?
-#ifdef PLATFORM_WIN32
-#include <io.h>
-#include <direct.h>
-#include <DbgHelp.h>
-#endif
 
 #include <Engine/Base/Protection.h>
 #include <Engine/Base/Stream.h>
@@ -149,14 +144,7 @@ void InitStreams(void)
 {
   // obtain information about system
 // !!! FIXME: Move this into an abstraction of some sort...
-#ifdef PLATFORM_WIN32
-  SYSTEM_INFO siSystemInfo;
-  GetSystemInfo( &siSystemInfo);
-  // and remember page size
-  _ulPageSize = siSystemInfo.dwPageSize*16;   // cca. 64kB on WinNT/Win95
-#else
   _ulPageSize = PAGESIZE;
-#endif
 
   // keep a copy of path for setting purposes
   _fnmApp = _fnmApplicationPath;
@@ -304,52 +292,6 @@ void CTStream::DisableStreamHandling(void)
   _plhOpenedStreams = NULL;
 }
 
-#ifdef PLATFORM_WIN32
-int CTStream::ExceptionFilter(DWORD dwCode, _EXCEPTION_POINTERS *pExceptionInfoPtrs)
-{
-  // If the exception is not a page fault, exit.
-  if( dwCode != EXCEPTION_ACCESS_VIOLATION)
-  {
-    return EXCEPTION_CONTINUE_SEARCH;
-  }
-
-  // obtain access violation virtual address
-  UBYTE *pIllegalAdress = (UBYTE *)pExceptionInfoPtrs->ExceptionRecord->ExceptionInformation[1];
-
-  CTStream *pstrmAccessed = NULL;
-
-  // search for stream that was accessed
-  FOREACHINLIST( CTStream, strm_lnListNode, (*_plhOpenedStreams), itStream)
-  {
-    // if access violation happened inside curently testing stream
-    if(itStream.Current().PointerInStream(pIllegalAdress))
-    {
-      // remember accesed stream ptr
-      pstrmAccessed = &itStream.Current();
-      // stream found, stop searching
-      break;
-    }
-  }
-
-  // if none of our streams was accessed, real access violation occured
-  if( pstrmAccessed == NULL)
-  {
-    // so continue default exception handling
-    return EXCEPTION_CONTINUE_SEARCH;
-  }
-
-  // Continue execution where the page fault occurred
-  return EXCEPTION_CONTINUE_EXECUTION;
-}
-
-/*
- * Static function to report fatal exception error.
- */
-void CTStream::ExceptionFatalError(void)
-{
-  FatalError( GetWindowsError( GetLastError()) );
-}
-#endif
 /*
  * Throw an exception of formatted string.
  */
@@ -1657,9 +1599,6 @@ INDEX ExpandFilePath(ULONG ulType, const CTFileName &fnmFile, CTFileName &fnmExp
     }
   }
 
-#ifdef PLATFORM_WIN32
-  _fnmApplicationPathTMP = _fnmApplicationPath;
-#else
 //#######################################################################################################################
 //###############                             users files in home dir                ####################################
 //#######################################################################################################################
@@ -1704,7 +1643,6 @@ INDEX ExpandFilePath(ULONG ulType, const CTFileName &fnmFile, CTFileName &fnmExp
   }
 
 //#######################################################################################################################
-#endif
   // if writing
   if (ulType&EFP_WRITE) {
     // if should write to mod dir

@@ -20,54 +20,16 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Base/Stream.h>
 #include <Engine/Network/NetworkMessage.h>
 
-#ifdef PLATFORM_WIN32
-typedef HRESULT __stdcall CoCreateGuid_t(UBYTE *pguid);
-#else
 #include <stdlib.h>
-#endif
 
 // get a GUID from system
 static void GetGUID(UBYTE aub[16])
 {
-#ifdef PLATFORM_WIN32
-  HINSTANCE hOle32Lib = NULL;
-  CoCreateGuid_t *pCoCreateGuid = NULL;
-
-  try {
-    // load ole32
-    hOle32Lib = ::LoadLibraryA( "ole32.dll");
-    if( hOle32Lib == NULL) {
-      ThrowF_t(TRANS("Cannot load ole32.dll."));
-    }
-
-    // find GUID function
-    pCoCreateGuid = (CoCreateGuid_t*)GetProcAddress(hOle32Lib, "CoCreateGuid");
-    if (pCoCreateGuid==NULL) {
-      ThrowF_t(TRANS("Cannot find CoCreateGuid()."));
-    }
-
-    // create the guid
-    HRESULT hres = pCoCreateGuid(&aub[0]);
-
-    // check for success
-    if (hres!=S_OK) {
-      ThrowF_t(TRANS("CoCreateGuid(): Error 0x%08x"), hres);
-    }
-
-    // free the ole32 library
-    FreeLibrary(hOle32Lib);
-
-  } catch (const char *strError) {
-    FatalError(TRANS("Cannot make GUID for a player:\n%s"), strError);
-  }
-
-#else
 
     // !!! FIXME : rcg10112001 Is this sufficient for these purposes?
     for (int i = 0; i < 16; i++)
         aub[i] = (UBYTE) (255.0 * rand() / (RAND_MAX + 1.0));
 
-#endif
 }
 
 /*

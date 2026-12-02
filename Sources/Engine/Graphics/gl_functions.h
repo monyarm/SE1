@@ -987,23 +987,4 @@ DLLFUNCTION( OGL, void , glCopyTexSubImage3D,( GLenum target, GLint level,
 
 
 /* !!! FIXME: This needs to move to a GL context abstraction layer. */
-#ifdef PLATFORM_WIN32
-// gdi functions
-DLLFUNCTION( OGL, BOOL , wglCopyContext,(HGLRC, HGLRC, UINT),0,0);
-DLLFUNCTION( OGL, HGLRC, wglCreateContext,(HDC),4,1);
-DLLFUNCTION( OGL, HGLRC, wglCreateLayerContext,(HDC, int),0,0);
-DLLFUNCTION( OGL, BOOL , wglDeleteContext,(HGLRC),4,1);
-DLLFUNCTION( OGL, HGLRC, wglGetCurrentContext,(VOID),0,1);
-DLLFUNCTION( OGL, HDC  , wglGetCurrentDC,(VOID),0,1);
-DLLFUNCTION( OGL, PROC , wglGetProcAddress,(LPCSTR),4,1);
-DLLFUNCTION( OGL, BOOL , wglMakeCurrent,(HDC, HGLRC),8,1);
-DLLFUNCTION( OGL, BOOL , wglShareLists,(HGLRC, HGLRC),0,0);
-DLLFUNCTION( OGL, BOOL , wglUseFontBitmapsA,(HDC, DWORD, DWORD, DWORD),0,0);
-DLLFUNCTION( OGL, BOOL , wglUseFontBitmapsW,(HDC, DWORD, DWORD, DWORD),0,0);
-
-DLLFUNCTION( OGL, BOOL, wglSwapBuffers, (HDC), 4,1);
-DLLFUNCTION( OGL, BOOL, wglSetPixelFormat, (HDC, int, CONST PIXELFORMATDESCRIPTOR*),12,1);
-DLLFUNCTION( OGL, int,  wglChoosePixelFormat, (HDC, CONST PIXELFORMATDESCRIPTOR*),8,1);
-DLLFUNCTION( OGL, int,  wglDescribePixelFormat, (HDC, int, UINT, LPPIXELFORMATDESCRIPTOR),16,1);
-#endif
 

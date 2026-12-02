@@ -99,35 +99,6 @@ struct cpu_mark_t {
 	uint64_t sys_clock;	/*!< In microsecond resolution */
 };
 
-#ifdef PLATFORM_WIN32
-#include <stdint.h> // portable: uint64_t   MSVC: __int64 
-// MSVC defines this in winsock2.h!?
-//typedef struct timeval {
-//	long tv_sec;
-//	long tv_usec;
-//} timeval;
-
-int gettimeofday(struct timeval * tp, struct timezone * tzp)
-{
-	// Note: some broken versions only have 8 trailing zero's, the correct epoch has 9 trailing zero's
-	// This magic number is the number of 100 nanosecond intervals since January 1, 1601 (UTC)
-	// until 00:00:00 January 1, 1970 
-	static const uint64_t EPOCH = ((uint64_t)116444736000000000ULL);
-
-	SYSTEMTIME  system_time;
-	FILETIME    file_time;
-	uint64_t    time;
-
-	GetSystemTime(&system_time);
-	SystemTimeToFileTime(&system_time, &file_time);
-	time = ((uint64_t)file_time.dwLowDateTime);
-	time += ((uint64_t)file_time.dwHighDateTime) << 32;
-
-	tp->tv_sec = (long)((time - EPOCH) / 10000000L);
-	tp->tv_usec = (long)(system_time.wMilliseconds * 1000);
-	return 0;
-}
-#endif
 
 // sys_precise_clock
 void sys_precise_clock(uint64_t *result)
@@ -369,15 +340,7 @@ void CTimer_TimerFunc_internal(void)
 
 // !!! FIXME : rcg10192001 Abstract this!
 #if (!defined SINGLE_THREADED)
-#ifdef PLATFORM_WIN32
-void __stdcall CTimer_TimerFunc(UINT uID, UINT uMsg, ULONG dwUser, ULONG dw1, ULONG dw2)
-{
-  // access to the list of handlers must be locked
-  CTSingleLock slHooks(&_pTimer->tm_csHooks, TRUE);
-  // handle all timers
-  CTimer_TimerFunc_internal();
-}
-#elif (defined PLATFORM_UNIX)
+#if   (defined PLATFORM_UNIX)
 
 #include "SDL.h"
 Uint32 CTimer_TimerFunc_SDL(Uint32 interval, void* param)
@@ -414,96 +377,6 @@ void *CTimer_TimerMain(void *input) {
 #pragma inline_depth()
 
 
-#ifdef PLATFORM_WIN32 // DG: not used on other platforms
-#define MAX_MEASURE_TRIES 5
-static INDEX _aiTries[MAX_MEASURE_TRIES];
-
-// Get processor speed in Hertz
-static __int64 GetCPUSpeedHz(void)
-{
-  // get the frequency of the 'high' precision timer
-  __int64 llTimerFrequency;
-  BOOL bPerformanceCounterPresent = QueryPerformanceFrequency((LARGE_INTEGER*)&llTimerFrequency);
-  // fail if the performance counter is not available on this system
-  if( !bPerformanceCounterPresent) {
-    CPrintF( TRANS("PerformanceTimer is not available!\n"));
-    return 1;
-  }
-
-  INDEX iSpeed, iTry;
-  INDEX ctTotalFaults=0;
-  __int64 llTimeLast, llTimeNow;
-  __int64 llCPUBefore, llCPUAfter; 
-  __int64 llTimeBefore, llTimeAfter;
-  __int64 llSpeedMeasured;
-
-  // try to measure 10 times
-  INDEX iSet = 0;
-  for (; iSet<10; iSet++)
-  { // one time has several tries
-    for( iTry=0; iTry<MAX_MEASURE_TRIES; iTry++)
-    { // wait the state change on the timer
-      QueryPerformanceCounter((LARGE_INTEGER*)&llTimeNow);
-      do {
-        llTimeLast = llTimeNow;
-        QueryPerformanceCounter((LARGE_INTEGER*)&llTimeNow);
-      } while( llTimeLast==llTimeNow);
-      // wait for some time, and count the CPU clocks passed
-      llCPUBefore  = ReadTSC();
-      llTimeBefore = llTimeNow;
-      llTimeAfter  = llTimeNow + llTimerFrequency/4;
-      do {
-        QueryPerformanceCounter((LARGE_INTEGER*)&llTimeNow);
-      } while( llTimeNow<llTimeAfter );
-      llCPUAfter = ReadTSC();
-      // calculate the CPU clock frequency from gathered data
-      llSpeedMeasured = (llCPUAfter-llCPUBefore)*llTimerFrequency / (llTimeNow-llTimeBefore);
-      _aiTries[iTry]  = llSpeedMeasured/1000000;
-    }
-    // see if we had good measurement
-    INDEX ctFaults = 0;
-    iSpeed = _aiTries[0];
-    const INDEX iTolerance = iSpeed *1/100; // %1 tolerance should be enough
-    for( iTry=1; iTry<MAX_MEASURE_TRIES; iTry++) {
-      if( abs(iSpeed-_aiTries[iTry]) > iTolerance) ctFaults++;
-    }
-    // done if no faults
-    if( ctFaults==0) break;
-    Sleep(1000);
-  }
-
-  // fail if couldn't readout CPU speed
-  if( iSet==10) {
-    CPrintF( TRANS("PerformanceTimer is not vaild!\n"));
-    //return 1; 
-    // NOTE: this function must never fail, or the engine will crash! 
-    // if this failed, the speed will be read from registry (only happens on Win2k)
-  }
-
-  // keep readout speed and read speed from registry
-  const SLONG slSpeedRead = _aiTries[0];
-  SLONG slSpeedReg = 0;
-  BOOL bFoundInReg = REG_GetLong("HKEY_LOCAL_MACHINE\\HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0\\~MHz", (ULONG&)slSpeedReg);
-
-  // if not found in registry
-  if( !bFoundInReg) {
-    // use measured
-    CPrintF(TRANSV("  CPU speed not found in registry, using calculated value\n\n"));
-    return (__int64)slSpeedRead*1000000;
-  // if found in registry
-  } else {
-    // if different than measured
-    const INDEX iTolerance = slSpeedRead *1/100; // %1 tolerance should be enough
-    if( abs(slSpeedRead-slSpeedReg) > iTolerance) {
-      // report warning and use registry value
-      CPrintF(TRANSV("  WARNING: calculated CPU speed different than stored in registry!\n\n"));
-      return (__int64)slSpeedReg*1000000;
-    }
-    // use measured value
-    return (__int64)slSpeedRead*1000000;
-  }
-}
-#endif // PLATFORM_WIN32
 
 /*
 #if PLATFORM_MACOSX
@@ -528,26 +401,6 @@ CTimer::CTimer(BOOL bInterrupt /*=TRUE*/)
 #if PLATFORM_NOT_X86 || NOT_USE_ASM
   // just use clock_gettime.
   tm_llCPUSpeedHZ = tm_llPerformanceCounterFrequency = 1000000000LL;
-#elif defined(PLATFORM_WIN32)
-  { // this part of code must be executed as precisely as possible
-    CSetPriority sp(REALTIME_PRIORITY_CLASS, THREAD_PRIORITY_TIME_CRITICAL);
-    tm_llCPUSpeedHZ = GetCPUSpeedHz();
-    tm_llPerformanceCounterFrequency = tm_llCPUSpeedHZ;
-
-    // measure profiling errors and set epsilon corrections
-    CProfileForm::CalibrateProfilingTimers();
-  }
-/*
-#elif PLATFORM_MACOSX
-  tm_llPerformanceCounterFrequency = tm_llCPUSpeedHZ = ((__int64) GetCPUSpeed()) * 1000000;
-
-#elif PLATFORM_FREEBSD
-  __int64 mhz = 0;
-  size_t len = sizeof(mhz);
-
-  sysctlbyname("hw.clockrate", &mhz, &len, NULL, 0);
-  tm_llPerformanceCounterFrequency = tm_llCPUSpeedHZ = (__int64) (mhz * 1000000);
-*/
 #else
   int mhz;
   // Here we use the RDTSC-based routine
@@ -577,19 +430,6 @@ CTimer::CTimer(BOOL bInterrupt /*=TRUE*/)
   {
 
    // !!! FIXME : rcg10192001 Abstract this!
-   #ifdef PLATFORM_WIN32
-
-    tm_TimerID = timeSetEvent(
-      ULONG(TickQuantum*1000.0f),	  // period value [ms]
-      0,	                          // resolution (0==max. possible)
-      (LPTIMECALLBACK)&CTimer_TimerFunc,	          // callback
-      0,                            // user
-      TIME_PERIODIC);               // event type
-
-    // check that interrupt was properly started
-    if( tm_TimerID==NULL) FatalError(TRANS("Cannot initialize multimedia timer!"));
-
-   #else
 
     if (SDL_Init(SDL_INIT_TIMER) == -1) FatalError(TRANS("Cannot initialize multimedia timer!"));
     tm_TimerID = SDL_AddTimer(ULONG(TickQuantum*1000.0f), CTimer_TimerFunc_SDL, NULL);
@@ -597,7 +437,6 @@ CTimer::CTimer(BOOL bInterrupt /*=TRUE*/)
     if( tm_TimerID==0x00) FatalError(TRANS("Cannot initialize multimedia timer!"));
    #else
     if( tm_TimerID==0x00) FatalError(TRANS("Cannot initialize multimedia timer!"));
-   #endif
    #endif
 
     // make sure that timer interrupt is ticking
@@ -646,21 +485,7 @@ CTimer::~CTimer(void)
 {
     // !!! FIXME : abstract this.
 #if (!defined SINGLE_THREADED)
-#ifdef PLATFORM_WIN32
-  ASSERT(_pTimer == this);
-
-  // destroy timer
-  if (tm_bInterrupt) {
-    ASSERT(tm_TimerID);
-    ULONG rval = timeKillEvent(tm_TimerID);
-    ASSERT(rval == TIMERR_NOERROR);
-  }
-  // check that all handlers have been removed
-  ASSERT(tm_lhHooks.IsEmpty());
-
-#else
     SDL_RemoveTimer(tm_TimerID);
-#endif
 
 #endif
 

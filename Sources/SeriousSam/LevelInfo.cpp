@@ -18,9 +18,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Game/Se1Config.h>
 #include <Engine/Game/Se1GameInfo.h>
 
-#ifdef PLATFORM_WIN32
-#include <io.h>
-#endif
 
 CListHead _lhAutoDemos;
 CListHead _lhAllLevels;

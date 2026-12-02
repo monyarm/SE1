@@ -24,12 +24,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include <Engine/Base/SystemSpecificInclude.h>
 
-#if (defined _WIN32) && !(defined __GNUC__)
-  #ifndef PLATFORM_WIN32
-    #define PLATFORM_WIN32 1
-  #endif
-#endif
-
 #include <stdlib.h>
 #if (!defined __INTEL_COMPILER) && (!defined PLATFORM_MACOSX)
 #ifdef PLATFORM_OPENBSD
@@ -48,14 +42,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <float.h>    // for FPU control
 
 /* rcg10042001 !!! FIXME: Move these somewhere. */
-#if (defined PLATFORM_WIN32)
-#include <conio.h>
-#include <crtdbg.h>
-#include <winsock2.h>
-#include <windows.h>
-#include <mmsystem.h> // for timers
-#include <Intrin.h>
-#endif
 
 #include <Engine/Base/Base.h>
 #include <Engine/Base/Types.h>
@@ -217,13 +203,6 @@ extern ENGINE_API BOOL _bWorldEditorApp; // is this world edtior app
 extern ENGINE_API CTString _strLogFile;
 extern ENGINE_API CTFileName _fnmModLibPath;
 extern ENGINE_API INDEX sys_iSysPath;
-#ifdef PLATFORM_WIN32
-//
-extern ENGINE_API FLOAT _fPlayerFOVAdjuster;
-extern ENGINE_API FLOAT _fWeaponFOVAdjuster;
-extern ENGINE_API FLOAT _fArmorHeightAdjuster;
-extern ENGINE_API FLOAT _fFragScorerHeightAdjuster;
-#endif
 
 // temporary vars for adjustments
 ENGINE_API extern FLOAT tmp_af[10];

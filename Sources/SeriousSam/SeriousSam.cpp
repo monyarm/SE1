@@ -15,10 +15,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include "SeriousSam/StdH.h"
 
-#ifdef PLATFORM_WIN32
-#include <io.h>
-#include <process.h>
-#endif
 
 // !!! FIXME: rcg01082002 Do something with these.
 #ifdef PLATFORM_UNIX
@@ -465,18 +461,9 @@ void TrimString(char *str)
 // run web browser and view an url
 void RunBrowser(const char *strUrl)
 {
-#ifdef PLATFORM_WIN32
-  int iResult = (int)ShellExecuteA( _hwndMain, "OPEN", strUrl, NULL, NULL, SW_SHOWMAXIMIZED);
-  if (iResult<32) {
-    // should report error?
-    NOTHING;
-  }
-
-#else
 
     STUBBED("Should spawn browser here");
 
-#endif
 }
 
 void LoadAndForceTexture(CTextureObject &to, CTextureObject *&pto, const CTFileName &fnm)
@@ -1229,34 +1216,11 @@ void QuitScreenLoop(void)
   }
 }
 
-#ifdef PLATFORM_WIN32
-// [Cecil] Game application is DPI-aware
-static BOOL _bDPIAware = FALSE;
-// Make game application be aware of the DPI scaling on Windows Vista and later
-static void SetDPIAwareness(void) {
-  // Load the library
-  HMODULE hUser = LoadLibraryA("User32.dll");
-
-  if (hUser == NULL) return;
-
-  // Try to find the DPI awareness method
-  typedef BOOL (*CSetAwarenessFunc)(void);
-  CSetAwarenessFunc pFunc = (CSetAwarenessFunc)GetProcAddress(hUser, "SetProcessDPIAware");
-
-  if (pFunc == NULL) return;
-
-  // Mark game application as DPI-aware
-  _bDPIAware = pFunc();
-};
-#endif // PLATFORM_WIN32
 
 int SubMain( HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow)
 {
   (void)hPrevInstance;
 
-#ifdef PLATFORM_WIN32
-  SetDPIAwareness();
-#endif // PLATFORM_WIN32
 
   if( !Init( hInstance, nCmdShow, lpCmdLine )) return FALSE;
 
@@ -1285,62 +1249,7 @@ int SubMain( HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int 
       }
 
       // system commands (also send by the application itself)
-#ifdef PLATFORM_WIN32
-      if( msg.message==WM_SYSCOMMAND)
-      {
-        switch( msg.wParam & ~0x0F) {
-        // if should minimize
-        case SC_MINIMIZE:
-          if( _bWindowChanging) break;
-          _bWindowChanging  = TRUE;
-          _bReconsiderInput = TRUE;
-          // if allowed, not already paused and only in single player game mode
-          if( sam_bPauseOnMinimize && !_pNetwork->IsPaused() && _gmRunningGameMode==GM_SINGLE_PLAYER) {
-            // pause game
-            _pNetwork->TogglePause();
-          }
-          // if in full screen
-          if( sam_bFullScreenActive) {
-            // reset display mode and minimize window
-            _pGfx->ResetDisplayMode();
-            ShowWindow(_hwndMain, SW_MINIMIZE);
-          // if not in full screen
-          } else {
-            // just minimize the window
-            ShowWindow(_hwndMain, SW_MINIMIZE);
-          }
-          break;
-        // if should restore
-        case SC_RESTORE:
-          if( _bWindowChanging) break;
-          _bWindowChanging  = TRUE;
-          _bReconsiderInput = TRUE;
-          // if in full screen
-          if( sam_bFullScreenActive) {
-            ShowWindow(_hwndMain, SW_SHOWNORMAL);
-            // set the display mode once again
-            sam_bBorderLessActive = FALSE;
-            StartNewMode( (GfxAPIType)sam_iGfxAPI, sam_iDisplayAdapter, sam_iScreenSizeI, sam_iScreenSizeJ, sam_iAspectSizeI, sam_iAspectSizeJ, (enum DisplayDepth)sam_iDisplayDepth, sam_bFullScreenActive, sam_bBorderLessActive);
-          // if not in full screen
-          } else {
-            // restore window
-            ShowWindow(_hwndMain, SW_SHOWNORMAL);
-          }
-          break;
-        // if should maximize
-        case SC_MAXIMIZE:
-          if( _bWindowChanging) break;
-          _bWindowChanging  = TRUE;
-          _bReconsiderInput = TRUE;
-          // go to full screen
-          StartNewMode( (GfxAPIType)sam_iGfxAPI, sam_iDisplayAdapter, sam_iScreenSizeI, sam_iScreenSizeJ, sam_iAspectSizeI, sam_iAspectSizeJ, (enum DisplayDepth)sam_iDisplayDepth, TRUE, FALSE);
-          ShowWindow( _hwndMain, SW_SHOWNORMAL);
-          break;
-        }
-      }
-#else
       STUBBED("SDL2 can handle these events");
-#endif
 
       // toggle full-screen on alt-enter
       if( msg.message==WM_SYSKEYDOWN && msg.wParam==VK_RETURN && !IsIconic(_hwndMain)) {
@@ -1360,28 +1269,6 @@ int SubMain( HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int 
         _bQuitScreen = FALSE;
       }
 
-#ifdef PLATFORM_WIN32
-      // if application is deactivated or minimized
-      if( (msg.message==WM_ACTIVATE && (LOWORD(msg.wParam)==WA_INACTIVE || HIWORD(msg.wParam)))
-       ||  msg.message==WM_CANCELMODE
-       ||  msg.message==WM_KILLFOCUS
-       || (msg.message==WM_ACTIVATEAPP && !msg.wParam)) {
-        // if application is running and in full screen mode
-        if( !_bWindowChanging && _bRunning) {
-          // minimize if in full screen 
-          if( sam_bFullScreenActive) PostMessage(NULL, WM_SYSCOMMAND, SC_MINIMIZE, 0);
-          // just disable input if not in full screen 
-          else _pInput->DisableInput();
-        }
-      }
-      // if application is activated or minimized
-      else if( (msg.message==WM_ACTIVATE && (LOWORD(msg.wParam)==WA_ACTIVE || LOWORD(msg.wParam)==WA_CLICKACTIVE))
-            ||  msg.message==WM_SETFOCUS
-            || (msg.message==WM_ACTIVATEAPP && msg.wParam)) {
-        // enable input back again if needed
-        _bReconsiderInput = TRUE;
-      }
-#endif
 
       if (msg.message==WM_KEYDOWN && msg.wParam==VK_ESCAPE && 
         (_gmRunningGameMode==GM_DEMO || _gmRunningGameMode==GM_INTRO)) {
@@ -1546,18 +1433,6 @@ int SubMain( HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int 
         _pNetwork->TogglePause();
       }
 
-#ifdef PLATFORM_WIN32
-      // if command sent from external application
-      if (msg.message==WM_COMMAND) {
-        // if teleport player
-        if (msg.wParam==1001) {
-          // teleport player
-          TeleportPlayer(msg.lParam);
-          // restore
-          PostMessage(NULL, WM_SYSCOMMAND, SC_RESTORE, 0);
-        }
-      }
-#endif
 
       // if demo is playing
       if (_gmRunningGameMode==GM_DEMO ||
@@ -1654,20 +1529,6 @@ int SubMain( HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int 
 void CheckModReload(void)
 {
   if (_fnmModToLoad=="" && !_bRestartRequested) return;
-#ifdef PLATFORM_WIN32
-  if (_fnmModToLoad!="") {
-#ifndef NDEBUG
-    CTString strDebug = "Debug\\";
-#else
-    CTString strDebug = "";
-#endif
-    CTString strCommand = "SeriousSam.exe";
-    CTString strPatch = _fnmApplicationPath+"Bin\\"+strDebug+strCommand;
-    CTString strMod = _fnmModToLoad.FileName();
-    _execl((const char *)strPatch, (const char *)strCommand, "+game", (const char *)strMod, NULL);
-    MessageBoxA(0, "Error launching the Mod!\n", "Serious Sam", MB_OK|MB_ICONERROR);
-  }
-#else
   // Start this same program again with the arguments it was given (the game, its
   // --folder/--gro content), dropping only what is replaced below.
   std::vector<const char *> args;
@@ -1688,20 +1549,11 @@ void CheckModReload(void)
   args.push_back(NULL);
   if (_argcOrig > 0) execvp(_argvOrig[0], (char *const *)&args[0]);
   SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Serious Sam", "Error restarting the game!\n", NULL);
-#endif
 }
 
 void CheckTeaser(void)
 {
-#ifdef PLATFORM_WIN32
-  CTFileName fnmTeaser = _fnmApplicationPath+CTString("Bin\\AfterSam.exe");
-  if (fopen(fnmTeaser, "r")!=NULL) {
-    Sleep(500);
-    _execl(fnmTeaser, "\""+fnmTeaser+"\"", NULL);
-  }
-#else
     STUBBED("load teaser");
-#endif
 }
 
 void CheckBrowser(void)
@@ -1731,21 +1583,6 @@ int CommonMainline( HINSTANCE hInstance, HINSTANCE hPrevInstance,
 
 
 
-#ifdef PLATFORM_WIN32
-
-int PASCAL WinMain( HINSTANCE hInstance, HINSTANCE hPrevInstance,
-			LPSTR lpCmdLine, int nCmdShow)
-{
-  argv0 = new char[MAX_PATH];
-  memset(argv0, '\0', sizeof (argv0));
-  GetModuleFileNameA(NULL, argv0, MAX_PATH-1);
-  const int rc = CommonMainline(hInstance, hPrevInstance, lpCmdLine, nCmdShow);
-  delete[] argv0;
-  argv0 = NULL;
-  return rc;
-}
-
-#else
 
 
 // !!! FIXME: rcg01052002 This should really get dumped to the game's
@@ -1900,7 +1737,6 @@ int main(int argc, char **argv)
   return(CommonMainline(NULL, NULL, (char *) ((const char *) cmdLine), 0));
 }
 
-#endif
 
 
 // try to start a new display mode

@@ -29,10 +29,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Network/Network.h>
 #include <Engine/Network/Server.h>
 
-#ifdef PLATFORM_WIN32
-typedef int socklen_t;
-#pragma comment(lib, "wsock32.lib")
-#endif
 
 #define SLASHSLASH  0x2F2F   // looks like "//" in ASCII.
 
@@ -46,7 +42,7 @@ extern FLOAT net_tmConnectionTimeout;
 extern INDEX net_bReportPackets;
 
 static struct ErrorCode ErrorCodes[] = {
-#if (defined PLATFORM_WIN32) || (defined PLATFORM_MINGW)
+#ifdef PLATFORM_MINGW
   ERRORCODE(WSAEINTR          , "WSAEINTR"),
   ERRORCODE(WSAEBADF          , "WSAEBADF"),
   ERRORCODE(WSAEACCES         , "WSAEACCES"),
@@ -144,7 +140,7 @@ static struct ErrorCode ErrorCodes[] = {
 static struct ErrorTable SocketErrors = ERRORTABLE(ErrorCodes);
 
 // rcg10122001
-#if (defined PLATFORM_WIN32) || (defined PLATFORM_MINGW)
+#ifdef PLATFORM_MINGW
 #define isWouldBlockError(x) (x == WSAEWOULDBLOCK)
 #else
 #define isWouldBlockError(x) ((x == EAGAIN) || (x == EWOULDBLOCK))
@@ -287,7 +283,7 @@ void CCommunicationInterface::Close(void)
 
 void CCommunicationInterface::InitWinsock(void)
 {
-#if (defined PLATFORM_WIN32) || (defined PLATFORM_MINGW)
+#ifdef PLATFORM_MINGW
   if (cci_bWinSockOpen) {
     return;
   }
@@ -314,7 +310,7 @@ void CCommunicationInterface::EndWinsock(void)
     return;
   }
 
-#if (defined PLATFORM_WIN32) || (defined PLATFORM_MINGW)
+#ifdef PLATFORM_MINGW
   int iResult = WSACleanup();
   ASSERT(iResult==0);
 #endif
@@ -501,7 +497,7 @@ void CCommunicationInterface::SetNonBlocking_t(void)
     return;
   }
 
-#if (defined PLATFORM_WIN32) || (defined PLATFORM_MINGW)
+#ifdef PLATFORM_MINGW
   u_long ulArgNonBlocking = 1;
   if (ioctlsocket(cci_hSocket, FIONBIO, &ulArgNonBlocking) == SOCKET_ERROR) {
     ThrowF_t(TRANS("Cannot set socket to non-blocking mode. %s"), 
@@ -570,7 +566,7 @@ void CCommunicationInterface::GetLocalAddress_t(ULONG &ulHost, ULONG &ulPort)
       (const char*)GetSocketError(WSAGetLastError()));
   }
 
-#if (defined PLATFORM_WIN32) || (defined PLATFORM_MINGW)
+#ifdef PLATFORM_MINGW
   ulHost = ntohl(sin.sin_addr.S_un.S_addr);
 #else
   ulHost = ntohl(sin.sin_addr.s_addr);
@@ -597,7 +593,7 @@ void CCommunicationInterface::GetRemoteAddress_t(ULONG &ulHost, ULONG &ulPort)
       (const char*)GetSocketError(WSAGetLastError()));
   }
 
-#if (defined PLATFORM_WIN32) || (defined PLATFORM_MINGW)
+#ifdef PLATFORM_MINGW
   ulHost = ntohl(sin.sin_addr.S_un.S_addr);
 #else
   ulHost = ntohl(sin.sin_addr.s_addr);

@@ -56,27 +56,13 @@ extern void   (__stdcall *pglFramebufferRenderbuffer)(GLenum target, GLenum atta
 extern void (__stdcall *pglLockArraysEXT)(GLint first, GLsizei count);
 extern void (__stdcall *pglUnlockArraysEXT)(void);
 
-#ifdef PLATFORM_WIN32  // SDL handles this elsewhere.
-extern GLboolean (__stdcall *pwglSwapIntervalEXT)(GLint interval);
-extern GLint     (__stdcall *pwglGetSwapIntervalEXT)(void);
-#endif
 
 extern void (__stdcall *pglActiveTextureARB)(GLenum texunit);
 extern void (__stdcall *pglClientActiveTextureARB)(GLenum texunit);
 
-#ifdef PLATFORM_WIN32 /* !!! FIXME: Move to abstraction layer. --rcg. */
-// t-buffer support
-extern char *(__stdcall *pwglGetExtensionsStringARB)(HDC hdc);
-extern BOOL  (__stdcall *pwglChoosePixelFormatARB)(HDC hdc, const int *piAttribIList, const FLOAT *pfAttribFList, UINT nMaxFormats, int *piFormats, UINT *nNumFormats);
-extern BOOL  (__stdcall *pwglGetPixelFormatAttribivARB)(HDC hdc, int iPixelFormat, int iLayerPlane, UINT nAttributes, int *piAttributes, int *piValues);
-#endif
 extern void  (__stdcall *pglTBufferMask3DFX)(GLuint mask);
 
 // GL_NV_vertex_array_range & GL_NV_fence
-#ifdef PLATFORM_WIN32 /* !!! FIXME: Move to abstraction layer. --rcg. */
-extern void *(__stdcall *pwglAllocateMemoryNV)(GLint size, GLfloat readfreq, GLfloat writefreq, GLfloat priority);
-extern void  (__stdcall *pwglFreeMemoryNV)(void *pointer);
-#endif
 extern void  (__stdcall *pglVertexArrayRangeNV)(GLsizei length, void *pointer);
 extern void  (__stdcall *pglFlushVertexArrayRangeNV)(void);
 

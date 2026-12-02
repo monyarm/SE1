@@ -211,8 +211,8 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   When a part starts including a new directory, add it to that part's fileset; CMake's
   `SE1_PARTS`/`SE1_PREBUILT` build one part against the others' installs.
 - **MinGW builds the Unix path**: `PLATFORM_UNIX` and `PLATFORM_MINGW` are both set,
-  so Windows-specific code goes under `PLATFORM_MINGW`, never `PLATFORM_WIN32` (that
-  is the removed MSVC build). `Types.h` includes a trimmed `windows.h` with the
+  so Windows-specific code goes under `PLATFORM_MINGW`. `PLATFORM_WIN32` and
+  `_MSC_VER` are gone (MSVC stops the build). `Types.h` includes a trimmed `windows.h` with the
   engine's `ULONG`/`COLORREF` renamed while it is read; POSIX calls MinGW lacks go in
   `Engine/Base/PosixCompat.h`. GL under Wine is unverified.
 - Compile-time `FIRST_ENCOUNTER` is gone; the remaining split is the TSE entity/HUD
