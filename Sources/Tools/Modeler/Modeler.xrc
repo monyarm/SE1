@@ -561,8 +561,8 @@ this port and its changes are under the same licence.</label></object>
     <object class="wxMenu"><label>&amp;View</label>
       <object class="wxMenuItem" name="ID_TOGGLE_ALL_BARS"><label>To&amp;ggle all bars</label><accel>Ctrl+G</accel><help>Toggle all tool bars (Ctrl+G)</help></object>
       <object class="separator"/>
-      <object class="wxMenuItem" name="ID_VIEW_TOOLBAR"><label>&amp;Main toolbar</label><help>Show or hide the toolbar</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_STATUS_BAR"><label>&amp;Status Bar</label><help>Show or hide the status bar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_TOOLBAR"><label>&amp;Main toolbar</label><help>Show or hide the toolbar</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_STATUS_BAR"><label>&amp;Status Bar</label><help>Show or hide the status bar</help><checkable>1</checkable></object>
       <object class="separator"/>
       <object class="wxMenuItem" name="ID_VIEW_ANIMCONTROL"><label>&amp;Anim control</label><help>Show or hide the animation control toolbar</help></object>
       <object class="wxMenuItem" name="ID_VIEW_TEXTURECONTROL"><label>&amp;Texture control</label><help>Show or hide the texture control toolbar</help></object>
@@ -575,8 +575,8 @@ this port and its changes are under the same licence.</label></object>
       <object class="wxMenuItem" name="ID_VIEW_ROTATE"><label>Rotat&amp;e control</label><help>Show or hide rotation toolbar</help></object>
       <object class="wxMenuItem" name="ID_VIEW_MAPPING"><label>Mapping c&amp;ontrol</label><help>Show or hide mapping toolbar</help></object>
       <object class="separator"/>
-      <object class="wxMenuItem" name="ID_VIEW_INFO"><label>&amp;Tools info</label><accel>Q</accel><help>Toggle tools info</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_COLOR_PALETTE"><label>&amp;Color palette</label><accel>Ctrl+J</accel><help>Toggle color palette</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_INFO"><label>&amp;Tools info</label><accel>Q</accel><help>Toggle tools info</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_COLOR_PALETTE"><label>&amp;Color palette</label><accel>Ctrl+J</accel><help>Toggle color palette</help><checkable>1</checkable></object>
       <object class="wxMenuItem" name="ID_VIEW_PATCHES_PALETTE"><label>Patches pal&amp;ette</label><accel>Ctrl+K</accel></object>
     </object>
     <object class="wxMenu"><label>&amp;Help</label>
@@ -611,8 +611,8 @@ this port and its changes are under the same licence.</label></object>
     <object class="wxMenu"><label>&amp;View</label>
       <object class="wxMenuItem" name="ID_TOGGLE_ALL_BARS"><label>To&amp;ggle all bars</label><accel>Ctrl+G</accel><help>Toggle all tool bars (Ctrl+G)</help></object>
       <object class="separator"/>
-      <object class="wxMenuItem" name="ID_VIEW_TOOLBAR"><label>&amp;Main toolbar</label><help>Show or hide the toolbar</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_STATUS_BAR"><label>&amp;Status Bar</label><help>Show or hide the status bar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_TOOLBAR"><label>&amp;Main toolbar</label><help>Show or hide the toolbar</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_STATUS_BAR"><label>&amp;Status Bar</label><help>Show or hide the status bar</help><checkable>1</checkable></object>
       <object class="separator"/>
       <object class="wxMenuItem" name="ID_VIEW_ANIMCONTROL"><label>&amp;Anim control</label><help>Show or hide the animation control toolbar</help></object>
       <object class="wxMenuItem" name="ID_VIEW_TEXTURECONTROL"><label>&amp;Texture control</label><help>Show or hide the texture control toolbar</help></object>
@@ -625,8 +625,8 @@ this port and its changes are under the same licence.</label></object>
       <object class="wxMenuItem" name="ID_VIEW_ROTATE"><label>Rotat&amp;e control</label><help>Show or hide rotation toolbar</help></object>
       <object class="wxMenuItem" name="ID_VIEW_MAPPING"><label>Mapping c&amp;ontrol</label><help>Show or hide mapping toolbar</help></object>
       <object class="separator"/>
-      <object class="wxMenuItem" name="ID_VIEW_INFO"><label>&amp;Tools info</label><accel>Q</accel><help>Toggle tools info</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_COLOR_PALETTE"><label>&amp;Color palette</label><accel>Ctrl+J</accel><help>Toggle color palette</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_INFO"><label>&amp;Tools info</label><accel>Q</accel><help>Toggle tools info</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_COLOR_PALETTE"><label>&amp;Color palette</label><accel>Ctrl+J</accel><help>Toggle color palette</help><checkable>1</checkable></object>
       <object class="wxMenuItem" name="ID_VIEW_PATCHES_PALETTE"><label>Patches pal&amp;ette</label><accel>Ctrl+K</accel></object>
     </object>
     <object class="wxMenu"><label>&amp;Window</label>
@@ -645,27 +645,27 @@ this port and its changes are under the same licence.</label></object>
 
   <object class="wxMenuBar" name="IDR_MODEL_VIEW_POPUP">
     <object class="wxMenu"><label>Main</label>
-      <object class="wxMenuItem" name="ID_VIEW_INFO"><label>Toggle tools info</label><accel>Q</accel><help>Toggle tools info</help></object>
-      <object class="wxMenuItem" name="ID_MAPPING_ON"><label>Mapping view</label><accel>M</accel><help>Toggle mapping mode</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_INFO"><label>Toggle tools info</label><accel>Q</accel><help>Toggle tools info</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_MAPPING_ON"><label>Mapping view</label><accel>M</accel><help>Toggle mapping mode</help><checkable>1</checkable></object>
       <object class="wxMenuItem" name="ID_SCRIPT_OPEN"><label>Open model's script</label><accel>S</accel><help>Open current model's script file (S)</help></object>
       <object class="wxMenuItem"><label>Update model's animations</label><accel>Ctrl+Shift+A</accel></object>
       <object class="separator"/>
       <object class="wxMenu"><label>Rendering</label>
-        <object class="wxMenuItem" name="ID_REND_USE_TEXTURE"><label>Textured</label><accel>T</accel><help>Render textured (T)</help></object>
-        <object class="wxMenuItem" name="ID_REND_NO_TEXTURE"><label>No texture</label><accel>N</accel><help>Set no texture mode (N)</help></object>
-        <object class="wxMenuItem" name="ID_REND_WHITE_TEXTURE"><label>In white</label><accel>E</accel><help>Render in white (E)</help></object>
-        <object class="wxMenuItem" name="ID_REND_SURFACE_COLORS"><label>Surface colors</label><accel>Alt+C</accel><help>Render surface colors (Alt+C)</help></object>
-        <object class="wxMenuItem" name="ID_REND_ON_COLORS"><label>On colors</label><accel>KP_ADD</accel><help>Render on colors (Num +)</help></object>
-        <object class="wxMenuItem" name="ID_REND_OFF_COLORS"><label>Off colors</label><accel>KP_SUBTRACT</accel><help>Render off colors (Num -)</help></object>
+        <object class="wxMenuItem" name="ID_REND_USE_TEXTURE"><label>Textured</label><accel>T</accel><help>Render textured (T)</help><checkable>1</checkable></object>
+        <object class="wxMenuItem" name="ID_REND_NO_TEXTURE"><label>No texture</label><accel>N</accel><help>Set no texture mode (N)</help><checkable>1</checkable></object>
+        <object class="wxMenuItem" name="ID_REND_WHITE_TEXTURE"><label>In white</label><accel>E</accel><help>Render in white (E)</help><checkable>1</checkable></object>
+        <object class="wxMenuItem" name="ID_REND_SURFACE_COLORS"><label>Surface colors</label><accel>Alt+C</accel><help>Render surface colors (Alt+C)</help><checkable>1</checkable></object>
+        <object class="wxMenuItem" name="ID_REND_ON_COLORS"><label>On colors</label><accel>KP_ADD</accel><help>Render on colors (Num +)</help><checkable>1</checkable></object>
+        <object class="wxMenuItem" name="ID_REND_OFF_COLORS"><label>Off colors</label><accel>KP_SUBTRACT</accel><help>Render off colors (Num -)</help><checkable>1</checkable></object>
       </object>
       <object class="wxMenu"><label>Wire frame</label>
-        <object class="wxMenuItem" name="ID_REND_WIRE_ONOFF"><label>Wire frame</label><accel>W</accel><help>Toggle wire frame (W)</help></object>
-        <object class="wxMenuItem" name="ID_REND_HIDDEN_LINES"><label>Hidden lines</label><accel>H</accel><help>Toggle hidden lines (H)</help></object>
+        <object class="wxMenuItem" name="ID_REND_WIRE_ONOFF"><label>Wire frame</label><accel>W</accel><help>Toggle wire frame (W)</help><checkable>1</checkable></object>
+        <object class="wxMenuItem" name="ID_REND_HIDDEN_LINES"><label>Hidden lines</label><accel>H</accel><help>Toggle hidden lines (H)</help><checkable>1</checkable></object>
         <object class="wxMenuItem" name="ID_PREFS_CHANGE_INK"><label>Change wire color</label><help>Color of wire frame</help></object>
       </object>
       <object class="wxMenu"><label>Bounding box</label>
-        <object class="wxMenuItem" name="ID_REND_BBOX_FRAME"><label>Current frame</label><help>Toggle current frame bounding box</help></object>
-        <object class="wxMenuItem" name="ID_REND_BBOX_ALL"><label>All frames</label><help>Toggle all frames bounding box</help></object>
+        <object class="wxMenuItem" name="ID_REND_BBOX_FRAME"><label>Current frame</label><help>Toggle current frame bounding box</help><checkable>1</checkable></object>
+        <object class="wxMenuItem" name="ID_REND_BBOX_ALL"><label>All frames</label><help>Toggle all frames bounding box</help><checkable>1</checkable></object>
       </object>
       <object class="wxMenuItem" name="ID_BACKGROUND_TEXTURE"><label>Toggle background image</label><accel>Ctrl+B</accel><help>Toggle background image (Ctrl+B)</help></object>
       <object class="wxMenuItem"><label>Change background color</label><accel>Ctrl+Shift+B</accel></object>
@@ -704,8 +704,8 @@ this port and its changes are under the same licence.</label></object>
     <object class="wxMenu"><label>&amp;View</label>
       <object class="wxMenuItem" name="ID_TOGGLE_ALL_BARS"><label>To&amp;ggle all bars</label><accel>Ctrl+G</accel><help>Toggle all tool bars (Ctrl+G)</help></object>
       <object class="separator"/>
-      <object class="wxMenuItem" name="ID_VIEW_TOOLBAR"><label>&amp;Main toolbar</label><help>Show or hide the toolbar</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_STATUS_BAR"><label>&amp;Status Bar</label><help>Show or hide the status bar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_TOOLBAR"><label>&amp;Main toolbar</label><help>Show or hide the toolbar</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_STATUS_BAR"><label>&amp;Status Bar</label><help>Show or hide the status bar</help><checkable>1</checkable></object>
       <object class="separator"/>
       <object class="wxMenuItem" name="ID_VIEW_ANIMCONTROL"><label>&amp;Anim control</label><help>Show or hide the animation control toolbar</help></object>
       <object class="wxMenuItem" name="ID_VIEW_TEXTURECONTROL"><label>&amp;Texture control</label><help>Show or hide the texture control toolbar</help></object>
@@ -717,8 +717,8 @@ this port and its changes are under the same licence.</label></object>
       <object class="wxMenuItem" name="ID_VIEW_ROTATE"><label>Rotat&amp;e control</label><help>Show or hide rotation toolbar</help></object>
       <object class="wxMenuItem" name="ID_VIEW_MAPPING"><label>Mapping c&amp;ontrol</label><help>Show or hide mapping toolbar</help></object>
       <object class="separator"/>
-      <object class="wxMenuItem" name="ID_VIEW_INFO"><label>&amp;Info view</label><accel>Ctrl+I</accel><help>Toggle tools info</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_COLOR_PALETTE"><label>&amp;Color palette</label><accel>Ctrl+J</accel><help>Toggle color palette</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_INFO"><label>&amp;Info view</label><accel>Ctrl+I</accel><help>Toggle tools info</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_COLOR_PALETTE"><label>&amp;Color palette</label><accel>Ctrl+J</accel><help>Toggle color palette</help><checkable>1</checkable></object>
       <object class="wxMenuItem" name="ID_VIEW_PATCHES_PALETTE"><label>Patches pal&amp;ette</label><accel>Ctrl+K</accel></object>
     </object>
     <object class="wxMenu"><label>&amp;Window</label>
@@ -739,8 +739,8 @@ this port and its changes are under the same licence.</label></object>
 
   <object class="wxMenuBar" name="IDR_MAPPING_VIEW_POPUP">
     <object class="wxMenu"><label>Main</label>
-      <object class="wxMenuItem" name="ID_VIEW_INFO"><label>Toggle tools info</label><accel>Q</accel><help>Toggle tools info</help></object>
-      <object class="wxMenuItem" name="ID_MAPPING_ON"><label>Model view</label><accel>M</accel><help>Toggle mapping mode</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_INFO"><label>Toggle tools info</label><accel>Q</accel><help>Toggle tools info</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_MAPPING_ON"><label>Model view</label><accel>M</accel><help>Toggle mapping mode</help><checkable>1</checkable></object>
       <object class="separator"/>
       <object class="wxMenuItem" name="ID_PREV_SURFACE"><label>Previous surface</label><accel>Shift+Tab</accel><help>Previous surface (Shift+Tab)</help></object>
       <object class="wxMenuItem" name="ID_NEXT_SURFACE"><label>Next surface</label><accel>Tab</accel><help>Next surface (Tab)/nNext surface (Tab)</help></object>

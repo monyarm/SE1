@@ -72,6 +72,7 @@ protected:
 	void OnChangeFullScreenDisplayMode();
 	void OnReleasedcaptureCsgPrecission(NMHDR* pNMHDR, LRESULT* pResult);
   void OnChangePreferences(UINT nID);
+  void OnRenderingPrefsNo(int iBuffer);
 	ED_DECLARE_COMMANDS()
 };
 #endif // DLGPREFERENCES_H

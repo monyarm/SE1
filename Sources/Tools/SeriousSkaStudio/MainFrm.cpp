@@ -23,6 +23,8 @@ ED_BEGIN_COMMANDS(CMainFrame)
 	ED_UPDATE(ID_VIEW_TREEVIEW, OnUpdateViewTreeview)
 	ED_COMMAND(ID_VIEW_TOOLBAR, OnViewToolbar)
 	ED_UPDATE(ID_VIEW_TOOLBAR, OnUpdateViewToolbar)
+	ED_COMMAND(ID_VIEW_STATUS_BAR, OnViewStatusBar)
+	ED_UPDATE(ID_VIEW_STATUS_BAR, OnUpdateViewStatusBar)
 	ED_COMMAND(ID_FILE_CREATE_TEXTURE, OnFileCreateTexture)
 	ED_COMMAND(IDC_BT_CLOSE, OnBtClose)
 	ED_COMMAND(IDC_BT_CLEAR, OnBtClear)
@@ -251,6 +253,15 @@ void CMainFrame::OnViewToolbar()
   }
   m_mgr.Update();
 }
+// MFC's frame did this itself
+void CMainFrame::OnViewStatusBar()
+{
+  wxStatusBar *psb = GetStatusBar();
+  psb->Show( !psb->IsShown());
+  SendSizeEvent();
+}
+void CMainFrame::OnUpdateViewStatusBar(EdCmdUI* pCmdUI) { pCmdUI->SetCheck( GetStatusBar()->IsShown()); }
+
 void CMainFrame::OnUpdateViewToolbar(EdCmdUI* pCmdUI)
 {
   pCmdUI->SetCheck(IsBarShown(m_wndToolBar) && IsBarShown(m_wndNavigationToolBar) && IsBarShown(m_wndToolBarManage));

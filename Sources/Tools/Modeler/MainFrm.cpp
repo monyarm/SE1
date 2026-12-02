@@ -21,6 +21,10 @@ ENGINE_API extern INDEX snd_iFormat;
 BOOL _bApplicationActive = TRUE;
 
 ED_BEGIN_COMMANDS(CMainFrame)
+	ED_COMMAND(ID_VIEW_TOOLBAR, OnViewToolbar)
+	ED_UPDATE(ID_VIEW_TOOLBAR, OnUpdateViewToolbar)
+	ED_COMMAND(ID_VIEW_STATUS_BAR, OnViewStatusBar)
+	ED_UPDATE(ID_VIEW_STATUS_BAR, OnUpdateViewStatusBar)
 	ED_COMMAND(ID_VIEW_ANIMCONTROL, OnViewAnimControl)
 	ED_UPDATE(ID_VIEW_ANIMCONTROL, OnUpdateViewAnimControl)
 	ED_UPDATE(ID_VIEW_INFO, OnUpdateShowInfo)
@@ -339,6 +343,17 @@ void CMainFrame::ShowPane( wxWindow *pwnd, BOOL bShow)
   m_mgr.GetPane( pwnd).Show( bShow != FALSE);
   m_mgr.Update();
 }
+
+// MFC's frame did these two itself
+void CMainFrame::OnViewToolbar() { ToggleBar( m_wndToolBar); }
+void CMainFrame::OnUpdateViewToolbar(EdCmdUI* pCmdUI) { pCmdUI->SetCheck( IsBarShown( m_wndToolBar)); }
+void CMainFrame::OnViewStatusBar()
+{
+  wxStatusBar *psb = GetStatusBar();
+  psb->Show( !psb->IsShown());
+  SendSizeEvent();
+}
+void CMainFrame::OnUpdateViewStatusBar(EdCmdUI* pCmdUI) { pCmdUI->SetCheck( GetStatusBar()->IsShown()); }
 
 void CMainFrame::ToggleBar( wxWindow *pwnd)
 {

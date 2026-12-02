@@ -38,6 +38,16 @@ int EdCommandId(const char *strName)
 void EdCmdUI::SetCheck(int iCheck)
 {
   EdNoteCheckable(ecu_ev.GetId());
+  if (!ecu_ev.IsCheckable()) {
+    // MFC checked any menu item; wx only checkable ones, so the item becomes one
+    wxMenu *pmenu = wxDynamicCast(ecu_ev.GetEventObject(), wxMenu);
+    wxMenuItem *pitem = pmenu != NULL ? pmenu->FindItem(ecu_ev.GetId()) : NULL;
+    if (pitem != NULL && !pitem->IsSeparator() && !pitem->IsSubMenu()) {
+      pitem->SetCheckable(true);
+      pitem->Check(iCheck != 0);
+    }
+    return;
+  }
   ecu_ev.Check(iCheck != 0);
 }
 

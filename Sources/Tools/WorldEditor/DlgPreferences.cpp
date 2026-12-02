@@ -189,8 +189,9 @@ ED_BEGIN_COMMANDS(CDlgPreferences)
 	ED_COMMAND(ID_SAVE_PREFERENCES, OnSavePreferences)
 	ED_COMMAND(ID_LOAD_PREFERENCES, OnLoadPreferences)
 	ED_COMMAND(IDC_CHANGE_FULL_SCREEN_DISPLAY_MODE, OnChangeFullScreenDisplayMode)
-	// ED_WM ON_NOTIFY(NM_RELEASEDCAPTURE, IDC_CSG_PRECISSION, OnReleasedcaptureCsgPrecission)
-  // ED_WM ON_COMMAND_RANGE(IDC_RENDERING_PREFS01, IDC_RENDERING_PREFS10, OnChangePreferences)
+	ED_NOTIFY(IDC_CSG_PRECISSION, OnReleasedcaptureCsgPrecission, wxEVT_SLIDER)
+	ED_COMMAND_RANGE("IDC_RENDERING_PREFS0", 1, 9, OnRenderingPrefsNo)
+	ED_COMMAND_RANGE("IDC_RENDERING_PREFS", 10, 10, OnRenderingPrefsNo)
 ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
@@ -224,6 +225,9 @@ BOOL CDlgPreferences::OnInitDialog()
 	UpdateData( FALSE);
   return TRUE;
 }
+
+// the ranges give the buffer's number, 1 to 10
+void CDlgPreferences::OnRenderingPrefsNo(int iBuffer) { OnChangePreferences( IDC_RENDERING_PREFS01 + iBuffer - 1); }
 
 void CDlgPreferences::OnChangePreferences(UINT nID)
 {

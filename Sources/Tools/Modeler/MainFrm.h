@@ -88,6 +88,10 @@ protected:
   void OnRoute( wxEvent &ev);
   void OnClose( wxCloseEvent &ev);
   void ToggleBar( wxWindow *pwnd);
+  void OnViewToolbar();
+  void OnUpdateViewToolbar(EdCmdUI* pCmdUI);
+  void OnViewStatusBar();
+  void OnUpdateViewStatusBar(EdCmdUI* pCmdUI);
   BOOL IsBarShown( wxWindow *pwnd);
   void ShowPane( wxWindow *pwnd, BOOL bShow);
   void ToggleTool( wxWindow *pwnd, EdCmdUI *pCmdUI);

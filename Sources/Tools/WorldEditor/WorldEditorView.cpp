@@ -335,8 +335,10 @@ ED_BEGIN_COMMANDS(CWorldEditorView)
 	ED_COMMAND(ID_TBRUSH_MINIMUM, OnTbrushMinimum)
 	ED_COMMAND(ID_TBRUSH_POSTERIZE, OnTbrushPosterize)
 	ED_COMMAND(ID_TERRAIN_PROPERTIES, OnTerrainProperties)
-  // ED_WM ON_COMMAND_RANGE(ID_BUFFER01, ID_BUFFER10, OnKeyBuffer)
-  // ED_WM ON_COMMAND_RANGE(ID_EDIT_BUFFER01, ID_EDIT_BUFFER10, OnKeyEditBuffer)
+	ED_COMMAND_RANGE("ID_BUFFER0", 1, 9, OnBufferNo)
+	ED_COMMAND_RANGE("ID_BUFFER", 10, 10, OnBufferNo)
+	ED_COMMAND_RANGE("ID_EDIT_BUFFER0", 1, 9, OnEditBufferNo)
+	ED_COMMAND_RANGE("ID_EDIT_BUFFER", 10, 10, OnEditBufferNo)
 ED_END_COMMANDS()
 
 /////////////////////////////////////////////////////////////////////////////
@@ -5276,6 +5278,10 @@ void CWorldEditorView::OnKeyBuffer(UINT nID)
   // see the change
   Invalidate( FALSE);
 }
+
+// the ranges give the buffer's number, 1 to 10
+void CWorldEditorView::OnBufferNo(int iBuffer) { OnKeyBuffer( ID_BUFFER01 + iBuffer - 1); }
+void CWorldEditorView::OnEditBufferNo(int iBuffer) { OnKeyEditBuffer( ID_EDIT_BUFFER01 + iBuffer - 1); }
 
 void CWorldEditorView::OnKeyEditBuffer(UINT nID)
 {

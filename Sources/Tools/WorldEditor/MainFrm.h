@@ -140,6 +140,10 @@ public:
 // Generated message map functions
 public:
 	void OnVirtualTree();
+	void OnViewToolbar();
+	void OnUpdateViewToolbar(EdCmdUI* pCmdUI);
+	void OnViewStatusBar();
+	void OnUpdateViewStatusBar(EdCmdUI* pCmdUI);
 	void OnViewPropertyCombo();
 	void OnUpdateViewPropertyCombo(EdCmdUI* pCmdUI);
 	void OnViewBrowser();

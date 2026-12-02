@@ -136,8 +136,6 @@ void CDlgPlayerControls::DoDataExchange(CDataExchange* pDX)
 
 
 ED_BEGIN_COMMANDS(CDlgPlayerControls)
-	// ED_WM ON_EN_SETFOCUS(IDC_EDIT_FIRST_CONTROL, OnSetfocusEditFirstControl)
-	// ED_WM ON_EN_SETFOCUS(IDC_EDIT_SECOND_CONTROL, OnSetfocusEditSecondControl)
 	ED_COMMAND(ID_FIRST_CONTROL_NONE, OnFirstControlNone)
 	ED_COMMAND(ID_SECOND_CONTROL_NONE, OnSecondControlNone)
 	ED_COMMAND(ID_DEFAULT, OnDefault)
@@ -212,6 +210,10 @@ void CDlgPlayerControls::FillAxisList(void)
 
 BOOL CDlgPlayerControls::OnInitDialog() 
 {
+  // MFC's ON_EN_SETFOCUS: focus events don't reach the dialog, so they are bound on the edits
+  m_editFirstControl.GetWindow()->Bind( wxEVT_SET_FOCUS, [this](wxFocusEvent &ev) { OnSetfocusEditFirstControl(); ev.Skip(); });
+  m_editSecondControl.GetWindow()->Bind( wxEVT_SET_FOCUS, [this](wxFocusEvent &ev) { OnSetfocusEditSecondControl(); ev.Skip(); });
+
   // initialize controler sensitivity
   m_sliderControlerSensitivity.SetRange( 1, SENSITIVITY_SLIDER_POSITIONS);
 

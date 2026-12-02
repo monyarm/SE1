@@ -582,6 +582,8 @@ public:
 
   void OnKeyBuffer(UINT nID);
   void OnKeyEditBuffer(UINT nID); 
+  void OnBufferNo(int iBuffer);
+  void OnEditBufferNo(int iBuffer);
 	
   ED_DECLARE_COMMANDS()
 };

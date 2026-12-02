@@ -59,6 +59,8 @@ public:
 	void OnUpdateViewTreeview(EdCmdUI* pCmdUI);
 	void OnViewToolbar();
 	void OnUpdateViewToolbar(EdCmdUI* pCmdUI);
+	void OnViewStatusBar();
+	void OnUpdateViewStatusBar(EdCmdUI* pCmdUI);
 	void OnFileCreateTexture();
 	void OnBtClose();
 	void OnBtClear();

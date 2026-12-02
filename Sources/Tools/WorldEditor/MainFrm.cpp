@@ -51,6 +51,10 @@ ED_BEGIN_COMMANDS(CMainFrame)
 	ED_UPDATE(ID_FILE_SAVE_AS, OnUpdateHasDocument)
 	ED_COMMAND(ID_FILE_CLOSE, OnFileClose)
 	ED_UPDATE(ID_FILE_CLOSE, OnUpdateHasDocument)
+	ED_COMMAND(ID_VIEW_TOOLBAR, OnViewToolbar)
+	ED_UPDATE(ID_VIEW_TOOLBAR, OnUpdateViewToolbar)
+	ED_COMMAND(ID_VIEW_STATUS_BAR, OnViewStatusBar)
+	ED_UPDATE(ID_VIEW_STATUS_BAR, OnUpdateViewStatusBar)
 	ED_COMMAND(ID_VIEW_PROPERTYCOMBO, OnViewPropertyCombo)
 	ED_UPDATE(ID_VIEW_PROPERTYCOMBO, OnUpdateViewPropertyCombo)
 	ED_COMMAND(ID_VIEW_BROWSEDIALOGBAR, OnViewBrowser)
@@ -268,7 +272,7 @@ CMainFrame::CMainFrame()
   // the status bar: the status line, the editing mode's icon and name, the grid,
   // the position
   wxStatusBar *psb = CreateStatusBar( 5);
-  const int aiWidths[] = { -1, FromDIP( 32), FromDIP( 90), FromDIP( 70), FromDIP( 180)};
+  const int aiWidths[] = { -1, FromDIP( 32), FromDIP( 170), FromDIP( 120), FromDIP( 200)};
   psb->SetStatusWidths( 5, aiWidths);
   m_wndStatusBar.sb_psb = psb;
 
@@ -480,6 +484,16 @@ CMainFrame::~CMainFrame()
   if( GetMenuBar() != m_pmbDocument) delete m_pmbDocument;
 }
 
+// MFC's frame did these two itself
+void CMainFrame::OnViewToolbar() { ToggleBar( m_wndToolBar); }
+void CMainFrame::OnUpdateViewToolbar(EdCmdUI* pCmdUI) { pCmdUI->SetCheck( IsBarShown( m_wndToolBar)); }
+void CMainFrame::OnViewStatusBar()
+{
+  wxStatusBar *psb = GetStatusBar();
+  psb->Show( !psb->IsShown());
+  SendSizeEvent();
+}
+void CMainFrame::OnUpdateViewStatusBar(EdCmdUI* pCmdUI) { pCmdUI->SetCheck( GetStatusBar()->IsShown()); }
 void CMainFrame::OnViewPropertyCombo() { ToggleBar( &m_PropertyComboBar); }
 void CMainFrame::OnUpdateViewPropertyCombo(EdCmdUI* pCmdUI) { pCmdUI->SetCheck( IsBarShown( &m_PropertyComboBar)); }
 void CMainFrame::OnViewBrowser() { ToggleBar( &m_Browser); }

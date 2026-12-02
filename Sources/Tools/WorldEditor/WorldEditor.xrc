@@ -1025,21 +1025,21 @@ this port and its changes are under the same licence.</label></object>
       <object class="wxMenuItem" name="ID_CONSOLE"><label>Console</label><accel>Ctrl+L</accel><help>Invoke console (Ctrl+L)</help></object>
     </object>
     <object class="wxMenu"><label>&amp;View</label>
-      <object class="wxMenuItem" name="ID_VIEW_TOOLBAR"><label>&amp;Main toolbar</label><help>Show or hide main toolbar</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_STATUS_BAR"><label>&amp;Status Bar</label><help>Show or hide the status bar</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_CSGTOOLS"><label>&amp;CSG tools</label><help>Show or hide the CSG tool bar</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_PROJECTIONS_BAR"><label>&amp;Projections bar</label><help>Show or hide the projections tool bar</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_WORK_BAR"><label>&amp;Work bar</label><help>Show or hide work tool bar</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_SETTINGS_AND_UTILITY_BAR"><label>&amp;Settings and utility</label><help>Show or hide the settings and utility tool bar</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_SHADOWS_AND_TEXTURE_BAR"><label>Shadows and texture</label><help>Show or hide the shadows and texture tool bar</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_SELECT_ENTITY_BAR"><label>Select entity</label><help>Show or hide select entity tool bar</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_VIEW_TOOLS_BAR"><label>&amp;View tools</label><help>Show or hide the view tools tool bar</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_VIEW_TOOLS_BAR2"><label>&amp;View tools 2</label><help>Show or hide the view tools tool bar 2</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_MIP_TOOLS_BAR"><label>&amp;Mip tools</label><help>Show or hide the mip tools tool bar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_TOOLBAR"><label>&amp;Main toolbar</label><help>Show or hide main toolbar</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_STATUS_BAR"><label>&amp;Status Bar</label><help>Show or hide the status bar</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_CSGTOOLS"><label>&amp;CSG tools</label><help>Show or hide the CSG tool bar</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_PROJECTIONS_BAR"><label>&amp;Projections bar</label><help>Show or hide the projections tool bar</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_WORK_BAR"><label>&amp;Work bar</label><help>Show or hide work tool bar</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_SETTINGS_AND_UTILITY_BAR"><label>&amp;Settings and utility</label><help>Show or hide the settings and utility tool bar</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_SHADOWS_AND_TEXTURE_BAR"><label>Shadows and texture</label><help>Show or hide the shadows and texture tool bar</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_SELECT_ENTITY_BAR"><label>Select entity</label><help>Show or hide select entity tool bar</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_VIEW_TOOLS_BAR"><label>&amp;View tools</label><help>Show or hide the view tools tool bar</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_VIEW_TOOLS_BAR2"><label>&amp;View tools 2</label><help>Show or hide the view tools tool bar 2</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_MIP_TOOLS_BAR"><label>&amp;Mip tools</label><help>Show or hide the mip tools tool bar</help><checkable>1</checkable></object>
       <object class="separator"/>
-      <object class="wxMenuItem" name="ID_VIEW_BROWSEDIALOGBAR"><label>&amp;Browse window</label><help>Show or hide Browse window</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_PROPERTYCOMBO"><label>&amp;Property combo</label><help>Toggle visibility of property dialog</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_INFOWINDOW"><label>&amp;Info window</label><accel>Ctrl+I</accel><help>Toggle visibility of info window (Q, Ctrl+I)</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_BROWSEDIALOGBAR"><label>&amp;Browse window</label><help>Show or hide Browse window</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_PROPERTYCOMBO"><label>&amp;Property combo</label><help>Toggle visibility of property dialog</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_INFOWINDOW"><label>&amp;Info window</label><accel>Ctrl+I</accel><help>Toggle visibility of info window (Q, Ctrl+I)</help><checkable>1</checkable></object>
     </object>
     <object class="wxMenu"><label>&amp;Help</label>
       <object class="wxMenuItem" name="ID_HELP_SHOWTIPOFTHEDAY"><label>Ti&amp;p of the Day</label><help>Displays Tip of the Day</help></object>
@@ -1096,21 +1096,21 @@ this port and its changes are under the same licence.</label></object>
       <object class="wxMenuItem" name="wxID_PASTE"><label>&amp;Paste</label><accel>Ctrl+V</accel><help>Insert Clipboard contents</help></object>
     </object>
     <object class="wxMenu"><label>&amp;View</label>
-      <object class="wxMenuItem" name="ID_VIEW_TOOLBAR"><label>&amp;Toolbar</label><help>Show or hide main toolbar</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_STATUS_BAR"><label>&amp;Status Bar</label><help>Show or hide the status bar</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_CSGTOOLS"><label>&amp;CSG tools</label><help>Show or hide the CSG tool bar</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_PROJECTIONS_BAR"><label>&amp;Projections bar</label><help>Show or hide the projections tool bar</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_WORK_BAR"><label>&amp;Work bar</label><help>Show or hide work tool bar</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_SHADOWS_AND_TEXTURE_BAR"><label>Shadows and texture</label><help>Show or hide the shadows and texture tool bar</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_SELECT_ENTITY_BAR"><label>Select entity</label><help>Show or hide select entity tool bar</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_SETTINGS_AND_UTILITY_BAR"><label>&amp;Settings and utility</label><help>Show or hide the settings and utility tool bar</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_VIEW_TOOLS_BAR"><label>&amp;View tools</label><help>Show or hide the view tools tool bar</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_VIEW_TOOLS_BAR2"><label>&amp;View tools 2</label><help>Show or hide the view tools tool bar 2</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_MIP_TOOLS_BAR"><label>&amp;Mip tools</label><help>Show or hide the mip tools tool bar</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_TOOLBAR"><label>&amp;Toolbar</label><help>Show or hide main toolbar</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_STATUS_BAR"><label>&amp;Status Bar</label><help>Show or hide the status bar</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_CSGTOOLS"><label>&amp;CSG tools</label><help>Show or hide the CSG tool bar</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_PROJECTIONS_BAR"><label>&amp;Projections bar</label><help>Show or hide the projections tool bar</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_WORK_BAR"><label>&amp;Work bar</label><help>Show or hide work tool bar</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_SHADOWS_AND_TEXTURE_BAR"><label>Shadows and texture</label><help>Show or hide the shadows and texture tool bar</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_SELECT_ENTITY_BAR"><label>Select entity</label><help>Show or hide select entity tool bar</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_SETTINGS_AND_UTILITY_BAR"><label>&amp;Settings and utility</label><help>Show or hide the settings and utility tool bar</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_VIEW_TOOLS_BAR"><label>&amp;View tools</label><help>Show or hide the view tools tool bar</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_VIEW_TOOLS_BAR2"><label>&amp;View tools 2</label><help>Show or hide the view tools tool bar 2</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_MIP_TOOLS_BAR"><label>&amp;Mip tools</label><help>Show or hide the mip tools tool bar</help><checkable>1</checkable></object>
       <object class="separator"/>
-      <object class="wxMenuItem" name="ID_VIEW_BROWSEDIALOGBAR"><label>&amp;Browse window</label><help>Show or hide Browse window</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_PROPERTYCOMBO"><label>&amp;Property combo</label><help>Toggle visibility of property dialog</help></object>
-      <object class="wxMenuItem" name="ID_VIEW_INFOWINDOW"><label>&amp;Info window</label><accel>Ctrl+I</accel><help>Toggle visibility of info window (Q, Ctrl+I)</help></object>
+      <object class="wxMenuItem" name="ID_VIEW_BROWSEDIALOGBAR"><label>&amp;Browse window</label><help>Show or hide Browse window</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_PROPERTYCOMBO"><label>&amp;Property combo</label><help>Toggle visibility of property dialog</help><checkable>1</checkable></object>
+      <object class="wxMenuItem" name="ID_VIEW_INFOWINDOW"><label>&amp;Info window</label><accel>Ctrl+I</accel><help>Toggle visibility of info window (Q, Ctrl+I)</help><checkable>1</checkable></object>
     </object>
     <object class="wxMenu"><label>&amp;Window</label>
       <object class="wxMenuItem" name="ID_WINDOW_NEW"><label>&amp;New Window</label><help>Open another window for the active document</help></object>
