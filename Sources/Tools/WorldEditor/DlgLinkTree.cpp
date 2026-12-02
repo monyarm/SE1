@@ -127,12 +127,12 @@ void CDlgLinkTree::InitializeTree(void)
   CRect rectPopup=CRect(m_pt.x, m_pt.y, m_pt.x+pixTreeW+dW, m_pt.y+pixTreeH+dH+PIX_FLAG_LINE);
   if( rectPopup.right>iScrW)
   {
-    rectPopup.left=ClampDn(iScrW-rectPopup.Width(), 0);
+    rectPopup.left=ClampDn( LONG(iScrW-rectPopup.Width()), LONG(0));
     rectPopup.right=iScrW;
   }
   if( rectPopup.bottom>iScrH)
   {
-    rectPopup.top=ClampDn( iScrH-rectPopup.Height(), 0);
+    rectPopup.top=ClampDn( LONG(iScrH-rectPopup.Height()), LONG(0));
     rectPopup.bottom=iScrH;
   }
   MoveWindow(rectPopup);

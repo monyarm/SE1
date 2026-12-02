@@ -4,8 +4,15 @@
 // EditorKit: what every wxWidgets editor shares. wx comes first, then the engine
 // (whose Windows-style names, BOOL, HWND and so on, would otherwise clash), and wx's
 // GL canvas before it too, so the engine's GL types defer to the system's.
+#ifdef _WIN32
+  #include "EdWindows.h"
+#endif
 #include <wx/wx.h>
 #include <wx/glcanvas.h>
+#ifdef _WIN32
+  // (Windows' GL/gl.h stops at OpenGL 1.1)
+  #include <GL/glext.h>
+#endif
 #include <wx/xrc/xmlres.h>
 #include <Engine/Engine.h>
 #include <string>
