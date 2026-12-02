@@ -230,10 +230,12 @@ plan. Ordered roughly by the recommended implementation sequence.
 
 ## Editors in wxWidgets
 
-- **WorldEditor gaps left by the port.** The recent files menu is off (MFC kept the
-  list); full screen test play runs in a wx full screen frame and has only been tried
-  on a private X server; the help pages the editors open (`DisplayHelp`) came from
-  WinHelp/HTML Help projects that are gone, so context help has nothing to show.
+- **WorldEditor gaps left by the port.** Full screen test play runs in a wx full
+  screen frame and has only been tried on a private X server.
+- **Windows build under Wine.** The MinGW build (the SDL/POSIX path) starts under
+  Wine and `--print-game-info` works, but creating the OpenGL context failed under
+  Wine on Xvfb, so rendering on Windows is unverified. The Nix Windows package (its
+  DLLs collected from the imports) has not been built yet.
 - **A converter to SKA from glTF (and more).** SeriousSkaStudio works on SKA files
   that already exist (the ASCII `.am`/`.as`/`.aa` and their lists, and the binary
   files). New skinned meshes, skeletons and animations come from glTF first, through

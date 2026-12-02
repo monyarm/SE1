@@ -6,6 +6,7 @@
 #include <ctype.h>
 #include <dirent.h>
 #include <sys/stat.h>
+#include "Engine/Base/PosixCompat.h"
 #include <string.h>
 #include <stdlib.h>
 #include <limits.h>

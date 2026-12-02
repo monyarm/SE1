@@ -80,7 +80,7 @@ packaging work still to do.
 | --- | --- | --- |
 | Network | GameSpy / GameAgent | The master-server heartbeat and the in-game server browser are gone. The server-enumeration toggle is still in the menu but does nothing. Multiplayer is direct-IP only; the network engine and session code are unchanged |
 | Platform | Direct3D backend | The `Gfx_Direct3D*` backends, the Windows DX adapter and the DX8/DX9 Windows build paths are gone. Graphics is SDL2 + OpenGL; Vulkan will be a separate backend |
-| Platform | MSVC and Win32-only code | The `_MSC_VER` branches and MSVC inline assembly, crash dumps (DbgHelp), MultiMonitor and `Engine/Base/Win32`. Windows builds are to use MinGW + SDL2 |
+| Platform | MSVC and Win32-only code | The `_MSC_VER` branches and MSVC inline assembly, crash dumps (DbgHelp), MultiMonitor and `Engine/Base/Win32`. Windows builds use MinGW and the same SDL2/POSIX code as the other platforms (`PLATFORM_UNIX` with `PLATFORM_MINGW`; `Engine/Base/PosixCompat.h` fills in the POSIX calls MinGW lacks) |
 | Sound | WaveOut, DirectSound and EAX | Sound is SDL on every platform; the sound-system option picks an SDL audio driver (`snd_strDriver`). Reverb is to come back through OpenAL EFX |
 | Content | CD path | `+cdpath` and the data-on-CD lookups; the content VFS covers other locations |
 | Tooling | DedicatedServer executable | It is `SE1 --dedicated <config>` now |

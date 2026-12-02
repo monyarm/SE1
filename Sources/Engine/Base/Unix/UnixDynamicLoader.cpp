@@ -15,10 +15,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 /* rcg10072001 Implemented. */
 
-#include <dlfcn.h>
-#ifndef PLATFORM_MACOSX
-#include <link.h>   // dlinfo's link_map
-#endif
 #include <locale.h>
 #include <dirent.h>
 #include <errno.h>
@@ -26,8 +22,53 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Engine.h>
 #include <Engine/Base/DynamicLoader.h>
 
+#ifdef PLATFORM_MINGW
+// Windows: the dlopen calls below on LoadLibrary (a DLL's imports are resolved when
+// it is linked, so RTLD_GLOBAL has nothing to do)
+#define RTLD_LAZY 0
+#define RTLD_GLOBAL 0
+static char _strDlError[512];
+static BOOL _bDlError = FALSE;
+static void SetDlError(void)
+{
+  const DWORD dwError = GetLastError();
+  if (dwError == 0) { _bDlError = FALSE; return; }
+  FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM|FORMAT_MESSAGE_IGNORE_INSERTS, NULL, dwError, 0,
+                 _strDlError, sizeof(_strDlError), NULL);
+  _bDlError = TRUE;
+}
+static void *dlopen(const char *strLib, int iFlags)
+{
+  (void)iFlags;
+  SetLastError(0);
+  void *pmod = strLib == NULL ? (void *)GetModuleHandleA(NULL) : (void *)LoadLibraryA(strLib);
+  SetDlError();
+  return pmod;
+}
+static void *dlsym(void *pmod, const char *strSymbol)
+{
+  SetLastError(0);
+  void *pv = (void *)GetProcAddress((HMODULE)pmod, strSymbol);
+  SetDlError();
+  return pv;
+}
+static int dlclose(void *pmod) { return FreeLibrary((HMODULE)pmod) ? 0 : -1; }
+static const char *dlerror(void)
+{
+  if (!_bDlError) return NULL;
+  _bDlError = FALSE;
+  return _strDlError;
+}
+#else
+#include <dlfcn.h>
+#ifndef PLATFORM_MACOSX
+#include <link.h>   // dlinfo's link_map
+#endif
+#endif
+
 CTString realname;
 
+#ifdef PLATFORM_FREEBSD
 int default_filter(const struct dirent *ent)
 {
     /* Keep only entries that do not begin with a '.'. */
@@ -63,6 +104,8 @@ CTString SearchLib(const char *dirname)
     }
     return CTString((const char *)list[i]->d_name);
 }
+#endif  // PLATFORM_FREEBSD
+
 class CUnixDynamicLoader : public CDynamicLoader
 {
 public:
@@ -132,7 +175,7 @@ void CUnixDynamicLoader::DoOpen(const char *lib)
         fnmLib = _fnmModLibPath + _fnmMod + fnmLib.FileName() + fnmLib.FileExt();
     }
     module = ::dlopen((const char *)fnmLib, RTLD_LAZY | RTLD_GLOBAL);
-    #ifndef PLATFORM_MACOSX
+    #if !(defined PLATFORM_MACOSX) && !(defined PLATFORM_MINGW)
     if (_libvorbisfile == 0 && module == NULL) { // if libvorbisfile.so not open trying libvorbisfile.so.3
         CPrintF("Trying load libvorbisfile.so.3 ...\n");
         fnmLib = fnmLibname + CTString(".so.3"); // libvorbisfile.so.3
@@ -168,7 +211,12 @@ void CUnixDynamicLoader::DoOpen(const char *lib)
     if (module == NULL) {
         SetError();
     }
-    #ifndef PLATFORM_MACOSX
+    #ifdef PLATFORM_MINGW
+    else {
+        char strPath[MAX_PATH];
+        if (GetModuleFileNameA((HMODULE)module, strPath, sizeof(strPath)) > 0) path = strPath;
+    }
+    #elif !(defined PLATFORM_MACOSX)
     else {
         struct link_map *plm = NULL;
         if (::dlinfo(module, RTLD_DI_LINKMAP, &plm) == 0 && plm != NULL && plm->l_name != NULL) path = plm->l_name;
@@ -181,6 +229,8 @@ CTFileName CDynamicLoader::ConvertLibNameToPlatform(const char *libname)
 {
     #if PLATFORM_MACOSX
     const char *DLLEXTSTR = ".dylib";
+    #elif PLATFORM_MINGW
+    const char *DLLEXTSTR = ".dll";
     #else
     const char *DLLEXTSTR = ".so";
     #endif

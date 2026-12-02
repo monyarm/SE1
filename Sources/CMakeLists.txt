@@ -180,6 +180,11 @@ endif()
 # "-rpath,$ORIGIN" don't like new versions of clang + ninja and crashes during linking of the Engine library
 # "-rpath=/tmp" is suitable for linking clang + ninja and installing the game into the system
 # "-rpath=/var/tmp/portage" is suitable for Gentoo and installing the game into the system
+# Windows has no rpath (a DLL is found beside the exe); the flag only has to be a
+# valid one, as -Wl,${RPATH_SETTINGS} goes on every link
+if(MINGW)
+    set(RPATH_SETTINGS "--enable-auto-import")
+endif()
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE_SYSTEM_NAME MATCHES "GNU")
     set(LINUX TRUE)
     message(STATUS "Set GNU Linux TRUE")
@@ -238,7 +243,7 @@ if(APPLE)
     endif()
 endif()
 
-if(MSVC)
+if(MSVC OR MINGW)
     set(WINDOWS TRUE)
 endif()
 
@@ -553,6 +558,10 @@ if(CMAKE_COMPILER_IS_GNUCC OR CMAKE_C_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_
     		add_definitions(-DPRAGMA_ONCE=1)
     		include_directories("/usr/local/include")
 		include_directories("/usr/X11/include/")
+	elseif(WINDOWS AND MINGW)
+		# the SDL port, as everywhere (Engine/Base/Base.h)
+		add_definitions(-DPLATFORM_UNIX=1 -DPLATFORM_MINGW=1)
+    		add_definitions(-DPRAGMA_ONCE=1)
 	elseif(WINDOWS)
 		add_definitions(-DPLATFORM_WIN32=1)
     		add_definitions(-DPRAGMA_ONCE=1)
@@ -574,7 +583,7 @@ if(CMAKE_COMPILER_IS_GNUCC OR CMAKE_C_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_
     		include_directories("/usr/local/include")
 	endif()
 	
-        if(MACOSX OR LINUX OR FREEBSD)
+        if(MACOSX OR LINUX OR FREEBSD OR MINGW)
 		add_compile_options(-pthread)
                 add_compile_options(-fsigned-char)
 	endif()
@@ -727,8 +736,12 @@ if(SE1_LUA_VM STREQUAL "")
     ${_lua51}/loadlib.c ${_lua51}/linit.c ${_lua51}/bit.c
   )
   set_target_properties(se1lua51 PROPERTIES LINKER_LANGUAGE C)
-  target_compile_definitions(se1lua51 PRIVATE LUA_USE_POSIX)
-  target_link_libraries(se1lua51 m)
+  if(NOT WIN32)
+    target_compile_definitions(se1lua51 PRIVATE LUA_USE_POSIX)
+    target_link_libraries(se1lua51 m)
+  else()
+    target_link_options(se1lua51 PRIVATE "-Wl,--export-all-symbols")
+  endif()
   else()
     se1_prebuilt_library(se1lua51)
   endif()
@@ -980,6 +993,9 @@ endif()
 if(MACOSX)
     target_link_libraries(${ENTITIESMPLIB} "-undefined dynamic_lookup")
 endif()
+if(MINGW)
+    target_link_libraries(${ENTITIESMPLIB} Engine${DEBUGSUFFIX})
+endif()
 add_dependencies(${ENTITIESMPLIB} ParseEntities${MP})
 
 # Base game logic, shared by both games: formerly-divergent top-level files
@@ -1005,6 +1021,10 @@ add_library(${GAMEMPLIB} SHARED
 )
 if(MACOSX)
     target_link_libraries(${GAMEMPLIB} "-undefined dynamic_lookup")
+endif()
+if(MINGW)
+    # (the game reads the player's controls size from its entities)
+    target_link_libraries(${GAMEMPLIB} Engine${DEBUGSUFFIX} ${ENTITIESMPLIB})
 endif()
 add_dependencies(${GAMEMPLIB} ParseEntities${MP})
 
@@ -1058,6 +1078,10 @@ add_library(${SHADERSLIB} SHARED
 )
 if(MACOSX)
     target_link_libraries(${SHADERSLIB} "-undefined dynamic_lookup")
+endif()
+if(MINGW)
+    # a DLL resolves its imports when it is linked
+    target_link_libraries(${SHADERSLIB} Engine${DEBUGSUFFIX})
 endif()
 add_dependencies(${SHADERSLIB} ParseEngineEntities)
 endif() # NOT XPLUS
@@ -1113,9 +1137,12 @@ set(ENGINE_SAFEMATH_SRCS
     Engine/Math/Projection_Simple_DOUBLE.cpp
     Engine/Math/Geometry_DOUBLE.cpp
 )
-add_library(engine_safemath STATIC
+# (objects, built into the engine only: a static library's objects would also go to
+# what links the engine, and a Windows exe can't take them)
+add_library(engine_safemath OBJECT
     ${ENGINE_SAFEMATH_SRCS}
 )
+set_target_properties(engine_safemath PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_compile_options(engine_safemath PRIVATE "-fno-unsafe-math-optimizations")
 if(PANDORA)
     target_compile_options(engine_safemath PRIVATE "-mfpu=vfpv3")
@@ -1315,6 +1342,12 @@ endif()
 if(RPI4)
     target_link_libraries(${ENGINELIB} "rt")
 endif()
+if(MINGW)
+    target_link_libraries(${ENGINELIB} ${SDL2_LIBRARY} ${ZLIB_LIBRARIES} ws2_32 winmm pthread)
+    # every symbol, as the other platforms' shared objects have them (a module uses
+    # what it likes of the engine)
+    target_link_options(${ENGINELIB} PRIVATE "-Wl,--export-all-symbols")
+endif()
 set_target_properties(${ENGINELIB} PROPERTIES ENABLE_EXPORTS ON LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
 endif()  # SE1_PART_ENGINE
 
@@ -1335,6 +1368,11 @@ add_executable(SeriousSam
     SeriousSam/MenuGadgets.cpp
     SeriousSam/MenuPrinting.cpp
 )
+if(MINGW)
+    # SDL's main: SDL2main gives Windows the entry point and calls SE1's main
+    get_filename_component(_sdl2_libdir "${SDL2_LIBRARY}" DIRECTORY)
+    target_link_libraries(SeriousSam mingw32 "${_sdl2_libdir}/libSDL2main.a")
+endif()
 target_link_libraries(SeriousSam ${ENGINELIB} ${SE1_LUA_LIBS})
 add_dependencies(SeriousSam ParseEntities${MP})
 # Make symbols in the main executable available to dynamic objects

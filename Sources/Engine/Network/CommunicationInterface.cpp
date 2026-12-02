@@ -46,7 +46,7 @@ extern FLOAT net_tmConnectionTimeout;
 extern INDEX net_bReportPackets;
 
 static struct ErrorCode ErrorCodes[] = {
-#ifdef PLATFORM_WIN32
+#if (defined PLATFORM_WIN32) || (defined PLATFORM_MINGW)
   ERRORCODE(WSAEINTR          , "WSAEINTR"),
   ERRORCODE(WSAEBADF          , "WSAEBADF"),
   ERRORCODE(WSAEACCES         , "WSAEACCES"),
@@ -144,7 +144,7 @@ static struct ErrorCode ErrorCodes[] = {
 static struct ErrorTable SocketErrors = ERRORTABLE(ErrorCodes);
 
 // rcg10122001
-#ifdef PLATFORM_WIN32
+#if (defined PLATFORM_WIN32) || (defined PLATFORM_MINGW)
 #define isWouldBlockError(x) (x == WSAEWOULDBLOCK)
 #else
 #define isWouldBlockError(x) ((x == EAGAIN) || (x == EWOULDBLOCK))
@@ -287,7 +287,7 @@ void CCommunicationInterface::Close(void)
 
 void CCommunicationInterface::InitWinsock(void)
 {
-#ifdef PLATFORM_WIN32
+#if (defined PLATFORM_WIN32) || (defined PLATFORM_MINGW)
   if (cci_bWinSockOpen) {
     return;
   }
@@ -314,7 +314,7 @@ void CCommunicationInterface::EndWinsock(void)
     return;
   }
 
-#ifdef PLATFORM_WIN32
+#if (defined PLATFORM_WIN32) || (defined PLATFORM_MINGW)
   int iResult = WSACleanup();
   ASSERT(iResult==0);
 #endif
@@ -501,8 +501,8 @@ void CCommunicationInterface::SetNonBlocking_t(void)
     return;
   }
 
-#ifdef PLATFORM_WIN32
-  ULONG ulArgNonBlocking = 1;
+#if (defined PLATFORM_WIN32) || (defined PLATFORM_MINGW)
+  u_long ulArgNonBlocking = 1;
   if (ioctlsocket(cci_hSocket, FIONBIO, &ulArgNonBlocking) == SOCKET_ERROR) {
     ThrowF_t(TRANS("Cannot set socket to non-blocking mode. %s"), 
       (const char*)GetSocketError(WSAGetLastError()));
@@ -570,7 +570,7 @@ void CCommunicationInterface::GetLocalAddress_t(ULONG &ulHost, ULONG &ulPort)
       (const char*)GetSocketError(WSAGetLastError()));
   }
 
-#ifdef PLATFORM_WIN32
+#if (defined PLATFORM_WIN32) || (defined PLATFORM_MINGW)
   ulHost = ntohl(sin.sin_addr.S_un.S_addr);
 #else
   ulHost = ntohl(sin.sin_addr.s_addr);
@@ -597,7 +597,7 @@ void CCommunicationInterface::GetRemoteAddress_t(ULONG &ulHost, ULONG &ulPort)
       (const char*)GetSocketError(WSAGetLastError()));
   }
 
-#ifdef PLATFORM_WIN32
+#if (defined PLATFORM_WIN32) || (defined PLATFORM_MINGW)
   ulHost = ntohl(sin.sin_addr.S_un.S_addr);
 #else
   ulHost = ntohl(sin.sin_addr.s_addr);

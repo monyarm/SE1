@@ -181,7 +181,10 @@ void CSoundDecoder::InitPlugins(void)
   try {
     // load vorbis
     if (_hOV==NULL) {
-       #if ((defined PLATFORM_WIN32) && (defined NDEBUG))
+       #if (defined PLATFORM_MINGW)
+         // (MinGW's DLL carries its ABI number: libvorbisfile-3.dll)
+         #define VORBISLIB "libvorbisfile-3"
+       #elif ((defined PLATFORM_WIN32) && (defined NDEBUG))
          #define VORBISLIB "libvorbisfile"
        #else
          #ifdef USE_TREMOR

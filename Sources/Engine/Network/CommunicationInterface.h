@@ -19,7 +19,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
   #pragma once
 #endif
 
-#ifdef PLATFORM_UNIX
+#if (defined PLATFORM_UNIX) && !(defined PLATFORM_MINGW)
 #include <fcntl.h>
 #include <netdb.h>
 #include <sys/socket.h>

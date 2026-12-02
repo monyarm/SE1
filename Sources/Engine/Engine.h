@@ -24,7 +24,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include <Engine/Base/SystemSpecificInclude.h>
 
-#ifdef _WIN32
+#if (defined _WIN32) && !(defined __GNUC__)
   #ifndef PLATFORM_WIN32
     #define PLATFORM_WIN32 1
   #endif

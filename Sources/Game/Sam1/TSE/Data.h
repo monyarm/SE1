@@ -245,7 +245,7 @@ inline void PrintDetailedTime(CTString &strOut, CTimerValue tvTime) {
   __int64 iSeconds = (tvTime.tv_llValue / _pTimer->tm_llPerformanceCounterFrequency);
 
   // Limit down to 0 seconds
-  iSeconds = ClampDn(iSeconds, __int64(0));
+  iSeconds = ClampDn(iSeconds, (__int64)0);
 
   // Timeout
   if (iSeconds == 0) {

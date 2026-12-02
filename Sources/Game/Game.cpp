@@ -81,7 +81,8 @@ static CStaticStackArray<INDEX> _actTriangles;  // world, model, particle, total
 // one and only Game object
 // rcg11162001 This will resolve to the main binary under Linux, so it's
 //  okay. It's just another copy of the same otherwise.
-#ifdef PLATFORM_UNIX
+// (a Windows DLL can't use the executable's: its own copy, as GAME_Create sets it)
+#if (defined PLATFORM_UNIX) && !(defined PLATFORM_MINGW)
 extern CGame *_pGame;
 #else
 CGame *_pGame = NULL;

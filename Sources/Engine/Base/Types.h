@@ -21,6 +21,42 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 
 #include <Engine/Base/Base.h>
+
+#ifdef PLATFORM_MINGW
+// MinGW: the Windows API the platform code needs (sockets, modules, files), with
+// as little of windows.h as that takes: no USER or GDI (the engine has its own MSG,
+// PeekMessage and GetKeyState over SDL), handles as plain pointers, as the engine's
+// own typedefs had them. Its base types are the engine's then (DWORD, LONG, POINT, ...).
+  #ifndef WIN32_LEAN_AND_MEAN
+    #define WIN32_LEAN_AND_MEAN
+  #endif
+  #ifndef NOMINMAX
+    #define NOMINMAX
+  #endif
+  #define NOUSER
+  #define NOGDI
+  #define NO_STRICT
+  #define NOSERVICE
+  #define NOMCX
+  #define NOIME
+  #define NOHELP
+  #define NOKANJI
+  // (windows.h's ULONG is unsigned long; the engine's is 32 bits as everywhere, an
+  // unsigned int, so the Windows headers get theirs under another name)
+  #define ULONG SE1_WIN_ULONG
+  #define PULONG SE1_WIN_PULONG
+  #define COLORREF SE1_WIN_COLORREF
+  #define LPCOLORREF SE1_WIN_LPCOLORREF
+  #include <winsock2.h>
+  #include <ws2tcpip.h>
+  #include <windows.h>
+  #undef ULONG
+  #undef PULONG
+  #undef COLORREF
+  #undef LPCOLORREF
+  #include <Engine/Base/PosixCompat.h>
+#endif
+
 #include <Engine/Graphics/gl_types.h>
 
 #ifdef PLATFORM_WIN32
@@ -55,6 +91,9 @@ typedef uint32_t ULONG;
 typedef uint16_t UWORD;
 typedef uint8_t  UBYTE;
 typedef uint32_t UINT;
+#ifdef PLATFORM_MINGW
+typedef unsigned long long  __uint64;
+#endif
 #endif
 
 // Flip this to 1 to turn off these messages everywhere.
@@ -208,6 +247,7 @@ MY_STATIC_ASSERT(size_tSize, sizeof(size_t) == sizeof(void*));
       #endif
     #endif
 
+    #ifndef PLATFORM_MINGW
     #define _O_BINARY   0
     #define _O_RDONLY   O_RDONLY
     #define _S_IWRITE   S_IWRITE
@@ -216,8 +256,12 @@ MY_STATIC_ASSERT(size_tSize, sizeof(size_t) == sizeof(void*));
     #if (!defined __INTEL_COMPILER)
       #define _alloca alloca
     #endif
+    #endif
 
     #define _CrtCheckMemory() 1
+    #define _set_new_handler std::set_new_handler
+    // (MinGW's C library has the MSVC names of its own)
+    #ifndef PLATFORM_MINGW
     #define _mkdir(x) mkdir(x, S_IRWXU)
     #define _open open
     #define _close close
@@ -227,8 +271,8 @@ MY_STATIC_ASSERT(size_tSize, sizeof(size_t) == sizeof(void*));
     #define strnicmp strncasecmp
     #define _vsnprintf vsnprintf
     #define _snprintf snprintf
-    #define _set_new_handler std::set_new_handler
     #define _finite isfinite
+    #endif
 
     inline void _RPT_do(const char *type, const char *fmt, ...)
     {
@@ -256,6 +300,7 @@ MY_STATIC_ASSERT(size_tSize, sizeof(size_t) == sizeof(void*));
 
     // !!! FIXME : Should inline functions go somewhere else?
 
+    #ifndef PLATFORM_MINGW
     inline void _strupr(char *str)
     {
         if (str != NULL)
@@ -264,6 +309,7 @@ MY_STATIC_ASSERT(size_tSize, sizeof(size_t) == sizeof(void*));
                *ptr = toupper(*ptr);
         }
     }
+    #endif
 
     inline ULONG rotl(ULONG ul, int bits)
     {
@@ -284,12 +330,14 @@ MY_STATIC_ASSERT(size_tSize, sizeof(size_t) == sizeof(void*));
     }
 
     typedef uint64_t __uint64;
-    #if (!defined __INTEL_COMPILER) && (!defined PLATFORM_FREEBSD) && (!defined PLATFORM_MACOSX)
+    #if (!defined __INTEL_COMPILER) && (!defined PLATFORM_FREEBSD) && (!defined PLATFORM_MACOSX) && (!defined PLATFORM_MINGW)
       typedef int64_t __int64;
-    #elif (!defined PLATFORM_FREEBSD) && (!defined PLATFORM_MACOSX)
-      typedef long long int // #define __INT64_TYPE__ long long int
+    #elif (!defined PLATFORM_FREEBSD) && (!defined PLATFORM_MACOSX) && (!defined PLATFORM_MINGW)
+      typedef long long int __int64;
     #endif
 
+  // (windows.h has these on MinGW)
+  #ifndef PLATFORM_MINGW
     typedef char CHAR;
     typedef UBYTE BYTE;
     typedef uint16_t WORD;
@@ -307,7 +355,9 @@ MY_STATIC_ASSERT(size_tSize, sizeof(size_t) == sizeof(void*));
     typedef void *HDC;  /* !!! FIXME this sucks. */
     typedef void *HGLRC;  /* !!! FIXME this sucks. */
     typedef void *HGLOBAL;  /* !!! FIXME this sucks. */
+  #endif
     typedef ULONG COLORREF;  /* !!! FIXME this sucks. */
+  #ifndef PLATFORM_MINGW
 
     typedef struct
     {
@@ -322,6 +372,7 @@ MY_STATIC_ASSERT(size_tSize, sizeof(size_t) == sizeof(void*));
         LONG right;
         LONG bottom;
     } RECT;
+  #endif
 
     #define WAVE_FORMAT_PCM  0x0001
 

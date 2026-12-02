@@ -26,6 +26,11 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #define _PC_53    0x0200
 #define _PC_64    0x0300
 
+// (MinGW's float.h has a _control87 of its own; this one is the engine's)
+#ifdef PLATFORM_MINGW
+  #define _control87 SE1_control87
+#endif
+
 // !!! FIXME: I'd like to remove any dependency on the FPU control word from the game, asap.  --ryan.
 #if   (defined __GNU_INLINE_X86_32__)
 

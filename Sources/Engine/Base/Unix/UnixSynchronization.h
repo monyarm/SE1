@@ -15,6 +15,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include <Engine/Base/Synchronization.h>
 
+// (MinGW has the Win32 functions these stand for)
+#ifndef PLATFORM_MINGW
 #define WAIT_OBJECT_0 0
 #define INFINITE 0xFFFFFFFF
 #define VOID void
@@ -31,3 +33,4 @@ BOOL CloseHandle(HANDLE hObject);
 BOOL ResetEvent(HANDLE hEvent);
 BOOL SetEvent(HANDLE hEvent);
 DWORD WaitForSingleObject(HANDLE hHandle, DWORD dwMilliseconds);
+#endif

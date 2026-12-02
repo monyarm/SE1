@@ -11,6 +11,7 @@
 #include <cstdlib>
 #include <cctype>
 #include <sys/stat.h>
+#include "Engine/Base/PosixCompat.h"
 #include <dirent.h>
 #include <Engine/Base/Stream.h>
 #ifdef PLATFORM_UNIX
@@ -242,7 +243,16 @@ static std::string find_games_dir(void) {
   std::string out;
   char buf[4096];
   if (getcwd(buf, sizeof(buf)) != NULL && games_root_from(buf, out)) return out;
-#ifdef PLATFORM_UNIX
+#if (defined _WIN32)
+  // (the executable's path from the C library, with '/' as separators)
+  char *pexe = NULL;
+  if (_get_pgmptr(&pexe) == 0 && pexe != NULL) {
+    std::string e(pexe);
+    std::replace(e.begin(), e.end(), '\\', '/');
+    size_t slash = e.find_last_of('/');
+    if (slash != std::string::npos && games_root_from(e.substr(0, slash), out)) return out;
+  }
+#elif (defined PLATFORM_UNIX)
   char exe[4096];
   ssize_t n = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
   if (n > 0) {

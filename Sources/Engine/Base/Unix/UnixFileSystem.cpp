@@ -22,7 +22,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifndef _WIN32
 #include <pwd.h>
+#endif
 #include <sys/types.h>
 #include <dirent.h>
 #include <sys/param.h>
@@ -32,6 +34,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Base/FileSystem.h>
 
 #include "SDL.h"
+#include <initializer_list>
 
 ENGINE_API CFileSystem *_pFileSystem = NULL;
 
@@ -109,6 +112,12 @@ CUnixFileSystem::CUnixFileSystem(const char *argv0, const char *gamename)
 {
     exePath = SDL_GetBasePath();
     userDir = SDL_GetPrefPath("Serious-Engine", gamename);
+#ifdef _WIN32
+    // (SDL gives Windows' '\\'; the engine's paths use '/')
+    for (char *pstr : { exePath, userDir }) {
+        for (char *pch = pstr; pch != NULL && *pch != 0; pch++) if (*pch == '\\') *pch = '/';
+    }
+#endif
 }
 
 

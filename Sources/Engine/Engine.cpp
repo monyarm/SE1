@@ -49,7 +49,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #if PLATFORM_UNIX
 #include "SDL.h"
 #include <limits.h>
+#ifndef PLATFORM_MINGW
 #include <pwd.h>
+#endif
 #include <dirent.h>
 #include <stdlib.h>
 #include <string.h>
@@ -169,7 +171,16 @@ static void _list_dir(const char *name, int indent, CTString strGameID)
     while ((entry = readdir(dir)) != NULL) {
         if ( _testfiledone == 1 )
            break;
-        if (entry->d_type == DT_DIR) {
+#ifdef PLATFORM_MINGW
+        // (no d_type: the entry's own stat)
+        char strEntry[2048];
+        snprintf(strEntry, sizeof(strEntry), "%s/%s", name, entry->d_name);
+        struct stat stEntry;
+        const bool bDir = stat(strEntry, &stEntry) == 0 && S_ISDIR(stEntry.st_mode);
+#else
+        const bool bDir = entry->d_type == DT_DIR;
+#endif
+        if (bDir) {
             char path[2048];
             if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0)
                 continue;
@@ -377,6 +388,10 @@ static void AnalyzeApplicationPath(void)
 	} else {
 		_pFileSystem->GetExecutablePath(strExePath, sizeof(strExePath) - 1);
 	}
+#ifdef PLATFORM_MINGW
+	// (Windows gives '\\', from getcwd and the C library; the engine's paths use '/')
+	for (char *pch = strExePath; *pch != 0; pch++) if (*pch == '\\') *pch = '/';
+#endif
 	strncpy(strTmpPath, strExePath, sizeof(strTmpPath));
 	strDirPath[sizeof(strTmpPath) - 1] = 0;
 	// remove name from application path
@@ -808,8 +823,12 @@ ENGINE_API void SE_InitEngine(CTString strGameID)
 #else
         InfoMessage(TRANS("No game files were found in /usr/share/%s/\n or %s\nThe home directory will be searched."),(const char *) strGameID,(const char *) _fnmUserDir);
 #endif
+#ifdef PLATFORM_MINGW
+        const char *_homedir = getenv("USERPROFILE") != NULL ? getenv("USERPROFILE") : ".";
+#else
         struct passwd *pw = getpwuid(getuid());
         const char *_homedir = pw->pw_dir;
+#endif
         _testfiledone = 0;
         _list_dir(_homedir, 0, strGameID);
         CTString _PATH;

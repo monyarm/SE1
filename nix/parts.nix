@@ -22,6 +22,8 @@
   wxwidgets_3_3,
   assimp,
   libGL,
+  windows,
+  sdl3,
   callPackage,
   buildId ? "unknown",
   # the wxWidgets editors in the package (the flake turns them off where wx isn't
@@ -32,7 +34,8 @@
 let
   fs = lib.fileset;
   # LuaJIT where it runs, else the vendored PUC Lua 5.1 (loongarch64, ppc64le, ...)
-  withLuajit = lib.meta.availableOn stdenv.hostPlatform luajit;
+  # (nixpkgs' MinGW LuaJIT builds no library)
+  withLuajit = lib.meta.availableOn stdenv.hostPlatform luajit && !stdenv.hostPlatform.isWindows;
   # the editors' toolkit: nixpkgs' wxGTK (Linux) or wxOSX (darwin), and on Windows
   # wxMSW built from the same recipe
   wx = if stdenv.hostPlatform.isWindows then callPackage ./wxmsw.nix { } else wxwidgets_3_3;
@@ -112,6 +115,8 @@ let
         mpg123
       ]
       ++ lib.optional withLuajit luajit
+      # the engine's threads are POSIX threads, on Windows too (MinGW's winpthreads)
+      ++ lib.optional stdenv.hostPlatform.isWindows windows.pthreads
       ++ extraInputs;
       cmakeFlags = [
         "-DCMAKE_BUILD_TYPE=Release"
@@ -120,7 +125,8 @@ let
         "-DECC=${ecc}/bin/ecc"
         "-DSE1_LUA=${if withLuajit then "luajit" else "lua51"}"
         "-DSDL2_INCLUDE_DIR=${lib.getDev SDL2}/include/SDL2"
-        "-DSDL2_LIBRARY=${lib.getLib SDL2}/lib/libSDL2${stdenv.hostPlatform.extensions.sharedLibrary}"
+        # (on Windows, the DLL's import library)
+        "-DSDL2_LIBRARY=${lib.getLib SDL2}/lib/libSDL2${if stdenv.hostPlatform.isWindows then ".dll.a" else stdenv.hostPlatform.extensions.sharedLibrary}"
       ]
       ++ lib.optional (prebuilt != null) "-DSE1_PREBUILT=${prebuilt}"
       ++ extraFlags;
@@ -229,15 +235,43 @@ let
         installPhase = ''
           mkdir -p $out/Bin
           for p in ${engine} ${game} ${exe}; do cp -L $p/Bin/* $out/Bin/; done
-          for lib in ${lib.concatStringsSep " " (map lib.getBin ([ SDL2 zlib libvorbis libogg mpg123 ] ++ lib.optional withLuajit luajit))}; do
-            cp -L $lib/bin/*.dll $out/Bin/ 2>/dev/null || true
-          done
-          cp -r ${games}/share/se1/games $out/games
         ''
         + lib.optionalString withEditors ''
           cp -L ${editors}/Bin/* $out/Bin/
-          cp -L ${wx}/bin/*.dll $out/Bin/
-          cp -L ${lib.getBin assimp'}/bin/*.dll $out/Bin/
+        ''
+        + ''
+          # every DLL the executables and modules import, from where the inputs keep
+          # them (a library's DLL may be in its bin, its dev output's bin or its lib),
+          # until nothing is missing; a name only Windows itself has is left alone
+          dirs="${lib.concatMapStringsSep " " (d: "${d}/bin ${d}/lib")
+            (lib.concatMap (p: [ (lib.getBin p) (lib.getDev p) (lib.getLib p) ]) (
+              [ SDL2 sdl3 zlib libvorbis libogg mpg123 windows.pthreads windows.mcfgthreads ]
+              ++ lib.optional withLuajit luajit
+              ++ lib.optionals withEditors [ wx assimp' ]
+            ))} ${stdenv.cc.cc.lib}/${stdenv.hostPlatform.config}/lib"
+          objdump=${stdenv.cc.bintools.bintools}/bin/${stdenv.cc.targetPrefix}objdump
+          # loaded at runtime, not imported: vorbisfile by the engine, SDL3 by sdl2-compat
+          for dll in libvorbisfile-3.dll SDL3.dll; do
+            for d in $dirs; do
+              if [ -e "$d/$dll" ]; then cp -L "$d/$dll" $out/Bin/; break; fi
+            done
+            if [ ! -e "$out/Bin/$dll" ]; then echo "$dll not found"; exit 1; fi
+          done
+          for pass in 1 2 3 4 5 6; do
+            added=0
+            for f in $out/Bin/*.dll $out/Bin/*.exe; do
+              for dll in $($objdump -p "$f" | sed -n 's/.*DLL Name: //p'); do
+                if [ -e "$out/Bin/$dll" ]; then continue; fi
+                for d in $dirs; do
+                  if [ -e "$d/$dll" ]; then cp -L "$d/$dll" $out/Bin/; added=1; break; fi
+                  # (nixpkgs' MinGW libogg is libogg.dll, which libvorbis imports as ogg.dll)
+                  if [ "$dll" = ogg.dll ] && [ -e "$d/libogg.dll" ]; then cp -L "$d/libogg.dll" $out/Bin/ogg.dll; added=1; break; fi
+                done
+              done
+            done
+            if [ $added = 0 ]; then break; fi
+          done
+          cp -r ${games}/share/se1/games $out/games
         '';
         inherit meta;
       }

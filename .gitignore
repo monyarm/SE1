@@ -114,3 +114,4 @@ tools/hudref/
 
 # local secrets (CACHIX_AUTH_TOKEN): never commit
 .env
+build-win/

@@ -21,7 +21,19 @@ with this program; if not, write to the Free Software Foundation, Inc.,
  */
 // be a little more discerning, using these macros will ensure that if someone
 // wants to use MINGW then they can
-#if (defined _WIN32) || (defined _WIN64) 
+#if ((defined _WIN32) || (defined _WIN64)) && (defined __GNUC__)
+  // MinGW: the SDL port, as on every other platform (PLATFORM_UNIX stands for it); the
+  // few POSIX calls Windows lacks test PLATFORM_MINGW
+  #ifndef PLATFORM_MINGW
+    #define PLATFORM_MINGW 1
+  #endif
+  #ifndef PLATFORM_UNIX
+    #define PLATFORM_UNIX 1
+  #endif
+  #ifndef PRAGMA_ONCE
+    #define PRAGMA_ONCE
+  #endif
+#elif (defined _WIN32) || (defined _WIN64) 
   #ifndef PLATFORM_WIN32
     #define PLATFORM_WIN32 1
   #endif
