@@ -5,6 +5,7 @@
 # only Linux and darwin).
 {
   lib,
+  stdenv,
   assimp,
   zlib,
 }:
@@ -14,6 +15,9 @@ assimp.overrideAttrs (old: {
   postPatch = "";
   buildInputs = [ zlib ];
   doCheck = false;
+  # a Windows build installs everything under out (DLL in bin, import library in
+  # lib), and splitting it would leave the CMake config without its import library
+  outputs = if stdenv.hostPlatform.isWindows then [ "out" ] else old.outputs;
   cmakeFlags = [
     (lib.cmakeBool "ASSIMP_BUILD_ASSIMP_TOOLS" false)
     (lib.cmakeBool "ASSIMP_BUILD_TESTS" false)

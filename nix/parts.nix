@@ -145,6 +145,8 @@ let
   game = part {
     name = "game";
     parts = [ "game" ];
+    # a DLL resolves the engine's symbols when it is linked; a Linux module at load time
+    prebuilt = if stdenv.hostPlatform.isWindows then engine else null;
     fileset = fs.unions [
       engineHeaders
       external

@@ -682,6 +682,11 @@ function(se1_prebuilt_library NAME)
   add_library(${NAME} SHARED IMPORTED GLOBAL)
   set_target_properties(${NAME} PROPERTIES IMPORTED_LOCATION
     "${SE1_PREBUILT}/Bin/${CMAKE_SHARED_LIBRARY_PREFIX}${NAME}${CMAKE_SHARED_LIBRARY_SUFFIX}")
+  if(WIN32)
+    # a DLL is linked through its import library
+    set_target_properties(${NAME} PROPERTIES IMPORTED_IMPLIB
+      "${SE1_PREBUILT}/lib/${CMAKE_IMPORT_LIBRARY_PREFIX}${NAME}${CMAKE_IMPORT_LIBRARY_SUFFIX}")
+  endif()
 endfunction()
 
 # Lua: LuaJIT when it is available for this target, else the vendored PUC Lua
@@ -976,7 +981,8 @@ if(MACOSX)
     target_link_libraries(${ENTITIESMPLIB} "-undefined dynamic_lookup")
 endif()
 if(MINGW)
-    target_link_libraries(${ENTITIESMPLIB} Engine${DEBUGSUFFIX})
+    # (the entities call Lua through sol2 themselves)
+    target_link_libraries(${ENTITIESMPLIB} Engine${DEBUGSUFFIX} ${SE1_LUA_LIBS})
 endif()
 add_dependencies(${ENTITIESMPLIB} ParseEntities${MP})
 
@@ -1077,6 +1083,8 @@ endif()
 if(NOT XPLUS)
 if(NOT SE1_PART_ENGINE)
   se1_prebuilt_library(${ENGINELIB})
+  # as the built engine passes SDL on to what links it (a DLL's users need it at link time)
+  set_property(TARGET ${ENGINELIB} PROPERTY INTERFACE_LINK_LIBRARIES "${SDL2_LIBRARY}")
 else()
 if (USE_I386_NASM_ASM)
     add_custom_command(
@@ -1774,7 +1782,7 @@ endforeach()
 if(XPLUS)
   install(TARGETS ${SE1_MODULE_LIBS} LIBRARY DESTINATION "Mods/XPLUS/Bin")
 elseif(_se1_install)
-  install(TARGETS ${_se1_install} RUNTIME DESTINATION "Bin" LIBRARY DESTINATION "Bin")
+  install(TARGETS ${_se1_install} RUNTIME DESTINATION "Bin" LIBRARY DESTINATION "Bin" ARCHIVE DESTINATION "lib")
 endif()
 
 # Tests (tools/tests/): `ctest` runs them all, `ctest -L lint` one label, and
