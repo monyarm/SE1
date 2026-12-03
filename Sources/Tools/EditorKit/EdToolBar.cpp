@@ -3,6 +3,7 @@
 #include <wx/xrc/xmlres.h>
 #include <wx/xml/xml.h>
 #include <wx/filesys.h>
+#include <memory>
 #include <set>
 
 static std::set<int> _setCheckable;

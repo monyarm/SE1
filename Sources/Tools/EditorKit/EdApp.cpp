@@ -187,6 +187,9 @@ bool CEdApp::EdSelfTestCanWrite(void) const
 int CEdApp::OnExit(void)
 {
   EdExit();
+  // closed frames are deleted while the engine still runs: their canvases free
+  // engine viewports (wx 3.2 would delete them in wxApp::OnExit, after the engine)
+  DeletePendingObjects();
   SE_EndEngine();
   CTStream::DisableStreamHandling();
   return wxApp::OnExit();

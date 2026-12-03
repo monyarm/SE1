@@ -680,7 +680,7 @@ include_directories(
 #   game    each game's Entities and Game modules
 #   exe     the SE1 executable
 #   tools   MakeFONT, TEXConv and Depend
-#   editors the wxWidgets editors (needs wxWidgets 3.3 and assimp; skipped without
+#   editors the wxWidgets editors (needs wxWidgets 3.2+ and assimp; skipped without
 #           them unless SE1_EDITORS_REQUIRED)
 #   tests   the unit test programs (Sources/Tests), for CTest; not installed
 set(SE1_PARTS "engine;game;exe;tools;editors;tests" CACHE STRING "parts to build: engine;game;exe;tools;editors;tests")
@@ -1454,19 +1454,19 @@ if(SE1_PART_TESTS)
     install(TARGETS se1-tests RUNTIME DESTINATION "tests")
 endif()
 
-# The editors: wxWidgets 3.3 (gl, aui, propgrid, stc, xrc) and assimp for the 3D
+# The editors: wxWidgets 3.2 or newer (gl, aui, propgrid, stc, xrc) and assimp for the 3D
 # model import. se1_wx is the toolkit as one target, from wxWidgets' own CMake
 # package when it installed one, else from wx-config (FindwxWidgets).
 if(SE1_PART_EDITORS)
   set(_wx_components gl aui propgrid stc xrc html xml core base)
-  find_package(wxWidgets 3.3 CONFIG QUIET COMPONENTS ${_wx_components})
+  find_package(wxWidgets 3.2 CONFIG QUIET COMPONENTS ${_wx_components})
   if(wxWidgets_FOUND)
     add_library(se1_wx INTERFACE)
     foreach(_c ${_wx_components})
       target_link_libraries(se1_wx INTERFACE wx::${_c})
     endforeach()
   else()
-    find_package(wxWidgets 3.3 QUIET COMPONENTS ${_wx_components})
+    find_package(wxWidgets 3.2 QUIET COMPONENTS ${_wx_components})
     if(wxWidgets_FOUND)
       add_library(se1_wx INTERFACE)
       target_include_directories(se1_wx SYSTEM INTERFACE ${wxWidgets_INCLUDE_DIRS})
@@ -1488,9 +1488,9 @@ if(SE1_PART_EDITORS)
   find_package(assimp CONFIG QUIET)
   if(NOT TARGET se1_wx OR NOT assimp_FOUND OR _wx_no_gl)
     if(SE1_EDITORS_REQUIRED)
-      message(FATAL_ERROR "editors: wxWidgets 3.3 and assimp are required")
+      message(FATAL_ERROR "editors: wxWidgets 3.2+ and assimp are required")
     endif()
-    message(STATUS "editors: wxWidgets 3.3 or assimp not found, not built")
+    message(STATUS "editors: wxWidgets 3.2+ or assimp not found, not built")
     set(SE1_PART_EDITORS FALSE)
   endif()
 endif()

@@ -19,7 +19,7 @@
   libogg,
   mpg123,
   luajit,
-  wxwidgets_3_3,
+  wxwidgets_3_2,
   assimp,
   libGL,
   windows,
@@ -38,7 +38,7 @@ let
   withLuajit = lib.meta.availableOn stdenv.hostPlatform luajit && !stdenv.hostPlatform.isWindows;
   # the editors' toolkit: nixpkgs' wxGTK (Linux) or wxOSX (darwin), and on Windows
   # wxMSW built from the same recipe
-  wx = if stdenv.hostPlatform.isWindows then callPackage ./wxmsw.nix { } else wxwidgets_3_3;
+  wx = if stdenv.hostPlatform.isWindows then callPackage ./wxmsw.nix { } else wxwidgets_3_2;
   assimp' = callPackage ./assimp.nix { };
   root = ../.;
   src = fileset: fs.toSource { inherit root fileset; };

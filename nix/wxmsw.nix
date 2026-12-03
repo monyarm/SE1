@@ -1,11 +1,11 @@
-# wxWidgets 3.3 for Windows (wxMSW), cross-built with mingw: nixpkgs' wxwidgets_3_3
+# wxWidgets 3.2 for Windows (wxMSW), cross-built with mingw: nixpkgs' wxwidgets_3_2
 # targets Unix only. Same source and autotools build, with the MSW toolkit, what
 # Windows itself provides (WinHTTP, opengl32) and wx's own copy of libtiff. Runs on
 # Windows 7 and newer, so the editors ship for the ucrt64 and i686 targets but not
 # on XP.
 {
   lib,
-  wxwidgets_3_3,
+  wxwidgets_3_2,
   libpng,
   libjpeg_turbo,
   zlib,
@@ -13,10 +13,9 @@
   expat,
 }:
 
-(wxwidgets_3_3.override {
+(wxwidgets_3_2.override {
   withMesa = false;
   withWebKit = false;
-  withEGL = false;
 }).overrideAttrs
   (old: {
     pname = "wxmsw";
@@ -37,8 +36,9 @@
       ) old.configureFlags
       ++ [
         "--with-msw"
-        # nixpkgs' libtiff pulls in libwebp and giflib, which don't cross-build
-        "--with-libtiff=builtin"
+        # no TIFF: the editors read no TIFF files, nixpkgs' libtiff pulls in libwebp
+        # and giflib, which don't cross-build, and 3.2's source lacks the bundled copy
+        "--without-libtiff"
         "--with-opengl"
         "--disable-mediactrl"
         "--disable-webview"

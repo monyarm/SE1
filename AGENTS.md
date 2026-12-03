@@ -9,8 +9,10 @@ merged into one `Sources/` and deleted — do not reintroduce them.
 - `Sources/` — the single unified tree (`Engine/`, `Game/`, `Entities/`, `Shaders/`,
   `SeriousSam/` (the `SE1` exe), `External/`, and `Tools/`: `Ecc`, `MakeFONT`, `TEXConv`, `Depend`,
   and the editors (WorldEditor with GameGUIMP's dialogs, Modeler, SeriousSkaStudio,
-  RCon), ported from MFC to wxWidgets 3.3 on `Tools/EditorKit`; CMake/Nix part
-  `editors`, skipped when wxWidgets 3.3 or assimp is missing).
+  RCon), ported from MFC to wxWidgets 3.2 on `Tools/EditorKit`; CMake/Nix part
+  `editors`, skipped when wxWidgets 3.2+ or assimp is missing). They build against
+  wx 3.2.2 (Debian 12, what the Linux tarball is built on) through 3.3: no API newer
+  than 3.2.2 without a fallback (`wxCHECK_VERSION`).
   The model headers entities include as `<Models/...>` are in `Entities/ModelHeaders/`.
   Per-game code is an **overlay** under `Sources/**/Sam1/<GAME>/`
   (e.g. `Entities/Sam1/TSE/`); build = base + overlay, file-level shadowing.
@@ -227,7 +229,7 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   library's `sin`/`pow`, in `Sources/Entities` and the engine's gameplay math
   (`Sin`, `ATan2`, `Quaternion.h`): lockstep play, demos and saves need the same bits
   on every platform. `sqrt`, `floor`, `fmod` and the like are exact everywhere.
-- SDL2, zlib, libvorbis and libmpg123 (and, for the editors, wxWidgets 3.3 and
+- SDL2, zlib, libvorbis and libmpg123 (and, for the editors, wxWidgets 3.2 and
   assimp) come from the system, never vendored; their
   licences and every in-repo exception are in `LICENSE.md`.
 - Git signing is configured with no key: commit with `git commit --no-gpg-sign`.

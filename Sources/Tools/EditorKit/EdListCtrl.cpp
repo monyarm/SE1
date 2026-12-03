@@ -59,6 +59,16 @@ int CEdListCtrl::SubItemHitTest(const wxPoint &pt, int *piColumn) const
   int iFlags = 0;
   long lColumn = -1;
   const long lItem = List()->HitTest(pt, iFlags, &lColumn);
+  // the generic list (GTK) finds the column only from wx 3.2.7 on
+  if (lItem >= 0 && lColumn < 0) {
+    for (int iCol = 0; iCol < List()->GetColumnCount(); iCol++) {
+      wxRect rc;
+      if (List()->GetSubItemRect(lItem, iCol, rc) && pt.x >= rc.GetLeft() && pt.x <= rc.GetRight()) {
+        lColumn = iCol;
+        break;
+      }
+    }
+  }
   if (piColumn != NULL) *piColumn = (int)lColumn;
   return (int)lItem;
 }

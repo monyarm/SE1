@@ -104,7 +104,7 @@ back through SDL2 like every other platform, which makes the following redundant
 | `_MSC_VER` (120 files), `PLATFORM_WIN32` (60 files) | throughout | Mostly `#pragma` warnings and MSVC inline asm. Clean up once it's decided whether MSVC stays a compiler (MinGW or clang-cl avoid most of it) |
 
 The MFC editors (`WorldEditor`, `Modeler`, `SeriousSkaStudio`, `EngineGui`,
-`GameGUIMP`, `RCon`) are ported to wxWidgets 3.3 (`Sources/Tools/EditorKit` and the
+`GameGUIMP`, `RCon`) are ported to wxWidgets 3.2 (`Sources/Tools/EditorKit` and the
 CMake/Nix part `editors`) and their `.rc`/`.ico` files are gone; `LWSkaExporter` was
 removed with NewTek's SDK. `DecodeReport` (it decoded MSVC crash reports
 with MSVC map files) is gone; `Depend` builds everywhere.

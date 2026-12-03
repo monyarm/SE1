@@ -66,7 +66,7 @@ TSE). The single best match wins. No match, or a tie, stops with a message askin
 
 ### Editors
 
-The editors (WorldEditor, Modeler, SeriousSkaStudio and RCon, on wxWidgets 3.3) take the same game arguments, so
+The editors (WorldEditor, Modeler, SeriousSkaStudio and RCon, on wxWidgets 3.2) take the same game arguments, so
 an editor sees the base game and the mods a level uses in the game's load order:
 
 ```
@@ -154,8 +154,8 @@ cmake --build build -j"$(nproc)"
 tools/check.sh        # build + self-check flags
 ```
 
-The editors need wxWidgets 3.3, assimp and the GL headers (`nix profile add
-nixpkgs#wxGTK33 'nixpkgs#assimp^out,lib,dev' 'nixpkgs#libGL^out,dev'`); without them
+The editors need wxWidgets 3.2 or newer, assimp and the GL headers (`nix profile add
+nixpkgs#wxwidgets_3_2 'nixpkgs#assimp^out,lib,dev' 'nixpkgs#libGL^out,dev'`); without them
 the configure skips the editors.
 `-DSE1_PARTS=...` limits what is built (`engine;game;exe;tools;editors`).
 

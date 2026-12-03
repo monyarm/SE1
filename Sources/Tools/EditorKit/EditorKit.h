@@ -14,6 +14,14 @@
   #include <GL/glext.h>
 #endif
 #include <wx/xrc/xmlres.h>
+#if !wxCHECK_VERSION(3, 3, 0)
+// wxWidgets 3.2 (the distros' stable series) scales a point up by a double but not
+// down; this is 3.3's
+inline wxPoint operator/(const wxPoint &p, double f)
+{
+  return wxPoint(wxRound(p.x/f), wxRound(p.y/f));
+}
+#endif
 #include <Engine/Engine.h>
 #include <string>
 #include <vector>

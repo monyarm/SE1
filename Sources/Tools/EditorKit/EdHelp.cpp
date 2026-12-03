@@ -1,6 +1,7 @@
 #include "EdHelp.h"
 #include <wx/html/helpctrl.h>
 #include <wx/filesys.h>
+#include <memory>
 #include <set>
 #include <string>
 
