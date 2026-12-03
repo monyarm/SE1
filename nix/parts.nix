@@ -45,8 +45,9 @@ let
 
   hasExt = exts: file: lib.any (e: file.hasExt e) exts;
 
-  # what every CMake configure reads
+  # what every CMake configure reads (VERSION: the compiled-in build id's default)
   cmakeFiles = fs.unions [
+    ../VERSION
     ../CMakeLists.txt
     ../Sources/CMakeLists.txt
     ../Sources/cmake
