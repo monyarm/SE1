@@ -7,41 +7,36 @@ de-hardcoding, new features, and last what is out of our hands.
 
 ## Network consistency
 
-- **CPUs without SSE2.** Gameplay math is bit-identical on every build: no
-  fast-math, no FMA contraction, musl's libm built from source for `sin`, `pow` and
-  friends (`Sources/External/musl-math`), and 32-bit x86 builds use SSE2 for float
-  math (`-msse2 -mfpmath=sse`) rather than the x87 FPU, which rounds to 80 bits. So
-  those builds need an SSE2 CPU (Pentium 4, Athlon 64 and later); a Pentium III or
-  Athlon XP stops with an illegal instruction. If a target ever needs those, look into
-  a build for them: x87 math (set to round like SSE2, as the original engine set the
-  FPU precision) with a math-mode tag in the join check, so it never meets an SSE2
-  build in a network game. If multiplayer ever moves off lockstep, -ffast-math could
-  be reconsidered.
+- **CPUs without SSE2**, if a target needs them (32-bit x86 builds require SSE2): a
+  build with x87 math set to round like SSE2, and a math-mode tag in the join check
+  so it never meets an SSE2 build in a network game.
+- **-ffast-math**, if multiplayer ever moves off lockstep.
+- **Gameplay random draws in one expression.** About 160 gameplay sites draw several
+  synchronized random numbers in one call's arguments or across an operator
+  (`FLOAT3D(FRnd(), FRnd(), FRnd())` in `DestroyableArchitecture`, `ModelDestruction`,
+  `RollingStone`, `EnemySpawner`...); C++ leaves that order unspecified and GCC uses
+  another one on ARM than on x86, so those builds desync. Make every site left to
+  right: vector constructors take braces (`FLOAT3D{FRnd(), FRnd(), FRnd()}`), operator
+  cases a local per draw. Re-record the test demos, and add a `lint` test that fails
+  on two draws in one argument list or across an operator outside braces.
 
 ## Entities superset merge
 
-- **Reconcile the divergent `.es` classes into the base.** 47 of the 88 classes both
-  games had are one copy in the base now (`tools/classify-entities.py` shows what is
-  left): the ones that differed only in formatting, and the ones where TSE only added
-  (properties whose defaults keep the old behaviour, editor helpers, new targets). A
-  property that changes the old behaviour at its default gets the old value when a level
-  doesn't have it (`CEntity::WasPropertyRead`, see `Teleport.es`). 41 shared classes
-  remain overlays, plus the 54 TSE-only ones:
-  - **Different IDs:** `EnemyRunInto` (property 10 is another property in each game),
-    `KeyItem` and `DoorController` (each game's own key enum). These stay overlays.
-  - **Different behaviour:** the items (`Item` and its pickups: TSE also counts
-    `m_bRespawn` as picked-once), `TouchField` (projectiles touch it), `Lightning`
-    (no wait when the thunder delay is 0), `PlayerView` (camera distances). Merging one
-    needs the old behaviour kept for the other game's levels: a saved legacy flag set
-    when a level lacks the new property, or a per-game toggle (Single game module +
-    feature toggles).
-  - **Coupled:** `Global` moves `BasicEffects`' and `BloodSpray`'s particle enums into
-    itself, so the three go together; `ParticlesHolder` needs TSE's particles,
-    `Switch` TSE's `ModelHolder2`, `BlendController` TSE's `GetWSC`.
-  - **Large:** `Player`, `PlayerWeapons`, `Projectile`, `EnemyBase`, `WorldBase`,
-    `BasicEffects`, `Twister`, `ModelHolder2`, `MovingBrush`, `Camera` and the rest.
-  - The TSE-only classes can join the base once what they derive from (`EnemyBase`,
-    `Projectile`, ...) is one class.
+- **Merge the remaining shared classes into the base** (`tools/classify-entities.py`
+  lists them; a new property that changes old levels at its default gets the old
+  value through `CEntity::WasPropertyRead`):
+  - different behaviour: the items (`Item` and its pickups: TSE also counts
+    `m_bRespawn` as picked-once), `TouchField` (projectiles touch it), `Lightning` (no
+    wait when the thunder delay is 0), `PlayerView` (camera distances): keep the old
+    behaviour for the other game's levels (a saved flag set when a level lacks the new
+    property, or a per-game toggle);
+  - coupled: `Global` with `BasicEffects` and `BloodSpray` (their particle enums),
+    `ParticlesHolder` (TSE's particles), `Switch` (TSE's `ModelHolder2`),
+    `BlendController` (TSE's `GetWSC`);
+  - large: `Player`, `PlayerWeapons`, `Projectile`, `EnemyBase`, `WorldBase`,
+    `BasicEffects`, `Twister`, `ModelHolder2`, `MovingBrush`, `Camera` and the rest;
+  - then the TSE-only classes, once what they derive from is one class.
+  `EnemyRunInto`, `KeyItem` and `DoorController` stay overlays (their IDs differ).
 - Shrinking overlays reduces both duplication and the per-game rebuild surface.
 
 ## Base test assets
@@ -268,6 +263,11 @@ de-hardcoding, new features, and last what is out of our hands.
   Wavefront `.obj` through assimp. assimp reads about 40 more (glTF, FBX, Collada,
   Blender, ...); turn them on in `nix/assimp.nix` and the import filters, and check
   that each one's axes, units, UVs and per-frame meshes come through right.
+
+## Other ports
+
+- **Pandora / Pyra** (the OpenPandora handhelds): a tier 3 or 4 port, low priority;
+  no hardware to test on.
 
 ## Revolution support
 

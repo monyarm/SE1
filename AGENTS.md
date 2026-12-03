@@ -214,6 +214,8 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   assimp) come from the system, never vendored; their
   licences and every in-repo exception are in `LICENSE.md`.
 - Git signing is configured with no key: commit with `git commit --no-gpg-sign`.
+- A commit AI touched ends with `Assisted-by: AGENT:MODEL` (e.g.
+  `Assisted-by: Claude:claude-opus-5-5`), never a `Co-Authored-By` line for the AI.
 - **A crashed or killed build leaves truncated (often zero-byte) object files** that make
   treats as up to date, so the next build links them and the modules fail to load with
   undefined symbols (e.g. `_apenPlayers`). After any build crash, always delete them
