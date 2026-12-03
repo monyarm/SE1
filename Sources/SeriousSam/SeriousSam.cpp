@@ -1698,6 +1698,12 @@ int main(int argc, char **argv)
       SE_ConfigLoad();
       return SE_LuaSelfTest();
     }
+    if (strcmp(argv[i], "--check-data") == 0) {
+      // the game's data files read the way the game reads them: a key no reader
+      // knows, or of the wrong type, would silently give the default
+      if (!SE_StartupResolve(argc, argv, _se1ValueFlags)) return 1;
+      return SE_ConfigCheckData() == 0 ? 0 : 1;
+    }
     if (strcmp(argv[i], "--dump-config") == 0) {
       // a named game (or --game type) dumps with its own settings merged
       if (se1_names_game(argc, argv)) {

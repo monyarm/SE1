@@ -24,15 +24,6 @@ de-hardcoding, new features, and last what is out of our hands.
   preserved (serialized into worlds/saves/network).
 - Shrinking overlays reduces both duplication and the per-game rebuild surface.
 
-## Game-aware tools
-
-- **Round-trip check for the generated data schemas in `tools/check.sh`.** The
-  generators (`extract-compmodels.py`, …) and their C++ readers in
-  `Sources/Engine/Game/Se1Config.cpp` are two halves of one schema with no test between
-  them, so a key rename silently yields default values instead of an error (this already
-  cost one debugging round on the CompModels `placement` table). Parse the generated
-  TOML and compare against the source data it was extracted from.
-
 ## Base test assets
 
 - **Engine bundle: probably OK for non-branded resources, needs care for logos.** Croteam's

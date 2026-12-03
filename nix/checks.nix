@@ -85,6 +85,8 @@ in
       "selfcheck.sh --game tse --print-game-info"
       "selfcheck.sh --game tfe --list-content"
       "selfcheck.sh --game tse --list-content"
+      "selfcheck.sh --game tfe --check-data"
+      "selfcheck.sh --game tse --check-data"
       "selfcheck.sh --dump-config"
       "selfcheck.sh --lua-selftest"
       "startup.sh"

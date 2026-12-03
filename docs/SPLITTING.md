@@ -84,8 +84,6 @@ Scripting itself is planned in `TODO.md`. Native mod code stays disallowed.
   hard-fail.
 - `Se1GameInfo.h` includes `CTString.h` where `Base.h` suffices.
 - Strict system-install metadata names when `USE_SYSTEM_INSTALL` is used.
-- Generators and readers in `Sources/Engine/Game/Se1Config.cpp` share a schema with
-  no round-trip test; see the note in `TODO.md`.
 
 ## 6. Windows-only code
 

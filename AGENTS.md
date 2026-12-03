@@ -105,7 +105,8 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   engine's own generator, so a script gives the same result on both VMs and every
   machine; gameplay data (`ammo.lua`) depends on that.
 - Scriptable self-checks (early-exit flags): `--print-game-info`, `--list-content`, `--lua-selftest`,
-  `--dump-config`, `--render-selftest` (offscreen render and readback; needs a display).
+  `--dump-config`, `--check-data` (data keys no reader knows), `--render-selftest`
+  (offscreen render and readback; needs a display).
 
 ## Hard constraints (violating these corrupts saved content)
 - **Entity class IDs are frozen.** Every `.es` starts with a numeric class ID; property IDs

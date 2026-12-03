@@ -34,7 +34,7 @@ behaviour is selected at **runtime** from a `GameInfo` profile.
 - **TOML config** under `~/.config/SE1/` (or `$XDG_CONFIG_HOME/SE1/`), layered so user
   settings override the shipped game profiles.
 - **Self-check flags** that print state and exit, for scripts/CI: `--print-game-info`,
-  `--list-content`, `--dump-config`.
+  `--list-content`, `--dump-config`, `--check-data`.
 
 Not yet done (scripts, Revolution, HUD presets, level fixups, Nix/CI, retro toolchains)
 is tracked in [`docs/TODO.md`](docs/TODO.md).
@@ -43,7 +43,7 @@ is tracked in [`docs/TODO.md`](docs/TODO.md).
 
 ```
 SE1 [game] [--game <type>] [--folder <dir>] [--gro <file>] [--print-game-info]
-    [--list-content] [--dump-config] [--dedicated <config>]
+    [--list-content] [--dump-config] [--check-data] [--dedicated <config>]
 ```
 
 | Flag | Meaning |
@@ -55,6 +55,7 @@ SE1 [game] [--game <type>] [--folder <dir>] [--gro <file>] [--print-game-info]
 | `--print-game-info` | Print `game=`, `moduleSuffix=`, `dataTestFile=` and exit. |
 | `--list-content` | Print the resolved content stack in order and exit. |
 | `--dump-config` | Print the merged config as TOML and exit. |
+| `--check-data` | Read the game's data files (the NETRICSA models) as the game does, print every key no reader knows or of the wrong type, and exit (1 when there is one). |
 | `--dedicated <config>` | Run a dedicated server (no window, sound or input) from `Scripts/Dedicated/<config>/`. |
 
 Detection when neither a game nor `--game` is given: every `[type.<name>]` is scored against the

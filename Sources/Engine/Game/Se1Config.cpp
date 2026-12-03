@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <cctype>
+#include <set>
 #include <sys/stat.h>
 #include "Engine/Base/PosixCompat.h"
 #include <dirent.h>
@@ -601,28 +602,62 @@ bool SE_ConfigGetLevelFixups(const char *level, Se1LevelFixups &out) {
 
 // --- Computer-console preview models ----------------------------------------
 
+// The data check (--check-data): while it runs, the readers below note every key
+// they look at and each one they find with the wrong type, so a key in the data
+// that no reader knows (a renamed one, say) is reported instead of silently
+// leaving the default. The readers are the schema; there is no second copy of it.
+static std::set<std::pair<const toml::table *, std::string> > *_psetReadKeys = NULL;
+static std::vector<std::string> *_pastrDataErrors = NULL;
+static std::string _strDataPath;
+
+static void note_key(const toml::table &t, const char *key, bool bOk) {
+  if (_psetReadKeys == NULL) return;
+  _psetReadKeys->insert(std::make_pair(&t, std::string(key)));
+  if (!bOk && t.get(key) != NULL) {
+    _pastrDataErrors->push_back(_strDataPath + ": `" + key + "` has the wrong type");
+  }
+}
+
 static std::string read_str(const toml::table &t, const char *key) {
   const toml::node *n = t.get(key);
+  note_key(t, key, n != NULL && n->is_string());
   if (n == NULL) return "";
   return n->value_or(std::string());
 }
 
 static bool read_int(const toml::table &t, const char *key, int &out) {
   const toml::node *n = t.get(key);
-  if (n == NULL) return false;
-  if (auto v = n->value<int64_t>()) { out = (int)*v; return true; }
-  return false;
+  bool bOk = false;
+  if (n != NULL) {
+    if (auto v = n->value<int64_t>()) { out = (int)*v; bOk = true; }
+  }
+  note_key(t, key, bOk);
+  return bOk;
 }
 
 static bool read_uint(const toml::table &t, const char *key, unsigned int &out) {
   const toml::node *n = t.get(key);
-  if (n == NULL) return false;
-  if (auto v = n->value<int64_t>()) { out = (unsigned int)(uint64_t)*v; return true; }
-  return false;
+  bool bOk = false;
+  if (n != NULL) {
+    if (auto v = n->value<int64_t>()) { out = (unsigned int)(uint64_t)*v; bOk = true; }
+  }
+  note_key(t, key, bOk);
+  return bOk;
 }
 
-static bool read_vec3(const toml::table &t, const char *key, float out[3]) {
+static bool read_float(const toml::table &t, const char *key, float &out) {
+  const bool bOk = node_to_float(t.get(key), out);
+  note_key(t, key, bOk);
+  return bOk;
+}
+
+static bool read_bool(const toml::table &t, const char *key) {
   const toml::node *n = t.get(key);
+  note_key(t, key, n != NULL && n->is_boolean());
+  return n != NULL ? n->value_or(false) : false;
+}
+
+static bool read_vec3_node(const toml::node *n, float out[3]) {
   const toml::array *a = (n != NULL) ? n->as_array() : NULL;
   if (a == NULL || a->size() != 3) return false;
   if (!node_to_float(a->get(0), out[0])) return false;
@@ -631,14 +666,24 @@ static bool read_vec3(const toml::table &t, const char *key, float out[3]) {
   return true;
 }
 
+static bool read_vec3(const toml::table &t, const char *key, float out[3]) {
+  const bool bOk = read_vec3_node(t.get(key), out);
+  note_key(t, key, bOk);
+  return bOk;
+}
+
 static void read_attachments(const toml::table &t,
                              std::vector<Se1CompModelAttachment> &out) {
   const toml::node *n = t.get("attachments");
   const toml::array *arr = (n != NULL) ? n->as_array() : NULL;
+  note_key(t, "attachments", arr != NULL);
   if (arr == NULL) return;
   for (const toml::node &e : *arr) {
     const toml::table *at = e.as_table();
-    if (at == NULL) continue;
+    if (at == NULL) {
+      if (_pastrDataErrors != NULL) _pastrDataErrors->push_back(_strDataPath + ": an attachment is not a table");
+      continue;
+    }
     Se1CompModelAttachment a;
     read_int(*at, "position", a.position);
     read_int(*at, "anim", a.anim);
@@ -680,27 +725,72 @@ bool SE_ConfigGetCompModel(const char *name, Se1CompModel &out) {
   out.specular   = read_str(t, "specular");
   out.hasAnim    = read_int(t, "anim", out.anim);
   // placement is a nested table: placement = { pos = [...], angle = [...] }
-  if (const toml::node *pl = t.get("placement")) {
+  const toml::node *pl = t.get("placement");
+  note_key(t, "placement", pl == NULL || pl->is_table());
+  if (pl != NULL) {
     if (const toml::table *pt = pl->as_table()) {
       out.hasPlacement  = read_vec3(*pt, "pos", out.pos);
       out.hasPlacement &= read_vec3(*pt, "angle", out.angle);
     }
   }
   out.hasRotation = read_vec3(t, "rotation", out.rotation);
-  out.hasFov      = node_to_float(t.get("fov"), out.fov);
+  out.hasFov      = read_float(t, "fov", out.fov);
   out.hasLightDir = read_vec3(t, "light_dir", out.lightDir);
   out.hasColLight   = read_uint(t, "col_light", out.colLight);
   out.hasColAmbient = read_uint(t, "col_ambient", out.colAmbient);
   out.hasColBlend   = read_uint(t, "col_blend", out.colBlend);
   out.hasParticleType = read_int(t, "particle_type", out.particleType);
-  out.hasFloor  = t.get("has_floor") ? t.get("has_floor")->value_or(false) : false;
+  out.hasFloor  = read_bool(t, "has_floor");
   out.floor     = out.hasFloor;
-  out.hasFloorY = node_to_float(t.get("floor_y"), out.floorY);
+  out.hasFloorY = read_float(t, "floor_y", out.floorY);
   out.hasStretch = read_vec3(t, "stretch", out.stretch);
-  out.stretchRelative = t.get("stretch_relative")
-    ? t.get("stretch_relative")->value_or(false) : false;
+  out.stretchRelative = read_bool(t, "stretch_relative");
   read_attachments(t, out.attachments);
   return true;
+}
+
+// the keys of `t` (and the tables under them) that no reader looked at
+static void report_unread(const toml::table &t, const std::string &strPath) {
+  for (auto &&[k, v] : t) {
+    const std::string strKey(k.str());
+    if (_psetReadKeys->count(std::make_pair(&t, strKey)) == 0) {
+      _pastrDataErrors->push_back(strPath + ": unknown key `" + strKey + "`");
+      continue;
+    }
+    if (const toml::table *ps = v.as_table()) report_unread(*ps, strPath + "." + strKey);
+    if (const toml::array *pa = v.as_array()) {
+      for (size_t i = 0; i < pa->size(); i++) {
+        if (const toml::table *ps = pa->get(i)->as_table()) {
+          report_unread(*ps, strPath + "." + strKey + "[" + std::to_string(i) + "]");
+        }
+      }
+    }
+  }
+}
+
+int SE_ConfigCheckData(void) {
+  std::set<std::pair<const toml::table *, std::string> > setRead;
+  std::vector<std::string> astrErrors;
+  _psetReadKeys = &setRead;
+  _pastrDataErrors = &astrErrors;
+  int ctModels = 0;
+  toml::node *m = _merged.get("models");
+  if (m != NULL && m->is_table()) {
+    for (auto &&[k, v] : *m->as_table()) {
+      const std::string strName(k.str());
+      _strDataPath = "models." + strName;
+      if (!v.is_table()) { astrErrors.push_back(_strDataPath + " is not a table"); continue; }
+      Se1CompModel cm;
+      SE_ConfigGetCompModel(strName.c_str(), cm);
+      report_unread(*v.as_table(), _strDataPath);
+      ctModels++;
+    }
+  }
+  _psetReadKeys = NULL;
+  _pastrDataErrors = NULL;
+  for (const std::string &str : astrErrors) printf("data check: %s\n", str.c_str());
+  printf("data check: %d NETRICSA model(s), %d error(s)\n", ctModels, (int)astrErrors.size());
+  return (int)astrErrors.size();
 }
 
 // --- UI appearance presets --------------------------------------------------

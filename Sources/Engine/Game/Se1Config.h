@@ -168,6 +168,9 @@ struct Se1CompModel {
 // game. Returns true if such data exists (an absent model falls back to the
 // compiled-in if/else chain).
 ENGINE_API bool SE_ConfigGetCompModel(const char *name, Se1CompModel &out);
+// --check-data: reads every NETRICSA model the way the game does and prints each
+// key no reader knows and each one of the wrong type; returns how many there were.
+ENGINE_API int SE_ConfigCheckData(void);
 
 // Fills the computer-preview floor model/texture for the active game (from
 // `game.<id>.floor_model`/`floor_texture`, defaulting to the base paths).
