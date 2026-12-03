@@ -680,10 +680,11 @@ include_directories(
 #   tools   MakeFONT, TEXConv and Depend
 #   editors the wxWidgets editors (needs wxWidgets 3.3 and assimp; skipped without
 #           them unless SE1_EDITORS_REQUIRED)
-set(SE1_PARTS "engine;game;exe;tools;editors" CACHE STRING "parts to build: engine;game;exe;tools;editors")
+#   tests   the unit test programs (Sources/Tests), for CTest; not installed
+set(SE1_PARTS "engine;game;exe;tools;editors;tests" CACHE STRING "parts to build: engine;game;exe;tools;editors;tests")
 set(SE1_PREBUILT "" CACHE PATH "install prefix of the parts not built here")
 option(SE1_EDITORS_REQUIRED "fail when the editors' libraries are missing" OFF)
-foreach(_part engine game exe tools editors)
+foreach(_part engine game exe tools editors tests)
   string(TOUPPER "${_part}" _PART)
   if("${_part}" IN_LIST SE1_PARTS)
     set(SE1_PART_${_PART} TRUE)
@@ -1433,6 +1434,19 @@ if(SE1_PART_TOOLS)
     set_target_properties(Depend PROPERTIES ENABLE_EXPORTS ON)
 endif()
 
+# The unit tests (CTest label `unit`), e.g. the gameplay math check: every build has
+# to get the hashes in Sources/Tests/MathCheck.cpp. The Nix engine part runs them for
+# its target (natively, or under qemu-user when only the CPU differs).
+if(SE1_PART_TESTS)
+    add_executable(se1-mathcheck Tests/MathCheck.cpp)
+    # (what the engine leaves to the executable, as SE1 links it)
+    target_link_libraries(se1-mathcheck ${ENGINELIB} ${SDL2_LIBRARY} ${ZLIB_LIBRARIES})
+    if(UNIX AND NOT APPLE AND NOT MINGW)
+        target_link_libraries(se1-mathcheck m pthread ${CMAKE_DL_LIBS})
+        set_target_properties(se1-mathcheck PROPERTIES LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
+    endif()
+endif()
+
 # The editors: wxWidgets 3.3 (gl, aui, propgrid, stc, xrc) and assimp for the 3D
 # model import. se1_wx is the toolkit as one target, from wxWidgets' own CMake
 # package when it installed one, else from wx-config (FindwxWidgets).
@@ -1819,6 +1833,7 @@ endif()
 #   lint    the shipped scripts and data, no build needed
 #   source  the generated entity tables
 #   binary  SE1's self-check flags
+#   unit    the unit test programs (Sources/Tests), on every target that can run them
 #   editors each editor's --version and --self-test (on a private Xvfb)
 #   data    smoke, demo and save runs against the installed games (skipped without
 #           SE1_TFE_DATA / SE1_TSE_DATA)
@@ -1837,6 +1852,11 @@ se1_test(no-game-names lint ${_se1_tests}/no-game-names.sh)
 se1_test(include-case lint ${_se1_tests}/include-case.sh)
 if(SE1_PART_GAME)
   se1_test(golden-ids source ${_se1_tests}/golden-ids.sh)
+endif()
+if(TARGET se1-mathcheck)
+  add_test(NAME math COMMAND se1-mathcheck)
+  set_tests_properties(math PROPERTIES LABELS unit
+    ENVIRONMENT "LD_LIBRARY_PATH=$<TARGET_FILE_DIR:${ENGINELIB}>")
 endif()
 if(TARGET SeriousSam AND TARGET ${ENGINELIB})
   foreach(_g tfe tse)

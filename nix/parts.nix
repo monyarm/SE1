@@ -92,8 +92,9 @@ let
       prebuilt ? null,
       extraInputs ? [ ],
       extraFlags ? [ ],
+      extraAttrs ? { },
     }:
-    stdenv.mkDerivation {
+    stdenv.mkDerivation (extraAttrs // {
       pname = "se1-${name}";
       version = "0";
       src = src (fs.unions [
@@ -130,16 +131,33 @@ let
       ]
       ++ lib.optional (prebuilt != null) "-DSE1_PREBUILT=${prebuilt}"
       ++ extraFlags;
-    };
+    });
+
+  # The unit tests (Sources/Tests, CTest label `unit`) run for the target: natively, or
+  # under qemu-user when only the CPU differs from the build machine's. Another OS
+  # (Windows, whose emulator would be Wine, and the BSDs) runs them elsewhere (CI).
+  # (nixpkgs skips checkPhase whenever it cross-compiles, so they run after the build.)
+  sameOs = stdenv.hostPlatform.parsed.kernel.name == stdenv.buildPlatform.parsed.kernel.name;
+  runTests = sameOs && stdenv.hostPlatform.emulatorAvailable buildPackages;
 
   engine = part {
     name = "engine";
-    parts = [ "engine" ];
+    parts = [
+      "engine"
+      "tests"
+    ];
     fileset = fs.unions [
       ../Sources/Engine
       ../Sources/Shaders
+      ../Sources/Tests
       external
     ];
+    extraFlags = lib.optional (
+      runTests && !(stdenv.buildPlatform.canExecute stdenv.hostPlatform)
+    ) "-DCMAKE_CROSSCOMPILING_EMULATOR=${stdenv.hostPlatform.emulator buildPackages}";
+    extraAttrs.postBuild = lib.optionalString runTests ''
+      ctest -L unit --output-on-failure
+    '';
   };
 
   game = part {
