@@ -1,0 +1,5 @@
+#!/bin/sh
+# SE1's AppImage: SE1 with the shipped game profiles beside it
+HERE="$(dirname "$(readlink -f "$0")")"
+export SE1_GAMES_DIR="${SE1_GAMES_DIR:-$HERE/usr/share/se1/games}"
+exec "$HERE/usr/bin/SE1" "$@"

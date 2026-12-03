@@ -259,6 +259,7 @@ let
       gameHeaders
       (fs.maybeMissing ../Sources/Tools/EditorKit)
       (fs.maybeMissing ../Sources/Tools/RCon)
+      (fs.maybeMissing ../Sources/Tools/EditorPicker)
       (fs.maybeMissing ../Sources/Tools/Modeler)
       (fs.maybeMissing ../Sources/Tools/SeriousSkaStudio)
       (fs.maybeMissing ../Sources/Tools/WorldEditor)

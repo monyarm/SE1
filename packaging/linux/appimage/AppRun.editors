@@ -1,0 +1,13 @@
+#!/bin/sh
+# The editors' AppImage: --worldeditor, --modeler, --skastudio or --rcon starts that
+# editor; anything else starts the picker (se1-editors). The other arguments go to
+# the program.
+HERE="$(dirname "$(readlink -f "$0")")"
+export SE1_GAMES_DIR="${SE1_GAMES_DIR:-$HERE/usr/share/se1/games}"
+case "${1:-}" in
+  --worldeditor) shift; exec "$HERE/usr/bin/WorldEditor" "$@" ;;
+  --modeler) shift; exec "$HERE/usr/bin/Modeler" "$@" ;;
+  --skastudio) shift; exec "$HERE/usr/bin/SeriousSkaStudio" "$@" ;;
+  --rcon) shift; exec "$HERE/usr/bin/RCon" "$@" ;;
+esac
+exec "$HERE/usr/bin/se1-editors" "$@"

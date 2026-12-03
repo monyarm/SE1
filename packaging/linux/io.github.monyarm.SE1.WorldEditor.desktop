@@ -5,3 +5,4 @@ Comment=Serious Engine 1 level editor
 Exec=WorldEditor
 Terminal=false
 Categories=Development;
+Icon=io.github.monyarm.SE1

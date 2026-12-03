@@ -68,6 +68,8 @@ YAML
   for d in "$ROOT"/packaging/linux/*.desktop; do
     printf '  - src: %s\n    dst: /usr/share/applications/%s\n' "$d" "$(basename "$d")"
   done
+  printf '  - src: %s\n    dst: /usr/share/icons/hicolor/scalable/apps/io.github.monyarm.SE1.svg\n' \
+    "$ROOT/packaging/linux/io.github.monyarm.SE1.svg"
   printf '  - src: %s\n    dst: /usr/share/metainfo/io.github.monyarm.SE1.metainfo.xml\n' \
     "$WORK/io.github.monyarm.SE1.metainfo.xml"
   echo "overrides:"

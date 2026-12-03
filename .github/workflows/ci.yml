@@ -181,7 +181,7 @@ jobs:
   # release that packages our dependencies (packaging/linux/), with a static wx of
   # the version nixpkgs has (built once per version, cached). Pushes and tags only
   tarball:
-    name: Linux tarball ${{ matrix.arch }}
+    name: Linux packages ${{ matrix.arch }}
     needs: results
     if: github.event_name == 'push'
     runs-on: ${{ matrix.runner }}
@@ -217,6 +217,13 @@ jobs:
       - name: Build the .deb and .rpm
         if: matrix.arch == 'x86_64'
         run: packaging/linux/debrpm.sh dist/SE1-*-linux-x86_64.tar.gz dist
+      # SE1's and the editors' AppImages; they update (zsync) from the release they
+      # come from: the latest release, or the nightly one
+      - name: Build the AppImages
+        run: |
+          channel=nightly
+          [ "${GITHUB_REF_TYPE}" = tag ] && channel=latest
+          packaging/linux/appimage.sh dist/SE1-*-linux-${{ matrix.arch }}.tar.gz dist "$channel"
       - uses: actions/upload-artifact@v4
         with:
           name: release-linux-${{ matrix.arch }}
@@ -224,6 +231,8 @@ jobs:
             dist/*.tar.gz
             dist/*.deb
             dist/*.rpm
+            dist/*.AppImage
+            dist/*.zsync
 
   results:
     name: Results

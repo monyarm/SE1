@@ -14,7 +14,7 @@ cd "$WORK/wxWidgets-$WX_VERSION"
 ./configure --prefix="$PREFIX" \
   --disable-shared --with-gtk=3 --with-opengl \
   --enable-aui --enable-propgrid --enable-stc --enable-xrc --enable-html \
-  --disable-webview --disable-mediactrl --disable-sound --disable-tests \
+  --disable-webview --disable-mediactrl --disable-sound --disable-tests --disable-detect_sm \
   --without-libtiff --without-libcurl --without-liblzma --without-libnotify \
   --with-libpng=builtin --with-libjpeg=builtin --with-zlib=sys \
   --with-expat=builtin --with-regex=builtin

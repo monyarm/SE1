@@ -54,7 +54,9 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   on pushes to `main` and tags also the Linux tarball (`packaging/linux/tarball.sh`,
   plain CMake in a Debian 12 container: the oldest supported Debian/Ubuntu LTS release
   that packages our dependencies, with wx.sh's static wxWidgets, cached), the Windows
-  zips, and the release job: a `v*` tag publishes a release, a push to `main` replaces
+  zips, the `.deb`/`.rpm` (x86_64, `debrpm.sh`), the AppImages (`appimage.sh`:
+  SE1's, and the editors' with the `se1-editors` picker; linuxdeploy) and the release
+  job: a `v*` tag publishes a release, a push to `main` replaces
   the `nightly` pre-release (assets named by build id, `SHA256SUMS`, provenance
   attestations). Every package carries `packaging/stage.sh`'s files (`games/`, licences,
   `packaging/README.package.md` as its README). The `data` tests don't run in CI.

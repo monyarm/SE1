@@ -5,3 +5,4 @@ Comment=Serious Engine 1: Serious Sam Classic and its mods
 Exec=SE1
 Terminal=false
 Categories=Game;ActionGame;
+Icon=io.github.monyarm.SE1

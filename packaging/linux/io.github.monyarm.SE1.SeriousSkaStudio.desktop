@@ -5,3 +5,4 @@ Comment=Serious Engine 1 SKA model editor
 Exec=SeriousSkaStudio
 Terminal=false
 Categories=Development;
+Icon=io.github.monyarm.SE1

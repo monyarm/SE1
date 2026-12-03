@@ -1771,6 +1771,16 @@ if(SE1_PART_EDITORS)
   target_link_libraries(RCon EditorKit)
   se1_editor_link(RCon)
   se1_embed(RCon RCon "${SERIOUS_TREE_ROOT}/Sources/Tools/RCon/RCon.xrc")
+
+  # se1-editors: the window that starts an editor (the editor AppImage's default);
+  # plain wxWidgets, no engine
+  add_executable(se1-editors Tools/EditorPicker/EditorPicker.cpp)
+  target_link_libraries(se1-editors se1_wx)
+  target_compile_definitions(se1-editors PRIVATE SE1_BUILD_ID="${SE1_BUILD_ID}")
+  if(WIN32)
+    set_target_properties(se1-editors PROPERTIES WIN32_EXECUTABLE ON)
+  endif()
+  set_property(GLOBAL APPEND PROPERTY SE1_EDITOR_TARGETS se1-editors)
 endif()
 
 if(MACOSX AND TARGET SeriousSam)
@@ -1901,7 +1911,7 @@ if(TARGET SeriousSam AND TARGET ${ENGINELIB})
     se1_test(depend binary ${_se1_tests}/depend.sh $<TARGET_FILE:Depend>)
   endif()
   # each editor starts, renders its views on a private Xvfb and quits
-  foreach(_ed EdKitTest RCon)
+  foreach(_ed EdKitTest RCon se1-editors)
     if(TARGET ${_ed})
       se1_test(editor-${_ed} editors ${_se1_tests}/editors.sh $<TARGET_FILE:${_ed}>)
     endif()

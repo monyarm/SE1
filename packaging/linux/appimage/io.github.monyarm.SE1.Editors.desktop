@@ -1,0 +1,25 @@
+[Desktop Entry]
+Type=Application
+Name=SE1 Editors
+Comment=Serious Engine 1 editors: levels, models, SKA models, remote console
+Exec=se1-editors
+Icon=io.github.monyarm.SE1
+Terminal=false
+Categories=Development;
+Actions=WorldEditor;Modeler;SeriousSkaStudio;RCon;
+
+[Desktop Action WorldEditor]
+Name=WorldEditor
+Exec=se1-editors --worldeditor
+
+[Desktop Action Modeler]
+Name=Modeler
+Exec=se1-editors --modeler
+
+[Desktop Action SeriousSkaStudio]
+Name=SeriousSkaStudio
+Exec=se1-editors --skastudio
+
+[Desktop Action RCon]
+Name=RCon
+Exec=se1-editors --rcon
