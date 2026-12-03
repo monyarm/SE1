@@ -607,6 +607,8 @@ void CSessionState::Start_AtClient_t(INDEX ctLocalPlayers)     // throw char *
     // make response
     CNetworkMessage nmCRC(MSG_REP_CRCCHECK);
     nmCRC<<CRCT_MakeCRCForFiles_t(strmMessage)<<ses_iLastProcessedSequence;
+    // and what has to match besides the files: the build and the mods
+    nmCRC<<SE_GetBuildID()<<SE_GetModList();
     _pNetwork->SendToServerReliable(nmCRC);
   }
 

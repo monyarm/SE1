@@ -1549,11 +1549,26 @@ void CServer::Handle(INDEX iClient, CNetworkMessage &nmMessage)
     // get it
     ULONG ulCRC;
     INDEX iLastSequence;
-    nmMessage>>ulCRC>>iLastSequence;
-    // if not same
-    if (_pNetwork->ga_ulCRC!=ulCRC) {
+    CTString strBuild, strMods;
+    nmMessage>>ulCRC>>iLastSequence>>strBuild>>strMods;
+    // the same build (the game modules differ by platform, so they aren't compared
+    // as files), the same mods in the same order, and the same files in use
+    CTString strRefuse;
+    if (strBuild!=SE_GetBuildID()) {
+      strRefuse.PrintF(TRANS("Different build: the server runs %s, you run %s."),
+        (const char *)SE_GetBuildID(), (const char *)strBuild);
+    } else if (strMods!=SE_GetModList()) {
+      CTString strServerMods = SE_GetModList(), strClientMods = strMods;
+      while (strServerMods.ReplaceSubstr("\n", " ")) {}
+      while (strClientMods.ReplaceSubstr("\n", " ")) {}
+      strRefuse.PrintF(TRANS("Different mods: the server has [ %s], you have [ %s]."),
+        (const char *)strServerMods, (const char *)strClientMods);
+    } else if (_pNetwork->ga_ulCRC!=ulCRC) {
+      strRefuse = TRANS("Different game files (net_bReportCRC lists them on both sides).");
+    }
+    if (strRefuse!="") {
       // disconnect the client
-      SendDisconnectMessage(iClient, TRANS("Wrong CRC check."));
+      SendDisconnectMessage(iClient, strRefuse);
     // if same
     } else {
       CPrintF(TRANSV("Server: Client '%s', CRC check OK\n"), 

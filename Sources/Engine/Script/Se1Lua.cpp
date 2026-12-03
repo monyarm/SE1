@@ -3,6 +3,7 @@
 #include <Engine/Script/Se1LuaBackend.h>
 #include <Engine/Base/Console.h>
 #include <Engine/Base/Console_internal.h>
+#include <Engine/Base/CRC.h>
 #include <Engine/Base/CRCTable.h>
 #include <Engine/Base/Shell.h>
 #include <Engine/Base/Shell_internal.h>
@@ -710,6 +711,20 @@ static void load_gameplay(bool bCopies)
   for (size_t i = 0; i < _apfnGameplayLoaders.size(); i++) _apfnGameplayLoaders[i]();
   _bRecordScripts = false;
   _bUseCopies = false;
+  // the code of every gameplay script (hooks too, not only which exist) joins the
+  // network file check; line ends don't count, so a checkout's CRLFs match
+  ULONG ulCRC;
+  CRC_Start(ulCRC);
+  for (std::map<std::pair<std::string, int>, ScriptCopy>::const_iterator it = _mapGameplayScripts.begin(); it != _mapGameplayScripts.end(); ++it) {
+    const std::string &strKey = it->first.first;
+    CRC_AddBlock(ulCRC, (UBYTE *)strKey.c_str(), (ULONG)strKey.size() + 1);
+    CRC_AddLONG(ulCRC, it->first.second);
+    for (char c : it->second.code) {
+      if (c != '\r') CRC_AddBYTE(ulCRC, (UBYTE)c);
+    }
+  }
+  CRC_Finish(ulCRC);
+  SE_LuaAddCRC("Scripts\\Lua\\gameplay", ulCRC);
 }
 
 void SE_LuaLoadGameplay(void) { load_gameplay(false); }

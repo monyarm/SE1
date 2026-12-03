@@ -18,6 +18,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Build.h>
 #include <Engine/Base/Console.h>
 #include <Engine/Base/CRCTable.h>
+#include <Engine/Game/Se1Vfs.h>
 #include <Engine/Base/Shell.h>
 #include <Engine/Base/ProgressHook.h>
 #include <Engine/Network/Server.h>
@@ -2461,6 +2462,35 @@ void CNetworkLibrary::GameInactive(void)
 {
   // GameAgent/GameSpy master-server enumeration was removed; multiplayer is
   // direct-IP only, so there is nothing to service while a game is inactive.
+}
+
+static CTString _strBuildID = "unknown";
+
+void SE_SetBuildID(const char *strID)
+{
+  _strBuildID = strID;
+}
+
+CTString SE_GetBuildID(void)
+{
+  const char *strEnv = getenv("SE1_BUILD_ID");
+  return (strEnv != NULL && strEnv[0] != 0) ? CTString(strEnv) : _strBuildID;
+}
+
+CTString SE_GetModList(void)
+{
+  CTString strList;
+  for (INDEX i = 0; i < SE_VfsCount(); i++) {
+    if (SE_VfsIsSeparator(i) || SE_VfsIsBase(i) || !SE_VfsEnabled(i)) continue;
+    // a mod by its name, not where this machine keeps it
+    std::string strName = SE_VfsEntry(i);
+    while (!strName.empty() && (strName.back() == '/' || strName.back() == '\\')) strName.pop_back();
+    const size_t iSlash = strName.find_last_of("/\\");
+    if (iSlash != std::string::npos) strName = strName.substr(iSlash + 1);
+    for (char &c : strName) c = (char)tolower((unsigned char)c);
+    strList += CTString(strName.c_str()) + "\n";
+  }
+  return strList;
 }
 
 void CNetworkLibrary::InitCRCGather(void)

@@ -17,7 +17,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include <Engine/Base/Stream.h>
 #include <Engine/Entities/EntityClass.h>
-#include <map>
 #include <string>
 #include <Engine/Entities/EntityProperties.h>
 #include <Engine/Base/ErrorReporting.h>
@@ -308,29 +307,6 @@ BOOL CEntityClass::IsAutoFreed(void)
   return FALSE;
 };
 // gather the CRC of the file
-// The CRC of the module file a loader opened; 0 (the CRC table then reads the
-// file by name) when the loader can't say which file that was. Every class of a
-// module shares it, so it is read once per module.
-static ULONG ClassDLLCRC(CDynamicLoader *pdl)
-{
-  const char *strPath = pdl != NULL ? pdl->GetPath() : "";
-  if (strPath == NULL || strPath[0] == 0) return 0;
-  static std::map<std::string, ULONG> mapCRCs;
-  std::map<std::string, ULONG>::const_iterator it = mapCRCs.find(strPath);
-  if (it != mapCRCs.end()) return it->second;
-  FILE *f = fopen(strPath, "rb");
-  if (f == NULL) return 0;
-  ULONG ulCRC;
-  CRC_Start(ulCRC);
-  UBYTE aub[64*1024];
-  size_t ct;
-  while ((ct = fread(aub, 1, sizeof(aub), f)) > 0) CRC_AddBlock(ulCRC, aub, (ULONG)ct);
-  fclose(f);
-  CRC_Finish(ulCRC);
-  mapCRCs[strPath] = ulCRC;
-  return ulCRC;
-}
-
 void CEntityClass::AddToCRCTable(void)
 {
   const CTFileName &fnm = GetName();
@@ -340,11 +316,9 @@ void CEntityClass::AddToCRCTable(void)
     return;
   }
 
-  // add the file itself
+  // add the file itself; not its module, which differs by platform and compiler
+  // (the join check compares the build instead)
   CRCT_AddFile_t(fnm);
-  // add its DLL, under the name every machine uses, but checked from the file
-  // that was really loaded (the loader may find it beside the executable instead)
-  CRCT_AddFile_t(ec_fnmClassDLL, ClassDLLCRC(ec_hiClassDLL));
 }
 
 /* Get pointer to entity property from its name. */

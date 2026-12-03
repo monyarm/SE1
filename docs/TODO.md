@@ -15,17 +15,6 @@ de-hardcoding, new features, and last what is out of our hands.
   rounded libm) instead. If multiplayer ever moves off lockstep, -ffast-math could be
   reconsidered.
 
-- **Retire the file CRC check.** A joining client sends CRCs of the files the
-  session uses, the entity and game modules included (`CRCT_AddFile_t`,
-  `CEntityClass::AddToCRCTable`). Module binaries differ per platform and compiler,
-  so co-op between Linux, the BSDs, macOS and later Windows builds would always
-  fail the check.
-- **Replace it with what actually has to match:**
-  - the hashes of the content in use: the archives (`.gro`) and loose assets of the
-    content VFS, in load order;
-  - the build's commit hash (the build-id version);
-  - the mod list: the content menu's enabled sources and their order.
-
 ## Entities superset merge
 
 - **Reconcile the divergent `.es` classes into the base.** The TSE overlay currently
@@ -91,8 +80,6 @@ de-hardcoding, new features, and last what is out of our hands.
     `shot_steps`, `smoke_steps`, ...), not steps.
   - The scoped shot (the sniper's imprecision and trail) is TSE's C++.
   - Level cannons and enemy projectile types keep their C++ numbers.
-  - Hooks' code is not in the network checksum (only which hooks exist): the mod-list
-    check (see Network consistency) has to cover that.
 - **API surface.** Expose the Classics Patch API shape (the SE1 precedent) plus a
   BromScript-style `RegisterHook` entry point, with a minimal library set: Core,
   Shell, Timer, Message, World, Entities.

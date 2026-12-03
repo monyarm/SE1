@@ -30,10 +30,6 @@ public:
     // return a human-readable error message. NULL if there's no error.
   virtual const char *GetError(void) = 0;
 
-    // The file that was actually loaded ("" when unknown), which may not be where
-    // the name passed in points (see the Unix loader's fallbacks).
-  virtual const char *GetPath(void) { return ""; }
-
 protected:
     // use GetInstance(), instead.
   CDynamicLoader() {}

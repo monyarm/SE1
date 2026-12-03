@@ -309,6 +309,15 @@ ENGINE_API extern ULONG StringToAddress(const CTString &strAddress);
 // convert address to a printable string
 ENGINE_API extern CTString AddressToString(ULONG ulHost);
 
+// The build every machine in a game has to run, `<commit date>-<short hash>`: the
+// executable sets it at startup and $SE1_BUILD_ID wins when set (the Nix package
+// passes its commit at run time). The join check compares it.
+ENGINE_API extern void SE_SetBuildID(const char *strID);
+ENGINE_API extern CTString SE_GetBuildID(void);
+// The content sources enabled on top of the base game, in load order, a name per
+// line (the content menu's mods); the join check compares it.
+ENGINE_API extern CTString SE_GetModList(void);
+
 
 #endif  /* include-once check. */
 
