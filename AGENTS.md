@@ -7,12 +7,13 @@ merged into one `Sources/` and deleted — do not reintroduce them.
 
 ## Layout
 - `Sources/` — the single unified tree (`Engine/`, `Game/`, `Entities/`, `Shaders/`,
-  `SeriousSam/` (the `SE1` exe), `External/`, and `Tools/`: `Ecc`, `MakeFONT`, `TEXConv`, `Depend`,
-  and the editors (WorldEditor with GameGUIMP's dialogs, Modeler, SeriousSkaStudio,
-  RCon), ported from MFC to wxWidgets 3.2 on `Tools/EditorKit`; CMake/Nix part
-  `editors`, skipped when wxWidgets 3.2+ or assimp is missing). They build against
-  wx 3.2.2 (Debian 12, what the Linux tarball is built on) through 3.3: no API newer
-  than 3.2.2 without a fallback (`wxCHECK_VERSION`).
+  `SeriousSam/` (the `SE1` exe), `External/`, and `Tools/`: `Ecc`, `MakeFONT`,
+  `TEXConv`, `Depend`, and the editors (WorldEditor with GameGUIMP's dialogs, Modeler,
+  SeriousSkaStudio, RCon), ported from MFC to wxWidgets 3.2 on `Tools/EditorKit`;
+  CMake/Nix part `editors`, skipped when wxWidgets 3.2+ or assimp is missing). Every
+  build uses nixpkgs' wx 3.2 (3.2.11): Nix, and the Linux tarball's static build of the
+  same version (`packaging/linux/wx.sh`, bumped with nixpkgs). 3.2.2 also worked
+  (87ac2bd1), and 3.3; a newer API takes a `wxCHECK_VERSION` fallback.
   The model headers entities include as `<Models/...>` are in `Entities/ModelHeaders/`.
   Per-game code is an **overlay** under `Sources/**/Sam1/<GAME>/`
   (e.g. `Entities/Sam1/TSE/`); build = base + overlay, file-level shadowing.
@@ -48,17 +49,17 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   line; the ones that need no game also go in `nix/checks.nix` (`nix flake check`).
 - **CI** (`.github/workflows/ci.yml`): `nix-eval-jobs` over `ciJobs` in `flake.nix`, one
   build job per output the `se1` Cachix cache lacks (the engine builds run the unit
-  tests, natively or under qemu-user), the unit tests of Windows/XP on a Windows
-  runner and of FreeBSD/NetBSD/OpenBSD in VMs (`testBundle`s, from the cache), the
-  Linux tarball (`packaging/linux/tarball.sh`, plain CMake in a Debian 12 container:
-  the oldest supported Debian/Ubuntu LTS release that packages our dependencies, so
-  it also checks the editors on that release's wx), a results job, the Windows zips,
-  and the release job: a `v*` tag publishes a release, a push to `main` replaces the
-  `nightly` pre-release (assets named by build id, `SHA256SUMS`, provenance
-  attestations). Every package carries `packaging/stage.sh`'s files (`games/`,
-  licences, `packaging/README.package.md` as its README). The `data` tests
-  don't run in CI. `tools/ci-local.sh [prefix]` builds this machine's CI jobs the
-  same way and lists what failed.
+  tests, natively or under qemu-user), the unit tests of Windows/XP on a Windows runner
+  and of FreeBSD/NetBSD/OpenBSD in VMs (`testBundle`s, from the cache), the results job;
+  on pushes to `main` and tags also the Linux tarball (`packaging/linux/tarball.sh`,
+  plain CMake in a Debian 12 container: the oldest supported Debian/Ubuntu LTS release
+  that packages our dependencies, with wx.sh's static wxWidgets, cached), the Windows
+  zips, and the release job: a `v*` tag publishes a release, a push to `main` replaces
+  the `nightly` pre-release (assets named by build id, `SHA256SUMS`, provenance
+  attestations). Every package carries `packaging/stage.sh`'s files (`games/`, licences,
+  `packaging/README.package.md` as its README). The `data` tests don't run in CI.
+  `tools/ci-local.sh [prefix]` builds this machine's CI jobs the same way and lists what
+  failed.
 - **Version:** `VERSION` holds the version being worked on (e.g. `0.2.0-dev`); the build id
   (shown in game, compared by the network join check) is that plus the commit hash
   (`0.2.0-dev-abc1234`), or just the version when it has no `-dev`. A release commits
@@ -97,6 +98,9 @@ merged into one `Sources/` and deleted — do not reintroduce them.
 - Raw CMake: `cmake -S . -B build $SE1_CMAKE_FLAGS && cmake --build build -j`. On Nix it
   needs `-DSDL2_INCLUDE_DIR`/`-DSDL2_LIBRARY` + `-I<prefix>/include`. `-DSERIOUS_GAME=tfe|tse`
   only picks the exe's default profile — **one configure emits both games' modules**.
+  A native build compiles for its own CPU (`-march=native`, `SE1_NATIVE_CPU`); anything
+  that ships to other machines (Nix, `packaging/`, the distro recipes) passes
+  `-DSE1_NATIVE_CPU=OFF`, and a cross build is off by default.
 
 ## The `SE1` binary / game model
 - Selection (`Engine/Game/Se1Startup.h`, shared by SE1 and the tools): `--game <type>` is

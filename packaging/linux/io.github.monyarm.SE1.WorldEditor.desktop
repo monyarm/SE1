@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=SE1 WorldEditor
+Comment=Serious Engine 1 level editor
+Exec=WorldEditor
+Terminal=false
+Categories=Development;

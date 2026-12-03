@@ -94,14 +94,11 @@ jobs:
 
   # The unit tests of the targets Nix can't run them for (it runs the others in their
   # engine builds): each target's test bundle, from the cache, on its own OS.
+  # the Windows test bundles, from the cache: the Windows runner has no Nix
   bundles:
-    name: Test bundle ${{ matrix.target }}
+    name: Windows test bundles
     needs: build
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        target: [windows, windows-xp, freebsd-x86_64, netbsd-x86_64, openbsd-x86_64]
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
@@ -109,15 +106,21 @@ jobs:
         with:
           name: ${{ env.CACHIX_CACHE }}
           skipPush: true
-      - name: Fetch the bundle
+      - name: Fetch the bundles
         # --max-jobs 0: substitute only, never build here
         run: |
-          nix build --max-jobs 0 -o bundle ".#ciJobs.x86_64-linux.cross.${{ matrix.target }}.testBundle"
-          mkdir out && cp -rL bundle/. out/
+          for t in windows windows-xp; do
+            nix build --max-jobs 0 -o "bundle-$t" ".#ciJobs.x86_64-linux.cross.$t.testBundle"
+            mkdir "out-$t" && cp -rL "bundle-$t/." "out-$t/"
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: test-bundle-${{ matrix.target }}
-          path: out/
+          name: test-bundle-windows
+          path: out-windows/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-bundle-windows-xp
+          path: out-windows-xp/
 
   test-windows:
     name: Unit tests ${{ matrix.target }}
@@ -139,7 +142,7 @@ jobs:
 
   test-bsd:
     name: Unit tests ${{ matrix.os.name }}
-    needs: bundles
+    needs: build
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -150,10 +153,17 @@ jobs:
           - { name: netbsd, version: "11.0", target: netbsd-x86_64 }
           - { name: openbsd, version: "7.9", target: openbsd-x86_64 }
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - uses: cachix/cachix-action@v16
         with:
-          name: test-bundle-${{ matrix.os.target }}
-          path: bundle
+          name: ${{ env.CACHIX_CACHE }}
+          skipPush: true
+      - name: Fetch the bundle
+        # --max-jobs 0: substitute only, never build here
+        run: |
+          nix build --max-jobs 0 -o result ".#ciJobs.x86_64-linux.cross.${{ matrix.os.target }}.testBundle"
+          mkdir bundle && cp -rL result/. bundle/
       - name: Run the unit tests in a ${{ matrix.os.name }} VM
         uses: cross-platform-actions/action@v1.8.0
         with:
@@ -168,10 +178,12 @@ jobs:
             "$(cat bundle/test-program)"
 
   # the generic Linux tarball: plain CMake on the oldest supported Debian/Ubuntu LTS
-  # release that packages our dependencies (packaging/linux/). On every change, as
-  # it is also what checks the editors still build on that release's wxWidgets
+  # release that packages our dependencies (packaging/linux/), with a static wx of
+  # the version nixpkgs has (built once per version, cached). Pushes and tags only
   tarball:
     name: Linux tarball ${{ matrix.arch }}
+    needs: results
+    if: github.event_name == 'push'
     runs-on: ${{ matrix.runner }}
     container: debian:12
     strategy:
@@ -187,18 +199,35 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install the build dependencies
         run: packaging/linux/debian-deps.sh
+      - id: wx-version
+        run: echo "v=$(sed -n 's/^WX_VERSION=//p' packaging/linux/wx.sh)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: wx
+        with:
+          path: /opt/wx
+          key: wx-${{ steps.wx-version.outputs.v }}-debian12-${{ matrix.arch }}-${{ hashFiles('packaging/linux/wx.sh', 'packaging/linux/debian-deps.sh') }}
+      - name: Build wxWidgets
+        if: steps.wx.outputs.cache-hit != 'true'
+        run: packaging/linux/wx.sh /opt/wx
       - name: Build the tarball
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           packaging/linux/tarball.sh dist
+      # a .deb and an .rpm: x86_64 only, other CPUs take the tarball
+      - name: Build the .deb and .rpm
+        if: matrix.arch == 'x86_64'
+        run: packaging/linux/debrpm.sh dist/SE1-*-linux-x86_64.tar.gz dist
       - uses: actions/upload-artifact@v4
         with:
-          name: release-linux-tarball-${{ matrix.arch }}
-          path: dist/*.tar.gz
+          name: release-linux-${{ matrix.arch }}
+          path: |
+            dist/*.tar.gz
+            dist/*.deb
+            dist/*.rpm
 
   results:
     name: Results
-    needs: [eval, build, test-windows, test-bsd, tarball]
+    needs: [eval, build, test-windows, test-bsd]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -208,7 +237,6 @@ jobs:
           [ "${{ needs.build.result }}" = success ] || { echo "a build failed: see the failed jobs above, named by output"; exit 1; }
           [ "${{ needs.test-windows.result }}" = success ] || { echo "the Windows unit tests failed"; exit 1; }
           [ "${{ needs.test-bsd.result }}" = success ] || { echo "the BSD unit tests failed"; exit 1; }
-          [ "${{ needs.tarball.result }}" = success ] || { echo "the Linux tarball build failed"; exit 1; }
 
   # the Windows packages, from the cache (built by now): Bin/ with every DLL, as a zip.
   # (The other Nix packages point into /nix/store; Linux ships as the tarball and the
@@ -216,7 +244,7 @@ jobs:
   package:
     name: Package
     needs: results
-    if: github.event_name != 'pull_request' && github.event_name != 'merge_group'
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -248,7 +276,7 @@ jobs:
   # rolling `nightly` pre-release, replaced by every push
   release:
     name: Release
-    needs: [results, package]
+    needs: [package, tarball]
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     permissions:

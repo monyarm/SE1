@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=SE1 SeriousSkaStudio
+Comment=Serious Engine 1 SKA model editor
+Exec=SeriousSkaStudio
+Terminal=false
+Categories=Development;

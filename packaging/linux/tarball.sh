@@ -3,7 +3,8 @@
 # runs on that distro's glibc and newer. SE1, its modules, the tools and the
 # editors in Bin/ (RPATH $ORIGIN), the shared libraries every distro packages
 # from the system (SDL2, zlib, libvorbis, mpg123, LuaJIT, and for the editors
-# wxWidgets 3.2 and GTK), assimp in Bin/ (its soname differs between distros).
+# GTK 3), assimp in Bin/ (its soname differs between distros).
+# The editors link wx.sh's static wxWidgets (WX_PREFIX, default /opt/wx).
 #   tarball.sh <output dir>      writes SE1-<build id>-linux-<arch>.tar.gz
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -18,9 +19,11 @@ PKG="$WORK/$NAME"
 cmake -S "$ROOT" -B "$WORK/build" \
   -DCMAKE_BUILD_TYPE=Release \
   -DLOCAL_INSTALL=ON \
+  -DSE1_NATIVE_CPU=OFF \
   -DCMAKE_INSTALL_PREFIX="$PKG" \
   -DSE1_PARTS='engine;game;exe;tools;editors' \
   -DSE1_EDITORS_REQUIRED=ON \
+  -DwxWidgets_CONFIG_EXECUTABLE="${WX_PREFIX:-/opt/wx}/bin/wx-config" \
   ${SE1_CMAKE_FLAGS:-}
 cmake --build "$WORK/build" -j"$(nproc)"
 cmake --install "$WORK/build" --strip
@@ -31,6 +34,8 @@ bundle() {
   for lib in "$@"; do
     [ -e "$PKG/Bin/$(basename "$lib")" ] && continue
     cp -L "$lib" "$PKG/Bin/"
+    # its own dependencies beside it too (an executable's RUNPATH isn't inherited)
+    patchelf --set-rpath '$ORIGIN' "$PKG/Bin/$(basename "$lib")"
     for dep in $(ldd "$lib" | awk '/=> \//{print $3}'); do
       case "$(basename "$dep")" in
         libc.so*|libm.so*|libdl.so*|libpthread.so*|librt.so*|ld-linux*|libstdc++.so*|libgcc_s.so*|libz.so*) ;;

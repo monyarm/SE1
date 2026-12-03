@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=SE1 Modeler
+Comment=Serious Engine 1 model editor
+Exec=Modeler
+Terminal=false
+Categories=Development;

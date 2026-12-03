@@ -2,7 +2,8 @@
 
 One engine for every Serious Engine 1 game: `SE1` runs Serious Sam Classic: The
 First Encounter and The Second Encounter, and the mods made for them, from an
-installed copy of the game.
+installed copy of the game. Source, issues and documentation:
+<https://github.com/monyarm/SE1>.
 
 ## The game data
 
@@ -38,9 +39,11 @@ everything every distribution packages:
 
 | Distribution | Install |
 | --- | --- |
-| Debian, Ubuntu | `apt install libsdl2-2.0-0 libvorbisfile3 libmpg123-0 libluajit-5.1-2`, and for the editors `libwxgtk3.2-1 libwxgtk-gl3.2-1` |
-| Fedora | `dnf install SDL2 libvorbis mpg123-libs luajit`, and for the editors `wxGTK` |
-| Arch | `pacman -S sdl2 libvorbis mpg123 luajit`, and for the editors `wxwidgets-gtk3` |
+| Debian, Ubuntu | `apt install libsdl2-2.0-0 libvorbisfile3 libmpg123-0 libluajit-5.1-2` |
+| Fedora | `dnf install SDL2 libvorbis mpg123-libs luajit` |
+| Arch | `pacman -S sdl2 libvorbis mpg123 luajit` |
+
+The editors also need GTK 3, which every desktop has.
 
 It needs glibc 2.36 or newer (Debian 12, Ubuntu 24.04, and newer releases of
 the others).

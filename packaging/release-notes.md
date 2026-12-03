@@ -4,7 +4,7 @@ says how to point it at the game.
 
 | Package | For |
 | --- | --- |
-| `SE1-*-linux-<cpu>.tar.gz` | Linux with glibc 2.36+ (Debian 12, Ubuntu 24.04 and newer), SE1 and the editors; uses the system's SDL2, libvorbis, mpg123, LuaJIT (and wxWidgets 3.2 for the editors) |
+| `SE1-*-linux-<cpu>.tar.gz` | Linux with glibc 2.36+ (Debian 12, Ubuntu 24.04 and newer), SE1 and the editors; uses the system's SDL2, libvorbis, mpg123, LuaJIT (and GTK 3 for the editors) |
 | `SE1-*-windows-x86_64.zip` | Windows 7 and newer, SE1 and the editors |
 | `SE1-*-windows-xp-i686.zip` | Windows XP and newer, 32-bit, SE1 only: **no editors** (wxWidgets needs Windows 7) |
 | `SHA256SUMS` | the checksums; every file also has a build provenance attestation (`gh attestation verify <file> -R <owner>/<repo>`) |

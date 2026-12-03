@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metadata for software centres. @VERSION@ and @DATE@ are filled in by
+     packaging/linux/metainfo.sh. -->
+<component type="desktop-application">
+  <id>io.github.monyarm.SE1</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-2.0-only</project_license>
+  <name>SE1</name>
+  <summary>Serious Engine 1 for Serious Sam Classic and its mods</summary>
+  <description>
+    <p>
+      SE1 is one engine for every Serious Engine 1 game: it runs Serious Sam Classic:
+      The First Encounter and The Second Encounter, and the mods made for them, from
+      an installed copy of the game. No game data is included.
+    </p>
+    <p>
+      It comes with the editors: WorldEditor for levels, Modeler and
+      SeriousSkaStudio for models, and RCon, the dedicated server's remote console.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.monyarm.SE1.desktop</launchable>
+  <url type="homepage">https://github.com/monyarm/SE1</url>
+  <url type="bugtracker">https://github.com/monyarm/SE1/issues</url>
+  <url type="vcs-browser">https://github.com/monyarm/SE1</url>
+  <developer id="io.github.monyarm">
+    <name>The SE1 contributors</name>
+  </developer>
+  <categories>
+    <category>Game</category>
+    <category>ActionGame</category>
+  </categories>
+  <provides>
+    <binary>SE1</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>
