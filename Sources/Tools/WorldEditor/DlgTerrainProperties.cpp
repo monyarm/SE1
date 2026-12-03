@@ -227,7 +227,8 @@ void CDlgTerrainProperties::DoDataExchange(CDataExchange* pDX)
 
 
 ED_BEGIN_COMMANDS(CDlgTerrainProperties)
-	// ED_WM ON_WM_HSCROLL()
+	ED_CONTROL(IDC_SHADOW_MAP, OnMapSlider, wxEVT_SLIDER)
+	ED_CONTROL(IDC_SHADING_MAP, OnMapSlider, wxEVT_SLIDER)
 	ED_SELCHANGE(IDC_TERRAIN_HM_WIDTH, OnSelchangeTerrainHmWidth)
 	ED_SELCHANGE(IDC_TERRAIN_HM_HEIGHT, OnSelchangeTerrainHmHeight)
 	ED_SELCHANGE(IDC_TILE_PRETENDER, OnSelchangeTilePretender)
@@ -378,7 +379,8 @@ void CDlgTerrainProperties::OnSelchangeTerrainHmHeight()
   }
 }
 
-void CDlgTerrainProperties::OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar) 
+// the sliders' moves (MFC's WM_HSCROLL) refresh the map sizes they show
+void CDlgTerrainProperties::OnMapSlider(void)
 {
   UpdateData( FALSE);
 }

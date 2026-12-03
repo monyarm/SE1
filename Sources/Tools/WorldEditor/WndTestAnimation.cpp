@@ -35,13 +35,14 @@ CWndTestAnimation::CWndTestAnimation(wxWindow *pwndParent)
 
 CWndTestAnimation::~CWndTestAnimation()
 {
+  // MFC's WM_DESTROY: put the engine's clock back
+  OnDestroy();
 }
 
 
 ED_BEGIN_COMMANDS(CWndTestAnimation)
 	// ED_WM ON_WM_PAINT()
 	// ED_WM ON_WM_TIMER()
-	// ED_WM ON_WM_DESTROY()
 ED_END_COMMANDS()
 
 

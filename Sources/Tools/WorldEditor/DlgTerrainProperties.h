@@ -62,7 +62,7 @@ public:
 protected:
 
 	// Generated message map functions
-	void OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar);
+	void OnMapSlider(void);
 	virtual BOOL OnInitDialog();
 	void OnSelchangeTerrainHmWidth();
 	void OnSelchangeTerrainHmHeight();
