@@ -429,6 +429,13 @@ if(CMAKE_COMPILER_IS_GNUCC OR CMAKE_C_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_
 	# If multiplayer ever stops being lockstep (e.g. server-authoritative state with
 	# client prediction), -ffast-math could be looked at again; that is for later.
 	add_compile_options(-ffp-contract=off -fno-math-errno -fno-trapping-math)
+	# 32-bit x86 does float math in SSE2 too, as x86-64 does: the x87 FPU rounds
+	# intermediates to 80 bits and wouldn't match the other builds. This requires an
+	# SSE2 CPU (Pentium 4, Athlon 64 and later); older ones would need a build of
+	# their own (TODO.md).
+	if(CMAKE_SYSTEM_PROCESSOR MATCHES "i386|i586|i686|x86|amd64|AMD64" AND CMAKE_SIZEOF_VOID_P EQUAL 4)
+		add_compile_options(-msse2 -mfpmath=sse)
+	endif()
 	# FixInt.h names constructors with a template-id (FixInt<iInt,iFrac>); that
 	# idiom is valid pre-C++20 but ill-formed in C++20, so -Wall's template-id-cdtor
 	# warns about it under -std=c++17. Silence the forward-compat warning.

@@ -7,13 +7,16 @@ de-hardcoding, new features, and last what is out of our hands.
 
 ## Network consistency
 
-- **Bit-identical floats on 32-bit x86.** Gameplay math is bit-identical across
-  platforms (no fast-math, no FMA contraction, and musl's libm built from source for
-  `sin`, `pow` and friends, see `Sources/External/musl-math`), except where the x87
-  FPU does the arithmetic: i686 builds (Linux i686, the Windows XP target) round
-  intermediates to 80 bits and don't match the others. `-msse2 -mfpmath=sse` would
-  fix that at the price of SSE2 (Pentium 4, Athlon 64 and later). If multiplayer
-  ever moves off lockstep, -ffast-math could be reconsidered.
+- **CPUs without SSE2.** Gameplay math is bit-identical on every build: no
+  fast-math, no FMA contraction, musl's libm built from source for `sin`, `pow` and
+  friends (`Sources/External/musl-math`), and 32-bit x86 builds use SSE2 for float
+  math (`-msse2 -mfpmath=sse`) rather than the x87 FPU, which rounds to 80 bits. So
+  those builds need an SSE2 CPU (Pentium 4, Athlon 64 and later); a Pentium III or
+  Athlon XP stops with an illegal instruction. If a target ever needs those, look into
+  a build for them: x87 math (set to round like SSE2, as the original engine set the
+  FPU precision) with a math-mode tag in the join check, so it never meets an SSE2
+  build in a network game. If multiplayer ever moves off lockstep, -ffast-math could
+  be reconsidered.
 
 ## Entities superset merge
 

@@ -26,5 +26,5 @@ Changes from musl:
   `log_data.h`: musl takes a fused multiply-add path where the compiler says FMA
   is fast, which would change the last bits between machines.
 
-32-bit x86 built for the x87 FPU (no SSE2) still rounds in its own way, so it
-isn't bit-identical with the others.
+32-bit x86 builds use SSE2 for float math (`-msse2 -mfpmath=sse`, see
+`Sources/CMakeLists.txt`): the x87 FPU rounds in its own way and wouldn't match.
