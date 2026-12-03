@@ -86,10 +86,6 @@ de-hardcoding, new features, and last what is out of our hands.
 - **Entities in Lua: what is left of ammo and weapons.** Ammo, weapons, projectiles and
   hooks are data (see FEATURES.md). Left:
   - The pickups' models (ammo packs) are still C++.
-  - **WorldEditor is broken for ammo packs** until the dehardcoding is finished:
-    their per-type amounts have no static properties for its property sheet to edit,
-    and saving extra types into levels waits for the new level format. Editor support
-    (data-driven editable fields) is delegated to the editor work below.
   - The minigun's spin is a generic spinning-weapon kind
     (`MiniGunSpinUp`/`MiniGunFire`/`MiniGunSpinDown`, driven by `spin_up_steps`,
     `shot_steps`, `smoke_steps`, ...), not steps.

@@ -572,6 +572,7 @@ public:
   bool EdInit(void) override;
   void EdExit(void) override;
   int EdSelfTest(void) override;
+  BOOL SelfTestDataField( CWorldEditorDoc *pDoc, CEntity *&penFields, INDEX &iValue);
   // the engine's clock, the views and the bars, every idle tick
   void OnIdle(wxIdleEvent &ev);
 

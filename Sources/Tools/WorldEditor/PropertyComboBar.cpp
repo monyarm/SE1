@@ -457,13 +457,19 @@ void CPropertyComboBar::DoDataExchange(CDataExchange* pDX)
           // for each of the selected entities
           FOREACHINDYNAMICCONTAINER(pDoc->m_selEntitySelection, CEntity, iten)
           {
-            // obtain property ptr
-            CEntityProperty *penpProperty = iten->PropertyForName( ppidProperty->pid_strName);
             INDEX iNewValue = m_iEditingIndex;
             // discard old entity settings
             iten->End();
-            // set new index
-            ENTITYPROPERTY( &*iten, penpProperty->ep_slOffset, INDEX) = iNewValue;
+            // set new index, in a data field or a property
+            if( ppidProperty->pid_iDataField >= 0)
+            {
+              iten->SetDataField( iten->DataFieldForName( ppidProperty->pid_strName), iNewValue);
+            }
+            else
+            {
+              CEntityProperty *penpProperty = iten->PropertyForName( ppidProperty->pid_strName);
+              ENTITYPROPERTY( &*iten, penpProperty->ep_slOffset, INDEX) = iNewValue;
+            }
             // apply new entity settings
             iten->Initialize();
           }
@@ -1492,18 +1498,27 @@ void CPropertyComboBar::ArrangeControls()
           // for each of the selected entities
           FOREACHINDYNAMICCONTAINER(pDoc->m_selEntitySelection, CEntity, iten)
           {
-            // obtain property ptr
-            CEntityProperty *penpProperty = iten->PropertyForName( ppidProperty->pid_strName);
+            // its value, from a data field or a property
+            INDEX iValue;
+            if( ppidProperty->pid_iDataField >= 0)
+            {
+              iValue = iten->GetDataField( iten->DataFieldForName( ppidProperty->pid_strName));
+            }
+            else
+            {
+              CEntityProperty *penpProperty = iten->PropertyForName( ppidProperty->pid_strName);
+              iValue = ENTITYPROPERTY( &*iten, penpProperty->ep_slOffset, INDEX);
+            }
             // if this is first entity in dynamic container
             if( pDoc->m_selEntitySelection.Pointer(0) == iten)
             {
               // it is, get this number as one that others will compare with
-              m_iEditingIndex = ENTITYPROPERTY( &*iten, penpProperty->ep_slOffset, INDEX);
+              m_iEditingIndex = iValue;
             }
             else
             {
               // if number is different from first one
-              if( m_iEditingIndex != ENTITYPROPERTY( &*iten, penpProperty->ep_slOffset, INDEX) )
+              if( m_iEditingIndex != iValue )
               {
                 // all selected entities do not share same number so mark it
                 bAllHaveSameIndex = FALSE;

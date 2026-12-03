@@ -123,6 +123,25 @@ functions:
     m_aiAmount = ((CAmmoPack *)&enOther)->m_aiAmount;
   }
 
+  // the amounts are the editor's data fields, one per ammo type
+  INDEX GetDataFieldCount(void)
+  {
+    return (INDEX)Ammo_Types().size();
+  }
+  CTString GetDataFieldName(INDEX iField)
+  {
+    return Ammo_Types()[iField].label.c_str();
+  }
+  INDEX GetDataField(INDEX iField)
+  {
+    return Amount(iField);
+  }
+  void SetDataField(INDEX iField, INDEX iValue)
+  {
+    AmountReady();
+    m_aiAmount[iField] = iValue;
+  }
+
   void Precache(void) {
     PrecacheSound(SOUND_PICK);
   }

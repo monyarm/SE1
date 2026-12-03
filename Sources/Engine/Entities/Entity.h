@@ -262,6 +262,15 @@ public:
      properties were read, so data moved out of properties can still be loaded from
      old saves and levels. iPropertyNumber is its number in the .es file. */
   BOOL GetRetiredProperty(INDEX iPropertyNumber, INDEX &iValue);
+  /* Data fields: INDEX values an entity keeps outside its properties because data
+     defines them (an ammo pack's amount of each ammo type), so the editor can list
+     and edit them next to the properties. The entity saves them itself. */
+  virtual INDEX GetDataFieldCount(void) { return 0; };
+  virtual CTString GetDataFieldName(INDEX iField) { return ""; };
+  virtual INDEX GetDataField(INDEX iField) { return 0; };
+  virtual void SetDataField(INDEX iField, INDEX iValue) {};
+  /* The data field of the given name, or -1. */
+  INDEX DataFieldForName(const CTString &strName);
   /* Write all properties to a stream. */
   void WriteProperties_t(CTStream &ostrm); // throw char *
   /* Copy entity properties from another entity of same class. */

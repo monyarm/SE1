@@ -627,6 +627,13 @@ int CWorldEditorApp::EdSelfTest(void)
   }
   for( CWorldEditorDoc *pDoc : m_apDocuments) {
     CWorld &wo = pDoc->m_woWorld;
+    // an entity's data fields are edited through the property bar and saved
+    CEntity *penFields = NULL;
+    INDEX iFieldValue = 0;
+    for( CChildFrame *pChild : m_pMainWnd->GetFrames()) {
+      if( pChild->m_pDoc == pDoc) m_pMainWnd->ActivatePage( pChild);
+    }
+    if( !SelfTestDataField( pDoc, penFields, iFieldValue)) iFailed++;
     const INDEX ctEntities = wo.wo_cenEntities.Count();
     printf( "WorldEditor self-test: %s, %d entities\n", (const char *)pDoc->GetPathName(), ctEntities);
     if( !EdSelfTestCanWrite()) continue;
@@ -640,12 +647,72 @@ int CWorldEditorApp::EdSelfTest(void)
                  (const char *)pDoc->GetPathName(), woLoaded.wo_cenEntities.Count());
         iFailed++;
       }
+      // the edited data field came back
+      if( penFields != NULL) {
+        CEntity *penLoaded = woLoaded.EntityFromID( penFields->en_ulID);
+        const CTString strField = penFields->GetDataFieldName( 0);
+        if( penLoaded == NULL || penLoaded->DataFieldForName( strField) < 0
+         || penLoaded->GetDataField( penLoaded->DataFieldForName( strField)) != iFieldValue) {
+          fprintf( stderr, "WorldEditor self-test: the data field %s was not saved\n", (const char *)strField);
+          iFailed++;
+        }
+      }
     } catch( const char *strError) {
       fprintf( stderr, "WorldEditor self-test: %s\n", strError);
       iFailed++;
     }
   }
   return iFailed;
+}
+
+// the self-test's data field check: an ammo pack is added to the world and one of its
+// amounts (a data field, not a property) is set through the property bar
+BOOL CWorldEditorApp::SelfTestDataField( CWorldEditorDoc *pDoc, CEntity *&penFields, INDEX &iValue)
+{
+  try {
+    CPlacement3D pl = pDoc->m_woWorld.wo_plFocus;
+    penFields = pDoc->m_woWorld.CreateEntity_t( pl, CTFILENAME("Classes\\AmmoPack.ecl"));
+    penFields->Initialize();
+  } catch( const char *strError) {
+    fprintf( stderr, "WorldEditor self-test: %s\n", strError);
+    penFields = NULL;
+    return FALSE;
+  }
+  if( penFields->GetDataFieldCount() == 0) {
+    fprintf( stderr, "WorldEditor self-test: an ammo pack has no data fields\n");
+    return FALSE;
+  }
+  pDoc->SetEditingMode( ENTITY_MODE);
+  pDoc->m_selEntitySelection.Clear();
+  pDoc->m_selEntitySelection.Select( *penFields);
+  pDoc->m_chSelections.MarkChanged();
+  CPropertyComboBar &pcb = m_pMainWnd->m_PropertyComboBar;
+  pcb.m_PropertyComboBox.OnIdle( 0);
+  const CTString strField = penFields->GetDataFieldName( 0);
+  for( INDEX iItem=0; iItem<pcb.m_PropertyComboBox.GetCount(); iItem++) {
+    CPropertyID *ppid = (CPropertyID *)pcb.m_PropertyComboBox.GetItemData( iItem);
+    if( ppid == NULL || ppid->pid_iDataField < 0 || ppid->pid_strName != strField) continue;
+    pcb.m_PropertyComboBox.SetCurSel( iItem);
+    pcb.m_PropertyComboBox.SelectProperty();
+    if( pcb.m_iEditingIndex != penFields->GetDataField( 0)) {
+      fprintf( stderr, "WorldEditor self-test: the property bar shows %d for %s, not %d\n",
+               pcb.m_iEditingIndex, (const char *)strField, penFields->GetDataField( 0));
+      return FALSE;
+    }
+    // (lower: the pack clamps its amounts to each type's maximum)
+    iValue = penFields->GetDataField( 0) / 2 + 1;
+    pcb.m_EditIndexCtrl.SetWindowText( CTString( 0, "%d", iValue));
+    pcb.UpdateData( TRUE);
+    if( penFields->GetDataField( 0) != iValue) {
+      fprintf( stderr, "WorldEditor self-test: setting %s in the property bar gave %d, not %d\n",
+               (const char *)strField, penFields->GetDataField( 0), iValue);
+      return FALSE;
+    }
+    printf( "WorldEditor self-test: set the data field %s to %d\n", (const char *)strField, iValue);
+    return TRUE;
+  }
+  fprintf( stderr, "WorldEditor self-test: the property bar does not list the data field %s\n", (const char *)strField);
+  return FALSE;
 }
 
 CChildFrame *CWorldEditorApp::ShowDocument( CWorldEditorDoc *pDoc)

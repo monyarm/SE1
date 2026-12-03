@@ -3638,6 +3638,15 @@ class CEntityProperty *CEntity::PropertyForName(const CTString &strPropertyName)
 {
   return en_pecClass->PropertyForName(strPropertyName);
 }
+
+/* The data field of the given name, or -1. */
+INDEX CEntity::DataFieldForName(const CTString &strName)
+{
+  for (INDEX iField=0; iField<GetDataFieldCount(); iField++) {
+    if (GetDataFieldName(iField)==strName) return iField;
+  }
+  return -1;
+}
  
 /* Create a new entity of given class in this world. */
 CEntity *CEntity::CreateEntity(const CPlacement3D &plPlacement, SLONG idClass)

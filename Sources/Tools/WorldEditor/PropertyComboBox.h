@@ -41,6 +41,17 @@ public:
       pid_chrShortcutKey = penpProperty->ep_chShortcut;
     else
       pid_chrShortcutKey = 0;
+    pid_iDataField = -1;
+  };
+  // an entity's data field (CEntity::GetDataField), an INDEX with no property
+  inline CPropertyID( CTString strName, INDEX iDataField)
+  {
+    pid_strName = strName;
+    pid_eptType = CEntityProperty::EPT_INDEX;
+    pid_penpProperty = NULL;
+    pid_padAnimData = NULL;
+    pid_chrShortcutKey = 0;
+    pid_iDataField = iDataField;
   };
   // node for linking
   CListNode pid_lnNode;
@@ -54,6 +65,9 @@ public:
   CEntityProperty::PropertyType pid_eptType;
   // property ptr
   CEntityProperty *pid_penpProperty;
+  // the data field's index in the first entity, -1 for a property; the others are
+  // found by name (DataFieldForName)
+  INDEX pid_iDataField;
 };
 
 class CPropertyComboBox : public CEdMfcCtrl

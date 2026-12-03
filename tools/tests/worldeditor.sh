@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The WorldEditor on a game's content: opens its first level, renders it, plays it
-# in the view (the game starts and leaves), and saves and loads it again into a
+# in the view (the game starts and leaves), adds an ammo pack and sets one of its
+# amounts (a data field) through the property bar, and saves and loads it again into a
 # scratch mod folder: worldeditor.sh <WorldEditor binary> <tfe|tse>
 . "$(dirname "$0")/common.sh"
 need_se1
@@ -19,4 +20,5 @@ XDG_CONFIG_HOME="$RUN/home" XDG_DATA_HOME="$RUN/home" HOME="$RUN/home" SDL_AUDIO
   || { cat "$OUT"; fail "WorldEditor --self-test"; }
 [ -f "$RUN/mod/Temp/WorldEditorSelfTest.wld" ] || fail "the world was not saved into the mod"
 grep -q "self-test: played" "$OUT" || fail "the world was not played"
+grep -q "self-test: set the data field" "$OUT" || fail "no data field was edited"
 grep "self-test:" "$OUT"

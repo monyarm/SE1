@@ -87,6 +87,12 @@ void CPropertyComboBox::JoinProperties( CEntity *penEntity, BOOL bIntersect)
         }
       }
     }
+    // and its data fields
+    for( INDEX iField=0; iField<penEntity->GetDataFieldCount(); iField++)
+    {
+      CPropertyID *pPropertyID = new CPropertyID( penEntity->GetDataFieldName( iField), iField);
+      m_lhProperties.AddTail( pPropertyID->pid_lnNode);
+    }
   }
   // in case of intersecting properties we should take one of existing properties in list
   // and see if investigating entity has property with same descriptive name
@@ -95,6 +101,16 @@ void CPropertyComboBox::JoinProperties( CEntity *penEntity, BOOL bIntersect)
   {
     FORDELETELIST(CPropertyID, pid_lnNode, m_lhProperties, itProp)
     {
+      // a data field stays if this entity has one of the same name
+      if( itProp->pid_iDataField >= 0)
+      {
+        if( penEntity->DataFieldForName( itProp->pid_strName) < 0)
+        {
+          itProp->pid_lnNode.Remove();
+          delete &itProp.Current();
+        }
+        continue;
+      }
       CTString strCurrentName = itProp->pid_strName;
       CEntityProperty::PropertyType eptCurrentType = itProp->pid_eptType;
       // mark that property with same name is not found
