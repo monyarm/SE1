@@ -27,11 +27,16 @@ static bool file_exists(const std::string &p) {
   return stat(p.c_str(), &st) == 0;
 }
 
-// $XDG_CONFIG_HOME/SE1, defaulting to ~/.config/SE1.
+// $XDG_CONFIG_HOME/SE1, defaulting to ~/.config/SE1 (on Windows, where HOME is
+// usually unset, %APPDATA%\SE1).
 static std::string config_dir(void) {
   const char *xdg = getenv("XDG_CONFIG_HOME");
   if (xdg != NULL && xdg[0] != 0) return std::string(xdg) + "/SE1";
   const char *home = getenv("HOME");
+#ifdef _WIN32
+  const char *appdata = getenv("APPDATA");
+  if (home == NULL && appdata != NULL && appdata[0] != 0) return std::string(appdata) + "/SE1";
+#endif
   if (home == NULL) home = ".";
   return std::string(home) + "/.config/SE1";
 }
