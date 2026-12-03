@@ -442,6 +442,14 @@ if(CMAKE_COMPILER_IS_GNUCC OR CMAKE_C_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_
 	# idiom is valid pre-C++20 but ill-formed in C++20, so -Wall's template-id-cdtor
 	# warns about it under -std=c++17. Silence the forward-compat warning.
 	add_compile_options(-Wno-template-id-cdtor)
+# On (a build for this machine): tuned for, and only runs on, the building machine's
+# CPU. Packages turn it off (Nix, packaging/: they run on other machines' CPUs), and
+# so does a cross build.
+if(CMAKE_CROSSCOMPILING)
+  option(SE1_NATIVE_CPU "compile for this machine's CPU (-march=native)" OFF)
+else()
+  option(SE1_NATIVE_CPU "compile for this machine's CPU (-march=native)" ON)
+endif()
 	add_compile_options(-pipe)
 	add_compile_options(-fPIC)
 	add_compile_options(-fms-extensions)
@@ -457,12 +465,8 @@ if(CMAKE_COMPILER_IS_GNUCC OR CMAKE_C_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_
 			add_compile_options(-march=loongarch64)
         elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "mips|mips64|mipsel|mips64el")
 			add_compile_options(-march=mips32r2)
-		else()
-            if(LOCAL_INSTALL)
-			    add_compile_options(-march=native)
-            elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "i386|i586|i686|x86|amd64|AMD64|x86_64")
-			    add_compile_options(-march=native) # set mtune=generic if nedded
-		    endif()
+		elseif(SE1_NATIVE_CPU)
+			add_compile_options(-march=native)
 		endif()
 	endif()
 	if((PYRA OR PANDORA)  AND (CMAKE_SYSTEM_PROCESSOR MATCHES "^arm.*"))
@@ -1169,6 +1173,13 @@ set(SE1M_SRCS
 )
 # (musl's own code, warnings and all)
 set_source_files_properties(${SE1M_SRCS} PROPERTIES COMPILE_OPTIONS "-w")
+# GCC 12 (Debian 12, what the Linux tarball builds with) refuses toml++'s always-inline
+# virtual functions at -O3 ("function not considered for inlining"; 13 doesn't): the
+# files that read TOML build at -O2 there
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 13)
+  set_source_files_properties(Engine/Game/Se1Config.cpp Tools/EditorKit/EdPrefs.cpp
+    PROPERTIES COMPILE_OPTIONS "-O2")
+endif()
 
 set(ENGINE_SRCS
     ${ENGINE_ENTITIES_CPP}

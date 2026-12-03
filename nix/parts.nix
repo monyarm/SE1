@@ -123,6 +123,8 @@ let
       cmakeFlags = [
         "-DCMAKE_BUILD_TYPE=Release"
         "-DLOCAL_INSTALL=ON"
+        # the builder's CPU is not the user's
+        "-DSE1_NATIVE_CPU=OFF"
         "-DSE1_PARTS=${lib.concatStringsSep ";" parts}"
         "-DECC=${ecc}/bin/ecc"
         "-DSE1_LUA=${if withLuajit then "luajit" else "lua51"}"
