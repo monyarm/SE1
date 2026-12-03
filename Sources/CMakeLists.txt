@@ -1446,6 +1446,10 @@ if(SE1_PART_TESTS)
         target_link_libraries(se1-tests m pthread ${CMAKE_DL_LIBS})
         set_target_properties(se1-tests PROPERTIES LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
     endif()
+    # installed to tests/ (Nix moves it to an output of its own), finding the engine
+    # in the prefix's Bin/
+    set_target_properties(se1-tests PROPERTIES INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/Bin")
+    install(TARGETS se1-tests RUNTIME DESTINATION "tests")
 endif()
 
 # The editors: wxWidgets 3.3 (gl, aui, propgrid, stc, xrc) and assimp for the 3D

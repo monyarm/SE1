@@ -155,10 +155,46 @@ let
     extraFlags = lib.optional (
       runTests && !(stdenv.buildPlatform.canExecute stdenv.hostPlatform)
     ) "-DCMAKE_CROSSCOMPILING_EMULATOR=${stdenv.hostPlatform.emulator buildPackages}";
-    extraAttrs.postBuild = lib.optionalString runTests ''
-      ctest -L unit --output-on-failure
-    '';
+    extraAttrs = {
+      # the test programs go to their own output: no package ships them
+      outputs = [
+        "out"
+        "tests"
+      ];
+      postBuild = lib.optionalString runTests ''
+        ctest -L unit --output-on-failure
+      '';
+      postInstall = ''
+        moveToOutput tests "$tests"
+      '';
+    };
   };
+
+  # The unit tests packed for the CI runner of a target Nix can't run them for:
+  # Windows gets the test program with every DLL it needs; a BSD gets a tarball of
+  # the program's runtime closure, unpacked at the same /nix/store paths in its VM.
+  # null elsewhere (those run in the engine's own build).
+  testBundle =
+    if stdenv.hostPlatform.isWindows then
+      stdenv.mkDerivation {
+        pname = "se1-test-bundle";
+        version = buildId;
+        dontUnpack = true;
+        installPhase = ''
+          mkdir -p $out
+          cp -L ${engine.tests}/tests/* ${engine}/Bin/*.dll $out/
+        ''
+        + collectDlls "$out" false;
+      }
+    else if stdenv.hostPlatform.isBSD then
+      buildPackages.runCommand "se1-test-bundle" { } ''
+        mkdir -p $out
+        tar -cf - $(cat ${buildPackages.closureInfo { rootPaths = [ engine.tests ]; }}/store-paths) \
+          | ${buildPackages.gzip}/bin/gzip -9 > $out/closure.tar.gz
+        echo ${engine.tests}/tests/se1-tests > $out/test-program
+      ''
+    else
+      null;
 
   game = part {
     name = "game";
@@ -243,6 +279,40 @@ let
     platforms = lib.platforms.unix ++ lib.platforms.windows;
   };
 
+  # Windows: copy into `dir` every DLL its executables and DLLs import, from where the
+  # inputs keep them (a library's DLL may be in its bin, its dev output's bin or its
+  # lib), until nothing is missing; a name only Windows itself has is left alone
+  collectDlls = dir: withEditorLibs: ''
+    dirs="${lib.concatMapStringsSep " " (d: "${d}/bin ${d}/lib")
+      (lib.concatMap (p: [ (lib.getBin p) (lib.getDev p) (lib.getLib p) ]) (
+        [ SDL2 sdl3 zlib libvorbis libogg mpg123 windows.pthreads windows.mcfgthreads ]
+        ++ lib.optional withLuajit luajit
+        ++ lib.optionals withEditorLibs [ wx assimp' ]
+      ))} ${stdenv.cc.cc.lib}/${stdenv.hostPlatform.config}/lib"
+    objdump=${stdenv.cc.bintools.bintools}/bin/${stdenv.cc.targetPrefix}objdump
+    # loaded at runtime, not imported: vorbisfile by the engine, SDL3 by sdl2-compat
+    for dll in libvorbisfile-3.dll SDL3.dll; do
+      for d in $dirs; do
+        if [ -e "$d/$dll" ]; then cp -L "$d/$dll" ${dir}/; break; fi
+      done
+      if [ ! -e "${dir}/$dll" ]; then echo "$dll not found"; exit 1; fi
+    done
+    for pass in 1 2 3 4 5 6; do
+      added=0
+      for f in ${dir}/*.dll ${dir}/*.exe; do
+        for dll in $($objdump -p "$f" | sed -n 's/.*DLL Name: //p'); do
+          if [ -e "${dir}/$dll" ]; then continue; fi
+          for d in $dirs; do
+            if [ -e "$d/$dll" ]; then cp -L "$d/$dll" ${dir}/; added=1; break; fi
+            # (nixpkgs' MinGW libogg is libogg.dll, which libvorbis imports as ogg.dll)
+            if [ "$dll" = ogg.dll ] && [ -e "$d/libogg.dll" ]; then cp -L "$d/libogg.dll" ${dir}/ogg.dll; added=1; break; fi
+          done
+        done
+      done
+      if [ $added = 0 ]; then break; fi
+    done
+  '';
+
   # SE1 runs from <prefix>/Bin with its modules beside it
   se1 =
     if stdenv.hostPlatform.isWindows then
@@ -259,38 +329,8 @@ let
         + lib.optionalString withEditors ''
           cp -L ${editors}/Bin/* $out/Bin/
         ''
+        + collectDlls "$out/Bin" withEditors
         + ''
-          # every DLL the executables and modules import, from where the inputs keep
-          # them (a library's DLL may be in its bin, its dev output's bin or its lib),
-          # until nothing is missing; a name only Windows itself has is left alone
-          dirs="${lib.concatMapStringsSep " " (d: "${d}/bin ${d}/lib")
-            (lib.concatMap (p: [ (lib.getBin p) (lib.getDev p) (lib.getLib p) ]) (
-              [ SDL2 sdl3 zlib libvorbis libogg mpg123 windows.pthreads windows.mcfgthreads ]
-              ++ lib.optional withLuajit luajit
-              ++ lib.optionals withEditors [ wx assimp' ]
-            ))} ${stdenv.cc.cc.lib}/${stdenv.hostPlatform.config}/lib"
-          objdump=${stdenv.cc.bintools.bintools}/bin/${stdenv.cc.targetPrefix}objdump
-          # loaded at runtime, not imported: vorbisfile by the engine, SDL3 by sdl2-compat
-          for dll in libvorbisfile-3.dll SDL3.dll; do
-            for d in $dirs; do
-              if [ -e "$d/$dll" ]; then cp -L "$d/$dll" $out/Bin/; break; fi
-            done
-            if [ ! -e "$out/Bin/$dll" ]; then echo "$dll not found"; exit 1; fi
-          done
-          for pass in 1 2 3 4 5 6; do
-            added=0
-            for f in $out/Bin/*.dll $out/Bin/*.exe; do
-              for dll in $($objdump -p "$f" | sed -n 's/.*DLL Name: //p'); do
-                if [ -e "$out/Bin/$dll" ]; then continue; fi
-                for d in $dirs; do
-                  if [ -e "$d/$dll" ]; then cp -L "$d/$dll" $out/Bin/; added=1; break; fi
-                  # (nixpkgs' MinGW libogg is libogg.dll, which libvorbis imports as ogg.dll)
-                  if [ "$dll" = ogg.dll ] && [ -e "$d/libogg.dll" ]; then cp -L "$d/libogg.dll" $out/Bin/ogg.dll; added=1; break; fi
-                done
-              done
-            done
-            if [ $added = 0 ]; then break; fi
-          done
           cp -r ${games}/share/se1/games $out/games
         '';
         inherit meta;
@@ -337,5 +377,6 @@ in
     wx
     games
     se1
+    testBundle
     ;
 }

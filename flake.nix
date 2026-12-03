@@ -146,7 +146,10 @@
           checks = self.checks.${system};
         }
         // lib.optionalAttrs (system == "x86_64-linux") {
-          cross = lib.mapAttrs (_: c: { inherit (c) se1; }) self.legacyPackages.${system}.cross;
+          # (and the unit tests packed for the CI runners of the targets Nix can't run)
+          cross = lib.mapAttrs (
+            _: c: { inherit (c) se1; } // lib.optionalAttrs (c.testBundle != null) { inherit (c) testBundle; }
+          ) self.legacyPackages.${system}.cross;
         }
       );
 
