@@ -46,8 +46,12 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   demo-tse -V`. A new check is a script there plus one `se1_test(...)` line; the
   ones that need no game also go in `nix/checks.nix` (`nix flake check`).
 - **CI** (`.github/workflows/ci.yml`): `nix-eval-jobs` over `ciJobs` in `flake.nix`, one
-  build job per output the `se1` Cachix cache lacks, a results job, and a zip per
-  target (a `v*` tag makes a release). The `data` tests don't run in CI.
+  build job per output the `se1` Cachix cache lacks (the engine builds run the unit
+  tests, natively or under qemu-user), the unit tests of Windows/XP on a Windows
+  runner and of FreeBSD/NetBSD/OpenBSD in VMs (`testBundle`s, from the cache), a
+  results job, and a zip per target (a `v*` tag makes a release). The `data` tests
+  don't run in CI. `tools/ci-local.sh [prefix]` builds this machine's CI jobs the
+  same way and lists what failed.
 - `tools/smoke.sh <tfe|tse> <SE1-binary> [libdir] [demo]` — muted run against the installed
   game (`--folder <install>`, no run dir). PASS = reaches gameplay with no `FatalError`. The optional
   `[demo]` plays a `Demos/*.dem` back via `+script` — a deeper entity/gameplay test;

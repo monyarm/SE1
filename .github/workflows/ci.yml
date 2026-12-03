@@ -9,11 +9,15 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
+  merge_group:
   workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
+
+permissions:
+  contents: read
 
 env:
   CACHIX_CACHE: se1
@@ -47,7 +51,7 @@ jobs:
             {
               "x86_64-linux": "ubuntu-latest",
               "aarch64-linux": "ubuntu-24.04-arm",
-              "x86_64-darwin": "macos-13",
+              "x86_64-darwin": "macos-15-intel",
               "aarch64-darwin": "macos-latest"
             } as $runners
             | map(select(.cacheStatus != "cached" and .cacheStatus != "local"))
@@ -70,6 +74,11 @@ jobs:
       max-parallel: 8
       matrix: ${{ fromJSON(needs.eval.outputs.matrix) }}
     steps:
+      # the hosted Linux runners have about 14 GB free; their preinstalled toolchains go
+      - uses: jlumbroso/free-disk-space@v1.3.1
+        if: matrix.attr != '' && runner.os == 'Linux'
+        with:
+          tool-cache: true
       - uses: actions/checkout@v4
         if: matrix.attr != ''
       - uses: cachix/install-nix-action@v31
@@ -83,23 +92,100 @@ jobs:
         if: matrix.attr != ''
         run: nix build -L ".#ciJobs.${{ matrix.attr }}"
 
+  # The unit tests of the targets Nix can't run them for (it runs the others in their
+  # engine builds): each target's test bundle, from the cache, on its own OS.
+  bundles:
+    name: Test bundle ${{ matrix.target }}
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [windows, windows-xp, freebsd-x86_64, netbsd-x86_64, openbsd-x86_64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - uses: cachix/cachix-action@v16
+        with:
+          name: ${{ env.CACHIX_CACHE }}
+          skipPush: true
+      - name: Fetch the bundle
+        # --max-jobs 0: substitute only, never build here
+        run: |
+          nix build --max-jobs 0 -o bundle ".#ciJobs.x86_64-linux.cross.${{ matrix.target }}.testBundle"
+          mkdir out && cp -rL bundle/. out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-bundle-${{ matrix.target }}
+          path: out/
+
+  test-windows:
+    name: Unit tests ${{ matrix.target }}
+    needs: bundles
+    # XP has no runner: its 32-bit build runs on 64-bit Windows, which checks its own
+    # code (SSE2 math, msvcrt) but not XP's API level
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [windows, windows-xp]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: test-bundle-${{ matrix.target }}
+          path: bundle
+      - name: Run the unit tests
+        run: .\bundle\se1-tests.exe
+
+  test-bsd:
+    name: Unit tests ${{ matrix.os.name }}
+    needs: bundles
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # the releases nixpkgs builds against (pkgs/os-specific/bsd)
+        os:
+          - { name: freebsd, version: "15.0", target: freebsd-x86_64 }
+          - { name: netbsd, version: "11.0", target: netbsd-x86_64 }
+          - { name: openbsd, version: "7.9", target: openbsd-x86_64 }
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: test-bundle-${{ matrix.os.target }}
+          path: bundle
+      - name: Run the unit tests in a ${{ matrix.os.name }} VM
+        uses: cross-platform-actions/action@v1.8.0
+        with:
+          operating_system: ${{ matrix.os.name }}
+          version: ${{ matrix.os.version }}
+          architecture: x86-64
+          sync_files: runner-to-vm
+          # the closure unpacks at the /nix/store paths the program was built for
+          run: |
+            sudo mkdir -p /nix
+            gzip -dc bundle/closure.tar.gz | sudo tar -C / -xf -
+            "$(cat bundle/test-program)"
+
   results:
     name: Results
-    needs: [eval, build]
+    needs: [eval, build, test-windows, test-bsd]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Every output built
+      - name: Every output built and every test passed
         run: |
           [ "${{ needs.eval.result }}" = success ] || { echo "evaluation failed"; exit 1; }
           [ "${{ needs.build.result }}" = success ] || { echo "a build failed: see the failed jobs above, named by output"; exit 1; }
+          [ "${{ needs.test-windows.result }}" = success ] || { echo "the Windows unit tests failed"; exit 1; }
+          [ "${{ needs.test-bsd.result }}" = success ] || { echo "the BSD unit tests failed"; exit 1; }
 
   # every package, from the cache (all built by now), as a zip per target; a tag
   # publishes them as a release
   package:
     name: Package
     needs: results
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.event_name != 'merge_group'
     runs-on: ubuntu-latest
     permissions:
       contents: write
