@@ -139,6 +139,10 @@ merged into one `Sources/` and deleted — do not reintroduce them.
 ## Deprecated in this fork
 - **GameSpy/GameAgent removed** — multiplayer is **direct-IP only**.
 - **DirectX/Direct3D removed** — graphics is SDL2 + OpenGL (Vulkan is future).
+- **Platform assembly in gameplay removed** — the Pandora port's ARM NEON hacks (BSP
+  sphere test, ray casting) and the x87 `fistp`/`fyl2x` paths: they made 32-bit ARM
+  and x86 compute gameplay differently. Gameplay code is portable C, the same on
+  every build (`se1-mathcheck` checks it); don't add CPU-specific paths to it.
 
 ## Editors (wxWidgets port)
 - `Sources/Tools/EditorKit/` is the base every editor builds on: `CEdApp` (the startup

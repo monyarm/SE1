@@ -303,48 +303,32 @@ inline FLOAT NormByteToFloat( const ULONG ul)
   return (FLOAT)ul * (1.0f/255.0f);
 }
 
-// fast float to int conversion
+// float to int, rounding to nearest with halves to even, as the original game's x87
+// `fistp` did. lrintf is one instruction on SSE (cvtss2si) and ARM, and the same on
+// every build: nothing here changes the rounding mode from round-to-nearest.
 inline SLONG FloatToInt( FLOAT f)
 {
-#if   (defined __GNU_INLINE_X86_32__)
-  SLONG slRet;
-  __asm__ __volatile__ (
-    "flds     (%%eax)   \n\t"
-    "fistpl   (%%esi)   \n\t"
-        :
-        : "a" (&f), "S" (&slRet)
-        : "memory"
-  );
-  return(slRet);
-
-#else
-  // round to nearest by adding/subtracting 0.5 (depending on f pos/neg) before converting to SLONG
-  float addToRound = copysignf(0.5f, f); // copy f's signbit to 0.5 => if f<0 then addToRound = -0.5, else 0.5
-  return((SLONG) (f + addToRound));
-
-#endif
+  return (SLONG)lrintf(f);
 }
 
 
-// log base 2 of any float numero
-inline FLOAT Log2( FLOAT f) {
-#if   (defined __GNU_INLINE_X86_32__)
-  FLOAT fRet;
-  __asm__ __volatile__ (
-    "fld1               \n\t"
-    "flds     (%%eax)   \n\t"
-    "fyl2x              \n\t"
-    "fstps    (%%esi)   \n\t"
-        :
-        : "a" (&f), "S" (&fRet)
-        : "memory"
-  );
-  return(fRet);
-#else
+// truncate to an int as x86 does for every input: a value outside the int range
+// (an infinity, NaN, or just too big) gives INT_MIN, where C++ leaves the cast
+// undefined and ARM saturates instead; gameplay code that can meet such values
+// (bounding boxes of infinite size) uses this so every build gets the same
+inline SLONG TruncToInt( DOUBLE d)
+{
+  if (!(d > -2147483649.0 && d < 2147483648.0)) return (SLONG)0x80000000;
+  return (SLONG)d;
+}
 
-  return log2f(f);
-   
-#endif
+// log base 2 of any float numero, on the portable libm (entities use it: the x87
+// `fyl2x` and the C library's log2f gave different bits on different builds)
+inline FLOAT Log2( FLOAT f) {
+  // a power of two gives its exponent exactly (callers truncate it to pick a size)
+  int iExp;
+  if (frexpf(f, &iExp) == 0.5f) return (FLOAT)(iExp - 1);
+  return (FLOAT)(se1m_log(f) * 1.4426950408889634);
 }
 
 
