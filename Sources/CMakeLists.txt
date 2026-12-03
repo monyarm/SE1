@@ -4,20 +4,22 @@ project(SeriousEngine)
 # Unified tree root (was the SamTFE/SamTSE directory upstream).
 get_filename_component(SERIOUS_TREE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
 
-# In-game build identity: "<commit-date>-<short-hash>" of the current checkout, or
-# -DSE1_BUILD_ID=... where there is no checkout (the Nix build passes the flake's).
+# In-game build identity: VERSION ("0.2.0"), and for a development version
+# ("0.2.0-dev") the checkout's short commit hash after it; -DSE1_BUILD_ID=...
+# overrides it (where there is no checkout).
 find_program(GIT_EXECUTABLE git)
 if(NOT SE1_BUILD_ID)
-  set(SE1_BUILD_ID "unknown")
-endif()
-if(GIT_EXECUTABLE AND SE1_BUILD_ID STREQUAL "unknown")
-  execute_process(COMMAND ${GIT_EXECUTABLE} -C ${SERIOUS_TREE_ROOT} log -1
-                  --format=%cd --date=format:%Y.%m.%d
-                  OUTPUT_VARIABLE _se1_bdate OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
-  execute_process(COMMAND ${GIT_EXECUTABLE} -C ${SERIOUS_TREE_ROOT} rev-parse --short HEAD
-                  OUTPUT_VARIABLE _se1_bhash OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
-  if(_se1_bdate AND _se1_bhash)
-    set(SE1_BUILD_ID "${_se1_bdate}-${_se1_bhash}")
+  file(STRINGS ${SERIOUS_TREE_ROOT}/VERSION SE1_VERSION LIMIT_COUNT 1)
+  set(SE1_BUILD_ID "${SE1_VERSION}")
+  if(SE1_VERSION MATCHES "-dev$")
+    set(_se1_bhash "")
+    if(GIT_EXECUTABLE)
+      execute_process(COMMAND ${GIT_EXECUTABLE} -C ${SERIOUS_TREE_ROOT} rev-parse --short=7 HEAD
+                      OUTPUT_VARIABLE _se1_bhash OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+    endif()
+    if(_se1_bhash)
+      set(SE1_BUILD_ID "${SE1_VERSION}-${_se1_bhash}")
+    endif()
   endif()
 endif()
 message(STATUS "SE1 build id: ${SE1_BUILD_ID}")

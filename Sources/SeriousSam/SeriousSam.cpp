@@ -837,9 +837,8 @@ BOOL Init( HINSTANCE hInstance, int nCmdShow, CTString strCmdLine)
 
   LoadStringVar(CTString("Data\\Var\\Sam_Version.var"), sam_strVersion);
   LoadStringVar(CTString("Data\\Var\\ModName.var"), sam_strModName);
-  // Show our own build identity (commit date + short hash) with the running game
-  // variant, keeping the actual Sam version in brackets, e.g.
-  // "2026.10.16-abc1234 TSE (1.10)".
+  // Show our own build identity with the running game variant, keeping the actual Sam
+  // version in brackets, e.g. "0.2.0-dev-abc1234\nTSE (1.10)".
 #ifndef SE1_BUILD_ID
 #define SE1_BUILD_ID "dev"
 #endif
@@ -847,28 +846,18 @@ BOOL Init( HINSTANCE hInstance, int nCmdShow, CTString strCmdLine)
     CTString strActual(sam_strVersion);
     const char *strId = SE_GetGameInfo().id;
     bool bHasGame = (strId != NULL && strId[0] != 0 && strcmp(strId, "none") != 0);
-    // "<commit-date>\n<short-hash>" and, when a game runs, "\n<VARIANT> (<version>)"
-    // ($SE1_BUILD_ID wins when set: the Nix package passes its commit at runtime, so
-    // the executable doesn't have to be rebuilt for every commit)
-    const CTString strId0 = SE_GetBuildID();
-    CTString strBuildId(strId0), strDate(strId0), strHash("");
-    for (INDEX i = 0; i < strBuildId.Length(); ++i) {
-      if (strBuildId[i] == '-') {
-        strBuildId.Split(i, strDate, strHash);
-        if (strHash.Length() > 0 && strHash[0] == '-') strHash.DeleteChar(0);
-        break;
-      }
-    }
+    // (SE_GetBuildID: $SE1_BUILD_ID or a package's `build-id` file win, so the Nix
+    // packages don't rebuild the executable for every commit)
+    const CTString strBuildId = SE_GetBuildID();
     if (bHasGame) {
       char achVariant[64];
       snprintf(achVariant, sizeof(achVariant), "%s", strId);
       for (char *p = achVariant; *p != 0; ++p) {
         if (*p >= 'a' && *p <= 'z') *p = (char)(*p - 'a' + 'A');
       }
-      sam_strVersion.PrintF("%s\n%s\n%s (%s)", (const char *)strDate, (const char *)strHash,
-                            achVariant, (const char *)strActual);
+      sam_strVersion.PrintF("%s\n%s (%s)", (const char *)strBuildId, achVariant, (const char *)strActual);
     } else {
-      sam_strVersion.PrintF("%s\n%s", (const char *)strDate, (const char *)strHash);
+      sam_strVersion = strBuildId;
     }
   }
   CPrintF(TRANSV("Serious Sam version: %s\n"), (const char *) sam_strVersion);

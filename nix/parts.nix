@@ -331,6 +331,7 @@ let
         ''
         + collectDlls "$out/Bin" withEditors
         + ''
+          echo ${buildId} > $out/Bin/build-id
           cp -r ${games}/share/se1/games $out/games
         '';
         inherit meta;

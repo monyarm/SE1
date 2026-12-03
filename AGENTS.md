@@ -52,6 +52,12 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   results job, and a zip per target (a `v*` tag makes a release). The `data` tests
   don't run in CI. `tools/ci-local.sh [prefix]` builds this machine's CI jobs the
   same way and lists what failed.
+- **Version:** `VERSION` holds the version being worked on (`0.2.0-dev`); the build id
+  (shown in game, compared by the network join check) is that plus the commit hash
+  (`0.2.0-dev-abc1234`), or just the version when it has no `-dev`. A release commits
+  `VERSION` without `-dev`, is tagged `v<version>`, and the next commit bumps it to the
+  next `-dev`. Packages carry the id in the wrapper's `$SE1_BUILD_ID` or a `build-id`
+  file beside the executable, so the executable isn't rebuilt for every commit.
 - `tools/smoke.sh <tfe|tse> <SE1-binary> [libdir] [demo]` — muted run against the installed
   game (`--folder <install>`, no run dir). PASS = reaches gameplay with no `FatalError`. The optional
   `[demo]` plays a `Demos/*.dem` back via `+script` — a deeper entity/gameplay test;

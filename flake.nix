@@ -21,11 +21,14 @@
         "aarch64-darwin"
       ];
       forSystems = f: lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
-      # "<commit-date>-<short-hash>", as a git checkout's build shows it
-      date = self.lastModifiedDate or "00000000";
-      buildId = "${builtins.substring 0 4 date}.${builtins.substring 4 2 date}.${builtins.substring 6 2 date}-${
-        self.shortRev or self.dirtyShortRev or "dirty"
-      }";
+      # VERSION, and for a development version ("0.2.0-dev") the commit after it, as a
+      # git checkout's build shows it (Sources/CMakeLists.txt)
+      version = lib.trim (builtins.readFile ./VERSION);
+      buildId =
+        if lib.hasSuffix "-dev" version then
+          "${version}-${self.shortRev or self.dirtyShortRev or "dirty"}"
+        else
+          version;
       # nixpkgs' SDL3 turns ibus on for every Unix but dbus only on Linux, and ibus
       # needs dbus: off on the BSDs. (Its package asserts that on evaluation, so
       # `prev.sdl3.override` can't reach it; the package is called afresh.)

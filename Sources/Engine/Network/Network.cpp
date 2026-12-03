@@ -19,6 +19,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Base/Console.h>
 #include <Engine/Base/CRCTable.h>
 #include <Engine/Game/Se1Vfs.h>
+#include <SDL.h>
+#include <string>
 #include <Engine/Base/Shell.h>
 #include <Engine/Base/ProgressHook.h>
 #include <Engine/Network/Server.h>
@@ -2474,7 +2476,28 @@ void SE_SetBuildID(const char *strID)
 CTString SE_GetBuildID(void)
 {
   const char *strEnv = getenv("SE1_BUILD_ID");
-  return (strEnv != NULL && strEnv[0] != 0) ? CTString(strEnv) : _strBuildID;
+  if (strEnv != NULL && strEnv[0] != 0) return CTString(strEnv);
+  // a package that doesn't rebuild the executable for each commit names the build in
+  // a `build-id` file beside it
+  static CTString strFile;
+  static BOOL bRead = FALSE;
+  if (!bRead) {
+    bRead = TRUE;
+    char *strBase = SDL_GetBasePath();
+    if (strBase != NULL) {
+      FILE *f = fopen((std::string(strBase) + "build-id").c_str(), "r");
+      SDL_free(strBase);
+      if (f != NULL) {
+        char str[128] = "";
+        if (fgets(str, sizeof(str), f) != NULL) {
+          str[strcspn(str, "\r\n")] = 0;
+          strFile = str;
+        }
+        fclose(f);
+      }
+    }
+  }
+  return strFile != "" ? strFile : _strBuildID;
 }
 
 CTString SE_GetModList(void)
