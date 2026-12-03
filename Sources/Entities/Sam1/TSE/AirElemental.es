@@ -557,7 +557,7 @@ procedures:
       vOffset = FLOAT3D(vPlayerToThis*(FRnd()*10.0f+5.0f));
       LaunchTwister(vOffset);
       // to the left
-      vOffset = FLOAT3D(-(FRnd()*5.0f+15.0f), 0.0f, (FRnd()-0.5f)*20.0f)*((CMovableEntity &)*m_penEnemy).GetRotationMatrix();
+      vOffset = FLOAT3D{-(FRnd()*5.0f+15.0f), 0.0f, (FRnd()-0.5f)*20.0f}*((CMovableEntity &)*m_penEnemy).GetRotationMatrix();
       LaunchTwister(vOffset);
       // to the right
       vOffset = FLOAT3D(+(FRnd()*5.0f+15.0f), 0.0f, 20.0f)*((CMovableEntity &)*m_penEnemy).GetRotationMatrix();
@@ -575,9 +575,9 @@ procedures:
       vToPlayer*=15.0f + FRnd()*5.0f;
       vOffset -= vToPlayer;
       LaunchTwister(vOffset);
-      //LaunchTwister(vOffset+FLOAT3D(-5.0f-FRnd()*5.0f, 0.0f, -15.0f-FRnd()*5.0f));
+      //LaunchTwister(vOffset+FLOAT3D{-5.0f-FRnd()*5.0f, 0.0f, -15.0f-FRnd()*5.0f});
       LaunchTwister(FLOAT3D(0.0f, 0.0f, 0.0f));
-      LaunchTwister(vOffset+FLOAT3D(+5.0f+FRnd()*5.0f, 0.0f, -15.0f-FRnd()*5.0f));
+      LaunchTwister(vOffset+FLOAT3D{+5.0f+FRnd()*5.0f, 0.0f, -15.0f-FRnd()*5.0f});
     }
         
     //PlaySound(m_soSound, SOUND_FIRE, SOF_3D);

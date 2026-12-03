@@ -154,8 +154,10 @@ functions:
     case DDT_STONE: {
       Debris_Begin(EIBT_ROCK, DPT_NONE, BET_NONE, fEntitySize, FLOAT3D(0,0,0), FLOAT3D(0,0,0), 1.0f, 0.0f);
       for(INDEX iDebris = 0; iDebris<m_ctDebris; iDebris++) {
-        Debris_Spawn(penModel, this, MODEL_STONE, TEXTURE_STONE, 0, 0, 0, IRnd()%4, fSize,
-          FLOAT3D(FRnd()*0.8f+0.1f, FRnd()*0.8f+0.1f, FRnd()*0.8f+0.1f));
+        // (drawn before the vector: a call's arguments have no order)
+        const INDEX iDebrisAnim = IRnd()%4;
+        Debris_Spawn(penModel, this, MODEL_STONE, TEXTURE_STONE, 0, 0, 0, iDebrisAnim, fSize,
+          FLOAT3D{FRnd()*0.8f+0.1f, FRnd()*0.8f+0.1f, FRnd()*0.8f+0.1f});
       }
                     } break;
     case DDT_WOOD: {

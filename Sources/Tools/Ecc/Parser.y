@@ -1193,6 +1193,7 @@ expression
   | '>' '>' '=' {$$=$1+$2+$3;}
   | '<' '<' '=' {$$=$1+$2+$3;}
   | '(' expression ')' {$$ = $1+$2+$3;}
+  | type_keyword '{' expression '}' {$$ = $1+$2+$3+$4;}
   | expression expression {$$ = $1+" "+$2;}
   ;
 type_keyword

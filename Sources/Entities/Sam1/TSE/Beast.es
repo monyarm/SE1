@@ -357,7 +357,7 @@ procedures:
       autowait(0.51f);
 
       ShootProjectile(PRT_BEAST_PROJECTILE, FLOAT3D( 0.0f, 1.5f*BEAST_STRETCH, 0.0f),
-        ANGLE3D(AngleDeg((FRnd()-0.5f)*30.0f), AngleDeg(FRnd()*10.0f), 0));
+        ANGLE3D{AngleDeg((FRnd()-0.5f)*30.0f), AngleDeg(FRnd()*10.0f), 0});
       autowait(0.3f);
     }
     
@@ -395,7 +395,7 @@ procedures:
           ShootProjectile(PRT_BEAST_BIG_PROJECTILE, FLOAT3D( 0.0f, 1.5f*BIG_BEAST_STRETCH, 0.0f),
             ANGLE3D(0.0f, 0.0f, 0.0f));
             //ANGLE3D( AngleDeg(20.0f*Cos(m_iCounter*360.0/3.0f)), AngleDeg(10.0f*Sin(m_iCounter*180.0/3.0f)), 0));
-            //ANGLE3D( FRnd()*20.0f-10.0f, FRnd()*10.0f-5.0f, 0));
+            //ANGLE3D{ FRnd()*20.0f-10.0f, FRnd()*10.0f-5.0f, 0});
           //autowait(0.25f);
           m_iCounter++;
         }
@@ -436,7 +436,7 @@ procedures:
           ShootProjectile(PRT_BEAST_BIG_PROJECTILE, FLOAT3D( 0.0f, 1.5f*HUGE_BEAST_STRETCH, 0.0f),
             ANGLE3D(0.0f, 0.0f, 0.0f));
             //ANGLE3D( AngleDeg(20.0f*Cos(m_iCounter*360.0/3.0f)), AngleDeg(10.0f*Sin(m_iCounter*180.0/3.0f)), 0));
-            //ANGLE3D( FRnd()*20.0f-10.0f, FRnd()*10.0f-5.0f, 0));
+            //ANGLE3D{ FRnd()*20.0f-10.0f, FRnd()*10.0f-5.0f, 0});
           //autowait(0.25f);
           m_iCounter++;
         }

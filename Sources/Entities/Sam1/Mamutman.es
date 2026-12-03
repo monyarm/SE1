@@ -161,15 +161,15 @@ procedures:
     switch (m_bSpawnedPosition) {
       case FRONT:
         StartModelAnim(MAMUTMAN_ANIM_FALLFROMMAMUTFIRST, 0);
-        GiveImpulseTranslationRelative(FLOAT3D(FRnd()*4+8.0f, FRnd()+10.0f, FRnd()+2.0f));
+        GiveImpulseTranslationRelative(FLOAT3D{FRnd()*4+8.0f, FRnd()+10.0f, FRnd()+2.0f});
         break;
       case MIDDLE:
         StartModelAnim(MAMUTMAN_ANIM_FALLFROMMAMUTSECOND, 0);
-        GiveImpulseTranslationRelative(FLOAT3D(-FRnd()*4-8.0f, FRnd()+10.0f, FRnd()+2.0f));
+        GiveImpulseTranslationRelative(FLOAT3D{-FRnd()*4-8.0f, FRnd()+10.0f, FRnd()+2.0f});
         break;
       case REAR:
         StartModelAnim(MAMUTMAN_ANIM_FALLFROMMAMUTTHIRD, 0);
-        GiveImpulseTranslationRelative(FLOAT3D(0.0f, FRnd()+10.0f, FRnd()*2+2.0f));
+        GiveImpulseTranslationRelative(FLOAT3D{0.0f, FRnd()+10.0f, FRnd()*2+2.0f});
         break;
     }
     // wait to touch brush or time limit

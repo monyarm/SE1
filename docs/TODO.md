@@ -11,14 +11,6 @@ de-hardcoding, new features, and last what is out of our hands.
   build with x87 math set to round like SSE2, and a math-mode tag in the join check
   so it never meets an SSE2 build in a network game.
 - **-ffast-math**, if multiplayer ever moves off lockstep.
-- **Gameplay random draws in one expression.** About 160 gameplay sites draw several
-  synchronized random numbers in one call's arguments or across an operator
-  (`FLOAT3D(FRnd(), FRnd(), FRnd())` in `DestroyableArchitecture`, `ModelDestruction`,
-  `RollingStone`, `EnemySpawner`...); C++ leaves that order unspecified and GCC uses
-  another one on ARM than on x86, so those builds desync. Make every site left to
-  right: vector constructors take braces (`FLOAT3D{FRnd(), FRnd(), FRnd()}`), operator
-  cases a local per draw. Re-record the test demos, and add a `lint` test that fails
-  on two draws in one argument list or across an operator outside braces.
 
 ## Entities superset merge
 

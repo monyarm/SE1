@@ -555,9 +555,9 @@ functions:
     CPlacement3D pl;
     // spawn placement
     if (m_EecChar==ELC_LARGE) {
-      pl = CPlacement3D(LAVAMAN_SPAWN_LARGE, ANGLE3D(-90.0f+FRnd()*180.0f, 30+FRnd()*30, 0));
+      pl = CPlacement3D(LAVAMAN_SPAWN_LARGE, ANGLE3D{-90.0f+FRnd()*180.0f, 30+FRnd()*30, 0});
     } else {
-      pl = CPlacement3D(LAVAMAN_SPAWN_BIG, ANGLE3D(-90.0f+FRnd()*180.0f, 40+FRnd()*20, 0));
+      pl = CPlacement3D(LAVAMAN_SPAWN_BIG, ANGLE3D{-90.0f+FRnd()*180.0f, 40+FRnd()*20, 0});
     }
     pl.RelativeToAbsolute(GetPlacement());
 
@@ -609,25 +609,25 @@ functions:
       case ELC_LARGE: {
         vPos = FIRE_ROCKS_LARGE;
         ShootProjectile(EptProjectile, vPos, ANGLE3D(0, 0, 0));
-        aAngle = ANGLE3D(FRnd()*5.0f+5.0f, FRnd()*3.0f-2.0f, 0);
+        aAngle = ANGLE3D{FRnd()*5.0f+5.0f, FRnd()*3.0f-2.0f, 0};
         ShootProjectile(EptProjectile, vPos, aAngle);
-        aAngle = ANGLE3D(FRnd()*-5.0f-5.0f, FRnd()*3.0f-2.0f, 0);
+        aAngle = ANGLE3D{FRnd()*-5.0f-5.0f, FRnd()*3.0f-2.0f, 0};
         ShootProjectile(EptProjectile, vPos, aAngle);
         break; }
       case ELC_BIG: {
         vPos = FIRE_ROCKS_BIG;
         ShootProjectile(EptProjectile, vPos, ANGLE3D(0, 0, 0));
-        aAngle = ANGLE3D(FRnd()*4.0f+4.0f, FRnd()*3.0f-2.0f, 0);
+        aAngle = ANGLE3D{FRnd()*4.0f+4.0f, FRnd()*3.0f-2.0f, 0};
         ShootProjectile(EptProjectile, vPos, aAngle);
-        aAngle = ANGLE3D(FRnd()*-4.0f-4.0f, FRnd()*3.0f-2.0f, 0);
+        aAngle = ANGLE3D{FRnd()*-4.0f-4.0f, FRnd()*3.0f-2.0f, 0};
         ShootProjectile(EptProjectile, vPos, aAngle);
         break; }
       default: {
         vPos = FIRE_ROCKS;
         ShootProjectile(EptProjectile, vPos, ANGLE3D(0, 0, 0));
-        aAngle = ANGLE3D(FRnd()*3.0f+3.0f, FRnd()*3.0f-2.0f, 0);
+        aAngle = ANGLE3D{FRnd()*3.0f+3.0f, FRnd()*3.0f-2.0f, 0};
         ShootProjectile(EptProjectile, vPos, aAngle);
-        aAngle = ANGLE3D(FRnd()*-3.0f-3.0f, FRnd()*3.0f-2.0f, 0);
+        aAngle = ANGLE3D{FRnd()*-3.0f-3.0f, FRnd()*3.0f-2.0f, 0};
         ShootProjectile(EptProjectile, vPos, aAngle);
       }
     }
@@ -861,7 +861,7 @@ functions:
         for (iDebris=0; iDebris<iCount; iDebris++) {
           CEntityPointer pen;
           pen = Debris_Spawn(this, this, MODEL_ELEM_ICE, TEXTURE_ELEM_ICE, 0, 0, 0, 0, 0.5f,
-            FLOAT3D(FRnd()*0.6f+0.2f, FRnd()*0.6f+0.2f, FRnd()*0.6f+0.2f));
+            FLOAT3D{FRnd()*0.6f+0.2f, FRnd()*0.6f+0.2f, FRnd()*0.6f+0.2f});
           AddAttachmentToModel(this, *(pen->GetModelObject()), ICEPYRAMID_ATTACHMENT_FLARE,
             MODEL_ELEM_ICE_FLARE, TEXTURE_ELEM_FLARE, 0, 0, 0);
           pen->GetModelObject()->StretchModel(pen->GetModelObject()->mo_Stretch);
@@ -873,7 +873,7 @@ functions:
         for (iDebris=0; iDebris<iCount; iDebris++) {
           CEntityPointer pen;
           pen = Debris_Spawn(this, this, MODEL_ELEM_LAVASTONE, TEXTURE_ELEM_LAVASTONE, 0, 0, 0, 0, 0.5f,
-            FLOAT3D(FRnd()*0.6f+0.2f, FRnd()*0.6f+0.2f, FRnd()*0.6f+0.2f));
+            FLOAT3D{FRnd()*0.6f+0.2f, FRnd()*0.6f+0.2f, FRnd()*0.6f+0.2f});
           AddAttachmentToModel(this, *(pen->GetModelObject()), LAVASTONE_ATTACHMENT_FLARE,
             MODEL_ELEM_LAVASTONE_FLARE, TEXTURE_ELEM_FLARE, 0, 0, 0);
           pen->GetModelObject()->StretchModel(pen->GetModelObject()->mo_Stretch);
@@ -884,7 +884,7 @@ functions:
         Debris_Begin(EIBT_ROCK, DPT_NONE, BET_NONE, fEntitySize, vNormalizedDamage, vBodySpeed, 1.0f, 0.0f);
         for (iDebris=0; iDebris<iCount; iDebris++) {
           Debris_Spawn(this, this, MODEL_ELEM_STONE, TEXTURE_ELEM_STONE, 0, 0, 0, 0, 0.5f,
-            FLOAT3D(FRnd()*0.6f+0.2f, FRnd()*0.6f+0.2f, FRnd()*0.6f+0.2f));
+            FLOAT3D{FRnd()*0.6f+0.2f, FRnd()*0.6f+0.2f, FRnd()*0.6f+0.2f});
         }}
         break;
     }

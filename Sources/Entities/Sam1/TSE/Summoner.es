@@ -697,10 +697,10 @@ functions:
     eLightning.ctCount = 32;
 
     CEntity *penLightning = CreateEntity( plFX, CLASS_EFFECTOR);
-    ANGLE3D angRnd=ANGLE3D(
+    ANGLE3D angRnd=ANGLE3D{
       0.0f,
       90.0f+(FRnd()-0.5f)*30.0f,
-      (FRnd()-0.5f)*30.0f);
+      (FRnd()-0.5f)*30.0f};
 
     FLOAT3D vRndDir;
     AnglesToDirectionVector(angRnd, vRndDir);
@@ -1039,9 +1039,9 @@ procedures:
       FLOAT3D(0.0f, 10.0f, 0.0f), FLOAT3D(0.0f, 0.0f, 0.0f), 5.0f, 2.0f);
     for (INDEX i=0; i<15; i++) {
       
-      FLOAT3D vSpeed = FLOAT3D(0.3f+FRnd()*0.1f, 1.0f+FRnd()*0.5f, 0.3f+FRnd()*0.1f)*1.5f*m_fStretch;
+      FLOAT3D vSpeed = FLOAT3D{0.3f+FRnd()*0.1f, 1.0f+FRnd()*0.5f, 0.3f+FRnd()*0.1f}*1.5f*m_fStretch;
       FLOAT3D vPos = vSpeed + GetPlacement().pl_PositionVector;
-      ANGLE3D aAng = ANGLE3D(FRnd()*360.0f, FRnd()*360.0f, FRnd()*360.0f);
+      ANGLE3D aAng = ANGLE3D{FRnd()*360.0f, FRnd()*360.0f, FRnd()*360.0f};
       
       vSpeed.Normalize();
       vSpeed(2) *= vSpeed(2);
@@ -1085,7 +1085,7 @@ procedures:
     while ((m_iIndex--)>1) {
       CPlacement3D plExplosion;
       plExplosion.pl_OrientationAngle = ANGLE3D(0.0f, 0.0f, 0.0f);
-      plExplosion.pl_PositionVector = FLOAT3D(0.3f+FRnd()*0.1f, 1.0f+FRnd()*0.5f, 0.3f+FRnd()*0.1f)*m_fStretch;
+      plExplosion.pl_PositionVector = FLOAT3D{0.3f+FRnd()*0.1f, 1.0f+FRnd()*0.5f, 0.3f+FRnd()*0.1f}*m_fStretch;
       plExplosion.pl_PositionVector += GetPlacement().pl_PositionVector;
       ESpawnEffect eSpawnEffect;
       eSpawnEffect.colMuliplier = C_WHITE|CT_OPAQUE;

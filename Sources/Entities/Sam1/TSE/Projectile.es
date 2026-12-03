@@ -1096,7 +1096,7 @@ void PlayerGrenade(void) {
   SetModelMainTexture(TEXTURE_GRENADE);
   // start moving
   LaunchAsFreeProjectile(FLOAT3D(0.0f, ProjectileNumber("grenade", "lift"), -m_fSpeed), (CMovableEntity*) m_penLauncher.ep_pen);
-  SetDesiredRotation(ANGLE3D(0, FRnd()*120.0f+120.0f, FRnd()*250.0f-125.0f));
+  SetDesiredRotation(ANGLE3D{0, FRnd()*120.0f+120.0f, FRnd()*250.0f-125.0f});
   en_fBounceDampNormal   = 0.75f;
   en_fBounceDampParallel = 0.6f;
   en_fJumpControlMultiplier = 0.0f;
@@ -1340,7 +1340,7 @@ void HeadmanBomberman(void) {
 
   // start moving
   LaunchAsFreeProjectile(FLOAT3D(0.0f, 0.0f, -m_fSpeed), (CMovableEntity*) m_penLauncher.ep_pen);
-  SetDesiredRotation(ANGLE3D(0, FRnd()*360.0f-180.0f, FRnd()*360.0f-180.0f));
+  SetDesiredRotation(ANGLE3D{0, FRnd()*360.0f-180.0f, FRnd()*360.0f-180.0f});
   m_fFlyTime = 2.5f;
   m_fDamageAmount = 10.0f;
   m_fRangeDamageAmount = 15.0f;
@@ -2360,7 +2360,7 @@ void LavaBall(void) {
 
   // start moving
   LaunchAsFreeProjectile(FLOAT3D(0.0f, 0.0f, -m_fSpeed), (CMovableEntity*) m_penLauncher.ep_pen);
-  SetDesiredRotation(ANGLE3D(0, FRnd()*360.0f-180.0f, FRnd()*360.0f-180.0f));
+  SetDesiredRotation(ANGLE3D{0, FRnd()*360.0f-180.0f, FRnd()*360.0f-180.0f});
   m_fFlyTime = 5.0f;
   m_fDamageAmount = 5.0f;
   m_fRangeDamageAmount = 5.0f;
@@ -2938,7 +2938,7 @@ void AfterburnerDebris(void)
   SetModelMainTexture(TEXTURE_MARKER);
   // start moving
   LaunchAsFreeProjectile(FLOAT3D(0.0f, 0.0f, -m_fSpeed), (CMovableEntity*) m_penLauncher.ep_pen);
-  SetDesiredRotation(ANGLE3D(0, FRnd()*360.0f-180.0f, FRnd()*360.0f-180.0f));
+  SetDesiredRotation(ANGLE3D{0, FRnd()*360.0f-180.0f, FRnd()*360.0f-180.0f});
   m_fFlyTime = 10.0f;
   m_fDamageAmount = 0.0f;
   m_fRangeDamageAmount = 0.0f;

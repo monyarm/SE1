@@ -1482,8 +1482,10 @@ functions:
           default: { ulFleshModel = MODEL_FLESH_ORANGE;  ulFleshTexture = TEXTURE_FLESH_ORANGE;  break; }
           }
         }
-        Debris_Spawn( this, this, ulFleshModel, ulFleshTexture, 0, 0, 0, IRnd()%4, 0.5f,
-                      FLOAT3D(FRnd()*0.6f+0.2f, FRnd()*0.6f+0.2f, FRnd()*0.6f+0.2f));
+        // (drawn before the vector: a call's arguments have no order)
+        const INDEX iDebrisAnim = IRnd()%4;
+        Debris_Spawn( this, this, ulFleshModel, ulFleshTexture, 0, 0, 0, iDebrisAnim, 0.5f,
+                      FLOAT3D{FRnd()*0.6f+0.2f, FRnd()*0.6f+0.2f, FRnd()*0.6f+0.2f});
       }
       // leave a stain beneath
       LeaveStain(FALSE);
@@ -1495,8 +1497,10 @@ functions:
       // spawn debris
       Debris_Begin(EIBT_ROBOT, DPR_SMOKETRAIL, BET_EXPLOSIONSTAIN, m_fBlowUpSize, vNormalizedDamage, vBodySpeed, 1.0f, 0.0f);
       for( INDEX iDebris = 0; iDebris<m_fBodyParts; iDebris++) {
-        Debris_Spawn( this, this, MODEL_MACHINE, TEXTURE_MACHINE, 0, 0, 0, IRnd()%4, 0.2f,
-                      FLOAT3D(FRnd()*0.6f+0.2f, FRnd()*0.6f+0.2f, FRnd()*0.6f+0.2f));
+        // (drawn before the vector: a call's arguments have no order)
+        const INDEX iDebrisAnim = IRnd()%4;
+        Debris_Spawn( this, this, MODEL_MACHINE, TEXTURE_MACHINE, 0, 0, 0, iDebrisAnim, 0.2f,
+                      FLOAT3D{FRnd()*0.6f+0.2f, FRnd()*0.6f+0.2f, FRnd()*0.6f+0.2f});
       }
       // spawn explosion
       CPlacement3D plExplosion = GetPlacement();

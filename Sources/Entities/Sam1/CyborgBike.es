@@ -98,7 +98,7 @@ procedures:
     while (m_iIndex<4) {
       // spawn effect
       CPlacement3D plExplosion;
-      plExplosion.pl_PositionVector = FLOAT3D(FRnd()*4.0f-2.0f, FRnd()*4.0f-2.0f, FRnd()*2.0f);
+      plExplosion.pl_PositionVector = FLOAT3D{FRnd()*4.0f-2.0f, FRnd()*4.0f-2.0f, FRnd()*2.0f};
       plExplosion.RelativeToAbsolute(GetPlacement());
       ESpawnEffect eSpawnEffect;
       eSpawnEffect.colMuliplier = C_WHITE|CT_OPAQUE;

@@ -151,7 +151,7 @@ functions:
   {
     // generate speed
     FLOAT fSpeed = (m_fMaxSpeed-m_fMinSpeed)*FRnd() + m_fMinSpeed;
-    ANGLE3D aAngle((FRnd()*2-1)*m_fAngle, (FRnd()*2-1)*m_fAngle, 0);
+    ANGLE3D aAngle = ANGLE3D{(FRnd()*2-1)*m_fAngle, (FRnd()*2-1)*m_fAngle, 0};
     // create placement
     CPlacement3D plLava(FLOAT3D(0, 0, 0), aAngle);
     plLava.RelativeToAbsolute(GetPlacement());

@@ -181,7 +181,7 @@ functions:
     else
     {
       // rnd pos
-      vOffset=FLOAT3D( (FRnd()-0.5f)*4.0f, 3.0f+(FRnd())*1.0f+fAddY, (FRnd()-0.5f)*36.0f)*m_fStretch;
+      vOffset=FLOAT3D{ (FRnd()-0.5f)*4.0f, 3.0f+(FRnd())*1.0f+fAddY, (FRnd()-0.5f)*36.0f}*m_fStretch;
     }
 
     CPlacement3D plExplosion = GetPlacement();
@@ -263,8 +263,8 @@ procedures:
       penDebris->Initialize(eSpawn);
 
       // speed it up
-      FLOAT3D vSpeed = FLOAT3D( FRnd()-0.5f, 0.25f+FRnd()*0.75f, FRnd()-0.5f)*60.0f;
-      FLOAT3D vRot   = FLOAT3D( FRnd()-0.5f, FRnd()-0.5f, FRnd()-0.5f)*200.0f;
+      FLOAT3D vSpeed = FLOAT3D{ FRnd()-0.5f, 0.25f+FRnd()*0.75f, FRnd()-0.5f}*60.0f;
+      FLOAT3D vRot   = FLOAT3D{ FRnd()-0.5f, FRnd()-0.5f, FRnd()-0.5f}*200.0f;
       ((CMovableEntity&)*penDebris).LaunchAsFreeProjectile( vSpeed, NULL);
       ((CMovableEntity&)*penDebris).SetDesiredRotation( vRot);
 

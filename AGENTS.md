@@ -35,16 +35,15 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   the engine/exe/tools/shaders are built once, unsuffixed),
   then runs the tests with CTest (`--no-smoke` leaves out the `data` label).
 - **Tests are CTest** (`Sources/CMakeLists.txt`, scripts in `tools/tests/`), by label:
-  `lint` (Lua format/lint/no-goto, UI data, no game-name checks), `source` (golden IDs),
-  `binary` (SE1's self-check flags), `unit` (the test programs in `Sources/Tests`,
-  `se1-tests`: doctest `TEST_CASE`s, each its own CTest test; the gameplay math's
-  hashes against the ones in `MathTest.cpp`;
-  the Nix engine part runs them for its target, under qemu-user when only the CPU
-  differs), `editors` (each editor's `--version` and
-  `--self-test` on a private Xvfb) and `data` (smoke, demo and save runs; they skip
-  without `SE1_TFE_DATA`/`SE1_TSE_DATA`). `cd build && ctest -L lint`, `ctest -R
-  demo-tse -V`. A new check is a script there plus one `se1_test(...)` line; the
-  ones that need no game also go in `nix/checks.nix` (`nix flake check`).
+  `lint` (Lua format/lint/no-goto, UI data, no game-name checks, random-draw order),
+  `source` (golden IDs), `binary` (SE1's self-check flags), `unit` (the test programs in
+  `Sources/Tests`, `se1-tests`: doctest `TEST_CASE`s, each its own CTest test; the
+  gameplay math's hashes against the ones in `MathTest.cpp`; the Nix engine part runs
+  them for its target, under qemu-user when only the CPU differs), `editors` (each
+  editor's `--version` and `--self-test` on a private Xvfb) and `data` (smoke, demo and
+  save runs; they skip without `SE1_TFE_DATA`/`SE1_TSE_DATA`). `cd build && ctest -L
+  lint`, `ctest -R demo-tse -V`. A new check is a script there plus one `se1_test(...)`
+  line; the ones that need no game also go in `nix/checks.nix` (`nix flake check`).
 - **CI** (`.github/workflows/ci.yml`): `nix-eval-jobs` over `ciJobs` in `flake.nix`, one
   build job per output the `se1` Cachix cache lacks (the engine builds run the unit
   tests, natively or under qemu-user), the unit tests of Windows/XP on a Windows
@@ -218,6 +217,12 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   `Sources/External/lua51/`, `Sources/External/musl-math/` and
   `Sources/External/doctest/` are vendored (don't
   replace them; see their READMEs).
+- **Never two random draws in one expression's unordered parts.** C++ leaves the
+  order of a call's arguments and an operator's operands open (GCC: right to left on
+  x86, left to right on ARM), so `FLOAT3D(FRnd(), FRnd(), FRnd())` desyncs those
+  builds. Use braces, which evaluate in order (`FLOAT3D{FRnd(), FRnd(), FRnd()}`; ECC
+  accepts a type keyword's braced list), or a local per draw. The `rnd-order` lint
+  test fails on it.
 - **Gameplay math is `se1m_sin`, `se1m_pow`, ...** (`musl-math/se1m.h`), not the C
   library's `sin`/`pow`, in `Sources/Entities` and the engine's gameplay math
   (`Sin`, `ATan2`, `Quaternion.h`): lockstep play, demos and saves need the same bits

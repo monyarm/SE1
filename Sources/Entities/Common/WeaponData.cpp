@@ -287,7 +287,7 @@ static void Eject(CPlayerWeapons *pw, const sol::table &step)
   if (jitter) {
     const FLOAT3D vJitter = Vec3(step, "jitter");
     // one expression, so the three random numbers come in the order the stock code took them
-    vSpeedRelative = FLOAT3D(pw->FRnd()*vJitter(1)+vSpeed(1), pw->FRnd()*vJitter(2)+vSpeed(2), pw->FRnd()*vJitter(3)+vSpeed(3));
+    vSpeedRelative = FLOAT3D{pw->FRnd()*vJitter(1)+vSpeed(1), pw->FRnd()*vJitter(2)+vSpeed(2), pw->FRnd()*vJitter(3)+vSpeed(3)};
   }
   sld.sld_vSpeed = vSpeedRelative*m;
   const std::string strUp = step["up"].get_or(std::string("weapon"));
@@ -347,7 +347,7 @@ static void Smoke(CPlayerWeapons *pw, const sol::table &step)
     sld.sld_fSize = fSize + ctFired/fGrow;
     // jitter: times a random 0..1 added per axis (the minigun's puffs drift up)
     FLOAT3D vSpeedRelative = vSpeed;
-    if (bJitter) vSpeedRelative = FLOAT3D(vSpeed(1) + (vJitter(1) != 0 ? pw->FRnd()*vJitter(1) : 0), vSpeed(2) + (vJitter(2) != 0 ? pw->FRnd()*vJitter(2) : 0), vSpeed(3) + (vJitter(3) != 0 ? pw->FRnd()*vJitter(3) : 0));
+    if (bJitter) vSpeedRelative = FLOAT3D{vSpeed(1) + (vJitter(1) != 0 ? pw->FRnd()*vJitter(1) : 0), vSpeed(2) + (vJitter(2) != 0 ? pw->FRnd()*vJitter(2) : 0), vSpeed(3) + (vJitter(3) != 0 ? pw->FRnd()*vJitter(3) : 0)};
     sld.sld_vSpeed = vSpeedRelative*m + pl.en_vCurrentTranslationAbsolute;
     pl.m_iFirstEmptySLD = (pl.m_iFirstEmptySLD+1) % MAX_FLYING_SHELLS;
   }

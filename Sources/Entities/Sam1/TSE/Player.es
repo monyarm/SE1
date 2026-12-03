@@ -3251,8 +3251,10 @@ functions:
         default: { ulFleshModel = MODEL_FLESH_ORANGE;  ulFleshTexture = TEXTURE_FLESH_ORANGE;  break; }
         }
       }
-      Debris_Spawn( this, this, ulFleshModel, ulFleshTexture, 0, 0, 0, IRnd()%4, 0.5f,
-                    FLOAT3D(FRnd()*0.6f+0.2f, FRnd()*0.6f+0.2f, FRnd()*0.6f+0.2f));
+      // (drawn before the vector: a call's arguments have no order)
+      const INDEX iDebrisAnim = IRnd()%4;
+      Debris_Spawn( this, this, ulFleshModel, ulFleshTexture, 0, 0, 0, iDebrisAnim, 0.5f,
+                    FLOAT3D{FRnd()*0.6f+0.2f, FRnd()*0.6f+0.2f, FRnd()*0.6f+0.2f});
     }
 
     // leave a stain beneath
@@ -3985,13 +3987,13 @@ functions:
   {
     for( INDEX iBouble=0; iBouble<ctBubbles; iBouble++)
     {
-      FLOAT3D vRndRel = FLOAT3D( (FRnd()-0.5f)*0.25f, -0.25f, -0.5f+FRnd()/10.0f);
+      FLOAT3D vRndRel = FLOAT3D{ (FRnd()-0.5f)*0.25f, -0.25f, -0.5f+FRnd()/10.0f};
       ANGLE3D aDummy = ANGLE3D(0,0,0);
       CPlacement3D plMouth = CPlacement3D( vRndRel, aDummy);
 
       plMouth.RelativeToAbsolute( en_plViewpoint);
       plMouth.RelativeToAbsolute( GetPlacement());
-      FLOAT3D vRndSpd = FLOAT3D( (FRnd()-0.5f)*0.25f, (FRnd()-0.5f)*0.25f, (FRnd()-0.5f)*0.25f);
+      FLOAT3D vRndSpd = FLOAT3D{ (FRnd()-0.5f)*0.25f, (FRnd()-0.5f)*0.25f, (FRnd()-0.5f)*0.25f};
       AddBouble( plMouth.pl_PositionVector, vRndSpd);
     }
   }

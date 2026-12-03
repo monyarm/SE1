@@ -76,7 +76,7 @@ procedures:
     ModelChangeNotify();
     SetModelMainTexture(TEXTURE_SG_SHELL);
     // speed
-    LaunchAsFreeProjectile(FLOAT3D(FRnd()+2.0f, FRnd()+5.0f, -FRnd()-2.0f), (CMovableEntity*) m_penOwner.ep_pen);
+    LaunchAsFreeProjectile(FLOAT3D{FRnd()+2.0f, FRnd()+5.0f, -FRnd()-2.0f}, (CMovableEntity*) m_penOwner.ep_pen);
     // wait a while
     autowait(1.5f);
     return EEnd();
@@ -92,7 +92,7 @@ procedures:
     ModelChangeNotify();
     SetModelMainTexture(TEXTURE_MG_SHELL);
     // speed
-    LaunchAsFreeProjectile(FLOAT3D(FRnd()+2.0f, FRnd()+5.0f, -FRnd()-2.0f), (CMovableEntity*) m_penOwner.ep_pen);
+    LaunchAsFreeProjectile(FLOAT3D{FRnd()+2.0f, FRnd()+5.0f, -FRnd()-2.0f}, (CMovableEntity*) m_penOwner.ep_pen);
     // wait a while
     autowait(0.5f);
     return EEnd();

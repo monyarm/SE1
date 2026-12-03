@@ -46,6 +46,7 @@ in
       "ui-data.sh"
       "no-game-names.sh"
       "include-case.sh"
+      "rnd-order.sh"
     ];
     inputs = [
       stylua

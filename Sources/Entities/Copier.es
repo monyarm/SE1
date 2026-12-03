@@ -61,7 +61,7 @@ functions:
     }
 
     CEntity *pen = GetWorld()->CopyEntityInWorld( *m_penTarget,
-      CPlacement3D(FLOAT3D(-32000.0f+FRnd()*200.0f, -32000.0f+FRnd()*200.0f, 0), ANGLE3D(0, 0, 0)) );
+      CPlacement3D(FLOAT3D{-32000.0f+FRnd()*200.0f, -32000.0f+FRnd()*200.0f, 0}, ANGLE3D(0, 0, 0)) );
 
     // teleport back
     CPlacement3D pl = GetPlacement();

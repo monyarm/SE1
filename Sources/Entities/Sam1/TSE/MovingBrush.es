@@ -994,8 +994,10 @@ procedures:
           Debris_Begin(EIBT_ROCK, DPT_NONE, BET_NONE, fEntitySize, FLOAT3D(1.0f,2.0f,3.0f),
             FLOAT3D(0,0,0), 1.0f+m_fCandyEffect/2.0f, m_fCandyEffect, m_colDebrises);
           for(INDEX iDebris = 0; iDebris<m_ctDebrises; iDebris++) {
-            Debris_Spawn(this, this, MODEL_STONE, TEXTURE_STONE, 0, 0, 0, IRnd()%4, 1.0f,
-              FLOAT3D(FRnd()*0.8f+0.1f, FRnd()*0.8f+0.1f, FRnd()*0.8f+0.1f));
+            // (drawn before the vector: a call's arguments have no order)
+            const INDEX iDebrisAnim = IRnd()%4;
+            Debris_Spawn(this, this, MODEL_STONE, TEXTURE_STONE, 0, 0, 0, iDebrisAnim, 1.0f,
+              FLOAT3D{FRnd()*0.8f+0.1f, FRnd()*0.8f+0.1f, FRnd()*0.8f+0.1f});
           }
         }
 

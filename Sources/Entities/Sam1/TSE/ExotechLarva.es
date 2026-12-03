@@ -361,7 +361,7 @@ functions:
     Debris_Begin(EIBT_FLESH, DPT_BLOODTRAIL, BET_BLOODSTAIN, 1.0f, m_vExpDamage, en_vCurrentTranslationAbsolute, 5.0f, 2.0f);
     Debris_Spawn_Independent(this, this, MODEL_WING, TEXTURE_WING, 0, 0, 0, 0, m_fStretch,
                   m_plExpArmPos, vTranslation , m_aExpArmRot);
-    vTranslation += FLOAT3D(FRnd()*4.0f-2.0f, FRnd()*4.0f-2.0f, FRnd()*4.0f-2.0f);
+    vTranslation += FLOAT3D{FRnd()*4.0f-2.0f, FRnd()*4.0f-2.0f, FRnd()*4.0f-2.0f};
     Debris_Spawn_Independent(this, this, MODEL_PLASMAGUN, TEXTURE_PLASMAGUN, 0, 0, 0, 0, m_fStretch,
                   m_plExpGunPos, vTranslation , m_aExpGunRot);
   }
@@ -985,8 +985,8 @@ procedures:
         SendToTarget(m_penRightArmDestroyTarget, EET_TRIGGER, FixupCausedToPlayer(this, m_penEnemy));
       }
     }
-    m_aExpArmRot = ANGLE3D(FRnd()*360.0f-180.0f, FRnd()*360.0f-180.0f, FRnd()*360.0f-180.0f);
-    m_aExpGunRot = ANGLE3D(FRnd()*360.0f-180.0f, FRnd()*360.0f-180.0f, FRnd()*360.0f-180.0f);
+    m_aExpArmRot = ANGLE3D{FRnd()*360.0f-180.0f, FRnd()*360.0f-180.0f, FRnd()*360.0f-180.0f};
+    m_aExpGunRot = ANGLE3D{FRnd()*360.0f-180.0f, FRnd()*360.0f-180.0f, FRnd()*360.0f-180.0f};
     m_vExpDamage = m_vExpDamage*GetRotationMatrix();
     
     if (m_iExplodingArm==ARM_RIGHT) { m_bRightArmActive = FALSE; }
@@ -1063,7 +1063,7 @@ procedures:
       // randomize explosion position and size
       CPlacement3D plExplosion;
       plExplosion.pl_OrientationAngle = ANGLE3D(0.0f, 0.0f, 0.0f);
-      plExplosion.pl_PositionVector   = FLOAT3D(FRnd()*2.0f-1.0f, FRnd()*3.0f-1.5f+LARVA_HANDLE_TRANSLATE, FRnd()*2.0f-1.0f)*m_fStretch + GetPlacement().pl_PositionVector;
+      plExplosion.pl_PositionVector   = FLOAT3D{FRnd()*2.0f-1.0f, FRnd()*3.0f-1.5f+LARVA_HANDLE_TRANSLATE, FRnd()*2.0f-1.0f}*m_fStretch + GetPlacement().pl_PositionVector;
       FLOAT vExpSize = (FRnd()*0.7f+0.7f)*m_fStretch;
 
       ESpawnEffect eSpawnEffect;
@@ -1105,15 +1105,15 @@ procedures:
     Debris_Begin(EIBT_FLESH, DPT_BLOODTRAIL, BET_BLOODSTAIN, 1.0f, m_vExpDamage, en_vCurrentTranslationAbsolute, 5.0f, 2.0f);
     Debris_Spawn_Independent(this, this, MODEL_DEBRIS_BODY, TEXTURE_BODY, 0, 0, 0, 0, m_fStretch,
       plDebris, vTranslation, ANGLE3D(45.0f, 230.0f, 0.0f));
-    vTranslation += FLOAT3D(FRnd()*4.0f-2.0f, FRnd()*4.0f-2.0f, FRnd()*4.0f-2.0f);
+    vTranslation += FLOAT3D{FRnd()*4.0f-2.0f, FRnd()*4.0f-2.0f, FRnd()*4.0f-2.0f};
     Debris_Spawn_Independent(this, this, MODEL_DEBRIS_TAIL01, TEXTURE_BODY, 0, 0, 0, 0, m_fStretch,
       plDebris, vTranslation, ANGLE3D(15.0f, 130.0f, 0.0f));
-    vTranslation += FLOAT3D(FRnd()*4.0f-2.0f, FRnd()*4.0f-2.0f, FRnd()*4.0f-2.0f);
+    vTranslation += FLOAT3D{FRnd()*4.0f-2.0f, FRnd()*4.0f-2.0f, FRnd()*4.0f-2.0f};
     Debris_Spawn_Independent(this, this, MODEL_DEBRIS_TAIL02, TEXTURE_BODY, 0, 0, 0, 0, m_fStretch,
       plDebris, vTranslation, ANGLE3D(145.0f, 30.0f, 0.0f));
     for (INDEX i=0; i<8; i++) {
       Debris_Spawn(this, this, MODEL_DEBRIS_FLESH, TEXTURE_DEBRIS_FLESH , 0, 0, 0, 0, m_fStretch, 
-        FLOAT3D(FRnd()*0.6f+0.2f, FRnd()*0.6f+0.2f+LARVA_HANDLE_TRANSLATE, FRnd()*0.6f+0.2f));        
+        FLOAT3D{FRnd()*0.6f+0.2f, FRnd()*0.6f+0.2f+LARVA_HANDLE_TRANSLATE, FRnd()*0.6f+0.2f});        
     }
     
     // explosion

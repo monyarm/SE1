@@ -193,8 +193,10 @@ functions:
     case DDT_STONE: {
       Debris_Begin(EIBT_ROCK, DPT_NONE, BET_NONE, fEntitySize, FLOAT3D(0,0,0), FLOAT3D(0,0,0), 1.0f, 0.0f);
       for(INDEX iDebris = 0; iDebris<m_ctDebris; iDebris++) {
-        Debris_Spawn(penmhDestroyed, this, MODEL_STONE, TEXTURE_STONE, 0, 0, 0, IRnd()%4, m_fDebrisSize,
-          FLOAT3D(FRnd()*0.8f+0.1f, FRnd()*0.8f+0.1f, FRnd()*0.8f+0.1f));
+        // (drawn before the vector: a call's arguments have no order)
+        const INDEX iDebrisAnim = IRnd()%4;
+        Debris_Spawn(penmhDestroyed, this, MODEL_STONE, TEXTURE_STONE, 0, 0, 0, iDebrisAnim, m_fDebrisSize,
+          FLOAT3D{FRnd()*0.8f+0.1f, FRnd()*0.8f+0.1f, FRnd()*0.8f+0.1f});
       }
                     } break;
     case DDT_WOOD:
@@ -230,7 +232,7 @@ functions:
           plLaunch.pl_PositionVector(2)=plLaunch.pl_PositionVector(2)*vStretch(2);
           plLaunch.pl_PositionVector(3)=plLaunch.pl_PositionVector(3)*vStretch(3);
           plLaunch.RelativeToAbsolute(penmhDestroyed->GetPlacement());
-          ANGLE3D angLaunch=ANGLE3D(FRnd()*360.0f,90.0f+m_fLaunchCone*(FRnd()-0.5f),0);
+          ANGLE3D angLaunch=ANGLE3D{FRnd()*360.0f,90.0f+m_fLaunchCone*(FRnd()-0.5f),0};
           FLOAT3D vLaunchDir;
           FLOAT3D vStretchTemplate=FLOAT3D(
             moOld.mo_Stretch(1)*moNew.mo_Stretch(1),
@@ -239,7 +241,7 @@ functions:
           AnglesToDirectionVector(angLaunch, vLaunchDir);
           vLaunchDir.Normalize();
           vLaunchDir=vLaunchDir*m_fDebrisLaunchPower;
-          ANGLE3D angRotSpeed=ANGLE3D(m_fRndRotH*2.0f*(FRnd()-0.5f),m_fRndRotP*(FRnd()-0.5f),m_fRndRotB*(FRnd()-0.5f));
+          ANGLE3D angRotSpeed=ANGLE3D{m_fRndRotH*2.0f*(FRnd()-0.5f),m_fRndRotP*(FRnd()-0.5f),m_fRndRotB*(FRnd()-0.5f)};
           
           FLOAT fDustSize=0.0f;
           if( FRnd()<m_fDebrisDustRandom)
