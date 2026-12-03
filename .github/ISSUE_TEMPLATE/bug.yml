@@ -1,0 +1,56 @@
+name: Bug report
+description: Report a reproducible problem in SE1
+title: ""
+labels:
+  - bug
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What went wrong?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Provide the smallest set of steps that reproduces the problem.
+      placeholder: |
+        1. Run ...
+        2. Open ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: What happened instead? Include exact error messages.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include the SE1 build id (shown in the menu and the console), how you got it (release, nightly, Nix, built yourself), the operating system and CPU, and the game and its store (Steam, GOG, ...).
+      placeholder: |
+        - SE1 build id:
+        - Got it from:
+        - OS:
+        - Platform:
+        - Game (and store):
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs and screenshots
+      description: Add the log (SeriousSam.log), crash output, screenshots, or save files. Remove sensitive data first. No game files from your install, please.

@@ -1,0 +1,110 @@
+# Weekly nixpkgs update: `nix flake update` on a bot branch, a pull request with the
+# inputs that changed, and auto-merge, so it lands once CI's `Results` (every build
+# and test) passes and stays open for a look when something fails. The pull request
+# is opened with the sync bot app's token: one opened with GITHUB_TOKEN wouldn't run
+# CI. (As monyarm/NovelVM's weekly-upstream-sync.yml does.)
+name: Weekly flake update
+
+on:
+  schedule:
+    # Mondays at 06:00 UTC.
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: flake-update
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    name: Update flake.lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Validate the app id
+        id: app-id
+        env:
+          RAW_APP_ID: ${{ secrets.SYNC_BOT_APP_ID }}
+        run: |
+          app_id="$(printf '%s' "$RAW_APP_ID" | tr -d '[:space:]')"
+          case "$app_id" in
+            ''|*[!0-9]*)
+              echo "SYNC_BOT_APP_ID must be the numeric GitHub App ID, not the Client ID" >&2
+              exit 1
+              ;;
+          esac
+          echo "value=$app_id" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ steps.app-id.outputs.value }}
+          private-key: ${{ secrets.SYNC_BOT_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ steps.app-token.outputs.token }}
+
+      - uses: cachix/install-nix-action@v31
+
+      - name: Configure git
+        run: |
+          git config user.name 'SE1 Update Bot'
+          git config user.email 'sync-bot@users.noreply.github.com'
+          git config commit.gpgsign false
+
+      - name: Update the inputs
+        id: update
+        run: |
+          set -euo pipefail
+          git switch -c automation/flake-update
+          old="$(jq -r '.nodes | to_entries[] | select(.value.locked.rev) | "\(.key) \(.value.locked.rev)"' flake.lock)"
+          nix flake update
+          if git diff --quiet flake.lock; then
+            echo "no input changed"
+            exit 0
+          fi
+          new="$(jq -r '.nodes | to_entries[] | select(.value.locked.rev) | "\(.key) \(.value.locked.rev)"' flake.lock)"
+          # shellcheck disable=SC2016 # the backticks are Markdown
+          {
+            echo 'Automated weekly `nix flake update`. **This branch is force-pushed weekly; any human edits will be replaced.**'
+            echo
+            echo 'It merges by itself once `Results` passes (every build and test).'
+            echo
+            echo '### Inputs'
+            echo '```'
+            diff <(echo "$old") <(echo "$new") | grep '^[<>]' || true
+            echo '```'
+            echo
+            echo "- Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } > /tmp/pr-body.md
+          git commit -am "flake: update the inputs" \
+            -m "Automated weekly update (.github/workflows/weekly-flake-update.yml)."
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Push the update branch
+        if: steps.update.outputs.changed == 'true'
+        run: git push --force origin automation/flake-update
+
+      - name: Open or update the pull request, and let it merge itself
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          pr=$(gh pr list --head automation/flake-update --state open --json number --jq '.[0].number // empty')
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --body-file /tmp/pr-body.md
+          else
+            pr=$(gh pr create --base main --head automation/flake-update \
+              --title "flake: update the inputs" --body-file /tmp/pr-body.md | grep -o '[0-9]*$')
+          fi
+          gh pr merge "$pr" --auto --rebase

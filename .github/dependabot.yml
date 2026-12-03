@@ -1,0 +1,8 @@
+# Keeps the GitHub Actions the workflows use up to date (flake inputs are updated by
+# weekly-flake-update.yml).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
