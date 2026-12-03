@@ -37,7 +37,8 @@ merged into one `Sources/` and deleted — do not reintroduce them.
 - **Tests are CTest** (`Sources/CMakeLists.txt`, scripts in `tools/tests/`), by label:
   `lint` (Lua format/lint/no-goto, UI data, no game-name checks), `source` (golden IDs),
   `binary` (SE1's self-check flags), `unit` (the test programs in `Sources/Tests`,
-  such as `se1-mathcheck`: the gameplay math's hashes against the ones in its code;
+  `se1-tests`: doctest `TEST_CASE`s, each its own CTest test; the gameplay math's
+  hashes against the ones in `MathTest.cpp`;
   the Nix engine part runs them for its target, under qemu-user when only the CPU
   differs), `editors` (each editor's `--version` and
   `--self-test` on a private Xvfb) and `data` (smoke, demo and save runs; they skip
@@ -145,7 +146,7 @@ merged into one `Sources/` and deleted — do not reintroduce them.
 - **Platform assembly in gameplay removed** — the Pandora port's ARM NEON hacks (BSP
   sphere test, ray casting) and the x87 `fistp`/`fyl2x` paths: they made 32-bit ARM
   and x86 compute gameplay differently. Gameplay code is portable C, the same on
-  every build (`se1-mathcheck` checks it); don't add CPU-specific paths to it.
+  every build (`MathTest.cpp` checks it); don't add CPU-specific paths to it.
 
 ## Editors (wxWidgets port)
 - `Sources/Tools/EditorKit/` is the base every editor builds on: `CEdApp` (the startup
@@ -204,7 +205,8 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   the build): ECC output (`Sources/Entities*/*.h|cpp`), Bison/Flex (`**/Parser.*`,
   `**/Scanner.cpp`, `Sources/Engine/Ska/smcPars*`).
 - C++17 is required; `Sources/External/toml++/toml.hpp`, `Sources/External/sol2/`,
-  `Sources/External/lua51/` and `Sources/External/musl-math/` are vendored (don't
+  `Sources/External/lua51/`, `Sources/External/musl-math/` and
+  `Sources/External/doctest/` are vendored (don't
   replace them; see their READMEs).
 - **Gameplay math is `se1m_sin`, `se1m_pow`, ...** (`musl-math/se1m.h`), not the C
   library's `sin`/`pow`, in `Sources/Entities` and the engine's gameplay math

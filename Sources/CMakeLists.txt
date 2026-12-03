@@ -1434,16 +1434,17 @@ if(SE1_PART_TOOLS)
     set_target_properties(Depend PROPERTIES ENABLE_EXPORTS ON)
 endif()
 
-# The unit tests (CTest label `unit`), e.g. the gameplay math check: every build has
-# to get the hashes in Sources/Tests/MathCheck.cpp. The Nix engine part runs them for
-# its target (natively, or under qemu-user when only the CPU differs).
+# The unit tests (CTest label `unit`): se1-tests, doctest's test cases from every
+# file in Sources/Tests. The Nix engine part runs them for its target (natively, or
+# under qemu-user when only the CPU differs).
 if(SE1_PART_TESTS)
-    add_executable(se1-mathcheck Tests/MathCheck.cpp)
+    file(GLOB _se1_test_srcs ${CMAKE_CURRENT_SOURCE_DIR}/Tests/*.cpp)
+    add_executable(se1-tests ${_se1_test_srcs})
     # (what the engine leaves to the executable, as SE1 links it)
-    target_link_libraries(se1-mathcheck ${ENGINELIB} ${SDL2_LIBRARY} ${ZLIB_LIBRARIES})
+    target_link_libraries(se1-tests ${ENGINELIB} ${SDL2_LIBRARY} ${ZLIB_LIBRARIES})
     if(UNIX AND NOT APPLE AND NOT MINGW)
-        target_link_libraries(se1-mathcheck m pthread ${CMAKE_DL_LIBS})
-        set_target_properties(se1-mathcheck PROPERTIES LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
+        target_link_libraries(se1-tests m pthread ${CMAKE_DL_LIBS})
+        set_target_properties(se1-tests PROPERTIES LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
     endif()
 endif()
 
@@ -1853,10 +1854,20 @@ se1_test(include-case lint ${_se1_tests}/include-case.sh)
 if(SE1_PART_GAME)
   se1_test(golden-ids source ${_se1_tests}/golden-ids.sh)
 endif()
-if(TARGET se1-mathcheck)
-  add_test(NAME math COMMAND se1-mathcheck)
-  set_tests_properties(math PROPERTIES LABELS unit
-    ENVIRONMENT "LD_LIBRARY_PATH=$<TARGET_FILE_DIR:${ENGINELIB}>")
+# each TEST_CASE("...") in Sources/Tests is its own CTest test, read from the
+# sources (nothing runs at build time, so cross builds register them too)
+if(TARGET se1-tests)
+  foreach(_src IN LISTS _se1_test_srcs)
+    file(STRINGS ${_src} _cases REGEX "^TEST_CASE\\(\"[^\"]+\"")
+    foreach(_case IN LISTS _cases)
+      string(REGEX REPLACE "^TEST_CASE\\(\"([^\"]+)\".*" "\\1" _name "${_case}")
+      # (a CTest name of plain characters; doctest gets the exact case name)
+      string(REGEX REPLACE "[^A-Za-z0-9_]+" "-" _slug "${_name}")
+      add_test(NAME "unit-${_slug}" COMMAND se1-tests "--test-case=${_name}" --no-intro)
+      set_tests_properties("unit-${_slug}" PROPERTIES LABELS unit
+        ENVIRONMENT "LD_LIBRARY_PATH=$<TARGET_FILE_DIR:${ENGINELIB}>")
+    endforeach()
+  endforeach()
 endif()
 if(TARGET SeriousSam AND TARGET ${ENGINELIB})
   foreach(_g tfe tse)

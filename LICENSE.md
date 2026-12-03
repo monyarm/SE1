@@ -19,6 +19,7 @@ Each is compatible with GPLv2, and keeps its own copyright notice in its files.
 | `Sources/External/sol2/` (sol2, Rapptz, ThePhD and contributors) | MIT | [`licenses/MIT.txt`](licenses/MIT.txt), notice in `Sources/External/sol2/LICENSE.txt` |
 | `Sources/External/toml++/` (toml++, Mark Gillard) | MIT | [`licenses/MIT.txt`](licenses/MIT.txt), notice in `toml.hpp` |
 | `Sources/External/lua51/` (PUC Lua 5.1.5, Lua.org, PUC-Rio) | MIT | [`licenses/MIT.txt`](licenses/MIT.txt), notice in `Sources/External/lua51/COPYRIGHT` |
+| `Sources/External/doctest/` (doctest, Viktor Kirilov) | MIT | [`licenses/MIT.txt`](licenses/MIT.txt), notice in `Sources/External/doctest/LICENSE.txt` |
 | `Sources/External/musl-math/` (musl libm subset: Rich Felker et al., Arm Limited, and Sun Microsystems' fdlibm) | MIT; the fdlibm files under Sun's permissive notice | [`licenses/MIT.txt`](licenses/MIT.txt), notice in `Sources/External/musl-math/COPYRIGHT`, Sun's in each file |
 | `Sources/cmake/FindSDL2.cmake` (Kitware, Inc.) | BSD-3-Clause | [`licenses/BSD-3-Clause.txt`](licenses/BSD-3-Clause.txt) |
 
