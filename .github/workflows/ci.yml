@@ -167,9 +167,38 @@ jobs:
             gzip -dc bundle/closure.tar.gz | sudo tar -C / -xf -
             "$(cat bundle/test-program)"
 
+  # the generic Linux tarball: plain CMake on the oldest supported Debian/Ubuntu LTS
+  # release that packages our dependencies (packaging/linux/). On every change, as
+  # it is also what checks the editors still build on that release's wxWidgets
+  tarball:
+    name: Linux tarball ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    container: debian:12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-latest }
+          - { arch: aarch64, runner: ubuntu-24.04-arm }
+    steps:
+      # git first, so the checkout is a repository (the build id needs its hash)
+      - name: Install git
+        run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates
+      - uses: actions/checkout@v4
+      - name: Install the build dependencies
+        run: packaging/linux/debian-deps.sh
+      - name: Build the tarball
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          packaging/linux/tarball.sh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-linux-tarball-${{ matrix.arch }}
+          path: dist/*.tar.gz
+
   results:
     name: Results
-    needs: [eval, build, test-windows, test-bsd]
+    needs: [eval, build, test-windows, test-bsd, tarball]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -179,16 +208,16 @@ jobs:
           [ "${{ needs.build.result }}" = success ] || { echo "a build failed: see the failed jobs above, named by output"; exit 1; }
           [ "${{ needs.test-windows.result }}" = success ] || { echo "the Windows unit tests failed"; exit 1; }
           [ "${{ needs.test-bsd.result }}" = success ] || { echo "the BSD unit tests failed"; exit 1; }
+          [ "${{ needs.tarball.result }}" = success ] || { echo "the Linux tarball build failed"; exit 1; }
 
-  # every package, from the cache (all built by now), as a zip per target; a tag
-  # publishes them as a release
+  # the Windows packages, from the cache (built by now): Bin/ with every DLL, as a zip.
+  # (The other Nix packages point into /nix/store; Linux ships as the tarball and the
+  # AppImages, macOS as the .dmg.)
   package:
     name: Package
     needs: results
     if: github.event_name != 'pull_request' && github.event_name != 'merge_group'
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
@@ -196,27 +225,61 @@ jobs:
         with:
           name: ${{ env.CACHIX_CACHE }}
           skipPush: true
-      - name: Fetch and zip the packages
+      - name: Zip the Windows packages
         run: |
+          set -euo pipefail
+          id="$(packaging/build-id.sh)"
           mkdir -p dist
-          # shellcheck disable=SC2016 # the ${...} below is Nix, inside a Nix expression
-          targets=$(nix eval --json .#ciJobs --apply 'j: builtins.concatLists (map (s:
-            [ "${s}.se1" ] ++ map (t: "${s}.cross.${t}.se1") (builtins.attrNames (j.${s}.cross or {})))
-            (builtins.attrNames j))' | jq -r '.[]')
-          for t in $targets; do
-            name=$(echo "$t" | sed 's/\.se1$//; s/^[^.]*\.cross\.//')
+          for t in windows:windows-x86_64 windows-xp:windows-xp-i686; do
+            target="${t%%:*}"; name="SE1-$id-${t#*:}"
             # --max-jobs 0: substitute only, never build here
-            nix build --max-jobs 0 -o "res-$name" ".#ciJobs.$t"
-            cp -rL "res-$name" "dist/se1-$name" && chmod -R u+w "dist/se1-$name"
-            (cd dist && zip -qr "se1-$name.zip" "se1-$name" && rm -rf "se1-$name")
+            nix build --max-jobs 0 -o "res-$target" ".#ciJobs.x86_64-linux.cross.$target.se1"
+            cp -rL "res-$target" "dist/$name" && chmod -R u+w "dist/$name"
+            packaging/stage.sh "dist/$name"
+            (cd dist && zip -qr "$name.zip" "$name" && rm -rf "$name")
           done
           ls dist >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: se1-packages
+          name: release-nix-packages
           path: dist/*.zip
-      - uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/v')
+
+  # a v* tag: a release (a -rc/-beta... tag a pre-release); a push to main: the
+  # rolling `nightly` pre-release, replaced by every push
+  release:
+    name: Release
+    needs: [results, package]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
         with:
-          files: dist/*.zip
-          generate_release_notes: true
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        run: cd dist && sha256sum -- * > SHA256SUMS && cat SHA256SUMS
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/*
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_TYPE}" = tag ]; then
+            pre=""
+            case "$GITHUB_REF_NAME" in *-*) pre="--prerelease" ;; esac
+            gh release create "$GITHUB_REF_NAME" $pre --verify-tag --generate-notes \
+              --notes-file packaging/release-notes.md dist/*
+          else
+            id="$(packaging/build-id.sh)"
+            gh release delete nightly --yes --cleanup-tag 2>/dev/null || true
+            gh release create nightly --prerelease --target "$GITHUB_SHA" \
+              --title "Nightly $id" --notes-file packaging/release-notes.md dist/*
+          fi

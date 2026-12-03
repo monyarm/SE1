@@ -49,11 +49,17 @@ merged into one `Sources/` and deleted — do not reintroduce them.
 - **CI** (`.github/workflows/ci.yml`): `nix-eval-jobs` over `ciJobs` in `flake.nix`, one
   build job per output the `se1` Cachix cache lacks (the engine builds run the unit
   tests, natively or under qemu-user), the unit tests of Windows/XP on a Windows
-  runner and of FreeBSD/NetBSD/OpenBSD in VMs (`testBundle`s, from the cache), a
-  results job, and a zip per target (a `v*` tag makes a release). The `data` tests
+  runner and of FreeBSD/NetBSD/OpenBSD in VMs (`testBundle`s, from the cache), the
+  Linux tarball (`packaging/linux/tarball.sh`, plain CMake in a Debian 12 container:
+  the oldest supported Debian/Ubuntu LTS release that packages our dependencies, so
+  it also checks the editors on that release's wx), a results job, the Windows zips,
+  and the release job: a `v*` tag publishes a release, a push to `main` replaces the
+  `nightly` pre-release (assets named by build id, `SHA256SUMS`, provenance
+  attestations). Every package carries `packaging/stage.sh`'s files (`games/`,
+  licences, `packaging/README.package.md` as its README). The `data` tests
   don't run in CI. `tools/ci-local.sh [prefix]` builds this machine's CI jobs the
   same way and lists what failed.
-- **Version:** `VERSION` holds the version being worked on (`0.2.0-dev`); the build id
+- **Version:** `VERSION` holds the version being worked on (e.g. `0.2.0-dev`); the build id
   (shown in game, compared by the network join check) is that plus the commit hash
   (`0.2.0-dev-abc1234`), or just the version when it has no `-dev`. A release commits
   `VERSION` without `-dev`, is tagged `v<version>`, and the next commit bumps it to the
