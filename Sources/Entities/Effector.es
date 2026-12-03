@@ -332,7 +332,7 @@ functions:
     { // set light animation if available
       try {
         m_aoLightAnimation.SetData_t(CTFILENAME("Animations\\Effector.ani"));
-      } catch (const char *strError) {
+      } catch ( const char *strError) {
         WarningMessage(TRANS("Cannot load Animations\\Effector.ani: %s"), strError);
       }
       // play light animation
@@ -449,7 +449,9 @@ procedures:
     // setup light source
     if (m_bLightSource) { SetupLightSource(); }
 
-    while((_pTimer->CurrentTick()<m_tmStarted+m_tmLifeTime && m_bAlive) || m_bWaitTrigger)
+    // FIXME: DG: I'm not 100% sure about the loop-condition, I added parenthesis that
+    //            reflect the orig behavior to shut compiler warnings up
+    while(((_pTimer->CurrentTick()<m_tmStarted+m_tmLifeTime) && m_bAlive) || m_bWaitTrigger)
     {
       wait( 0.25f)
       {

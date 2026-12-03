@@ -35,15 +35,21 @@ name      "Watcher";
 thumbnail "";
 features  "CanBePredictable";
 
+
 properties:
+
   1 CEntityPointer m_penOwner,  // entity which owns it
   2 FLOAT m_tmDelay = 5.0f,     // delay between checking moments - set depending on distance of closest player
 
  20 FLOAT m_fClosestPlayer = UpperLimit(0.0f),  // distance from closest player to owner of this watcher
  21 INDEX m_iPlayerToCheck = 0,   // sequence number for checking next player in each turn
 
+
 components:
+
+
 functions:
+
   class CEnemyBase *GetOwner(void)
   {
     ASSERT(m_penOwner!=NULL);
@@ -308,7 +314,18 @@ functions:
     return penCurrentTarget;
   }
 
+
+
+  // returns bytes of memory used by this object
+  SLONG GetUsedMemory(void)
+  {
+    return( sizeof(CWatcher) - sizeof(CRationalEntity) + CRationalEntity::GetUsedMemory());
+  }
+
+
 procedures:
+
+
   // watching
   Active() {
     // repeat

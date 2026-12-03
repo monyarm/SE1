@@ -25,6 +25,7 @@ thumbnail "Thumbnails\\Trigger.tbn";
 features  "HasName", "IsTargetable";
 
 properties:
+
   1 CTString m_strName              "Name" 'N' = "Trigger",         // class name
 
   3 CEntityPointer m_penTarget1     "Target 01" 'T' COLOR(C_RED|0xFF),                 // send event to entity
@@ -66,17 +67,38 @@ properties:
  41 CEntityPointer m_penCaused,     // who touched it last time
  42 INDEX m_ctMaxTrigs            "Max trigs" 'X' = -1, // how many times could trig
 
+
 components:
+
   1 model   MODEL_MARKER     "Models\\Editor\\Trigger.mdl",
   2 texture TEXTURE_MARKER   "Models\\Editor\\Camera.tex"
 
+
 functions:                                        
+
   // get target 1 (there is no property 'm_penTarget')
-  CEntity *GetTarget(void) const { 
+  CEntity *GetTarget(void) const
+  { 
     return m_penTarget1;
-  };
+  }
+
+
+  // returns bytes of memory used by this object
+  SLONG GetUsedMemory(void)
+  {
+    // initial
+    SLONG slUsedMemory = sizeof(CTrigger) - sizeof(CRationalEntity) + CRationalEntity::GetUsedMemory();
+    // add some more
+    slUsedMemory += m_strMessage.Length();
+    slUsedMemory += m_strName.Length();
+    slUsedMemory += 1* sizeof(CSoundObject);
+    return slUsedMemory;
+  }
+
+
 
 procedures:
+
   SendEventToTargets() {
     // if needed wait some time before event is send
     if (m_fWaitTime > 0.0f) {
@@ -114,7 +136,7 @@ procedures:
       if (penCaused!=NULL) {
         // send the score
         EReceiveScore eScore;
-        eScore.iPoints = m_fScore;
+        eScore.iPoints = (INDEX) m_fScore;
         penCaused->SendEvent(eScore);
         penCaused->SendEvent(ESecretFound());
       }
@@ -181,7 +203,7 @@ procedures:
               call SendEventToTargets();
             } else if (m_bTellCount) {
               CTString strRemaining;
-              strRemaining.PrintF(TRANS("%d more to go..."), m_iCountTmp);
+              strRemaining.PrintF(TRANSV("%d more to go..."), m_iCountTmp);
               PrintCenterMessage(this, m_penCaused, strRemaining, 3.0f, MSS_INFO);
             }
           }

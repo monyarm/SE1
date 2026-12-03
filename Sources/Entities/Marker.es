@@ -24,19 +24,25 @@ thumbnail "Thumbnails\\Marker.tbn";
 features  "HasName", "HasTarget", "IsTargetable";
 
 properties:
+
   1 CTString m_strName          "Name" 'N' = "Marker",
   3 CTString m_strDescription = "",
   2 CEntityPointer m_penTarget  "Target" 'T' COLOR(C_dGREEN|0xFF),
 
+
 components:
+
   1 model   MODEL_MARKER     "Models\\Editor\\Axis.mdl",
   2 texture TEXTURE_MARKER   "Models\\Editor\\Vector.tex"
 
+
 functions:
-  const CTString &GetDescription(void) const {
+
+  const CTString &GetDescription(void) const
+  {
     ((CTString&)m_strDescription).PrintF("-><none>");
     if (m_penTarget!=NULL) {
-      ((CTString&)m_strDescription).PrintF("->%s", (const char*)m_penTarget->GetName());
+      ((CTString&)m_strDescription).PrintF("->%s", (const char *) m_penTarget->GetName());
     }
     return m_strDescription;
   }
@@ -52,12 +58,30 @@ functions:
     strTargetProperty = "Target";
     return TRUE;
   }
+
+
   // this is MARKER !!!!
-  virtual BOOL IsMarker(void) const {
+  virtual BOOL IsMarker(void) const
+  {
     return TRUE;
   }
 
+
+  // returns bytes of memory used by this object
+  SLONG GetUsedMemory(void)
+  {
+    // initial
+    SLONG slUsedMemory = sizeof(CMarker) - sizeof(CEntity) + CEntity::GetUsedMemory();
+    // add some more
+    slUsedMemory += m_strName.Length();
+    slUsedMemory += m_strDescription.Length();
+    return slUsedMemory;
+  }
+
+
 procedures:
+
+
   Main()
   {
     InitAsEditorModel();

@@ -17,11 +17,28 @@ de-hardcoding, new features, and last what is out of our hands.
 
 ## Entities superset merge
 
-- **Reconcile the divergent `.es` classes into the base.** The TSE overlay currently
-  duplicates the whole entity set. Work the ~89 classes that genuinely differ back into
-  the shared base (`Entities/` ← `Entities/Sam1/` ← `…/<GAME>`), leaving only true
-  per-game/version deltas in overlays. Frozen class IDs and property IDs must be
-  preserved (serialized into worlds/saves/network).
+- **Reconcile the divergent `.es` classes into the base.** 47 of the 88 classes both
+  games had are one copy in the base now (`tools/classify-entities.py` shows what is
+  left): the ones that differed only in formatting, and the ones where TSE only added
+  (properties whose defaults keep the old behaviour, editor helpers, new targets). A
+  property that changes the old behaviour at its default gets the old value when a level
+  doesn't have it (`CEntity::WasPropertyRead`, see `Teleport.es`). 41 shared classes
+  remain overlays, plus the 54 TSE-only ones:
+  - **Different IDs:** `EnemyRunInto` (property 10 is another property in each game),
+    `KeyItem` and `DoorController` (each game's own key enum). These stay overlays.
+  - **Different behaviour:** the items (`Item` and its pickups: TSE also counts
+    `m_bRespawn` as picked-once), `TouchField` (projectiles touch it), `Lightning`
+    (no wait when the thunder delay is 0), `PlayerView` (camera distances). Merging one
+    needs the old behaviour kept for the other game's levels: a saved legacy flag set
+    when a level lacks the new property, or a per-game toggle (Single game module +
+    feature toggles).
+  - **Coupled:** `Global` moves `BasicEffects`' and `BloodSpray`'s particle enums into
+    itself, so the three go together; `ParticlesHolder` needs TSE's particles,
+    `Switch` TSE's `ModelHolder2`, `BlendController` TSE's `GetWSC`.
+  - **Large:** `Player`, `PlayerWeapons`, `Projectile`, `EnemyBase`, `WorldBase`,
+    `BasicEffects`, `Twister`, `ModelHolder2`, `MovingBrush`, `Camera` and the rest.
+  - The TSE-only classes can join the base once what they derive from (`EnemyBase`,
+    `Projectile`, ...) is one class.
 - Shrinking overlays reduces both duplication and the per-game rebuild surface.
 
 ## Base test assets

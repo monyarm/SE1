@@ -33,6 +33,7 @@ properties:
   6 FLOAT m_fDeceleration "Deceleration" = 0.9f,
   7 FLOAT m_fStartSpeed "Start Speed" 'Z' = 50.0f,
   8 ANGLE3D m_vStartDir "Start Direction" 'A' = ANGLE3D(0,0,0),
+  9 CEntityPointer m_penDeathTarget "Death target" 'T',
 
  // sound channels for bouncing sound
  20 CSoundObject m_soBounce0,
@@ -332,7 +333,8 @@ procedures:
         }
         resume;
       }
-      on (EDeath) : {
+      on (EDeath eDeath) : {
+        SendToTarget(m_penDeathTarget, EET_TRIGGER, eDeath.eLastDamage.penInflictor);
         // get your size
         FLOATaabbox3D box;
         GetBoundingBox(box);

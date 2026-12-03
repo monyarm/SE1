@@ -25,6 +25,7 @@ class CCameraMarker: CMarker
 name      "Camera Marker";
 thumbnail "Thumbnails\\CameraMarker.tbn";
 
+
 properties:
 
   1 FLOAT m_fDeltaTime   "Delta time"  'D' = 5.0f,
@@ -36,6 +37,12 @@ properties:
   7 BOOL  m_bSkipToNext  "Skip to next" 'S' = FALSE,
   8 COLOR m_colFade      "Fade Color" 'C' = 0,     // camera fading color
   9 CEntityPointer m_penTrigger "Trigger" 'G', // camera triggers when at this marker
+ 10 CEntityPointer m_penViewTarget "View Target" 'V', // camera will targeting this entity
+ 11 FLOAT3D m_vPosRatio = FLOAT3D(0,0,0),
+ 12 FLOAT m_fRatioX "View pos ratio X" 'X' = 0.5f,
+ 13 FLOAT m_fRatioY "View pos ratio Y" 'Y' = 0.5f,
+ 14 FLOAT m_fRatioZ "View pos ratio Z" 'Z' = 0.5f,
+
 
 components:
 
@@ -53,6 +60,15 @@ functions:
     return TRUE;
   }
 
+
+  // returns bytes of memory used by this object
+  SLONG GetUsedMemory(void)
+  {
+    return( sizeof(CCameraMarker) - sizeof(CMarker) + CMarker::GetUsedMemory());
+  }
+
+
+
 procedures:
 
   Main()
@@ -62,6 +78,8 @@ procedures:
     m_fBias       = Clamp( m_fBias,       -1.0f, +1.0f);
     m_fTension    = Clamp( m_fTension,    -1.0f, +1.0f);
     m_fContinuity = Clamp( m_fContinuity, -1.0f, +1.0f);
+    
+    m_vPosRatio=FLOAT3D(m_fRatioX, m_fRatioY, m_fRatioZ);
 
     // init model
     InitAsEditorModel();
@@ -73,7 +91,7 @@ procedures:
     SetModelMainTexture(TEXTURE_MARKER);
 
     if( m_penTarget!=NULL && !IsOfClass( m_penTarget, "Camera Marker")) {
-      WarningMessage( "Entity '%s' is not of Camera Marker class!",(const char*) m_penTarget->GetName());
+      WarningMessage( "Entity '%s' is not of Camera Marker class!", (const char *) (m_penTarget->GetName()));
       m_penTarget = NULL;
     }
 

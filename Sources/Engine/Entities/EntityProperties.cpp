@@ -24,6 +24,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Base/ReplaceFile.h>
 #include <Engine/Sound/SoundObject.h>
 #include <Engine/Math/Quaternion.h>
+#include <algorithm>
 #include <string>
 
 #include <Engine/Templates/Stock_CAnimData.h>
@@ -97,6 +98,14 @@ void CEntity::WriteEntityPointer_t(CTStream *ostrm, CEntityPointer pen)
  */
 // The INDEX-like properties the last ReadProperties_t skipped (full ID, value).
 static std::vector<std::pair<ULONG, INDEX> > _aRetiredProperties;
+// The full IDs of the properties the last ReadProperties_t found in the stream.
+static std::vector<ULONG> _aulReadProperties;
+
+BOOL CEntity::WasPropertyRead(INDEX iPropertyNumber)
+{
+  const ULONG ulID = (ULONG(en_pecClass->ec_pdecDLLClass->dec_iID)<<8) + ULONG(iPropertyNumber);
+  return std::find(_aulReadProperties.begin(), _aulReadProperties.end(), ulID) != _aulReadProperties.end();
+}
 
 BOOL CEntity::GetRetiredProperty(INDEX iPropertyNumber, INDEX &iValue)
 {
@@ -132,6 +141,7 @@ void CEntity::ReadProperties_t(CTStream &istrm) // throw char *
   const BOOL bNamed = istrm.PeekID_t()==CChunkID("PRPN");
   istrm.ExpectID_t(bNamed ? "PRPN" : "PRPS");  // 'properties'
   _aRetiredProperties.clear();
+  _aulReadProperties.clear();
   CDLLEntityClass *pdecDLLClass = en_pecClass->ec_pdecDLLClass;
   INDEX ctProperties;
   // read number of properties (note that this doesn't have to be same as number
@@ -308,6 +318,7 @@ void CEntity::ReadProperties_t(CTStream &istrm) // throw char *
 
     // if it was found
     } else {
+      _aulReadProperties.push_back(pepProperty->ep_ulID);
 
       // fixup for loading old strings as translatable strings
       CEntityProperty::PropertyType eptLoad = pepProperty->ep_eptType;

@@ -112,7 +112,9 @@ merged into one `Sources/` and deleted — do not reintroduce them.
 - **Entity class IDs are frozen.** Every `.es` starts with a numeric class ID; property IDs
   are `(classID<<8)|propID` and are serialized into worlds/levels, savegames and network.
   Overlay `.es` files must stay byte-identical (never edit IDs); additive classes go in the
-  base, true variants shadow via the overlay. The one exception: a property whose data
+  base, true variants shadow via the overlay (a merged class whose new property would
+  change old levels at its default gives them the old value: `CEntity::WasPropertyRead`
+  in its `Read_t`, see `Teleport.es`). The one exception: a property whose data
   moved out of properties may be removed if the class's `Read_t` still loads it from old
   saves/levels via `CEntity::GetRetiredProperty`; its number goes on the `RETIRED` list in
   `tools/golden-ids.py` and is never declared again. Procedures are numbered in file

@@ -262,6 +262,11 @@ public:
      properties were read, so data moved out of properties can still be loaded from
      old saves and levels. iPropertyNumber is its number in the .es file. */
   BOOL GetRetiredProperty(INDEX iPropertyNumber, INDEX &iValue);
+  /* Whether the stream had this property of this entity's class, valid at the same
+     point: a level from before the property existed lacks it, and its entity can
+     then take the value that keeps the old behaviour (iPropertyNumber is the number
+     in the .es file of the class declaring it). */
+  BOOL WasPropertyRead(INDEX iPropertyNumber);
   /* Data fields: INDEX values an entity keeps outside its properties because data
      defines them (an ammo pack's amount of each ammo type), so the editor can list
      and edit them next to the properties. The entity saves them itself. */

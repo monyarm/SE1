@@ -26,21 +26,28 @@ thumbnail "Thumbnails\\Copier.tbn";
 features  "HasName", "HasTarget", "IsTargetable";
 
 properties:
+
   1 CTString m_strName          "Name" 'N' = "Copier",
   3 CTString m_strDescription = "",
   2 CEntityPointer m_penTarget  "Target" 'T' COLOR(C_BROWN|0xFF),
   4 BOOL m_bSpawnEffect "Spawn Effect" 'X' = TRUE,
+  5 BOOL m_bTelefrag "Telefrag" 'F' = TRUE,
+
 
 components:
+
   1 model   MODEL_TELEPORT     "Models\\Editor\\Copier.mdl",
   2 texture TEXTURE_TELEPORT   "Models\\Editor\\Copier.tex",
   3 class   CLASS_BASIC_EFFECT  "Classes\\BasicEffect.ecl",
 
+
 functions:
-  const CTString &GetDescription(void) const {
+
+  const CTString &GetDescription(void) const
+  {
     ((CTString&)m_strDescription).PrintF("-><none>");
     if (m_penTarget!=NULL) {
-      ((CTString&)m_strDescription).PrintF("->%s",(const char*) m_penTarget->GetName());
+      ((CTString&)m_strDescription).PrintF("->%s", (const char *) m_penTarget->GetName());
     }
     return m_strDescription;
   }
@@ -59,7 +66,7 @@ functions:
     // teleport back
     CPlacement3D pl = GetPlacement();
     pl.pl_PositionVector += GetRotationMatrix().GetColumn(2)*0.05f;
-    pen->Teleport(pl);
+    pen->Teleport(pl, m_bTelefrag);
 
     // spawn teleport effect
     if (m_bSpawnEffect) {
@@ -76,7 +83,23 @@ functions:
     }
   }
 
+
+  // returns bytes of memory used by this object
+  SLONG GetUsedMemory(void)
+  {
+    // initial
+    SLONG slUsedMemory = sizeof(CCopier) - sizeof(CRationalEntity) + CRationalEntity::GetUsedMemory();
+    // add some more
+    slUsedMemory += m_strDescription.Length();
+    slUsedMemory += m_strName.Length();
+    return slUsedMemory;
+  }
+
+
+
 procedures:
+
+
   Main()
   {
     InitAsEditorModel();

@@ -15,7 +15,7 @@ divergent file means two copies to maintain.
 
 | Area | Base | Overlay | Notes |
 | --- | --- | --- | --- |
-| Entities | `Sources/Entities/` | `Sources/Entities/Sam1/TSE/` | 143 `.es` classes in the overlay; `tools/classify-entities.py` buckets them as identical / additive / conflict. A superset merge is the remaining big job |
+| Entities | `Sources/Entities/` | `Sources/Entities/Sam1/TSE/` | 95 `.es` classes in the overlay (41 shared with the base, 54 TSE-only; 47 shared ones are merged already); `tools/classify-entities.py` buckets them as identical / additive / conflict, and `TODO.md` sorts what is left |
 | HUD state | `Entities/Common/HudGameData.h` | `Entities/Sam1/TSE/Common/HudGameData.h` | the one HUD renderer reads TSE-only player fields (sniper, serious bomb, powerups, match info) through this adapter; TFE's answers are inert |
 
 Merged already, previously listed here: the `Game/` overlay copies

@@ -47,6 +47,9 @@ enum PlayerAutoAction {
  23 PAA_STOPSCROLLER      "StopScroller",     // stop intro scroll, or end-of-game credits
  24 PAA_NOGRAVITY         "NoGravity",        // deactivate gravity influence for player
  25 PAA_TURNONGRAVITY     "TurnOnGravity",    // turn on gravity
+ 26 PAA_LOGO_FIRE_INTROSE "SE Logo Fire",       // for SE intro
+ 27 PAA_INTROSE_SELECT_WEAPON "SE Logo draw weapon",
+ 28 PAA_STOPANDWAIT       "StopAndWait",      // stop immediately and wait
 };
 
 class CPlayerActionMarker: CMarker {
@@ -69,10 +72,10 @@ functions:
   const CTString &GetDescription(void) const {
     CTString strAction = PlayerAutoAction_enum.NameForValue(INDEX(m_paaAction));
     if (m_penTarget==NULL) {
-      ((CTString&)m_strDescription).PrintF("%s (%s)-><none>", (const char*)m_strName, (const char*)strAction);
+      ((CTString&)m_strDescription).PrintF("%s (%s)-><none>", (const char *) m_strName, (const char *) strAction);
     } else {
-      ((CTString&)m_strDescription).PrintF("%s (%s)->%s", (const char*)m_strName, (const char*)strAction, 
-        (const char*)m_penTarget->GetName());
+      ((CTString&)m_strDescription).PrintF("%s (%s)->%s", (const char *) m_strName, (const char *) strAction, 
+        (const char *) m_penTarget->GetName());
     }
     return m_strDescription;
   }

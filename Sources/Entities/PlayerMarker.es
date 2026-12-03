@@ -42,6 +42,7 @@ properties:
   9 FLOAT m_fMaxAmmoRatio    "Max ammo ratio" 'A' = 0.0f,
  10 FLOAT m_tmLastSpawned = -1000.0f, // to avoid telefragging in deathmatch
  11 INDEX m_iTakeAmmo        "Take Ammo"  = 0x0,
+ 12 BOOL m_bNoRespawnInPlace "No Respawn In Place" 'R'  = FALSE,
 
 components:
   1 model   MODEL_MARKER     "Models\\Editor\\PlayerStart.mdl",
@@ -96,7 +97,7 @@ procedures:
     if (m_bQuickStart) {
       m_strName.PrintF("Player Quick Start");
     } else {
-      m_strName.PrintF("Player Start - %s", (const char*)m_strGroup);
+      m_strName.PrintF("Player Start - %s", (const char *) m_strGroup);
     }
 
     return;

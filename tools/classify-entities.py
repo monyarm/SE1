@@ -10,7 +10,7 @@ Buckets:
     identical  base == tse                 -> one copy in the generic base
     additive   base is a subset of tse     -> merge TSE's additions into base
     conflict   base has lines TSE lacks    -> runtime branch / overlay fallback
-    tfe-only   only in base
+    base-only  only in the base (shared by both games, or TFE-only)
     tse-only   only in the TSE overlay
 
 Read-only. Usage: tools/classify-entities.py
@@ -31,9 +31,10 @@ def normalize(path):
     text = text.replace("EntitiesMP/", "Entities/")
     text = RE_BLOCK.sub("", text)
     text = RE_LINE.sub("", text)
-    # Compare per line with internal whitespace collapsed, so indentation/spacing
-    # do not register but added/removed lines do (keeps additive detection sharp).
-    lines = (re.sub(r"\s+", " ", ln).strip() for ln in text.splitlines())
+    # Compare per line with whitespace dropped, so indentation and spacing
+    # (`(const char*)` vs `(const char *)`) do not register but added/removed lines
+    # do (keeps additive detection sharp).
+    lines = (re.sub(r"\s+", "", ln) for ln in text.splitlines())
     return {ln for ln in lines if ln}
 
 
@@ -53,14 +54,14 @@ def main():
         else:
             buckets["conflict"].append((name, len(b - t)))
 
-    tfe_only = sorted(set(base_files) - set(tse_files))
+    base_only = sorted(set(base_files) - set(tse_files))
     tse_only = sorted(set(tse_files) - set(base_files))
 
     print("shared classes: %d" % len(shared))
     print("  identical: %d" % len(buckets["identical"]))
     print("  additive : %d" % len(buckets["additive"]))
     print("  conflict : %d" % len(buckets["conflict"]))
-    print("tfe-only   : %d" % len(tfe_only))
+    print("base-only  : %d" % len(base_only))
     print("tse-only   : %d" % len(tse_only))
     print()
 
@@ -78,8 +79,8 @@ def main():
     print("== tse-only ==")
     print("  " + " ".join(tse_only))
     print()
-    print("== tfe-only ==")
-    print("  " + " ".join(tfe_only))
+    print("== base-only ==")
+    print("  " + " ".join(base_only))
 
 
 if __name__ == "__main__":

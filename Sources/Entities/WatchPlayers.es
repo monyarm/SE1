@@ -25,6 +25,7 @@ features "HasName", "IsTargetable";
 
 properties:
   1 CEntityPointer m_penOwner "Owner/Target" 'O' COLOR(C_dBROWN|0xFF),             // entity which owns it / target
+ 10 CEntityPointer m_penFar   "Far Target" 'F' COLOR(C_BLACK|0xFF),                // entity which owns it / target
   2 FLOAT m_fWaitTime         "Wait time" 'W' = 0.1f,         // watch time
   3 RANGE m_fDistance         "Watch distance" 'D' = 100.0f,  // distance when player is seen
   4 BOOL m_bRangeWatcher      "Range watcher" 'R' = TRUE,    // range watcher
@@ -94,7 +95,11 @@ functions:
 //      SendInRange(this, m_eetEventFar, FLOATaabbox3D(GetPlacement().pl_PositionVector, m_fDistance));
     // send to owner
     } else {
-      SendToTarget(m_penOwner, m_eetEventFar);
+      if (m_penFar!=NULL) {
+        SendToTarget(m_penFar, m_eetEventFar);
+      } else {
+        SendToTarget(m_penOwner, m_eetEventFar);
+      }
     }
   };
 

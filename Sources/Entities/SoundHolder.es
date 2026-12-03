@@ -73,6 +73,21 @@ functions:
   }
 
 
+  // returns bytes of memory used by this object
+  SLONG GetUsedMemory(void)
+  {
+    // initial
+    SLONG slUsedMemory = sizeof(CSoundHolder) - sizeof(CRationalEntity) + CRationalEntity::GetUsedMemory();
+    // add some more
+    slUsedMemory += m_strName.Length();
+    slUsedMemory += m_strDescription.Length();
+    slUsedMemory += m_fnSound.Length();
+    slUsedMemory += 1* sizeof(CSoundObject);
+    return slUsedMemory;
+  }
+
+
+
 procedures:
 
   Main(EVoid)
@@ -107,10 +122,13 @@ procedures:
     SetModel(MODEL_MARKER);
     SetModelMainTexture(TEXTURE_MARKER);
 
-    m_strDescription.PrintF("%s", (const char*)m_fnSound.FileName());
+    m_strDescription.PrintF("%s", (const char *) m_fnSound.FileName());
 
     // wait for a while to play sound -> Sound Can Be Spawned 
-    autowait(0.5f);
+    if( _pTimer->CurrentTick()<=0.1f)
+    {
+      autowait(0.5f);
+    }
 
     wait() {
       // auto play sound

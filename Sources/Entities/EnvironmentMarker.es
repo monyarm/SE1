@@ -56,7 +56,7 @@ functions:
   };
   /* Get anim data for given animation property - return NULL for none. */
   CAnimData *GetAnimData(SLONG slPropertyOffset) {
-    if(slPropertyOffset==offsetof(CEnvironmentMarker, m_iAnim)) {
+    if(slPropertyOffset==_offsetof(CEnvironmentMarker, m_iAnim)) {
       return m_moAnimData.GetData();
 
     } else {
@@ -72,7 +72,7 @@ functions:
       // load the new model data
       m_moAnimData.SetData_t(m_fnMdl);
     // if failed
-    } catch (const char *strError) {
+    } catch ( const char *strError) {
       strError;
       DECLARE_CTFILENAME(fnmDefault, "Models\\Editor\\Axis.mdl");
       // try to
@@ -80,9 +80,9 @@ functions:
         // load the default model data
         m_moAnimData.SetData_t(fnmDefault);
       // if failed
-      } catch (const char *strErrorDefault) {
+      } catch ( const char *strErrorDefault) {
         FatalError(TRANS("Cannot load default model '%s':\n%s"),
-          (const char*)(CTString&)fnmDefault, strErrorDefault);
+          (const char *) (CTString&)fnmDefault, (const char *) strErrorDefault);
       }
     }
   };

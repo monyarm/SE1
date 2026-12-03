@@ -36,6 +36,8 @@ properties:
  16 enum BoolEType m_betBlind   "Blind" 'B' = BET_IGNORE,
  17 enum BoolEType m_betDeaf    "Deaf"  'D' = BET_IGNORE,
 
+ 18 BOOL m_bStartTactics          "Start Tactics" = FALSE, 
+
 components:
   1 model   MODEL_MARKER     "Models\\Editor\\EnemyMarker.mdl",
   2 texture TEXTURE_MARKER   "Models\\Editor\\EnemyMarker.tex"
@@ -46,6 +48,7 @@ functions:
     strTargetProperty = "Target";
     return TRUE;
   };
+  
   /* Check if entity can drop marker for making linked route. */
   BOOL DropsMarker(CTFileName &fnmMarkerClass, CTString &strTargetProperty) const {
     fnmMarkerClass = CTFILENAME("Classes\\EnemyMarker.ecl");
@@ -53,11 +56,25 @@ functions:
     return TRUE;
   }
 
+  BOOL IsTargetValid(SLONG slPropertyOffset, CEntity *penTarget)
+  {
+    if( slPropertyOffset == _offsetof(CMarker, m_penTarget))
+    {
+      if (IsOfClass(penTarget, "Enemy Marker")) { return TRUE; }
+      else { return FALSE; }
+    }   
+    return CEntity::IsTargetValid(slPropertyOffset, penTarget);
+  }
+
 procedures:
   Main() {
     InitAsEditorModel();
     SetPhysicsFlags(EPF_MODEL_IMMATERIAL);
     SetCollisionFlags(ECF_IMMATERIAL);
+    
+    if (m_strName=="Marker") {
+      m_strName="Enemy Marker";
+    }
 
     // set appearance
     SetModel(MODEL_MARKER);

@@ -108,11 +108,11 @@ functions:
   /* Get anim data for given animation property - return NULL for none. */
   CAnimData *GetAnimData(SLONG slPropertyOffset) 
   {
-    if (slPropertyOffset==offsetof(CLight, m_iLightAnimation))
+    if (slPropertyOffset==_offsetof(CLight, m_iLightAnimation))
     {
       return m_aoLightAnimation.GetData();
     }
-    else if (slPropertyOffset==offsetof(CLight, m_iAmbientLightAnimation)) 
+    else if (slPropertyOffset==_offsetof(CLight, m_iAmbientLightAnimation)) 
     {
       return m_aoAmbientLightAnimation.GetData();
     }
@@ -318,6 +318,21 @@ functions:
   }
 
 
+  // returns bytes of memory used by this object
+  SLONG GetUsedMemory(void)
+  {
+    // initial
+    SLONG slUsedMemory = sizeof(CLight) - sizeof(CEntity) + CEntity::GetUsedMemory();
+    // add some more
+    slUsedMemory += m_strDescription.Length();
+    slUsedMemory += m_strName.Length();
+    slUsedMemory += m_fnmLightAnimation.Length();
+    slUsedMemory += m_fnmAmbientLightAnimation.Length();
+    slUsedMemory += 2* sizeof(CAnimObject); // 2 of them
+    return slUsedMemory;
+  }
+
+
 procedures:
   Main()
   {
@@ -421,7 +436,7 @@ procedures:
     try {
       m_aoLightAnimation.SetData_t(m_fnmLightAnimation);
     } catch (const char *strError) {
-      WarningMessage(TRANS("Cannot load '%s': %s"), (const char*)(CTString&)m_fnmLightAnimation,(const char*) strError);
+      WarningMessage(TRANS("Cannot load '%s': %s"), (const char *) (CTString&)m_fnmLightAnimation, strError);
       m_fnmLightAnimation = "";
     }
     if (m_aoLightAnimation.GetData()!=NULL) {
@@ -433,7 +448,7 @@ procedures:
     try {
       m_aoAmbientLightAnimation.SetData_t(m_fnmAmbientLightAnimation);
     } catch (const char *strError) {
-      WarningMessage(TRANS("Cannot load '%s': %s"), (const char*)(CTString&)m_fnmAmbientLightAnimation, (const char*) strError);
+      WarningMessage(TRANS("Cannot load '%s': %s"), (const char *) (CTString&)m_fnmAmbientLightAnimation, strError);
       m_fnmAmbientLightAnimation = "";
     }
     if (m_aoAmbientLightAnimation.GetData()!=NULL) {
@@ -462,7 +477,7 @@ procedures:
     }
 
     m_strDescription.PrintF("%s:%g-%g", 
-      (const char*)strType,  m_rHotSpotRange, m_rFallOffRange);
+      (const char *) strType,  m_rHotSpotRange, m_rFallOffRange);
 
     return;
   };
