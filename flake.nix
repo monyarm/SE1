@@ -37,6 +37,29 @@
               sdl3 = final.callPackage "${nixpkgs}/pkgs/by-name/sd/sdl3/package.nix" { ibusSupport = false; };
             })
           ]
+        # A cross-built Linux leaves out what of SDL3 the engine doesn't need and no
+        # cache has cross-built (native builds keep it all: they're cached):
+        # - PipeWire audio (PulseAudio/ALSA still play on PipeWire systems, through
+        #   pipewire-pulse/pipewire-alsa), JACK and the tray (GTK3);
+        # - zenity, for message boxes on Wayland: nixpkgs builds its path in, which
+        #   brings GTK4, libadwaita, GStreamer and PipeWire again. A stand-in runs the
+        #   system's `zenity` instead, as SDL does outside nixpkgs; without one, SDL
+        #   falls back to its own message box.
+        else if pkgs.stdenv.hostPlatform.isLinux && pkgs.stdenv.hostPlatform != pkgs.stdenv.buildPlatform then
+          pkgs.appendOverlays [
+            (final: prev: {
+              sdl3 = prev.sdl3.override {
+                pipewireSupport = false;
+                jackSupport = false;
+                traySupport = false;
+                zenity = final.buildPackages.runCommand "zenity-from-path" { meta.mainProgram = "zenity"; } ''
+                  mkdir -p $out/bin
+                  printf '#!/bin/sh\nexec zenity "$@"\n' > $out/bin/zenity
+                  chmod +x $out/bin/zenity
+                '';
+              };
+            })
+          ]
         else
           pkgs;
       parts =
@@ -64,7 +87,10 @@
           config = "i686-w64-mingw32";
           libc = "msvcrt";
         };
-        linux-i686 = "gnu32";
+        # i686 through nixpkgs' native 32-bit set rather than a cross toolchain: an
+        # x86_64 machine runs it, and cache.nixos.org has its libraries (Hydra builds
+        # them for Steam and Wine), where it has only the compilers of a cross target
+        linux-i686 = pkgs: pkgs.pkgsi686Linux;
         linux-armv7l = "armv7l-hf-multiplatform";
         linux-riscv64 = "riscv64";
         linux-loongarch64 = "loongarch64-linux";
