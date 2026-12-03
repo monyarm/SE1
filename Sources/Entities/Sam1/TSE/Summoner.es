@@ -530,7 +530,7 @@ functions:
   }
  
   FLOAT FussModifier(INDEX iEnemyCount) {
-    return (0.995 + 0.005 * pow(m_iEnemyCount , 2.8));
+    return (0.995 + 0.005 * se1m_pow(m_iEnemyCount , 2.8));
   }
 
   void RecalculateFuss(void)

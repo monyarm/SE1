@@ -86,7 +86,7 @@ functions:
         {
           //fSpeed=(0.996f+0.387f*fLiving-0.158f*fLiving*fLiving)*LAUNCH_SPEED;
 
-          fSpeed=(1.77f*pow(0.421f,fLiving))*LAUNCH_SPEED;
+          fSpeed=(1.77f*se1m_pow(0.421f,fLiving))*LAUNCH_SPEED;
           /*
           FLOAT fSpeedRatio=1.0f-(Clamp(fLiving,2.0f,4.0f)-2.0f)/2.0f;
           fSpeed=fSpeedRatio*LAUNCH_SPEED;

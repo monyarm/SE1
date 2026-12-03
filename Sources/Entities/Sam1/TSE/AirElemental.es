@@ -471,7 +471,7 @@ functions:
     if (m_bFloat) {
       FLOAT fTime = _pTimer->GetLerpedCurrentTick();
       CAttachmentModelObject &amo0 = *GetModelObject()->GetAttachmentModel(AIRELEMENTAL_ATTACHMENT_BODY);
-      amo0.amo_plRelative.pl_PositionVector(2) = m_fAttPosY + pow(sin(fTime*2.0f),2.0f)*m_fAttSizeCurrent*2.0f/m_fAttSizeBegin;
+      amo0.amo_plRelative.pl_PositionVector(2) = m_fAttPosY + se1m_pow(se1m_sin(fTime*2.0f),2.0f)*m_fAttSizeCurrent*2.0f/m_fAttSizeBegin;
     }
     if (m_bAttGrow) {
       FLOAT fSize = Lerp(m_fLastSize, m_fTargetSize, _pTimer->GetLerpFactor());

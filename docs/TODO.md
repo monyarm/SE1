@@ -7,13 +7,13 @@ de-hardcoding, new features, and last what is out of our hands.
 
 ## Network consistency
 
-- **Bit-identical floats on every platform.** Gameplay is built without -ffast-math and
-  without FMA contraction so builds agree (see `Sources/CMakeLists.txt`). libm still
-  differs: `sin`, `cos`, `pow` and friends come from glibc, the MinGW CRT or macOS's
-  libm and can differ in the last bit, which breaks lockstep co-op between them.
-  Gameplay code could use one portable implementation (e.g. a vendored correctly
-  rounded libm) instead. If multiplayer ever moves off lockstep, -ffast-math could be
-  reconsidered.
+- **Bit-identical floats on 32-bit x86.** Gameplay math is bit-identical across
+  platforms (no fast-math, no FMA contraction, and musl's libm built from source for
+  `sin`, `pow` and friends, see `Sources/External/musl-math`), except where the x87
+  FPU does the arithmetic: i686 builds (Linux i686, the Windows XP target) round
+  intermediates to 80 bits and don't match the others. `-msse2 -mfpmath=sse` would
+  fix that at the price of SSE2 (Pentium 4, Athlon 64 and later). If multiplayer
+  ever moves off lockstep, -ffast-math could be reconsidered.
 
 ## Entities superset merge
 

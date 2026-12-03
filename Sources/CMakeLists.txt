@@ -423,8 +423,9 @@ if(CMAKE_COMPILER_IS_GNUCC OR CMAKE_C_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_
 	# -ffast-math broke that (it reorders and approximates as the compiler sees fit),
 	# so it is off, and so is FMA contraction, which some CPUs and compilers do and
 	# others don't. -fno-math-errno and -fno-trapping-math are kept: they change no
-	# result, they only let sqrt and friends inline. Still open: libm functions (sin,
-	# cos, pow ...) come from each platform's C library and can differ in the last bit.
+	# result, they only let sqrt and friends inline. The libm functions gameplay uses
+	# (sin, cos, pow ...) are musl's, built from source (Sources/External/musl-math),
+	# since each platform's C library can differ in the last bit.
 	# If multiplayer ever stops being lockstep (e.g. server-authoritative state with
 	# client prediction), -ffast-math could be looked at again; that is for later.
 	add_compile_options(-ffp-contract=off -fno-math-errno -fno-trapping-math)
@@ -1145,6 +1146,20 @@ if(PANDORA)
 endif()
 add_dependencies(engine_safemath ParseEngineEntities)
 
+# the portable libm gameplay math uses: musl's, built from source everywhere so it
+# gives the same bits on every platform (Sources/External/musl-math/README.md)
+set(_se1m ${SERIOUS_TREE_ROOT}/Sources/External/musl-math)
+set(SE1M_SRCS
+    ${_se1m}/sin.c ${_se1m}/cos.c ${_se1m}/tan.c ${_se1m}/asin.c ${_se1m}/acos.c
+    ${_se1m}/atan.c ${_se1m}/atan2.c ${_se1m}/exp.c ${_se1m}/log.c ${_se1m}/pow.c
+    ${_se1m}/__sin.c ${_se1m}/__cos.c ${_se1m}/__tan.c ${_se1m}/__rem_pio2.c
+    ${_se1m}/__rem_pio2_large.c ${_se1m}/exp_data.c ${_se1m}/log_data.c ${_se1m}/pow_data.c
+    ${_se1m}/__math_xflow.c ${_se1m}/__math_uflow.c ${_se1m}/__math_oflow.c
+    ${_se1m}/__math_divzero.c ${_se1m}/__math_invalid.c
+)
+# (musl's own code, warnings and all)
+set_source_files_properties(${SE1M_SRCS} PROPERTIES COMPILE_OPTIONS "-w")
+
 set(ENGINE_SRCS
     ${ENGINE_ENTITIES_CPP}
     Engine/Engine.cpp
@@ -1315,6 +1330,7 @@ set(ENGINE_SRCS
     Engine/World/WorldEditingProfile.cpp
     Engine/World/WorldIO.cpp
     ${ADDITIONAL_ENGINE_SRCS}
+    ${SE1M_SRCS}
 )
 add_library(${ENGINELIB} SHARED
      ${ENGINE_SRCS}

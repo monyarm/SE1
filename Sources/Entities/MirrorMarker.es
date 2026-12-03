@@ -65,11 +65,11 @@ functions:
       mpMirror.mp_plWarpOut.Rotate_Airplane(ANGLE3D(0,0,m_fRotationSpeed*tmNow));
     } else if (m_wrRotation==WR_TWIRLING) {
       ANGLE3D a;
-      a(1) = sin(tmNow*3.9)*5.0f;
-      a(2) = sin(tmNow*2.7)*5.0f;
-      a(3) = sin(tmNow*4.5)*5.0f;
+      a(1) = se1m_sin(tmNow*3.9)*5.0f;
+      a(2) = se1m_sin(tmNow*2.7)*5.0f;
+      a(3) = se1m_sin(tmNow*4.5)*5.0f;
       mpMirror.mp_plWarpOut.Rotate_Airplane(a);
-      mpMirror.mp_fWarpFOV = 90.0f+sin(tmNow*7.79f)*5.0f;
+      mpMirror.mp_fWarpFOV = 90.0f+se1m_sin(tmNow*7.79f)*5.0f;
     }
   }
 procedures:

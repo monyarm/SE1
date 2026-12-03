@@ -2160,7 +2160,7 @@ functions:
       FLOAT fIntensity=0.0f;
       if((m_tmInvisibility-tmNow)<3.0f)
       {
-        fIntensity = 0.5f-0.5f*cos((m_tmInvisibility-tmNow)*(6.0f*3.1415927f/3.0f));
+        fIntensity = 0.5f-0.5f*se1m_cos((m_tmInvisibility-tmNow)*(6.0f*3.1415927f/3.0f));
       }
       if (_ulPlayerRenderingMask == static_cast<ULONG>(1<<GetMyPlayerIndex())) {
         colAlpha = (colAlpha&0xffffff00)|(INDEX)(INVISIBILITY_ALPHA_LOCAL+(FLOAT)(254-INVISIBILITY_ALPHA_LOCAL)*fIntensity);
@@ -2267,24 +2267,24 @@ functions:
     FLOAT fShakeY, fShakeB, fShakeZ;
     if (!pwsc->m_bShakeFadeIn) {
       fShakeY = SinFast(tm*pwsc->m_tmShakeFrequencyY*360.0f)*
-        exp(-tm*(pwsc->m_fShakeFade))*
+        se1m_exp(-tm*(pwsc->m_fShakeFade))*
         fIntensity*pwsc->m_fShakeIntensityY;
       fShakeB = SinFast(tm*pwsc->m_tmShakeFrequencyB*360.0f)*
-        exp(-tm*(pwsc->m_fShakeFade))*
+        se1m_exp(-tm*(pwsc->m_fShakeFade))*
         fIntensity*pwsc->m_fShakeIntensityB;
       fShakeZ = SinFast(tm*pwsc->m_tmShakeFrequencyZ*360.0f)*
-        exp(-tm*(pwsc->m_fShakeFade))*
+        se1m_exp(-tm*(pwsc->m_fShakeFade))*
         fIntensity*pwsc->m_fShakeIntensityZ;
     } else {
       FLOAT ootm = 1.0f/tm;
       fShakeY = SinFast(tm*pwsc->m_tmShakeFrequencyY*360.0f)*
-        exp((tm-2)*ootm*(pwsc->m_fShakeFade))*
+        se1m_exp((tm-2)*ootm*(pwsc->m_fShakeFade))*
         fIntensity*pwsc->m_fShakeIntensityY;
       fShakeB = SinFast(tm*pwsc->m_tmShakeFrequencyB*360.0f)*
-        exp((tm-2)*ootm*(pwsc->m_fShakeFade))*
+        se1m_exp((tm-2)*ootm*(pwsc->m_fShakeFade))*
         fIntensity*pwsc->m_fShakeIntensityB;
       fShakeZ = SinFast(tm*pwsc->m_tmShakeFrequencyZ*360.0f)*
-        exp((tm-2)*ootm*(pwsc->m_fShakeFade))*
+        se1m_exp((tm-2)*ootm*(pwsc->m_fShakeFade))*
         fIntensity*pwsc->m_fShakeIntensityZ;
     }
     plViewer.pl_PositionVector(2) += fShakeY;
@@ -2386,7 +2386,7 @@ functions:
 
     if (m_pstState==PST_DIVE && iViewState == PVT_PLAYEREYES) {
       TIME tmNow = _pTimer->GetLerpedCurrentTick();
-      aFOV+=sin(tmNow*0.79f)*2.0f;
+      aFOV+=se1m_sin(tmNow*0.79f)*2.0f;
     }
     ApplyShaking(plViewer);
 
@@ -2560,7 +2560,7 @@ functions:
       pdp->SetFont( _pfdDisplayFont);
       pdp->SetTextScaling( fScale);
       pdp->SetTextAspect( 1.0f);
-      UBYTE ubA = int(sin(_pTimer->CurrentTick()*10.0f)*127+128);
+      UBYTE ubA = int(se1m_sin(_pTimer->CurrentTick()*10.0f)*127+128);
       pdp->PutTextCXY( TRANS("Analyzing..."), pixDPWidth*0.5f, pixDPHeight*0.2f, SE_COL_BLUE_NEUTRAL_LT|ubA);
     }
   }
@@ -3950,13 +3950,13 @@ functions:
         else if( tmDelta>=0.75f)
         {
           FLOAT fDT = tmDelta-0.75f;
-          aDH = 1.0f*cos(fDT+PI/2.0f);
-          aDP = 0.5f*cos(fDT);
+          aDH = 1.0f*se1m_cos(fDT+PI/2.0f);
+          aDP = 0.5f*se1m_cos(fDT);
         }
         if(ppam->m_paaAction == PAA_LOGO_FIRE_INTROSE)
         {
           FLOAT fRatio=CalculateRatio(tmDelta,0.25,5,0.1f,0.1f);
-          aDP=2.0f*sin(tmDelta*200.0f)*fRatio;
+          aDP=2.0f*se1m_sin(tmDelta*200.0f)*fRatio;
           if(tmDelta>2.5f)
           {
             aDP+=(tmDelta-2.5f)*4.0f;

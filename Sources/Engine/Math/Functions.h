@@ -23,6 +23,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #define _USE_MATH_DEFINES // needed to have definition of M_LOG2E 
 #include <math.h>
+#include <musl-math/se1m.h>
 
 // asm shortcuts`
 #define O offset
@@ -465,62 +466,40 @@ inline FLOAT RadAngle(ANGLE aAngle) {
   return FLOAT (WrapAngle(aAngle)*PI/ANGLE_180);
 }
 
-#ifdef __arm__
-inline ENGINE_API FLOAT Sin(ANGLE a) { return sinf(a*(PI/ANGLE_180)); };
-inline ENGINE_API FLOAT Cos(ANGLE a) { return cosf(a*(PI/ANGLE_180)); };
-inline ENGINE_API FLOAT Tan(ANGLE a) { return tanf(a*(PI/ANGLE_180)); };
-#else
-inline ENGINE_API FLOAT Sin(ANGLE a) { return (FLOAT)sin(a*(PI/ANGLE_180)); };
-inline ENGINE_API FLOAT Cos(ANGLE a) { return (FLOAT)cos(a*(PI/ANGLE_180)); };
-inline ENGINE_API FLOAT Tan(ANGLE a) { return (FLOAT)tan(a*(PI/ANGLE_180)); };
-#endif
+// The trigonometry runs on the engine's portable libm (se1m_*, musl's built from
+// source), not the C library's: gameplay runs in lockstep, so every platform must
+// get the same bits (each C library, and ARM's float versions, differ in the last one).
+inline ENGINE_API FLOAT Sin(ANGLE a) { return (FLOAT)se1m_sin(a*(PI/ANGLE_180)); };
+inline ENGINE_API FLOAT Cos(ANGLE a) { return (FLOAT)se1m_cos(a*(PI/ANGLE_180)); };
+inline ENGINE_API FLOAT Tan(ANGLE a) { return (FLOAT)se1m_tan(a*(PI/ANGLE_180)); };
 
-#ifdef __arm__
-inline ENGINE_API FLOAT SinFast(ANGLE a) { return sinf(a*(PI/ANGLE_180)); };
-inline ENGINE_API FLOAT CosFast(ANGLE a) { return cosf(a*(PI/ANGLE_180)); };
-inline ENGINE_API FLOAT TanFast(ANGLE a) { return tanf(a*(PI/ANGLE_180)); };
+inline ENGINE_API FLOAT SinFast(ANGLE a) { return (FLOAT)se1m_sin(a*(PI/ANGLE_180)); };
+inline ENGINE_API FLOAT CosFast(ANGLE a) { return (FLOAT)se1m_cos(a*(PI/ANGLE_180)); };
+inline ENGINE_API FLOAT TanFast(ANGLE a) { return (FLOAT)se1m_tan(a*(PI/ANGLE_180)); };
 inline ANGLE ASin(FLOAT y) {
-  return AngleRad (asinf(Clamp(y, -1.0f, 1.0f)));
+  return AngleRad (se1m_asin(Clamp(y, -1.0f, 1.0f)));
 }
 inline ANGLE ACos(FLOAT x) {
-  return AngleRad (acosf(Clamp(x, -1.0f, 1.0f)));
-
+  return AngleRad (se1m_acos(Clamp(x, -1.0f, 1.0f)));
 }
 inline ANGLE ATan(FLOAT z) {
-  return AngleRad (atanf(z));
+  return AngleRad (se1m_atan(z));
 }
 inline ANGLE ATan2(FLOAT y, FLOAT x) {
-  return AngleRad (atan2f(y, x));
+  return AngleRad (se1m_atan2(y, x));
 }
-#else
-inline ENGINE_API FLOAT SinFast(ANGLE a) { return (FLOAT)sin(a*(PI/ANGLE_180)); };
-inline ENGINE_API FLOAT CosFast(ANGLE a) { return (FLOAT)cos(a*(PI/ANGLE_180)); };
-inline ENGINE_API FLOAT TanFast(ANGLE a) { return (FLOAT)tan(a*(PI/ANGLE_180)); };
-inline ANGLE ASin(FLOAT y) {
-  return AngleRad (asin(Clamp(y, -1.0f, 1.0f)));
-}
-inline ANGLE ACos(FLOAT x) {
-  return AngleRad (acos(Clamp(x, -1.0f, 1.0f)));
-}
-inline ANGLE ATan(FLOAT z) {
-  return AngleRad (atan(z));
-}
-inline ANGLE ATan2(FLOAT y, FLOAT x) {
-  return AngleRad (atan2(y, x));
-}
-#endif
 
 inline ANGLE ASin(DOUBLE y) {
-  return AngleRad (asin(Clamp(y, -1.0, 1.0)));
+  return AngleRad (se1m_asin(Clamp(y, -1.0, 1.0)));
 }
 inline ANGLE ACos(DOUBLE x) {
-  return AngleRad (acos(Clamp(x, -1.0, 1.0)));
+  return AngleRad (se1m_acos(Clamp(x, -1.0, 1.0)));
 }
 inline ANGLE ATan(DOUBLE z) {
-  return AngleRad (atan(z));
+  return AngleRad (se1m_atan(z));
 }
 inline ANGLE ATan2(DOUBLE y, DOUBLE x) {
-  return AngleRad (atan2(y, x));
+  return AngleRad (se1m_atan2(y, x));
 }
 
 // does "snap to grid" for given coordinate

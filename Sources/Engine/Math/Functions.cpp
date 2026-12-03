@@ -76,7 +76,7 @@ FLOAT Sin(ANGLE a)
   double aIn90 = fmod(aWrapped, 90.0);
   int iQuadrant = int(aWrapped/90.0)%4;
   double fSin = adSinQuadrants[iQuadrant][0]*
-    sin((aIn90+adSinQuadrants[iQuadrant][1])*PI/ANGLE_180);
+    se1m_sin((aIn90+adSinQuadrants[iQuadrant][1])*PI/ANGLE_180);
   return FLOAT (fSin);
 }
 FLOAT Cos(ANGLE a)
@@ -85,7 +85,7 @@ FLOAT Cos(ANGLE a)
   double aIn90 = fmod(aWrapped, 90.0);
   int iQuadrant = int(aWrapped/90.0)%4;
   double fCos = adCosQuadrants[iQuadrant][0]*
-    sin((aIn90+adCosQuadrants[iQuadrant][1])*PI/ANGLE_180);
+    se1m_sin((aIn90+adCosQuadrants[iQuadrant][1])*PI/ANGLE_180);
   return FLOAT (fCos);
 }
 FLOAT Tan(ANGLE a)

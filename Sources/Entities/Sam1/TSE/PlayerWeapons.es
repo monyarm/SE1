@@ -673,7 +673,7 @@ functions:
       FLOAT fIntensity=0.0f;      
       if((tmInvisibility-tmNow)<3.0f)
       {
-        fIntensity = 0.5f-0.5f*cos((tmInvisibility-tmNow)*(6.0f*3.1415927f/3.0f));
+        fIntensity = 0.5f-0.5f*se1m_cos((tmInvisibility-tmNow)*(6.0f*3.1415927f/3.0f));
         ubBlend =(INDEX)(INVISIBILITY_ALPHA_LOCAL+(FLOAT)(254-INVISIBILITY_ALPHA_LOCAL)*fIntensity);      
       }      
     }      

@@ -284,7 +284,7 @@ procedures:
     SetModelMainTexture(TEXTURE_TWISTER);
 
     // some twister parameters
-    m_fActionRadius = pow(m_fSize, 0.33333f)*10.0f;
+    m_fActionRadius = se1m_pow(m_fSize, 0.33333f)*10.0f;
     m_fActionTime = m_fActionRadius;
     m_fUpMultiply = m_fActionRadius/2.0f;
     m_fDiffMultiply = sqrt(m_fSize);

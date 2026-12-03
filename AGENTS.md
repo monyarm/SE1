@@ -193,8 +193,13 @@ merged into one `Sources/` and deleted — do not reintroduce them.
 - **Never hand-edit or commit generated files** (they are gitignored and regenerate during
   the build): ECC output (`Sources/Entities*/*.h|cpp`), Bison/Flex (`**/Parser.*`,
   `**/Scanner.cpp`, `Sources/Engine/Ska/smcPars*`).
-- C++17 is required; `Sources/External/toml++/toml.hpp`, `Sources/External/sol2/` and
-  `Sources/External/lua51/` are vendored (don't replace them; see their READMEs).
+- C++17 is required; `Sources/External/toml++/toml.hpp`, `Sources/External/sol2/`,
+  `Sources/External/lua51/` and `Sources/External/musl-math/` are vendored (don't
+  replace them; see their READMEs).
+- **Gameplay math is `se1m_sin`, `se1m_pow`, ...** (`musl-math/se1m.h`), not the C
+  library's `sin`/`pow`, in `Sources/Entities` and the engine's gameplay math
+  (`Sin`, `ATan2`, `Quaternion.h`): lockstep play, demos and saves need the same bits
+  on every platform. `sqrt`, `floor`, `fmod` and the like are exact everywhere.
 - SDL2, zlib, libvorbis and libmpg123 (and, for the editors, wxWidgets 3.3 and
   assimp) come from the system, never vendored; their
   licences and every in-repo exception are in `LICENSE.md`.

@@ -736,8 +736,8 @@ procedures:
       CModelObject *pmo = GetModelObject();
       if (pmo!=NULL) {
         FLOAT fMipSizeFact = Log2( Max(pmo->mo_Stretch(1),Max(pmo->mo_Stretch(2),pmo->mo_Stretch(3))));
-        m_rMipFadeDistMetric = pow(2.0f, m_fMipFadeDist+fMipSizeFact)/(1024.0f*MIPRATIO);
-        m_fMipFadeLenMetric  = m_rMipFadeDistMetric - pow(2.0f, m_fMipFadeDist+fMipSizeFact-m_fMipFadeLen)/(1024.0f*MIPRATIO);
+        m_rMipFadeDistMetric = se1m_pow(2.0f, m_fMipFadeDist+fMipSizeFact)/(1024.0f*MIPRATIO);
+        m_fMipFadeLenMetric  = m_rMipFadeDistMetric - se1m_pow(2.0f, m_fMipFadeDist+fMipSizeFact-m_fMipFadeLen)/(1024.0f*MIPRATIO);
       } else {
         m_rMipFadeDistMetric = 0.0f;
         m_fMipFadeLenMetric  = 0.0f;

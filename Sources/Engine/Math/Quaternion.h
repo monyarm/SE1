@@ -102,8 +102,8 @@ public:
   friend Quaternion<Type> Exp(const Quaternion<Type> &q)
   {
     Type tAngle = (Type)sqrt(q.q_x*q.q_x + q.q_y*q.q_y + q.q_z*q.q_z);
-    Type tSin = sin(tAngle);
-    Type tCos = cos(tAngle);
+    Type tSin = se1m_sin(tAngle);
+    Type tCos = se1m_cos(tAngle);
 
     if (fabs(tSin)<0.001) {
       return Quaternion<Type>(tCos, q.q_x, q.q_y, q.q_z);
@@ -116,8 +116,8 @@ public:
   friend Quaternion<Type> Log(const Quaternion<Type> &q)
   {
     if (fabs(q.q_w)<1.0) {
-      Type tAngle = acos(q.q_w);
-      Type tSin   = sin(tAngle);
+      Type tAngle = se1m_acos(q.q_w);
+      Type tSin   = se1m_sin(tAngle);
       if (fabs(tSin)>=0.001) {
         Type tRatio = tAngle/tSin;
         return Quaternion<Type>(Type(0), q.q_x*tRatio, q.q_y*tRatio, q.q_z*tRatio);
@@ -145,10 +145,10 @@ public:
     Type tF1, tF2;
     if ((Type(1)-tCos) > Type(0.001)) {
       // standard case (slerp)
-      Type tAngle = acos(tCos);
-      Type tSin   = sin(tAngle);
-      tF1 = sin((Type(1)-tT)*tAngle)/tSin;
-      tF2 = sin(tT*tAngle)/tSin;
+      Type tAngle = se1m_acos(tCos);
+      Type tSin   = se1m_sin(tAngle);
+      tF1 = se1m_sin((Type(1)-tT)*tAngle)/tSin;
+      tF2 = se1m_sin(tT*tAngle)/tSin;
     } else {
       // linear interpolation
       tF1 = Type(1)-tT;
@@ -274,8 +274,8 @@ template<class Type>
 inline Quaternion<Type> Exp(const Quaternion<Type> &q)
 {
   Type tAngle = (Type)sqrt(q.q_x*q.q_x + q.q_y*q.q_y + q.q_z*q.q_z);
-  Type tSin = sin(tAngle);
-  Type tCos = cos(tAngle);
+  Type tSin = se1m_sin(tAngle);
+  Type tCos = se1m_cos(tAngle);
 
   if (fabs(tSin)<0.001) {
     return Quaternion<Type>(tCos, q.q_x, q.q_y, q.q_z);
@@ -289,8 +289,8 @@ template<class Type>
 inline Quaternion<Type> Log(const Quaternion<Type> &q)
 {
   if (fabs(q.q_w)<1.0) {
-    Type tAngle = acos(q.q_w);
-    Type tSin   = sin(tAngle);
+    Type tAngle = se1m_acos(q.q_w);
+    Type tSin   = se1m_sin(tAngle);
     if (fabs(tSin)>=0.001) {
       Type tRatio = tAngle/tSin;
       return Quaternion<Type>(Type(0), q.q_x*tRatio, q.q_y*tRatio, q.q_z*tRatio);
@@ -319,10 +319,10 @@ inline Quaternion<Type> Slerp(Type tT,
   Type tF1, tF2;
   if ((Type(1)-tCos) > Type(0.001)) {
     // standard case (slerp)
-    Type tAngle = acos(tCos);
-    Type tSin   = sin(tAngle);
-    tF1 = sin((Type(1)-tT)*tAngle)/tSin;
-    tF2 = sin(tT*tAngle)/tSin;
+    Type tAngle = se1m_acos(tCos);
+    Type tSin   = se1m_sin(tAngle);
+    tF1 = se1m_sin((Type(1)-tT)*tAngle)/tSin;
+    tF2 = se1m_sin(tT*tAngle)/tSin;
   } else {        
     // linear interpolation
     tF1 = Type(1)-tT;
@@ -436,8 +436,8 @@ void Quaternion<Type>::FromMatrix(Matrix<Type, 3, 3> &m)
 template<class Type>
 void Quaternion<Type>::FromAxisAngle(const Vector<Type, 3> &n, Type a)
 {
-  Type tSin = sin(a/2);
-  Type tCos = cos(a/2);
+  Type tSin = se1m_sin(a/2);
+  Type tCos = se1m_cos(a/2);
 
   q_x = n(1)*tSin;
   q_y = n(2)*tSin;
@@ -450,7 +450,7 @@ void Quaternion<Type>::ToAxisAngle(Vector<Type, 3> &n, Type &a)
 {
   Type tCos = q_w;
   Type tSin = sqrt(Type(1)-tCos*tCos);
-  a = 2*acos(tCos);
+  a = 2*se1m_acos(tCos);
 
   // if angle is not zero
   if (Abs(tSin)>=0.001) {

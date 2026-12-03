@@ -117,10 +117,10 @@ procedures:
         m_fDensity = m_fDensityPercentage/m_fDensityDistance;
         break;
       case FA_EXP: 
-        m_fDensity = -log(1-m_fDensityPercentage)/m_fDensityDistance;
+        m_fDensity = -se1m_log(1-m_fDensityPercentage)/m_fDensityDistance;
         break;
       case FA_EXP2: 
-        m_fDensity = Sqrt(-log(1-m_fDensityPercentage))/m_fDensityDistance;
+        m_fDensity = Sqrt(-se1m_log(1-m_fDensityPercentage))/m_fDensityDistance;
         break;
       }
     }
@@ -133,7 +133,7 @@ procedures:
         m_fGraduation = m_fGraduationPercentage/m_fGraduationDistance;
         break;
       case FG_EXP: 
-        m_fGraduation = -log(1-m_fGraduationPercentage)/m_fGraduationDistance;
+        m_fGraduation = -se1m_log(1-m_fGraduationPercentage)/m_fGraduationDistance;
         break;
       }
     }

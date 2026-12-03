@@ -657,7 +657,7 @@ static void HUD_DrawSniperMask( void )
   CTString strTmp;
   
   // wheel
-  FLOAT fZoom = 1.0f/tan(RadAngle(aFOV)*0.5f);  // 2.0 - 8.0
+  FLOAT fZoom = 1.0f/se1m_tan(RadAngle(aFOV)*0.5f);  // 2.0 - 8.0
   
   FLOAT fAFact = (Clamp(aFOV, 14.2f, 53.1f)-14.2f)/(53.1f-14.2f); // only for zooms 2x-4x !!!!!!
   ANGLE aAngle = 314.0f+fAFact*292.0f;
@@ -1369,7 +1369,7 @@ extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOO
   // draw cheat modes
   if( GetSP()->sp_ctMaxPlayers==1) {
     INDEX iLine=1;
-    ULONG ulAlpha = (ULONG) (sin(_tmNow*16)*96 +128);
+    ULONG ulAlpha = (ULONG) (se1m_sin(_tmNow*16)*96 +128);
     PIX pixFontHeight = _pfdConsoleFont->fd_pixCharHeight;
     const COLOR colCheat = _colHUDText;
     _pDP->SetFont( _pfdConsoleFont);

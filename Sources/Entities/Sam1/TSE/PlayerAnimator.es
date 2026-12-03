@@ -672,13 +672,13 @@ functions:
 
     // swimming
     if (m_bSwim) {
-      pl.pl_OrientationAngle(1) += sin(tmNow*0.9)*2.0f;
-      pl.pl_OrientationAngle(2) += sin(tmNow*1.7)*2.0f;
-      pl.pl_OrientationAngle(3) += sin(tmNow*2.5)*2.0f;
+      pl.pl_OrientationAngle(1) += se1m_sin(tmNow*0.9)*2.0f;
+      pl.pl_OrientationAngle(2) += se1m_sin(tmNow*1.7)*2.0f;
+      pl.pl_OrientationAngle(3) += se1m_sin(tmNow*2.5)*2.0f;
     }
     // eyes up/down for jumping and breathing
     FLOAT fEyesOffsetY = Lerp(m_fEyesYLastOffset, m_fEyesYOffset, _pTimer->GetLerpFactor());
-    fEyesOffsetY+= sin(tmNow*1.5)*0.05f * plr_fBreathingStrength;
+    fEyesOffsetY+= se1m_sin(tmNow*1.5)*0.05f * plr_fBreathingStrength;
     fEyesOffsetY = Clamp(fEyesOffsetY, -1.0f, 1.0f);
     pl.pl_PositionVector(2) += fEyesOffsetY;
   }

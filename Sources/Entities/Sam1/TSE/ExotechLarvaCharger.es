@@ -165,7 +165,7 @@ functions:
             Particles_Ghostbuster(GetPlacement().pl_PositionVector + FLOAT3D(0.0f, 0.2f, 0.0f),
                                   penBattery->GetPlacement().pl_PositionVector + FLOAT3D(0.0f, 0.2f, 0.0f),
                                   32, 1.0f);
-            Particles_ModelGlow(penBattery, 1e6, PT_STAR05, 1.0f+0.5f*sin(4.0f*tmNow), 4, 0.0f, C_WHITE);
+            Particles_ModelGlow(penBattery, 1e6, PT_STAR05, 1.0f+0.5f*se1m_sin(4.0f*tmNow), 4, 0.0f, C_WHITE);
           }
         }
       }

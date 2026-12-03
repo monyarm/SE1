@@ -293,7 +293,7 @@ void Particles_RomboidTrail(CEntity *pen)
     FLOAT3D vPos = plp->GetPosition(iPos);
     //FLOAT fRand = rand()/FLOAT(RAND_MAX);
     FLOAT fAngle = fSeconds*256+iPos*2.0f*PI/ROMBOID_TRAIL_POSITIONS;
-    FLOAT fSin = FLOAT(sin(fAngle));
+    FLOAT fSin = FLOAT(se1m_sin(fAngle));
     vPos(2) += fSin*iPos/ROMBOID_TRAIL_POSITIONS;
     FLOAT fSize = (ROMBOID_TRAIL_POSITIONS-iPos)*0.5f/ROMBOID_TRAIL_POSITIONS+0.1f;
     UBYTE ub = 255-iPos*255/ROMBOID_TRAIL_POSITIONS;
@@ -383,8 +383,8 @@ void Particles_SpiralTrail(CEntity *pen)
   {
     FLOAT3D vPos = plp->GetPosition(iPos);
     FLOAT fAngle = fSeconds*32.0f+iPos*2*PI/SPIRAL_TRAIL_POSITIONS;
-    FLOAT fSin = FLOAT(sin(fAngle));
-    FLOAT fCos = FLOAT(cos(fAngle));
+    FLOAT fSin = FLOAT(se1m_sin(fAngle));
+    FLOAT fCos = FLOAT(se1m_cos(fAngle));
 
     vPos(1) += fSin*iPos*1.0f/SPIRAL_TRAIL_POSITIONS;
     vPos(2) += fCos*iPos*1.0f/SPIRAL_TRAIL_POSITIONS;
@@ -416,7 +416,7 @@ void Particles_ColoredStarsTrail(CEntity *pen)
     //FLOAT3D vPos2 = vPos1;
 
     FLOAT fAngle = fSeconds*64.0f+iPos*2*PI/COLORED_STARS_TRAIL_POSITIONS;
-    FLOAT fSin = FLOAT(sin(fAngle));
+    FLOAT fSin = FLOAT(se1m_sin(fAngle));
     //FLOAT fCos = FLOAT(cos(fAngle));
 
     FLOAT fDeltaY = fSin/2.0f;
@@ -446,8 +446,8 @@ void Particles_WhiteLineTrail(CEntity *pen)
   {
     FLOAT3D vPos = plp->GetPosition(iPos);
     FLOAT fAngle = fSeconds*4.0f+iPos*PI/WHITE_LINE_TRAIL_POSITIONS;
-    FLOAT fSin = FLOAT(sin(fAngle));
-    FLOAT fCos = FLOAT(cos(fAngle));
+    FLOAT fSin = FLOAT(se1m_sin(fAngle));
+    FLOAT fCos = FLOAT(se1m_cos(fAngle));
 
     vPos(1) += fSin*iPos*1.0f/WHITE_LINE_TRAIL_POSITIONS;
     vPos(2) += fCos*iPos*1.0f/WHITE_LINE_TRAIL_POSITIONS;
@@ -527,9 +527,9 @@ void Particles_GrenadeTrail(CEntity *pen)
       FLOAT fRatio = FLOAT(iParticle)/iParticlesLiving+fSeconds;
       FLOAT fSize = iParticle*0.3f/iParticlesLiving+0.1f;
       vPos(2) += iParticle*1.0f/iParticlesLiving;
-      vPos(1) += FLOAT(sin(fRatio*1.264*PI))*0.05f;
-      vPos(2) += FLOAT(sin(fRatio*0.704*PI))*0.05f;
-      vPos(3) += FLOAT(sin(fRatio*0.964*PI))*0.05f;
+      vPos(1) += FLOAT(se1m_sin(fRatio*1.264*PI))*0.05f;
+      vPos(2) += FLOAT(se1m_sin(fRatio*0.704*PI))*0.05f;
+      vPos(3) += FLOAT(se1m_sin(fRatio*0.964*PI))*0.05f;
       UBYTE ub = 255-(UBYTE)((ULONG)iParticle*255/iParticlesLiving);
       Particle_RenderSquare( vPos, fSize, fAngle, RGBToColor(ub,ub,ub)|ub);
       iParticle++;
@@ -597,9 +597,9 @@ void Particles_LavaTrail(CEntity *pen)
       FLOAT fRatio = FLOAT(iParticle)/iParticlesLiving+fSeconds;
       FLOAT fSize = iParticle*3.0f/iParticlesLiving+0.5f;
       vPos(2) += iParticle*1.0f/iParticlesLiving;
-      vPos(1) += FLOAT(sin(fRatio*1.264*PI))*0.05f;
-      vPos(2) += FLOAT(sin(fRatio*0.704*PI))*0.05f;
-      vPos(3) += FLOAT(sin(fRatio*0.964*PI))*0.05f;
+      vPos(1) += FLOAT(se1m_sin(fRatio*1.264*PI))*0.05f;
+      vPos(2) += FLOAT(se1m_sin(fRatio*0.704*PI))*0.05f;
+      vPos(3) += FLOAT(se1m_sin(fRatio*0.964*PI))*0.05f;
       COLOR col = pTD->GetTexel(PIX(FLOAT(iParticle)/iParticlesLiving*8*1024), 0);
       Particle_RenderSquare( vPos, fSize, fAngle, col);
       iParticle++;
@@ -643,9 +643,9 @@ void Particles_LavaBombTrail(CEntity *pen, FLOAT fSizeMultiplier)
       FLOAT fSize = (iParticle*1.0f/iParticlesLiving+1.0f) * fSizeMultiplier;
       fSize += afStarsPositions[iRnd][0]*0.75f*fSizeMultiplier;
       vPos(2) += iParticle*1.0f/iParticlesLiving;
-      vPos(1) += FLOAT(sin(fRatio*1.264*PI))*0.05f;
-      vPos(2) += FLOAT(sin(fRatio*0.704*PI))*0.05f;
-      vPos(3) += FLOAT(sin(fRatio*0.964*PI))*0.05f;
+      vPos(1) += FLOAT(se1m_sin(fRatio*1.264*PI))*0.05f;
+      vPos(2) += FLOAT(se1m_sin(fRatio*0.704*PI))*0.05f;
+      vPos(3) += FLOAT(se1m_sin(fRatio*0.964*PI))*0.05f;
       COLOR col = pTD->GetTexel(PIX(FLOAT(iParticle)/iParticlesLiving*8*1024), 0);
       Particle_RenderSquare( vPos, fSize, fAngle, col);
       iParticle++;
@@ -686,9 +686,9 @@ void Particles_BeastProjectileDebrisTrail(CEntity *pen, FLOAT fSizeMultiplier)
       FLOAT fRatio = FLOAT(iParticle)/iParticlesLiving+fSeconds;
       FLOAT fSize = ((iParticle*iParticle+1.0f)/iParticlesLiving+2.0f) * fSizeMultiplier;
       vPos(2) += iParticle*1.0f/iParticlesLiving;
-      vPos(1) += FLOAT(sin(fRatio*1.264*PI))*0.05f;
-      vPos(2) += FLOAT(sin(fRatio*0.704*PI))*0.05f;
-      vPos(3) += FLOAT(sin(fRatio*0.964*PI))*0.05f;
+      vPos(1) += FLOAT(se1m_sin(fRatio*1.264*PI))*0.05f;
+      vPos(2) += FLOAT(se1m_sin(fRatio*0.704*PI))*0.05f;
+      vPos(3) += FLOAT(se1m_sin(fRatio*0.964*PI))*0.05f;
       COLOR col = pTD->GetTexel(PIX(FLOAT(iParticle)/iParticlesLiving*8*1024), 0);
       Particle_RenderSquare( vPos, fSize, fAngle, col);
       iParticle++;
@@ -1165,8 +1165,8 @@ void Particles_Rising(CEntity *pen, FLOAT fStartTime, FLOAT fStopTime, FLOAT fSt
       afStarsPositions[iStar][0]*fStretchX, 
       afStarsPositions[iStar][1]*fStretchY,
       afStarsPositions[iStar][2]*fStretchZ)*fStretchAll+vY*(fF*fStretchAll*0.5f);
-    vPos(1)+=sin(fF*4.0f)*0.05f*fStretchAll;
-    vPos(3)+=cos(fF*4.0f)*0.05f*fStretchAll;
+    vPos(1)+=se1m_sin(fF*4.0f)*0.05f*fStretchAll;
+    vPos(3)+=se1m_cos(fF*4.0f)*0.05f*fStretchAll;
     
     UBYTE ub = NormFloatToByte( fFade);
     COLOR colStar = RGBToColor( ub, ub, ub>>1);
@@ -1203,9 +1203,9 @@ void Particles_Spiral( CEntity *pen, FLOAT fSize, FLOAT fHeight,
 
     for( INDEX iTrail=0; iTrail<ctSpiralTrail; iTrail++) {
       FLOAT3D vPos = vCenter;
-      vPos(1)+=sin((fT-iTrail*fTrailDelta)*4.0f*(afStarsPositions[iStar][0]*3.0f)+0.3f)*0.5f*fSize;
-      vPos(2)+=sin((fT-iTrail*fTrailDelta)*4.0f*(afStarsPositions[iStar][1]*3.0f)+0.9f)*0.5f*fSize;
-      vPos(3)+=sin((fT-iTrail*fTrailDelta)*4.0f*(afStarsPositions[iStar][2]*3.0f)+0.1f)*0.5f*fSize;
+      vPos(1)+=se1m_sin((fT-iTrail*fTrailDelta)*4.0f*(afStarsPositions[iStar][0]*3.0f)+0.3f)*0.5f*fSize;
+      vPos(2)+=se1m_sin((fT-iTrail*fTrailDelta)*4.0f*(afStarsPositions[iStar][1]*3.0f)+0.9f)*0.5f*fSize;
+      vPos(3)+=se1m_sin((fT-iTrail*fTrailDelta)*4.0f*(afStarsPositions[iStar][2]*3.0f)+0.1f)*0.5f*fSize;
       UBYTE ub = NormFloatToByte( (FLOAT)(ctSpiralTrail-iTrail) / (FLOAT)(ctSpiralTrail));
       COLOR colStar = RGBToColor( ub, ub, ub>>1);
       Particle_RenderSquare( vPos, 0.2f, 0, colStar|0xFF);
@@ -1614,18 +1614,18 @@ void Particles_Atomic( CEntity *pen, FLOAT fSize, FLOAT fHeight,
     FLOAT fT = fNow*4+PI*2/3*iEllipse;
     FLOAT angle1 = 2*PI*iEllipse/ctEllipses/*+fT*/;
     FLOAT angle2 = 2.0f/3.0f*PI*iEllipse/ctEllipses;
-    FLOAT fSin1= sin(angle1);
-    FLOAT fCos1= cos(angle1);
-    FLOAT fSin2= sin(angle2);
-    FLOAT fCos2= cos(angle2);
+    FLOAT fSin1= se1m_sin(angle1);
+    FLOAT fCos1= se1m_cos(angle1);
+    FLOAT fSin2= se1m_sin(angle2);
+    FLOAT fCos2= se1m_cos(angle2);
     FLOAT3D vA = vX*fSin1+vY*fCos1;
     FLOAT3D vB = vX*fSin2+vZ*fCos2;
 
     for( INDEX iTrail=0; iTrail<ctAtomicTrail; iTrail++)
     {
       FLOAT3D vPos = vCenter;
-      vPos+=vA*(cos((fT-iTrail*fTrailDelta)/*+afStarsPositions[iEllipse][0]*/)*1.0f*fSize);
-      vPos+=vB*(sin((fT-iTrail*fTrailDelta)/*+afStarsPositions[iEllipse][0]*/)*1.0f*fSize);
+      vPos+=vA*(se1m_cos((fT-iTrail*fTrailDelta)/*+afStarsPositions[iEllipse][0]*/)*1.0f*fSize);
+      vPos+=vB*(se1m_sin((fT-iTrail*fTrailDelta)/*+afStarsPositions[iEllipse][0]*/)*1.0f*fSize);
       UBYTE ub = NormFloatToByte( (FLOAT)(ctAtomicTrail-iTrail) / (FLOAT)(ctAtomicTrail));
       COLOR colStar = RGBToColor( ub>>3, ub>>3, ub>>2);
       Particle_RenderSquare( vPos, 0.2f, 0, colStar|0xFF);
@@ -2305,11 +2305,11 @@ void Particles_EmptyShells( CEntity *pen, ShellLaunchData *asldData)
         FLOAT3D vX, vZ;
         MakeBaseFromVector( sld.sld_vUp, vX, vZ);
 
-        FLOAT fZF = sin( afStarsPositions[iRnd+2][0]*PI);
-        FLOAT fXF = cos( afStarsPositions[iRnd+2][0]*PI);
+        FLOAT fZF = se1m_sin( afStarsPositions[iRnd+2][0]*PI);
+        FLOAT fXF = se1m_cos( afStarsPositions[iRnd+2][0]*PI);
 
         FLOAT fAmpl = ClampUp( fT+afStarsPositions[iRnd+1][1]+0.5f, 2.0f)/64;
-        FLOAT fFormulae =  fAmpl * sin(afStarsPositions[iRnd][1]+fT*afStarsPositions[iRnd][2]*2);
+        FLOAT fFormulae =  fAmpl * se1m_sin(afStarsPositions[iRnd][1]+fT*afStarsPositions[iRnd][2]*2);
 
         FLOAT fColorFactor = 1.0f;
         if( fT>fLife/2)
@@ -2423,7 +2423,7 @@ void Particles_Death(CEntity *pen, TIME tmStart)
   if( (fTime<FADE_IN_START) || (fTime>FADE_OUT_END)) {
     return;
   }
-  FLOAT fPowerTime = pow(fTime-SPIRIT_SPIRAL_START, 2.5f);
+  FLOAT fPowerTime = se1m_pow(fTime-SPIRIT_SPIRAL_START, 2.5f);
 
   // fill array with absolute vertices of entity's model and its attached models
   pen->GetModelVerticesAbsolute(avVertices, 0.05f, fMipFactor); 
@@ -2477,8 +2477,8 @@ void Particles_Death(CEntity *pen, TIME tmStart)
     FLOAT fZ = (vPos%vZ)*fStretch;
     FLOAT fA = fF*2.0f;
     vPos = 
-      vX*(fX*cos(fA)-fZ*sin(fA))+
-      vZ*(fX*sin(fA)+fZ*cos(fA))+
+      vX*(fX*se1m_cos(fA)-fZ*se1m_sin(fA))+
+      vZ*(fX*se1m_sin(fA)+fZ*se1m_cos(fA))+
       vY*(fY+fF*fHeightStretch*0.075f)+
       vCenter;
 
@@ -2564,8 +2564,8 @@ void Particles_Appearing(CEntity *pen, TIME tmStart)
     FLOAT fZ = (vPos%vZ)*fStretch;
     FLOAT fA = fF*2.0f;
     vPos = 
-      vX*(fX*cos(fA)-fZ*sin(fA))+
-      vZ*(fX*sin(fA)+fZ*cos(fA))+
+      vX*(fX*se1m_cos(fA)-fZ*se1m_sin(fA))+
+      vZ*(fX*se1m_sin(fA)+fZ*se1m_cos(fA))+
       vY*(fY+fF*fHeightStretch*0.075f)+
       vCenter;
   */
