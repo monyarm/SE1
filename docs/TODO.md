@@ -2,7 +2,71 @@
 
 Work explicitly **not** in the unified-engine MVP (see
 [`FEATURES.md`](FEATURES.md)). Each group is intended to become its own design +
-plan. Ordered roughly by the recommended implementation sequence.
+plan. Ordered by priority: what is broken first, then what unblocks other work, the
+de-hardcoding, new features, and last what is out of our hands.
+
+## Network consistency
+
+- **Bit-identical floats on every platform.** Gameplay is built without -ffast-math and
+  without FMA contraction so builds agree (see `Sources/CMakeLists.txt`). libm still
+  differs: `sin`, `cos`, `pow` and friends come from glibc, the MinGW CRT or macOS's
+  libm and can differ in the last bit, which breaks lockstep co-op between them.
+  Gameplay code could use one portable implementation (e.g. a vendored correctly
+  rounded libm) instead. If multiplayer ever moves off lockstep, -ffast-math could be
+  reconsidered.
+
+- **Retire the file CRC check.** A joining client sends CRCs of the files the
+  session uses, the entity and game modules included (`CRCT_AddFile_t`,
+  `CEntityClass::AddToCRCTable`). Module binaries differ per platform and compiler,
+  so co-op between Linux, the BSDs, macOS and later Windows builds would always
+  fail the check.
+- **Replace it with what actually has to match:**
+  - the hashes of the content in use: the archives (`.gro`) and loose assets of the
+    content VFS, in load order;
+  - the build's commit hash (the build-id version);
+  - the mod list: the content menu's enabled sources and their order.
+
+## Entities superset merge
+
+- **Reconcile the divergent `.es` classes into the base.** The TSE overlay currently
+  duplicates the whole entity set. Work the ~89 classes that genuinely differ back into
+  the shared base (`Entities/` ← `Entities/Sam1/` ← `…/<GAME>`), leaving only true
+  per-game/version deltas in overlays. Frozen class IDs and property IDs must be
+  preserved (serialized into worlds/saves/network).
+- Shrinking overlays reduces both duplication and the per-game rebuild surface.
+
+## Game-aware tools
+
+- **Round-trip check for the generated data schemas in `tools/check.sh`.** The
+  generators (`extract-compmodels.py`, …) and their C++ readers in
+  `Sources/Engine/Game/Se1Config.cpp` are two halves of one schema with no test between
+  them, so a key rename silently yields default values instead of an error (this already
+  cost one debugging round on the CompModels `placement` table). Parse the generated
+  TOML and compare against the source data it was extracted from.
+
+## Base test assets
+
+- **Engine bundle: probably OK for non-branded resources, needs care for logos.** Croteam's
+  official GPLv2 repo commits `SE1_10.gro` ("resources that allow you to freely use the
+  engine…"), so redistributing it in our GPLv2 repo is likely fine for *copyright* — but
+  GPLv2 is a software licence and art-under-GPL is ambiguous. The **Croteam / Serious Engine
+  logos are trademarks** (copyright ≠ trademark; a logo can imply endorsement), and the
+  bundle/intros may contain third-party publisher marks. So: don't bank on the logo — use a
+  textual "built on Serious Engine" credit; prefer CC/original art for anything branded.
+  The **retail** game data (`SE1_00.gro` etc.) still requires owning TFE/TSE.
+- **Add CC-licensed assets** where the engine bundle lacks something (models, a small test
+  map) so features can be exercised without the games and the base/`none` entities have
+  assets.
+- Lets `none` (and CI/smoke) run a real level built from base entities.
+- **Make `games/base` a playable game**, enough that the smoke, demo and save tests
+  can run on it in CI without the retail data.
+
+## Save format
+
+- Our own save format is done (see FEATURES.md). Still to do:
+  - Bosses in the test demos: the arena (`TestArena`) spawns one of every regular enemy
+    and skips the bosses (Devil, Summoner, Exotech Larva, Air Elemental, the lava
+    Elemental, BigHead, Santa) for their health; add them later.
 
 ## Scripting
 
@@ -36,114 +100,6 @@ plan. Ordered roughly by the recommended implementation sequence.
 - **API surface.** Expose the Classics Patch API shape (the SE1 precedent) plus a
   BromScript-style `RegisterHook` entry point, with a minimal library set: Core,
   Shell, Timer, Message, World, Entities.
-
-## Music
-
-- **ZMusic Lite** (LGPL-2.1, GPLv2-compatible) for MIDI, tracker and game-music
-  formats.
-  - **Lite vs full:** ZMusic's `source/CMakeLists.txt` builds two libraries from the
-    same `zmusic-obj` sources. `zmusiclite` links only `fluidsynth` and compiles
-    with `ZMUSIC_LITE=1`. That leaves out the `HAVE_*` synths listed in
-    `source/zmusic/zmusic_internal.h`, with their licences:
-    - `HAVE_GUS` (the internal TiMidity GUS player): "legally viable but not really
-      useful"
-    - `HAVE_TIMIDITY` (TiMidity++): GPL v2.0
-    - `HAVE_OPL`, `HAVE_ADL`, `HAVE_OPN`: GPL v3.0
-    - `HAVE_WILDMIDI`: LGPL v3.0
-
-    The streamed formats are in both builds: DUMB and libxmp (MOD/XM/IT/S3M),
-    game_music_emu (NSF/SPC/VGM and similar), libsndfile and mpg123.
-  - **What Lite loses.** Nothing for the shipped games: SE1 music is OGG (libvorbis)
-    and MP3 (amp11lib), and neither game ships MIDI. For mods:
-    - MIDI still plays in Lite, through FluidSynth with a SoundFont (`.sf2`).
-    - Lost: the FM-chip sound of MIDI. OPL (`oplsynth`) emulates the AdLib / Sound
-      Blaster OPL2/OPL3 chip with Doom's GENMIDI bank. ADL (libADLMIDI) is a more
-      accurate OPL3 MIDI player with many DOS game banks. OPN (libOPNMIDI) emulates
-      the YM2612/YM2608, the Sega Genesis and PC-98 sound.
-    - Lost: raw OPL captures (`.imf`, `.raw`, `.dro`). Nothing else plays these.
-    - Lost: WildMidi, a GUS-patch MIDI player. FluidSynth and TiMidity cover what it
-      does.
-  - **What a GPLv2 engine can switch back on above Lite.** OPL, ADL and OPN (GPLv3)
-    and WildMidi (LGPLv3) stay out, since neither licence can be linked into
-    GPLv2-only code. Two can come back:
-    - **`HAVE_GUS`**, the internal TiMidity GUS-patch player. GZDoom lists it as
-      LGPL and ZMusic calls it "legally viable", so it's compatible.
-    - **`HAVE_TIMIDITY`**, TiMidity++, marked GPL v2.0. Compatible either way, but
-      check whether it's "v2 only" or "v2 or later" before shipping. That decides
-      whether our combined binary stays GPLv2-only or could also be distributed
-      under a later GPL.
-    Building this needs a `zmusic` variant of our own: the Lite target with
-    `HAVE_GUS` and `HAVE_TIMIDITY` defined, linking `timidity` and `timidityplus`.
-  - **Roland SC-55 emulation:** ZMusic issue #94 asks to integrate jcmoyer's
-    Nuked-SC55 fork, which has been GPL-2.0-or-later since commit `062ea49`. That's
-    GPLv2-compatible for us even though it isn't LGPL, so it could be added next to
-    Lite. It needs the user's own SC-55 ROMs.
-  - The full build's GPLv3 and LGPLv3 parts can't be linked into this GPLv2-only
-    engine.
-
-## Sound
-
-- **OpenAL Soft backend with EFX reverb.** The engine's sound is SDL only; the EAX
-  reverb that the DirectSound path applied on Windows is gone. EAX is deprecated in
-  favour of OpenAL's EFX, which OpenAL Soft (LGPL-2.1+, GPLv2-compatible) runs on
-  every platform: add it as a sound system, map the levels' EAX environments
-  (`sli_iEnvironmentType`/`sli_fEnvironmentSize`, `CSoundLibrary::SetEnvironment`) to
-  EFX reverb presets, and pin an OpenAL Soft that still runs on Windows XP for that
-  target (check which release last does).
-
-## Revolution support
-
-- **Game profile + overlays.** Add a `Revolution` game profile (`games/Sam1/Revolution/`)
-  and the `Sources/**/Sam1/Revolution/` overlay layers, so the single binary selects it
-  like TFE/TSE. Include its build/version detection.
-- **Revolution theme compatibility.** Parse/apply the Revolution UI theme formats
-  (`.des` / `.ini` / `.tbn`) through the HUD/NETRICSA/console preset system.
-- **Study BromScript.** Revolution's scripting language is closed-source; study its
-  observable behaviour for API shape only. **Do not reuse its code or assets.**
-
-## Entities superset merge
-
-- **Reconcile the divergent `.es` classes into the base.** The TSE overlay currently
-  duplicates the whole entity set. Work the ~89 classes that genuinely differ back into
-  the shared base (`Entities/` ← `Entities/Sam1/` ← `…/<GAME>`), leaving only true
-  per-game/version deltas in overlays. Frozen class IDs and property IDs must be
-  preserved (serialized into worlds/saves/network).
-- Shrinking overlays reduces both duplication and the per-game rebuild surface.
-
-## Save format
-
-- Our own save format is done (see FEATURES.md). Still to do:
-  - Bosses in the test demos: the arena (`TestArena`) spawns one of every regular enemy
-    and skips the bosses (Devil, Summoner, Exotech Larva, Air Elemental, the lava
-    Elemental, BigHead, Santa) for their health; add them later.
-
-## Single game module + feature toggles
-
-- **Merge `libGame` into one module** once entities are no longer compile-time (after the
-  superset merge / data-driven entities): a single game module usable by base, Sam1 and
-  TSE, with per-game behaviour chosen at runtime. The engine/exe/tools/shaders are already
-  built once, unsuffixed. (Deferred because the game module references entity classes whose
-  per-game definitions currently differ; unifying game before entities would mismatch.)
-- **Version-locked features become toggleable.** Behaviour gated by game/version (TFE vs
-  TSE) should be runtime-togglable — e.g. run TFE with a specific TSE feature enabled —
-  and later de-hardcoded entirely (see HUD / level fixups).
-
-## Base test assets
-
-- **Engine bundle: probably OK for non-branded resources, needs care for logos.** Croteam's
-  official GPLv2 repo commits `SE1_10.gro` ("resources that allow you to freely use the
-  engine…"), so redistributing it in our GPLv2 repo is likely fine for *copyright* — but
-  GPLv2 is a software licence and art-under-GPL is ambiguous. The **Croteam / Serious Engine
-  logos are trademarks** (copyright ≠ trademark; a logo can imply endorsement), and the
-  bundle/intros may contain third-party publisher marks. So: don't bank on the logo — use a
-  textual "built on Serious Engine" credit; prefer CC/original art for anything branded.
-  The **retail** game data (`SE1_00.gro` etc.) still requires owning TFE/TSE.
-- **Add CC-licensed assets** where the engine bundle lacks something (models, a small test
-  map) so features can be exercised without the games and the base/`none` entities have
-  assets.
-- Lets `none` (and CI/smoke) run a real level built from base entities.
-- **Make `games/base` a playable game**, enough that the smoke, demo and save tests
-  can run on it in CI without the retail data.
 
 ## HUD subsystem
 
@@ -190,71 +146,23 @@ plan. Ordered roughly by the recommended implementation sequence.
   file name to its map bit for both filename schemes; other SE1 games use other
   structures, so this waits for scripting rather than a TOML schema.
 
-## Game-aware tools
+## Single game module + feature toggles
 
-- **Round-trip check for the generated data schemas in `tools/check.sh`.** The
-  generators (`extract-compmodels.py`, …) and their C++ readers in
-  `Sources/Engine/Game/Se1Config.cpp` are two halves of one schema with no test between
-  them, so a key rename silently yields default values instead of an error (this already
-  cost one debugging round on the CompModels `placement` table). Parse the generated
-  TOML and compare against the source data it was extracted from.
+- **Merge `libGame` into one module** once entities are no longer compile-time (after the
+  superset merge / data-driven entities): a single game module usable by base, Sam1 and
+  TSE, with per-game behaviour chosen at runtime. The engine/exe/tools/shaders are already
+  built once, unsuffixed. (Deferred because the game module references entity classes whose
+  per-game definitions currently differ; unifying game before entities would mismatch.)
+- **Version-locked features become toggleable.** Behaviour gated by game/version (TFE vs
+  TSE) should be runtime-togglable — e.g. run TFE with a specific TSE feature enabled —
+  and later de-hardcoded entirely (see HUD / level fixups).
 
-## Build, packaging and CI
+## Version handling
 
-- **Nix flake.** `packages` and `checks` for Linux and macOS (x86_64, aarch64), and
-  `legacyPackages.<system>.cross.<target>` for every other supported platform: Windows
-  (MinGW + SDL2), Linux i686, armv7l, riscv64, loongarch64, ppc64le and mipsel,
-  FreeBSD, NetBSD and OpenBSD. A target is a nixpkgs cross system or a custom
-  toolchain plus SDL port, so the Vita and Switch forks plug in as new targets when
-  they are merged. CMake stays the build system.
-- **Distro packaging** (AppImage, flatpak, a desktop file and icons) built from the
-  Nix package; the old upstream packaging is gone.
-- **Ogg in the smoke tests.** The engine loads libvorbisfile at runtime, and the test
-  environment has none on its library path, so every smoke run has Ogg playback off.
-  The Nix wrapper puts it on the path; the tests should run the wrapped build.
-- **Tests in CTest.** Each check (self-check flags, golden IDs, Lua lint, smoke, demo,
-  save and HUD tests) becomes a labelled CTest test; the tests that need retail game
-  data skip without it. `tools/check.sh` becomes a thin wrapper.
-- **Nix CI.** GitHub Actions: `nix-eval-jobs` builds the matrix from the flake outputs
-  (skipping what is already cached), one build job per output, the `se1` Cachix cache,
-  a results job naming the outputs that failed, and an artifact per target (a tag
-  makes a release). The smoke, demo and save tests stay out of CI until it can reach
-  the game data, or until `games/base` is playable (see Base test assets).
-- **No retro toolchains.** C++17 is required and MSVC is not a target, which drops VS6
-  and Win95/98 builds.
-- **e2k (Elbrus).** The upstream ifdefs stay but are untested: the only compiler is
-  MCST's proprietary LCC, and nixpkgs has no e2k toolchain. Look into whether it can
-  be built or tested at all.
-- Non-portable build-dir include alias for the `EntitiesMP/` prefix (Task 6) must be
-  replaced for Windows.
-
-## Editors in wxWidgets
-
-- **WorldEditor gaps left by the port.** Full screen test play runs in a wx full
-  screen frame and has only been tried on a private X server.
-- **Windows build under Wine.** The MinGW build (the SDL/POSIX path) starts under
-  Wine and `--print-game-info` works, but creating the OpenGL context failed under
-  Wine on Xvfb, so rendering on Windows is unverified. The Nix Windows package (the
-  game and the editors, with the DLLs they import) builds but has not been run on
-  Windows.
-- **A converter to SKA from glTF (and more).** SeriousSkaStudio works on SKA files
-  that already exist (the ASCII `.am`/`.as`/`.aa` and their lists, and the binary
-  files). New skinned meshes, skeletons and animations come from glTF first, through
-  assimp (which reads its skins and animations), then the other formats assimp reads
-  with skins (FBX, Collada). LightWave is not a source: `LWSkaExporter` (removed with
-  NewTek's SDK) does not come back, and LightWave's weight maps and scenes are not
-  read.
-- **More 3D formats through assimp.** Model import and export (`CObject3D`) read
-  LightWave objects (`.lwo`) with EditorKit's own reader, and 3D Studio (`.3ds`) and
-  Wavefront `.obj` through assimp. assimp reads about 40 more (glTF, FBX, Collada,
-  Blender, ...); turn them on in `nix/assimp.nix` and the import filters, and check
-  that each one's axes, units, UVs and per-frame meshes come through right.
-
-## Level format
-
-- **A new level package.** A zip/7z holding the level as JSON, a thumbnail image, and
-  an optional `content/` folder that is loaded as an extra mod for that level only.
-  This is also where new entity types, extra ammo types and new ids go (see Scripting).
+- **TFE/TSE build/version attribute gating.** Parse the build/version (e.g. from the
+  `Sam_Version.var` data) and gate level-name parsing and added entity/property
+  behaviour on it, rather than assuming a single build per game.
+- **Per-version overlays** (`Entities/Sam1/<GAME>/<ver>/`) to hold true version deltas.
 
 ## Content VFS: extension-agnostic lookup
 
@@ -285,53 +193,112 @@ plan. Ordered roughly by the recommended implementation sequence.
 - **Multiplayer file check.** It hashes the file actually used. That's correct as
   long as every player runs the same mods, which is required already.
 
-## Network consistency
+## Level format
 
-- **Bit-identical floats on every platform.** Gameplay is built without -ffast-math and
-  without FMA contraction so builds agree (see `Sources/CMakeLists.txt`). libm still
-  differs: `sin`, `cos`, `pow` and friends come from glibc, the MinGW CRT or macOS's
-  libm and can differ in the last bit, which breaks lockstep co-op between them.
-  Gameplay code could use one portable implementation (e.g. a vendored correctly
-  rounded libm) instead. If multiplayer ever moves off lockstep, -ffast-math could be
-  reconsidered.
+- **A new level package.** A zip/7z holding the level as JSON, a thumbnail image, and
+  an optional `content/` folder that is loaded as an extra mod for that level only.
+  This is also where new entity types, extra ammo types and new ids go (see Scripting).
 
-- **Retire the file CRC check.** A joining client sends CRCs of the files the
-  session uses, the entity and game modules included (`CRCT_AddFile_t`,
-  `CEntityClass::AddToCRCTable`). Module binaries differ per platform and compiler,
-  so co-op between Linux, the BSDs, macOS and later Windows builds would always
-  fail the check.
-- **Replace it with what actually has to match:**
-  - the hashes of the content in use: the archives (`.gro`) and loose assets of the
-    content VFS, in load order;
-  - the build's commit hash (the build-id version);
-  - the mod list: the content menu's enabled sources and their order.
+## Sound
 
-## Version handling
+- **OpenAL Soft backend with EFX reverb.** The engine's sound is SDL only; the EAX
+  reverb that the DirectSound path applied on Windows is gone. EAX is deprecated in
+  favour of OpenAL's EFX, which OpenAL Soft (LGPL-2.1+, GPLv2-compatible) runs on
+  every platform: add it as a sound system, map the levels' EAX environments
+  (`sli_iEnvironmentType`/`sli_fEnvironmentSize`, `CSoundLibrary::SetEnvironment`) to
+  EFX reverb presets, and pin an OpenAL Soft that still runs on Windows XP for that
+  target (check which release last does).
 
-- **TFE/TSE build/version attribute gating.** Parse the build/version (e.g. from the
-  `Sam_Version.var` data) and gate level-name parsing and added entity/property
-  behaviour on it, rather than assuming a single build per game.
-- **Per-version overlays** (`Entities/Sam1/<GAME>/<ver>/`) to hold true version deltas.
+## Music
 
-## Config
+- **ZMusic Lite** (LGPL-2.1, GPLv2-compatible) for MIDI, tracker and game-music
+  formats.
+  - **Lite vs full:** ZMusic's `source/CMakeLists.txt` builds two libraries from the
+    same `zmusic-obj` sources. `zmusiclite` links only `fluidsynth` and compiles
+    with `ZMUSIC_LITE=1`. That leaves out the `HAVE_*` synths listed in
+    `source/zmusic/zmusic_internal.h`, with their licences:
+    - `HAVE_GUS` (the internal TiMidity GUS player): "legally viable but not really
+      useful"
+    - `HAVE_TIMIDITY` (TiMidity++): GPL v2.0
+    - `HAVE_OPL`, `HAVE_ADL`, `HAVE_OPN`: GPL v3.0
+    - `HAVE_WILDMIDI`: LGPL v3.0
 
-- **Stricter `[game.<name>]` validation** (required keys, bad values, duplicate ids).
+    The streamed formats are in both builds: DUMB and libxmp (MOD/XM/IT/S3M),
+    game_music_emu (NSF/SPC/VGM and similar), libsndfile and mpg123.
+  - **What Lite loses.** Nothing for the shipped games: SE1 music is OGG (libvorbis)
+    and MP3 (amp11lib), and neither game ships MIDI. For mods:
+    - MIDI still plays in Lite, through FluidSynth with a SoundFont (`.sf2`).
+    - Lost: the FM-chip sound of MIDI. OPL (`oplsynth`) emulates the AdLib / Sound
+      Blaster OPL2/OPL3 chip with Doom's GENMIDI bank. ADL (libADLMIDI) is a more
+      accurate OPL3 MIDI player with many DOS game banks. OPN (libOPNMIDI) emulates
+      the YM2612/YM2608, the Sega Genesis and PC-98 sound.
+    - Lost: raw OPL captures (`.imf`, `.raw`, `.dro`). Nothing else plays these.
+    - Lost: WildMidi, a GUS-patch MIDI player. FluidSynth and TiMidity cover what it
+      does.
+  - **What a GPLv2 engine can switch back on above Lite.** OPL, ADL and OPN (GPLv3)
+    and WildMidi (LGPLv3) stay out, since neither licence can be linked into
+    GPLv2-only code. Two can come back:
+    - **`HAVE_GUS`**, the internal TiMidity GUS-patch player. GZDoom lists it as
+      LGPL and ZMusic calls it "legally viable", so it's compatible.
+    - **`HAVE_TIMIDITY`**, TiMidity++, marked GPL v2.0. Compatible either way, but
+      check whether it's "v2 only" or "v2 or later" before shipping. That decides
+      whether our combined binary stays GPLv2-only or could also be distributed
+      under a later GPL.
+    Building this needs a `zmusic` variant of our own: the Lite target with
+    `HAVE_GUS` and `HAVE_TIMIDITY` defined, linking `timidity` and `timidityplus`.
+  - **Roland SC-55 emulation:** ZMusic issue #94 asks to integrate jcmoyer's
+    Nuked-SC55 fork, which has been GPL-2.0-or-later since commit `062ea49`. That's
+    GPLv2-compatible for us even though it isn't LGPL, so it could be added next to
+    Lite. It needs the user's own SC-55 ROMs.
+  - The full build's GPLv3 and LGPLv3 parts can't be linked into this GPLv2-only
+    engine.
 
-## Demo replay fidelity
+## Editors in wxWidgets
 
-- **Retail demos don't replay faithfully on this fork.** `.dem` files recorded by the
-  retail (DirectX) build **desync** on the SDL2/OpenGL fork — on **both** TFE and TSE, and
-  also on the pre-merge fork (`3bc0196`) build, so it is an engine-level divergence, not
-  the source unification. Investigate the mismatches (timer, RNG / network determinism,
-  entity behaviour) and make demo playback exact **if possible**; until then demos are not
-  a correctness oracle.
-- Consequence: `tools/check.sh` runs our own demos (`tools/demos/`, recorded on this
-  fork) instead; `tools/smoke.sh` still plays any `[demo]` for observation.
+- **WorldEditor gaps left by the port.** Full screen test play runs in a wx full
+  screen frame and has only been tried on a private X server.
+- **Windows build under Wine.** The MinGW build (the SDL/POSIX path) starts under
+  Wine and `--print-game-info` works, but creating the OpenGL context failed under
+  Wine on Xvfb, so rendering on Windows is unverified. The Nix Windows package (the
+  game and the editors, with the DLLs they import) builds but has not been run on
+  Windows.
+- **A converter to SKA from glTF (and more).** SeriousSkaStudio works on SKA files
+  that already exist (the ASCII `.am`/`.as`/`.aa` and their lists, and the binary
+  files). New skinned meshes, skeletons and animations come from glTF first, through
+  assimp (which reads its skins and animations), then the other formats assimp reads
+  with skins (FBX, Collada). LightWave is not a source: `LWSkaExporter` (removed with
+  NewTek's SDK) does not come back, and LightWave's weight maps and scenes are not
+  read.
+- **More 3D formats through assimp.** Model import and export (`CObject3D`) read
+  LightWave objects (`.lwo`) with EditorKit's own reader, and 3D Studio (`.3ds`) and
+  Wavefront `.obj` through assimp. assimp reads about 40 more (glTF, FBX, Collada,
+  Blender, ...); turn them on in `nix/assimp.nix` and the import filters, and check
+  that each one's axes, units, UVs and per-frame meshes come through right.
 
-## Known deferred minors (from reviews)
+## Revolution support
 
-Small correctness/robustness items captured during the MVP reviews, to fold into the
-relevant follow-up work (not blockers):
+- **Game profile + overlays.** Add a `Revolution` game profile (`games/Sam1/Revolution/`)
+  and the `Sources/**/Sam1/Revolution/` overlay layers, so the single binary selects it
+  like TFE/TSE. Include its build/version detection.
+- **Revolution theme compatibility.** Parse/apply the Revolution UI theme formats
+  (`.des` / `.ini` / `.tbn`) through the HUD/NETRICSA/console preset system.
+- **Study BromScript.** Revolution's scripting language is closed-source; study its
+  observable behaviour for API shape only. **Do not reuse its code or assets.**
+
+## Build, packaging and CI
+
+- **Distro packaging** (AppImage, flatpak, a desktop file and icons) built from the
+  Nix package; the old upstream packaging is gone.
+- **Ogg in the smoke tests.** The engine loads libvorbisfile at runtime, and the test
+  environment has none on its library path, so every smoke run has Ogg playback off.
+  The Nix wrapper puts it on the path; the tests should run the wrapped build.
+- **e2k (Elbrus).** The upstream ifdefs stay but are untested: the only compiler is
+  MCST's proprietary LCC, and nixpkgs has no e2k toolchain. Look into whether it can
+  be built or tested at all.
+
+## Small items
+
+Quick fixes that can go in at any time, most of them from the MVP reviews.
 
 - `--print-game-info` positional-path handling: detection honours `--folder` but not a
   bare positional path.
@@ -346,12 +313,23 @@ relevant follow-up work (not blockers):
 - **UI Settings "Show Weapon" preview.** `hud_bShowWeapon` hides the first-person
   weapon, which only exists in a running level; the HUD preview has no world to draw
   it in, so the toggle changes nothing there.
-
-## Licensing
-
+- **Stricter `[game.<name>]` validation** (required keys, bad values, duplicate ids).
 - **Replace `Sources/cmake/FindSDL2.cmake`** (Kitware, BSD-3-Clause) with SDL2's own
   CMake config (`find_package(SDL2 CONFIG)`, `SDL2::SDL2`), so the last BSD file in
   the repository goes.
+
+## Demo replay fidelity
+
+- **Retail demos don't replay faithfully on this fork.** `.dem` files recorded by the
+  retail (DirectX) build **desync** on the SDL2/OpenGL fork — on **both** TFE and TSE, and
+  also on the pre-merge fork (`3bc0196`) build, so it is an engine-level divergence, not
+  the source unification. Investigate the mismatches (timer, RNG / network determinism,
+  entity behaviour) and make demo playback exact **if possible**; until then demos are not
+  a correctness oracle.
+- Consequence: `tools/check.sh` runs our own demos (`tools/demos/`, recorded on this
+  fork) instead; `tools/smoke.sh` still plays any `[demo]` for observation.
+
+## Licensing
 
 - **Ask Croteam for an "or later" grant.** Their source headers say "version 2 of the
   GNU General Public License" with no "or any later version", so the engine is
