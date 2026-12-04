@@ -76,7 +76,8 @@ they are in `Bin/`; the editor AppImage starts a picker, or one editor with
 | --- | --- | --- | --- |
 | Linux | x86_64, aarch64 | 1 | tarball, AppImage; `.deb` and `.rpm` on x86_64 |
 | Linux | i686, armv7l, riscv64, loongarch64, ppc64le, mipsel | 2 | none (build from source) |
-| macOS | x86_64, arm64 | 1 | universal `.dmg` |
+| macOS | aarch64 | 1 | `.dmg` |
+| macOS | x86_64 | 3 | none (build from source; nixpkgs dropped Intel Macs) |
 | Windows | x86_64 | 1 | zip |
 | Windows XP | i686 | 1.5 | zip, without the editors |
 | BSD (FreeBSD, NetBSD, OpenBSD) | x86_64 | 2 | none (build from source) |

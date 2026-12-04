@@ -14,7 +14,7 @@ pre-release) and every `v*` tag (a release). Each is named by the build id
 | `SE1-<id>-linux-<cpu>.tar.gz` (x86_64, aarch64) | `linux/tarball.sh` | Debian 12 container: the oldest supported Debian or Ubuntu LTS release that packages our dependencies. wxWidgets is `linux/wx.sh`'s static build of nixpkgs' version |
 | `SE1-<id>-linux-x86_64.deb`, `.rpm` | `linux/debrpm.sh` (nfpm) | from the x86_64 tarball |
 | `SE1-<id>-<cpu>.AppImage`, `SE1-Editors-<id>-<cpu>.AppImage` (+ `.zsync`) | `linux/appimage.sh` (linuxdeploy) | from the tarball, in the same container |
-| `SE1-<id>-macos-universal.dmg` | `macos/dmg.sh` | macOS runner, from both CPUs' Nix packages |
+| `SE1-<id>-macos-aarch64.dmg` | `macos/dmg.sh` | macOS runner, from the aarch64-darwin Nix package (Intel Macs are tier 3: nixpkgs dropped x86_64-darwin) |
 | `SE1-<id>-windows-x86_64.zip`, `SE1-<id>-windows-xp-i686.zip` | the `package` job | the Nix packages |
 
 Every build for other machines passes `-DSE1_NATIVE_CPU=OFF` (a local build is

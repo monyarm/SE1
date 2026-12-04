@@ -1,15 +1,14 @@
 #!/usr/bin/env bash
-# The macOS .dmg from the Nix packages of both CPUs (run on macOS: otool,
-# install_name_tool, lipo, codesign, hdiutil): SE1.app, and an .app per editor
+# The macOS .dmg from the Nix package (Apple silicon; run on macOS: otool,
+# install_name_tool, codesign, hdiutil): SE1.app, and an .app per editor
 # (WorldEditor, Modeler, SeriousSkaStudio, RCon). Each carries the /nix/store
-# libraries it uses in Contents/Frameworks, their paths rewritten to @rpath; every
-# executable and library is universal (x86_64 + arm64) and ad-hoc signed.
-#   dmg.sh <x86_64-darwin se1> <aarch64-darwin se1> <output dir>
+# libraries it uses in Contents/Frameworks, their paths rewritten to @rpath, and is
+# ad-hoc signed. (Intel Macs are support tier 3: nixpkgs dropped x86_64-darwin.)
+#   dmg.sh <aarch64-darwin se1> <output dir>
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-X86="$1"
-ARM="$2"
-OUT="$(mkdir -p "$3" && cd "$3" && pwd)"
+PKG="$1"
+OUT="$(mkdir -p "$2" && cd "$2" && pwd)"
 ID="$("$ROOT/packaging/build-id.sh")"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -51,35 +50,21 @@ stage() {
     esac
   done
 }
-stage x86_64 "$X86"
-stage arm64 "$ARM"
-
-# universal: each file of both CPUs, joined
-mkdir -p "$WORK/uni/Bin" "$WORK/uni/Frameworks"
-for sub in Bin Frameworks; do
-  for f in "$WORK/arm64/$sub"/*; do
-    n="$(basename "$f")"
-    if is_macho "$f" && [ -e "$WORK/x86_64/$sub/$n" ]; then
-      lipo -create "$f" "$WORK/x86_64/$sub/$n" -output "$WORK/uni/$sub/$n"
-    else
-      echo "warning: $sub/$n is arm64 only" >&2
-      cp "$f" "$WORK/uni/$sub/$n"
-    fi
-  done
-done
-MINOS="$(otool -l "$WORK/x86_64/Bin/SE1" | awk '/minos|LC_VERSION_MIN_MACOSX/{getline; getline; print $2; exit}')"
+stage arm64 "$PKG"
+U="$WORK/arm64"
+MINOS="$(otool -l "$U/Bin/SE1" | awk '/minos|LC_VERSION_MIN_MACOSX/{getline; getline; print $2; exit}')"
 MINOS="${MINOS:-11.0}"
 
 # app <executable> <name>: <name>.app, with the modules beside the executable
 app() {
   local exe="$1" name="$2" a="$WORK/dmg/$2.app/Contents"
   mkdir -p "$a/MacOS" "$a/Frameworks" "$a/Resources"
-  cp "$WORK/uni/Bin/$exe" "$a/MacOS/"
-  cp "$WORK"/uni/Bin/lib*.dylib "$a/MacOS/"
-  cp "$WORK"/uni/Frameworks/* "$a/Frameworks/"
+  cp "$U/Bin/$exe" "$a/MacOS/"
+  cp "$U"/Bin/lib*.dylib "$a/MacOS/"
+  cp "$U"/Frameworks/* "$a/Frameworks/"
   cp -r "$ROOT/games" "$a/Resources/games"
   echo "$ID" > "$a/Resources/build-id"
-  cp "$X86/share/doc/se1/THIRD-PARTY.md" "$a/Resources/"
+  cp "$PKG/share/doc/se1/THIRD-PARTY.md" "$a/Resources/"
   cat > "$a/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -101,13 +86,13 @@ PLIST
 }
 app SE1 SE1
 for e in WorldEditor Modeler SeriousSkaStudio RCon; do
-  [ -e "$WORK/uni/Bin/$e" ] && app "$e" "SE1 $e"
+  [ -e "$U/Bin/$e" ] && app "$e" "SE1 $e"
 done
 
 "$ROOT/packaging/stage.sh" "$WORK/extra"
 cp "$WORK/extra/README.md" "$WORK/extra/LICENSE.md" "$WORK/dmg/"
-cp "$X86/share/doc/se1/THIRD-PARTY.md" "$WORK/dmg/"
+cp "$PKG/share/doc/se1/THIRD-PARTY.md" "$WORK/dmg/"
 cp -r "$WORK/extra/licenses" "$WORK/dmg/"
 ln -s /Applications "$WORK/dmg/Applications"
 hdiutil create -volname "SE1 $ID" -srcfolder "$WORK/dmg" -format UDZO -ov \
-  "$OUT/SE1-$ID-macos-universal.dmg"
+  "$OUT/SE1-$ID-macos-aarch64.dmg"

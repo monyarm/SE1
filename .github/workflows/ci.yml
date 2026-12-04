@@ -51,7 +51,6 @@ jobs:
             {
               "x86_64-linux": "ubuntu-latest",
               "aarch64-linux": "ubuntu-24.04-arm",
-              "x86_64-darwin": "macos-15-intel",
               "aarch64-darwin": "macos-latest"
             } as $runners
             | map(select(.cacheStatus != "cached" and .cacheStatus != "local"))
@@ -281,8 +280,8 @@ jobs:
           name: release-nix-packages
           path: dist/*.zip
 
-  # the macOS .dmg: SE1.app and an .app per editor, universal, from both CPUs' Nix
-  # packages in the cache (packaging/macos/dmg.sh)
+  # the macOS .dmg (Apple silicon): SE1.app and an .app per editor, from the Nix
+  # package in the cache (packaging/macos/dmg.sh)
   dmg:
     name: macOS dmg
     needs: results
@@ -291,19 +290,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
-        with:
-          extra_nix_config: extra-platforms = x86_64-darwin
       - uses: cachix/cachix-action@v16
         with:
           name: ${{ env.CACHIX_CACHE }}
           skipPush: true
-      - name: Fetch the packages
+      - name: Fetch the package
         # --max-jobs 0: substitute only, never build here
-        run: |
-          nix build --max-jobs 0 -o se1-x86_64 .#ciJobs.x86_64-darwin.se1
-          nix build --max-jobs 0 -o se1-arm64 .#ciJobs.aarch64-darwin.se1
+        run: nix build --max-jobs 0 -o se1 .#ciJobs.aarch64-darwin.se1
       - name: Make the .dmg
-        run: packaging/macos/dmg.sh se1-x86_64 se1-arm64 dist
+        run: packaging/macos/dmg.sh se1 dist
       - uses: actions/upload-artifact@v4
         with:
           name: release-macos

@@ -4,10 +4,12 @@ cask "se1" do
   version "@VERSION@"
   sha256 "@SHA256@"
 
-  url "https://github.com/monyarm/SE1/releases/download/v#{version}/SE1-#{version}-macos-universal.dmg"
+  url "https://github.com/monyarm/SE1/releases/download/v#{version}/SE1-#{version}-macos-aarch64.dmg"
   name "SE1"
   desc "Serious Engine 1 for Serious Sam Classic and its mods, with the editors"
   homepage "https://github.com/monyarm/SE1"
+
+  depends_on arch: :arm64
 
   livecheck do
     url :url

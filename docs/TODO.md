@@ -271,6 +271,17 @@ de-hardcoding, new features, and last what is out of our hands.
 - **Study BromScript.** Revolution's scripting language is closed-source; study its
   observable behaviour for API shape only. **Do not reuse its code or assets.**
 
+## Platform layer
+
+- **Platform backends, as ScummVM has them.** A thin interface for what the engine
+  takes from SDL (window and GL context, input, audio, timing, paths, message boxes),
+  grown from `Engine/Base/SDL` and `Engine/Graphics/SDL`, with a backend per runtime:
+  SDL3 for current systems, SDL2 where SDL3 doesn't run (Windows XP: SDL3 needs
+  Windows 7), and a console SDK's own where a port needs it.
+- **The SDL3 backend.** The engine uses SDL2's API (27 files, about 165 functions),
+  which runs on SDL3 through sdl2-compat in the Nix builds; port it to SDL3's (SDL's
+  migration guide and rename script), keeping SDL2 for XP.
+
 ## Build, packaging and CI
 
 - **Icons.** SE1, the editors and the packages use a plain-text placeholder

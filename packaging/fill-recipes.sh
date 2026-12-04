@@ -12,7 +12,7 @@ sha() { sha256sum "$1" | cut -d' ' -f1; }
 mkdir -p "$OUT"
 curl -fsSLo "$OUT/source.tar.gz" "https://github.com/monyarm/SE1/archive/refs/tags/v$V.tar.gz"
 SRC="$(sha "$OUT/source.tar.gz")"; rm "$OUT/source.tar.gz"
-DMG="$(sha "$ASSETS/SE1-$V-macos-universal.dmg")"
+DMG="$(sha "$ASSETS/SE1-$V-macos-aarch64.dmg")"
 ZIP="$(sha "$ASSETS/SE1-$V-windows-x86_64.zip")"
 
 cp -r "$ROOT/packaging/arch" "$ROOT/packaging/gentoo" "$ROOT/packaging/freebsd" \
