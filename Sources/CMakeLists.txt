@@ -32,7 +32,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(MSVC)
   message(FATAL_ERROR "Windows builds use MinGW (GCC); MSVC is not supported")
 endif()
-add_compile_options(-std=c++17)
+# (C++ only: clang refuses a C++ standard for C, such as the vendored Lua)
+add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-std=c++17>)
 
 # Set @rpath for Mac OS X shared library install names.
 #cmake_policy(SET CMP0042 NEW)
