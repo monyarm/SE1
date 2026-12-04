@@ -27,8 +27,10 @@ jobs:
     name: Evaluate
     runs-on: ubuntu-latest
     outputs:
-      matrix: ${{ steps.matrix.outputs.matrix }}
+      native: ${{ steps.matrix.outputs.native }}
+      cross: ${{ steps.matrix.outputs.cross }}
       selfcheck: ${{ steps.matrix.outputs.selfcheck }}
+      attrs: ${{ steps.matrix.outputs.attrs }}
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
@@ -51,9 +53,10 @@ jobs:
           fi
           # one entry per output the cache lacks, with the runner for its system (else
           # the one its name starts with: i686-linux builds on x86_64-linux)
-          # two matrices: the builds, and the self-checks, a stage after them (so what
-          # they check comes from the cache instead of being built twice at once)
-          for stage in build selfcheck; do
+          # three matrices: the native builds (each system's, i686's and the checks), the
+          # cross builds, and the self-checks, a stage after the native builds (so what
+          # they check comes from the cache, and they don't wait for the cross builds)
+          for stage in native cross selfcheck; do
             jq -sc --arg stage "$stage" '
               {
                 "x86_64-linux": "ubuntu-latest",
@@ -61,20 +64,28 @@ jobs:
                 "aarch64-darwin": "macos-latest"
               } as $runners
               | map(select(.cacheStatus != "cached" and .cacheStatus != "local"))
-              | map(select((.attr | endswith(".selfcheck")) == ($stage == "selfcheck")))
+              | map(.attr as $a
+                    | (if ($a | endswith(".selfcheck")) then "selfcheck"
+                       elif ($a | test("^x86_64-linux\\.cross\\.") | not) or ($a | test("^x86_64-linux\\.cross\\.i686-linux\\.")) then "native"
+                       else "cross" end) as $s
+                    | select($s == $stage))
               | map({ attr: .attr, system: .system,
                       # shown without the cross prefix of the build machine: i686-linux.se1-bin
                       name: (.attr | sub("^x86_64-linux\\.cross\\."; "")),
                       runner: ($runners[.system] // $runners[.attr | split(".")[0]] // "ubuntu-latest") })
               | { include: (if length == 0 then [{ attr: "", name: "", system: "none", runner: "ubuntu-latest" }] else . end) }
             ' jobs.jsonl > "$stage.json"
-            out="$stage"; [ "$stage" = build ] && out=matrix
-            echo "$out=$(cat "$stage.json")" >> "$GITHUB_OUTPUT"
+            echo "$stage=$(cat "$stage.json")" >> "$GITHUB_OUTPUT"
             echo "**$stage**" >> "$GITHUB_STEP_SUMMARY"
             jq -r '.include[] | select(.attr != "") | "- \(.name) (\(.runner))"' "$stage.json" >> "$GITHUB_STEP_SUMMARY"
           done
+          # every output, for pinning on main
+          echo "attrs=$(jq -sc 'map(.attr)' jobs.jsonl)" >> "$GITHUB_OUTPUT"
 
-  build:
+  # The builds, one job per output the cache lacks: the native ones (each system's,
+  # i686's, the checks), which the self-checks wait for, and the cross ones, which
+  # the Windows and BSD tests wait for.
+  build-native:
     name: ${{ matrix.name || 'nothing to build' }}
     needs: eval
     runs-on: ${{ matrix.runner }}
@@ -84,7 +95,7 @@ jobs:
       fail-fast: false
       # the macOS runners are few; don't queue every darwin job at once
       max-parallel: 8
-      matrix: ${{ fromJSON(needs.eval.outputs.matrix) }}
+      matrix: ${{ fromJSON(needs.eval.outputs.native) }}
     steps:
       - uses: actions/checkout@v4
         if: matrix.attr != ''
@@ -98,23 +109,36 @@ jobs:
       - name: Build
         if: matrix.attr != ''
         run: nix build -L ".#ciJobs.${{ matrix.attr }}"
-      # a pin per output (its runtime closure with it, the cross-built libraries too),
-      # so the cache's retention never drops what main uses; the last two revisions.
-      # (Pushed first: cachix-action pushes only when the job ends.)
-      - name: Pin in the cache
-        if: matrix.attr != '' && github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          for out in result*; do
-            cachix push "$CACHIX_CACHE" "$(readlink "$out")"
-            cachix pin "$CACHIX_CACHE" "${{ matrix.attr }}${out#result}" \
-              "$(readlink "$out")" --keep-revisions 2
-          done
 
-  # SE1's self-checks on what build built (from the cache), with games/: on each
+  build-cross:
+    name: ${{ matrix.name || 'nothing to build' }}
+    needs: eval
+    runs-on: ${{ matrix.runner }}
+    # a hung build must not hold a runner for GitHub's 6 hours
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix: ${{ fromJSON(needs.eval.outputs.cross) }}
+    steps:
+      - uses: actions/checkout@v4
+        if: matrix.attr != ''
+      - uses: cachix/install-nix-action@v31
+        if: matrix.attr != ''
+      - uses: cachix/cachix-action@v16
+        if: matrix.attr != ''
+        with:
+          name: ${{ env.CACHIX_CACHE }}
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - name: Build
+        if: matrix.attr != ''
+        run: nix build -L ".#ciJobs.${{ matrix.attr }}"
+
+  # SE1's self-checks on what build-native built (from the cache), with games/: on each
   # system, and i686 on x86_64
   selfcheck:
     name: ${{ matrix.name || 'nothing to check' }}
-    needs: [eval, build]
+    needs: [eval, build-native]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     strategy:
@@ -140,7 +164,7 @@ jobs:
   # the Windows test bundles, from the cache: the Windows runner has no Nix
   bundles:
     name: Windows test bundles
-    needs: build
+    needs: build-cross
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -185,7 +209,7 @@ jobs:
 
   test-bsd:
     name: Unit tests ${{ matrix.os.name }}
-    needs: build
+    needs: build-cross
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -279,17 +303,50 @@ jobs:
 
   results:
     name: Results
-    needs: [eval, build, selfcheck, test-windows, test-bsd]
+    needs: [eval, build-native, build-cross, selfcheck, test-windows, test-bsd]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Every output built and every test passed
         run: |
           [ "${{ needs.eval.result }}" = success ] || { echo "evaluation failed"; exit 1; }
-          [ "${{ needs.build.result }}" = success ] || { echo "a build failed: see the failed jobs above, named by output"; exit 1; }
+          [ "${{ needs.build-native.result }}" = success ] || { echo "a build failed: see the failed jobs above, named by output"; exit 1; }
+          [ "${{ needs.build-cross.result }}" = success ] || { echo "a cross build failed: see the failed jobs above, named by output"; exit 1; }
           [ "${{ needs.selfcheck.result }}" = success ] || { echo "a self-check failed: see the failed jobs above"; exit 1; }
           [ "${{ needs.test-windows.result }}" = success ] || { echo "the Windows unit tests failed"; exit 1; }
           [ "${{ needs.test-bsd.result }}" = success ] || { echo "the BSD unit tests failed"; exit 1; }
+
+  # pins every CI output in the cache (its runtime closure with it, the cross-built
+  # libraries too), so the retention never drops what main uses: the last two
+  # revisions of each. One job, from the cache: the builds' own pushes did the upload
+  pin:
+    name: Pin in the cache
+    needs: [eval, results]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - uses: cachix/cachix-action@v16
+        with:
+          name: ${{ env.CACHIX_CACHE }}
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          skipPush: true
+      - name: Pin
+        env:
+          ATTRS: ${{ needs.eval.outputs.attrs }}
+        run: |
+          set -euo pipefail
+          for attr in $(echo "$ATTRS" | jq -r '.[]'); do
+            # (from the cache only: --max-jobs 0 never builds)
+            n=0
+            for out in $(nix build --max-jobs 0 --no-link --print-out-paths ".#ciJobs.$attr"); do
+              # (a second output of one job gets its own pin)
+              name="$attr"; [ "$n" -gt 0 ] && name="$attr.$n"
+              cachix pin "$CACHIX_CACHE" "$name" "$out" --keep-revisions 2
+              n=$((n + 1))
+            done
+          done
 
   # the Windows packages, from the cache (built by now): Bin/ with every DLL, as a zip.
   # (The other Nix packages point into /nix/store; Linux ships as the tarball and the
