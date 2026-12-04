@@ -310,6 +310,16 @@ de-hardcoding, new features, and last what is out of our hands.
 
 Quick fixes that can go in at any time, most of them from the MVP reviews.
 
+- **Printf-style functions as variadic templates.** Passing a `CTString`/`CTFileName`
+  through `...` is undefined behaviour (clang refuses it; GCC compiles it). Turn
+  `CTString::PrintF`/`ScanF` and its formatting constructor, `CPrintF`, `ThrowF_t`,
+  `FatalError`, `WarningMessage`, `InfoMessage`, `YesNoMessage`, `CShell::ErrorF`,
+  `CTStream::Throw_t`/`FPrintF_t` and SkaStudio's `NotificationMessage`/`ErrorMessage`
+  into `template<class... A>` wrappers that convert those arguments to `const char *`
+  and call the existing body (renamed `..._v`; `FPrintF_t`'s stays virtual), so no
+  call needs a cast. Code that takes one's address uses the `_v` name; direct
+  `sprintf`/`printf`/`wxString::Format` calls keep their casts.
+
 - `--print-game-info` positional-path handling: detection honours `--folder` but not a
   bare positional path.
 - Strict **install metadata names** when a system install is used.
