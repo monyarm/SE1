@@ -28,21 +28,24 @@
           "${version}-${self.shortRev or self.dirtyShortRev or "dirty"}"
         else
           version;
-      # nixpkgs' SDL3 turns ibus on for every Unix but dbus only on Linux, and ibus
-      # needs dbus: off on the BSDs. (Its package asserts that on evaluation, so
-      # `prev.sdl3.override` can't reach it; the package is called afresh.)
+      # The BSDs: the original SDL2 (nix/sdl2-classic.nix), as nixpkgs' SDL2 is
+      # sdl2-compat, which needs SDL3, and nixpkgs' SDL3 doesn't build for them (a
+      # reference cycle between its outputs on FreeBSD).
       fixups =
         pkgs:
         if pkgs.stdenv.hostPlatform.isBSD then
           pkgs.appendOverlays [
             (final: prev: {
-              sdl3 = final.callPackage "${nixpkgs}/pkgs/by-name/sd/sdl3/package.nix" { ibusSupport = false; };
+              SDL2 = final.callPackage ./nix/sdl2-classic.nix { };
             })
           ]
         # A cross-built Linux leaves out what of SDL3 the engine doesn't need and no
         # cache has cross-built (native builds keep it all: they're cached):
-        # - PipeWire audio (PulseAudio/ALSA still play on PipeWire systems, through
-        #   pipewire-pulse/pipewire-alsa), JACK and the tray (GTK3);
+        # - PipeWire and PulseAudio audio (ALSA plays on both, through their ALSA
+        #   plugins), JACK, the tray (GTK3), ibus (an input method) and libdecor
+        #   (window borders on GNOME's Wayland; the game runs fullscreen). PulseAudio,
+        #   ibus and libdecor bring glib's gobject-introspection and, through libcap,
+        #   Go, which doesn't cross-build for every CPU (mipsel);
         # - zenity, for message boxes on Wayland: nixpkgs builds its path in, which
         #   brings GTK4, libadwaita, GStreamer and PipeWire again. A stand-in runs the
         #   system's `zenity` instead, as SDL does outside nixpkgs; without one, SDL
@@ -60,8 +63,11 @@
             (final: prev: {
               sdl3 = prev.sdl3.override {
                 pipewireSupport = false;
+                pulseaudioSupport = false;
+                libdecorSupport = false;
                 jackSupport = false;
                 traySupport = false;
+                ibusSupport = false;
                 zenity = final.buildPackages.runCommand "zenity-from-path" { meta.mainProgram = "zenity"; } ''
                   mkdir -p $out/bin
                   printf '#!/bin/sh\nexec zenity "$@"\n' > $out/bin/zenity

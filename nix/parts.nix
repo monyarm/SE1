@@ -11,13 +11,15 @@
   bison,
   flex,
   pkg-config,
-  makeWrapper,
+  makeBinaryWrapper,
   symlinkJoin,
   SDL2,
   zlib,
   libvorbis,
   libogg,
-  mpg123,
+  # the library alone: the full package wraps its player in a bash script, which
+  # needs the target's bash
+  libmpg123,
   luajit,
   wxwidgets_3_2,
   assimp,
@@ -39,7 +41,29 @@ let
   withLuajit = lib.meta.availableOn stdenv.hostPlatform luajit && !stdenv.hostPlatform.isWindows;
   # the editors' toolkit: nixpkgs' wxGTK (Linux) or wxOSX (darwin), and on Windows
   # wxMSW built from the same recipe
-  wx = if stdenv.hostPlatform.isWindows then callPackage ./wxmsw.nix { } else wxwidgets_3_2;
+  # On i686, without its web view (WebKit), password store (libsecret) and spell
+  # checker (gspell): the editors use none of them, nixpkgs' cache has no i686 wx, and
+  # building them fails (libsecret's tests) or takes hours (gspell's enchant needs
+  # pandoc, so GHC). Elsewhere nixpkgs' own, which the cache has.
+  wx =
+    if stdenv.hostPlatform.isWindows then
+      callPackage ./wxmsw.nix { }
+    else if !stdenv.hostPlatform.isi686 then
+      wxwidgets_3_2
+    else
+      (wxwidgets_3_2.override { withWebKit = false; }).overrideAttrs (old: {
+        buildInputs = lib.filter (
+          p:
+          !lib.elem (p.pname or "") [
+            "libsecret"
+            "gspell"
+          ]
+        ) old.buildInputs;
+        configureFlags = old.configureFlags ++ [
+          "--disable-secretstore"
+          "--disable-spellcheck"
+        ];
+      });
   assimp' = callPackage ./assimp.nix { };
   root = ../.;
   src = fileset: fs.toSource { inherit root fileset; };
@@ -115,7 +139,7 @@ let
         zlib
         libvorbis
         libogg
-        mpg123
+        libmpg123
       ]
       ++ lib.optional withLuajit luajit
       # the engine's threads are POSIX threads, on Windows too (MinGW's winpthreads)
@@ -296,7 +320,7 @@ let
     ''
     dirs="${lib.concatMapStringsSep " " (d: "${d}/bin ${d}/lib")
       (lib.concatMap (p: [ (lib.getBin p) (lib.getDev p) (lib.getLib p) ]) (
-        [ SDL2 zlib libvorbis libogg mpg123 windows.pthreads windows.mcfgthreads ]
+        [ SDL2 zlib libvorbis libogg libmpg123 windows.pthreads windows.mcfgthreads ]
         ++ lib.optional sdlCompat sdl3
         ++ lib.optional withLuajit luajit
         ++ lib.optionals withEditorLibs [ wx assimp' ]
@@ -332,7 +356,7 @@ let
       # (no lib.unique: it compares with ==, which evaluates each package in full)
       libs = (
         lib.filter lib.isDerivation (
-          [ SDL2 zlib libvorbis libogg mpg123 ]
+          [ SDL2 zlib libvorbis libogg libmpg123 ]
           # (under sdl2-compat; XP has the original SDL2)
           ++ lib.optional ((SDL2.pname or "") == "sdl2-compat") sdl3
           ++ lib.optional withLuajit luajit
@@ -406,7 +430,9 @@ let
           notices
         ]
         ++ lib.optional withEditors editors;
-        nativeBuildInputs = [ makeWrapper ];
+        # a compiled wrapper: a script one would need the target's bash, which nixpkgs
+        # can't cross-build for every target (NetBSD, OpenBSD)
+        nativeBuildInputs = [ makeBinaryWrapper ];
         postBuild = ''
           # the engine loads libvorbisfile at runtime
           makeWrapper $out/Bin/SE1 $out/bin/SE1 \
