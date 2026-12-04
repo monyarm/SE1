@@ -48,6 +48,14 @@
         #   brings GTK4, libadwaita, GStreamer and PipeWire again. A stand-in runs the
         #   system's `zenity` instead, as SDL does outside nixpkgs; without one, SDL
         #   falls back to its own message box.
+        # Windows XP (MinGW with msvcrt): the original SDL2, as SDL3 (under nixpkgs'
+        # SDL2, sdl2-compat) needs Windows 7
+        else if pkgs.stdenv.hostPlatform.isWindows && pkgs.stdenv.hostPlatform.libc == "msvcrt" then
+          pkgs.appendOverlays [
+            (final: prev: {
+              SDL2 = final.callPackage ./nix/sdl2-classic.nix { };
+            })
+          ]
         else if pkgs.stdenv.hostPlatform.isLinux && pkgs.stdenv.hostPlatform != pkgs.stdenv.buildPlatform then
           pkgs.appendOverlays [
             (final: prev: {

@@ -287,16 +287,23 @@ let
   # Windows: copy into `dir` every DLL its executables and DLLs import, from where the
   # inputs keep them (a library's DLL may be in its bin, its dev output's bin or its
   # lib), until nothing is missing; a name only Windows itself has is left alone
-  collectDlls = dir: withEditorLibs: ''
+  collectDlls =
+    dir: withEditorLibs:
+    let
+      # sdl2-compat runs on SDL3 (XP has the original SDL2, which doesn't)
+      sdlCompat = (SDL2.pname or "") == "sdl2-compat";
+    in
+    ''
     dirs="${lib.concatMapStringsSep " " (d: "${d}/bin ${d}/lib")
       (lib.concatMap (p: [ (lib.getBin p) (lib.getDev p) (lib.getLib p) ]) (
-        [ SDL2 sdl3 zlib libvorbis libogg mpg123 windows.pthreads windows.mcfgthreads ]
+        [ SDL2 zlib libvorbis libogg mpg123 windows.pthreads windows.mcfgthreads ]
+        ++ lib.optional sdlCompat sdl3
         ++ lib.optional withLuajit luajit
         ++ lib.optionals withEditorLibs [ wx assimp' ]
       ))} ${stdenv.cc.cc.lib}/${stdenv.hostPlatform.config}/lib"
     objdump=${stdenv.cc.bintools.bintools}/bin/${stdenv.cc.targetPrefix}objdump
     # loaded at runtime, not imported: vorbisfile by the engine, SDL3 by sdl2-compat
-    for dll in libvorbisfile-3.dll SDL3.dll; do
+    for dll in libvorbisfile-3.dll ${lib.optionalString sdlCompat "SDL3.dll"}; do
       for d in $dirs; do
         if [ -e "$d/$dll" ]; then cp -L "$d/$dll" ${dir}/; break; fi
       done
@@ -322,9 +329,12 @@ let
   # one SE1 and the editors link), with version, licence and source
   notices =
     let
-      libs = lib.unique (
+      # (no lib.unique: it compares with ==, which evaluates each package in full)
+      libs = (
         lib.filter lib.isDerivation (
-          [ SDL2 sdl3 zlib libvorbis libogg mpg123 ]
+          [ SDL2 zlib libvorbis libogg mpg123 ]
+          # (under sdl2-compat; XP has the original SDL2)
+          ++ lib.optional ((SDL2.pname or "") == "sdl2-compat") sdl3
           ++ lib.optional withLuajit luajit
           ++ lib.optionals stdenv.hostPlatform.isWindows [ windows.pthreads windows.mcfgthreads stdenv.cc.cc ]
           ++ lib.optionals withEditors ([ wx assimp' ] ++ (wx.buildInputs or [ ]) ++ (assimp'.buildInputs or [ ]))
@@ -334,7 +344,8 @@ let
       exact = {
         mcfgthread = "LGPL-3.0-or-later WITH GCC-exception-3.1";
       };
-      isGcc = l: l == stdenv.cc.cc;
+      # (by name: comparing derivations evaluates them in full)
+      isGcc = l: (l.pname or "") == (stdenv.cc.cc.pname or "") && (l.pname or "") != "";
       name = l: if isGcc l then "GCC runtime (libgcc, libstdc++)" else l.pname or l.name;
       licence =
         l:
