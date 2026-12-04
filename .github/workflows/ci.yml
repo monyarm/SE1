@@ -281,11 +281,39 @@ jobs:
           name: release-nix-packages
           path: dist/*.zip
 
+  # the macOS .dmg: SE1.app and an .app per editor, universal, from both CPUs' Nix
+  # packages in the cache (packaging/macos/dmg.sh)
+  dmg:
+    name: macOS dmg
+    needs: results
+    if: github.event_name == 'push'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: extra-platforms = x86_64-darwin
+      - uses: cachix/cachix-action@v16
+        with:
+          name: ${{ env.CACHIX_CACHE }}
+          skipPush: true
+      - name: Fetch the packages
+        # --max-jobs 0: substitute only, never build here
+        run: |
+          nix build --max-jobs 0 -o se1-x86_64 .#ciJobs.x86_64-darwin.se1
+          nix build --max-jobs 0 -o se1-arm64 .#ciJobs.aarch64-darwin.se1
+      - name: Make the .dmg
+        run: packaging/macos/dmg.sh se1-x86_64 se1-arm64 dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-macos
+          path: dist/*.dmg
+
   # a v* tag: a release (a -rc/-beta... tag a pre-release); a push to main: the
   # rolling `nightly` pre-release, replaced by every push
   release:
     name: Release
-    needs: [package, tarball]
+    needs: [package, tarball, dmg]
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     permissions:

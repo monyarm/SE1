@@ -291,6 +291,8 @@ endif()
 # remove clang spam.
 if(MACOSX)
 	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-enum-constexpr-conversion -Wno-nullability-completeness -Wno-deprecated")
+	# room to rewrite the libraries' paths when the .app is made (packaging/macos)
+	add_link_options(-Wl,-headerpad_max_install_names)
 endif()
 
 if(NOT CMAKE_BUILD_TYPE)

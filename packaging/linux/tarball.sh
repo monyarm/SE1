@@ -15,6 +15,7 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 PKG="$WORK/$NAME"
 
+# shellcheck disable=SC2086 # SE1_CMAKE_FLAGS is several flags
 # (Makefiles: the links pass -rpath,$ORIGIN, which Ninja's shell would empty)
 cmake -S "$ROOT" -B "$WORK/build" \
   -DCMAKE_BUILD_TYPE=Release \
@@ -35,6 +36,7 @@ bundle() {
     [ -e "$PKG/Bin/$(basename "$lib")" ] && continue
     cp -L "$lib" "$PKG/Bin/"
     # its own dependencies beside it too (an executable's RUNPATH isn't inherited)
+    # shellcheck disable=SC2016 # $ORIGIN is for the loader
     patchelf --set-rpath '$ORIGIN' "$PKG/Bin/$(basename "$lib")"
     for dep in $(ldd "$lib" | awk '/=> \//{print $3}'); do
       case "$(basename "$dep")" in
@@ -44,6 +46,7 @@ bundle() {
     done
   done
 }
+# shellcheck disable=SC2046 # one path per line
 bundle $(ldd "$PKG/Bin/Modeler" | awk '/libassimp/{print $3}')
 
 "$ROOT/packaging/stage.sh" "$PKG"

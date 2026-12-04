@@ -189,6 +189,14 @@ void CUnixDynamicLoader::DoOpen(const char *lib)
         module = ::dlopen((const char *)fnmLib, RTLD_LAZY | RTLD_GLOBAL);
     }
     #endif
+    #ifdef PLATFORM_MACOSX
+    // a macOS app carries it in Contents/Frameworks, where a bare name isn't looked up
+    if (_libvorbisfile == 0 && module == NULL) {
+      const CTString strFrameworks = _fnmApplicationExe.FileDir() + "../Frameworks/";
+      module = ::dlopen((const char *)(strFrameworks + "libvorbisfile.3.dylib"), RTLD_LAZY | RTLD_GLOBAL);
+      if (module == NULL) module = ::dlopen((const char *)(strFrameworks + "libvorbisfile.dylib"), RTLD_LAZY | RTLD_GLOBAL);
+    }
+    #endif
     // Modules sit beside the executable (or in its Debug/), not under the data's
     // Bin/: a run straight from the build tree with the game as a --folder has no
     // <data>/Bin to find them in. Last, let dlopen search LD_LIBRARY_PATH.

@@ -229,6 +229,11 @@ static bool games_root_from(const std::string &start, std::string &out) {
       out = d + "/games";
       return true;
     }
+    // a macOS app keeps them in Contents/Resources (the walk passes Contents)
+    if (file_exists(d + "/Resources/games/base/game.toml")) {
+      out = d + "/Resources/games";
+      return true;
+    }
     std::string parent = d;
     if (parent.size() > 1 && parent[parent.size() - 1] == '/') parent.erase(parent.size() - 1);
     size_t slash = parent.find_last_of('/');
