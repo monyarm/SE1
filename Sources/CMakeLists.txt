@@ -1100,6 +1100,10 @@ endif() # NOT XPLUS
 set(ENGINELIB "Engine${DEBUGSUFFIX}")
 if(SE1_PART_ENGINE)
 add_parser_and_scanner("Engine/Base/Parser" "Engine/Base/Scanner")
+# flex 2.7 names the buffer struct yy_c_buffer_state in a C scanner built as C++;
+# ParsingSymbols.h declares it by its old name, yy_buffer_state (older flex ignores this)
+set_source_files_properties(Engine/Base/Scanner.cpp PROPERTIES
+  COMPILE_DEFINITIONS "YY_C_BUFFER_STATE_TAG=yy_buffer_state")
 add_parser_and_scanner("Engine/Ska/smcPars" "Engine/Ska/smcScan")
 endif()
 
@@ -1472,6 +1476,8 @@ endif()
 # package when it installed one, else from wx-config (FindwxWidgets).
 if(SE1_PART_EDITORS)
   set(_wx_components gl aui propgrid stc xrc html xml core base)
+  # (wx's own CMake package links OpenGL::GL and OpenGL::GLU without creating them)
+  find_package(OpenGL QUIET)
   find_package(wxWidgets 3.2 CONFIG QUIET COMPONENTS ${_wx_components})
   if(wxWidgets_FOUND)
     add_library(se1_wx INTERFACE)
