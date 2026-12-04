@@ -91,11 +91,13 @@ jobs:
         if: matrix.attr != ''
         run: nix build -L ".#ciJobs.${{ matrix.attr }}"
       # a pin per output (its runtime closure with it, the cross-built libraries too),
-      # so the cache's retention never drops what main uses; the last two revisions
+      # so the cache's retention never drops what main uses; the last two revisions.
+      # (Pushed first: cachix-action pushes only when the job ends.)
       - name: Pin in the cache
         if: matrix.attr != '' && github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           for out in result*; do
+            cachix push "$CACHIX_CACHE" "$(readlink "$out")"
             cachix pin "$CACHIX_CACHE" "${{ matrix.attr }}${out#result}" \
               "$(readlink "$out")" --keep-revisions 2
           done
