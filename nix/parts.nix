@@ -395,6 +395,24 @@ let
       ${lib.concatMapStringsSep "\n" row (uniqueByName libs)}
     '';
 
+  # the build machine can run what it builds (native, i686 on x86_64): the package
+  # checks itself
+  canRun = stdenv.buildPlatform.canExecute stdenv.hostPlatform;
+  testsTree = src ../tools/tests;
+  selfChecks = [
+    "selfcheck.sh --game tfe --print-game-info"
+    "selfcheck.sh --game tse --print-game-info"
+    "selfcheck.sh --game tfe --list-content"
+    "selfcheck.sh --game tse --list-content"
+    "selfcheck.sh --game tfe --check-data"
+    "selfcheck.sh --game tse --check-data"
+    "selfcheck.sh --dump-config"
+    "selfcheck.sh --lua-selftest"
+    "startup.sh"
+    "dump-config-bogus.sh"
+    "ui-presets.sh"
+  ];
+
   # SE1 runs from <prefix>/Bin with its modules beside it
   se1 =
     if stdenv.hostPlatform.isWindows then
@@ -406,7 +424,7 @@ let
         dontUnpack = true;
         installPhase = ''
           mkdir -p $out/Bin
-          for p in ${engine} ${game} ${exe}; do cp -L $p/Bin/* $out/Bin/; done
+          for p in ${engine} ${game} ${exe} ${tools}; do cp -L $p/Bin/* $out/Bin/; done
         ''
         + lib.optionalString withEditors ''
           cp -L ${editors}/Bin/* $out/Bin/
@@ -427,12 +445,13 @@ let
           engine
           game
           exe
+          tools
           notices
         ]
         ++ lib.optional withEditors editors;
         # a compiled wrapper: a script one would need the target's bash, which nixpkgs
         # can't cross-build for every target (NetBSD, OpenBSD)
-        nativeBuildInputs = [ makeBinaryWrapper ];
+        nativeBuildInputs = [ makeBinaryWrapper ] ++ lib.optional canRun buildPackages.python3;
         postBuild = ''
           # the engine loads libvorbisfile at runtime
           makeWrapper $out/Bin/SE1 $out/bin/SE1 \
@@ -441,13 +460,21 @@ let
             --prefix ${
               if stdenv.hostPlatform.isDarwin then "DYLD_LIBRARY_PATH" else "LD_LIBRARY_PATH"
             } : ${lib.makeLibraryPath [ libvorbis ]}
-        ''
-        + lib.optionalString withEditors ''
+          # the tools and editors
           for e in $out/Bin/*; do
             n=$(basename $e)
             case $n in SE1|lib*|*.so*|*.dylib) continue ;; esac
             [ -x $e ] && makeWrapper $e $out/bin/$n --set-default SE1_GAMES_DIR ${games}/share/se1/games \
               --set-default SE1_BUILD_ID ${buildId}
+          done
+        ''
+        # SE1's self-checks (tools/tests, the `binary` label: the self-check flags, start
+        # and quit, the UI presets) on the package, where the build machine runs it
+        + lib.optionalString canRun ''
+          export SE1_ROOT=${testsTree} HOME=$TMPDIR SE1=$out/bin/SE1
+          for t in ${lib.escapeShellArgs selfChecks}; do
+            echo "self-check: $t"
+            bash ${testsTree}/tools/tests/$t
           done
         '';
         inherit meta;

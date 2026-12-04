@@ -78,22 +78,6 @@ in
     '';
 
   # SE1's self-check flags, on the built package
-  binary = check {
-    name = "binary";
-    tree = src tests;
-    scripts = [
-      "selfcheck.sh --game tfe --print-game-info"
-      "selfcheck.sh --game tse --print-game-info"
-      "selfcheck.sh --game tfe --list-content"
-      "selfcheck.sh --game tse --list-content"
-      "selfcheck.sh --game tfe --check-data"
-      "selfcheck.sh --game tse --check-data"
-      "selfcheck.sh --dump-config"
-      "selfcheck.sh --lua-selftest"
-      "startup.sh"
-      "dump-config-bogus.sh"
-      "ui-presets.sh"
-    ];
-    env = "SE1=${parts.se1}/bin/SE1";
-  };
+  # SE1's self-checks: the se1 package runs them as it builds (nix/parts.nix)
+  binary = parts.se1;
 }

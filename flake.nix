@@ -178,9 +178,9 @@
       ciJobs = lib.genAttrs systems (
         system:
         {
-          inherit (self.packages.${system}) se1 tools;
-          # SE1's self-checks, on each system, as they run its build
-          checks = { inherit (self.checks.${system}) binary; };
+          # the package: SE1, its tools and editors, which checks itself as it builds
+          # (SE1's self-checks, tools/tests' `binary` label)
+          inherit (self.packages.${system}) se1;
         }
         // lib.optionalAttrs (system == "x86_64-linux") {
           # (and the unit tests packed for the CI runners of the targets Nix can't run)
