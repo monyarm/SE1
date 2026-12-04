@@ -699,6 +699,11 @@ include_directories(
 #   tests   the unit test programs (Sources/Tests), for CTest; not installed
 set(SE1_PARTS "engine;game;exe;tools;editors;tests" CACHE STRING "parts to build: engine;game;exe;tools;editors;tests")
 set(SE1_PREBUILT "" CACHE PATH "install prefix of the parts not built here")
+# ... and found where they are when a part runs: Nix's linker wrapper adds a linked
+# library's directory itself on Linux and the BSDs, but not on macOS (install names)
+if(SE1_PREBUILT AND APPLE)
+  add_link_options("LINKER:-rpath,${SE1_PREBUILT}/Bin")
+endif()
 option(SE1_EDITORS_REQUIRED "fail when the editors' libraries are missing" OFF)
 foreach(_part engine game exe tools editors tests)
   string(TOUPPER "${_part}" _PART)
