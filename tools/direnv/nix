@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# `nix` in this checkout (on PATH through .envrc, before the real one): a build runs
+# under `cachix watch-exec se1` (cachix from the dev shell), which pushes every path it
+# builds to the se1 cache, when a Cachix token is set up; anything else is plain nix.
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+# the real nix: the first on PATH that isn't this
+real=""
+IFS=: read -ra dirs <<< "$PATH"
+for d in "${dirs[@]}"; do
+  [ "$(cd "$d" 2>/dev/null && pwd)" = "$HERE" ] && continue
+  if [ -x "$d/nix" ]; then real="$d/nix"; break; fi
+done
+[ -n "$real" ] || { echo "nix not found" >&2; exit 127; }
+
+token="${CACHIX_AUTH_TOKEN:-}"
+[ -z "$token" ] && [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/cachix/cachix.dhall" ] && token=configured
+case "${1:-}" in
+  build|develop|shell|run|flake)
+    if [ -n "$token" ] && command -v cachix >/dev/null; then
+      exec cachix watch-exec se1 -- "$real" "$@"
+    fi ;;
+esac
+exec "$real" "$@"

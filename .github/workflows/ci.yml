@@ -90,6 +90,15 @@ jobs:
       - name: Build
         if: matrix.attr != ''
         run: nix build -L ".#ciJobs.${{ matrix.attr }}"
+      # a pin per output (its runtime closure with it, the cross-built libraries too),
+      # so the cache's retention never drops what main uses; the last two revisions
+      - name: Pin in the cache
+        if: matrix.attr != '' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          for out in result*; do
+            cachix pin "$CACHIX_CACHE" "${{ matrix.attr }}${out#result}" \
+              "$(readlink "$out")" --keep-revisions 2
+          done
 
   # The unit tests of the targets Nix can't run them for (it runs the others in their
   # engine builds): each target's test bundle, from the cache, on its own OS.

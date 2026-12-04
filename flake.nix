@@ -144,6 +144,26 @@
         }
       );
 
+      # the tools for working on SE1 (direnv loads it, .envrc): cachix for the cache,
+      # the build tools, and what the lint tests and CI files are checked with. The
+      # libraries come from the system or a nix profile (tools/se1-env.sh)
+      devShells = forSystems (pkgs: {
+        default = pkgs.mkShellNoCC {
+          packages = with pkgs; [
+            cachix
+            cmake
+            bison
+            flex
+            pkg-config
+            python3
+            stylua
+            lua51Packages.luacheck
+            actionlint
+            shellcheck
+          ];
+        };
+      });
+
       # nix flake check: the tests in tools/tests/ that need no installed game
       checks = forSystems (pkgs: pkgs.callPackage ./nix/checks.nix { parts = parts pkgs { }; });
 
