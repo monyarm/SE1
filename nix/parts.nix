@@ -466,7 +466,11 @@ let
         # can't cross-build for every target (NetBSD, OpenBSD)
         nativeBuildInputs = [ makeBinaryWrapper ];
         postBuild = ''
+          # (bin/ comes joined in: a wrapper replaces its link, which macOS's linker
+          # won't write over)
+          mkdir -p $out/bin
           # the engine loads libvorbisfile at runtime
+          rm -f $out/bin/SE1
           makeWrapper $out/Bin/SE1 $out/bin/SE1 \
             --set-default SE1_GAMES_DIR ${gamesDir} \
             --set-default SE1_BUILD_ID ${buildId} \
@@ -477,7 +481,7 @@ let
           for e in $out/Bin/*; do
             n=$(basename $e)
             case $n in SE1|lib*|*.so*|*.dylib) continue ;; esac
-            [ -x $e ] && makeWrapper $e $out/bin/$n --set-default SE1_GAMES_DIR ${gamesDir} \
+            [ -x $e ] && rm -f $out/bin/$n && makeWrapper $e $out/bin/$n --set-default SE1_GAMES_DIR ${gamesDir} \
               --set-default SE1_BUILD_ID ${buildId}
           done
         '';
