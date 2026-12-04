@@ -458,35 +458,37 @@ let
         cp -r ${gamesDir} $out/games
       ''
     else
-      symlinkJoin {
-        name = "se1";
-        # games/ is not joined: the config scan skips symlinks, so SE1 reads it in place
-        paths = [ se1-bin ];
-        # a compiled wrapper: a script one would need the target's bash, which nixpkgs
-        # can't cross-build for every target (NetBSD, OpenBSD)
-        nativeBuildInputs = [ makeBinaryWrapper ];
-        postBuild = ''
-          # (bin/ comes joined in: a wrapper replaces its link, which macOS's linker
-          # won't write over)
-          mkdir -p $out/bin
+      # the program tree in lib/se1/ (SE1 runs from its Bin/), the wrappers in bin/: not
+      # Bin/ and bin/ side by side, one directory on a case-insensitive file system
+      # (macOS), where a wrapper would be written over its program
+      buildPackages.runCommand "se1"
+        {
+          # a compiled wrapper: a script one would need the target's bash, which nixpkgs
+          # can't cross-build for every target (NetBSD, OpenBSD)
+          nativeBuildInputs = [ makeBinaryWrapper ];
+          inherit meta;
+        }
+        ''
+          mkdir -p $out/lib/se1 $out/bin
+          # (games/ is not linked in: the config scan skips symlinks, so SE1 reads it in
+          # place, through SE1_GAMES_DIR)
+          for d in ${se1-bin}/*; do ln -s $d $out/lib/se1/; done
+          app=$out/lib/se1/Bin
           # the engine loads libvorbisfile at runtime
-          rm -f $out/bin/SE1
-          makeWrapper $out/Bin/SE1 $out/bin/SE1 \
+          makeWrapper $app/SE1 $out/bin/SE1 \
             --set-default SE1_GAMES_DIR ${gamesDir} \
             --set-default SE1_BUILD_ID ${buildId} \
             --prefix ${
               if stdenv.hostPlatform.isDarwin then "DYLD_LIBRARY_PATH" else "LD_LIBRARY_PATH"
             } : ${lib.makeLibraryPath [ libvorbis ]}
           # the tools and editors
-          for e in $out/Bin/*; do
+          for e in $app/*; do
             n=$(basename $e)
             case $n in SE1|lib*|*.so*|*.dylib) continue ;; esac
-            [ -x $e ] && rm -f $out/bin/$n && makeWrapper $e $out/bin/$n --set-default SE1_GAMES_DIR ${gamesDir} \
+            [ -x $e ] && makeWrapper $e $out/bin/$n --set-default SE1_GAMES_DIR ${gamesDir} \
               --set-default SE1_BUILD_ID ${buildId}
           done
         '';
-        inherit meta;
-      };
 
   # the self-checks: se1-bin with games/
   selfcheck =
