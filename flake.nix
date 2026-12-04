@@ -173,7 +173,13 @@
         system:
         {
           inherit (self.packages.${system}) se1 tools;
-          checks = self.checks.${system};
+          # the source and data checks give the same answer on every system: once, on
+          # x86_64-linux; SE1's self-checks (binary) on each, as they run its build
+          checks =
+            if system == "x86_64-linux" then
+              self.checks.${system}
+            else
+              { inherit (self.checks.${system}) binary; };
         }
         // lib.optionalAttrs (system == "x86_64-linux") {
           # (and the unit tests packed for the CI runners of the targets Nix can't run)
