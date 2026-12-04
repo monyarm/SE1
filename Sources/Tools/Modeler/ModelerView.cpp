@@ -25,8 +25,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CModelerView
 
-extern UINT APIENTRY ModelerFileRequesterHook( HWND hdlg, UINT uiMsg, WPARAM wParam, LPARAM lParam);
-
 static TIME tmSwapBuffers = 0;
 static FLOAT _bSoundPlayed = FALSE;
 

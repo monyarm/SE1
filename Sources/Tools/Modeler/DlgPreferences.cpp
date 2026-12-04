@@ -23,7 +23,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 /////////////////////////////////////////////////////////////////////////////
 // CDlgPreferences dialog
 #define PREF_COMBO_HEIGHT 100
-extern UINT APIENTRY ModelerFileRequesterHook( HWND hdlg, UINT uiMsg, WPARAM wParam,	LPARAM lParam);
 
 CDlgPreferences::CDlgPreferences(CWnd* pParent /*=NULL*/)
 	: CEdDialog("IDD_PREFERENCES", pParent)
