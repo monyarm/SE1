@@ -58,14 +58,16 @@ jobs:
             } as $runners
             | map(select(.cacheStatus != "cached" and .cacheStatus != "local"))
             | map({ attr: .attr, system: .system,
+                    # shown without the cross prefix of the build machine: i686-linux.se1
+                    name: (.attr | sub("^x86_64-linux\\.cross\\."; "")),
                     runner: ($runners[.system] // $runners[.attr | split(".")[0]] // "ubuntu-latest") })
-            | { include: (if length == 0 then [{ attr: "", system: "none", runner: "ubuntu-latest" }] else . end) }
+            | { include: (if length == 0 then [{ attr: "", name: "", system: "none", runner: "ubuntu-latest" }] else . end) }
           ' jobs.jsonl > matrix.json
           echo "matrix=$(cat matrix.json)" >> "$GITHUB_OUTPUT"
-          jq -r '.include[] | "- \(.attr) (\(.runner))"' matrix.json >> "$GITHUB_STEP_SUMMARY"
+          jq -r '.include[] | "- \(.name) (\(.runner))"' matrix.json >> "$GITHUB_STEP_SUMMARY"
 
   build:
-    name: ${{ matrix.attr || 'nothing to build' }}
+    name: ${{ matrix.name || 'nothing to build' }}
     needs: eval
     runs-on: ${{ matrix.runner }}
     # a hung build must not hold a runner for GitHub's 6 hours
@@ -122,18 +124,18 @@ jobs:
       - name: Fetch the bundles
         # --max-jobs 0: substitute only, never build here
         run: |
-          for t in windows windows-xp; do
+          for t in x86_64-windows i686-windows-xp; do
             nix build --max-jobs 0 -o "bundle-$t" ".#ciJobs.x86_64-linux.cross.$t.testBundle"
             mkdir "out-$t" && cp -rL "bundle-$t/." "out-$t/"
           done
       - uses: actions/upload-artifact@v4
         with:
-          name: test-bundle-windows
-          path: out-windows/
+          name: test-bundle-x86_64-windows
+          path: out-x86_64-windows/
       - uses: actions/upload-artifact@v4
         with:
-          name: test-bundle-windows-xp
-          path: out-windows-xp/
+          name: test-bundle-i686-windows-xp
+          path: out-i686-windows-xp/
 
   test-windows:
     name: Unit tests ${{ matrix.target }}
@@ -144,7 +146,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [windows, windows-xp]
+        target: [x86_64-windows, i686-windows-xp]
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -162,9 +164,9 @@ jobs:
       matrix:
         # the releases nixpkgs builds against (pkgs/os-specific/bsd)
         os:
-          - { name: freebsd, version: "15.0", target: freebsd-x86_64 }
-          - { name: netbsd, version: "11.0", target: netbsd-x86_64 }
-          - { name: openbsd, version: "7.9", target: openbsd-x86_64 }
+          - { name: freebsd, version: "15.0", target: x86_64-freebsd }
+          - { name: netbsd, version: "11.0", target: x86_64-netbsd }
+          - { name: openbsd, version: "7.9", target: x86_64-openbsd }
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
@@ -280,7 +282,7 @@ jobs:
           set -euo pipefail
           id="$(packaging/build-id.sh)"
           mkdir -p dist
-          for t in windows:windows-x86_64 windows-xp:windows-xp-i686; do
+          for t in x86_64-windows:windows-x86_64 i686-windows-xp:windows-xp-i686; do
             target="${t%%:*}"; name="SE1-$id-${t#*:}"
             # --max-jobs 0: substitute only, never build here
             nix build --max-jobs 0 -o "res-$target" ".#ciJobs.x86_64-linux.cross.$target.se1"

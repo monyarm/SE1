@@ -88,34 +88,35 @@
       # (nix/wxmsw.nix) and Linux i686; the BSDs have no GTK in nixpkgs, and the
       # exotic Linux CPUs would cross-build all of GTK
       editorTargets = [
-        "windows"
-        "windows-xp"
-        "linux-i686"
+        "x86_64-windows"
+        "i686-windows-xp"
+        "i686-linux"
       ];
 
-      # Cross targets, built from any of the systems above. A target is the name of a
+      # Cross targets, built from any of the systems above, named <CPU>-<platform>. A
+      # target is the name of a
       # nixpkgs `pkgsCross` set, a crossSystem attrset, or a function from the build
       # machine's pkgs to a package set: the last is how a console port with its own
       # toolchain and SDL (the Vita and Switch forks) plugs in.
       crossTargets = {
-        windows = "ucrt64";
-        windows-xp = {
+        x86_64-windows = "ucrt64";
+        i686-windows-xp = {
           config = "i686-w64-mingw32";
           libc = "msvcrt";
         };
         # i686 through nixpkgs' native 32-bit set rather than a cross toolchain: an
         # x86_64 machine runs it, and cache.nixos.org has its libraries (Hydra builds
         # them for Steam and Wine), where it has only the compilers of a cross target
-        linux-i686 = pkgs: pkgs.pkgsi686Linux;
-        linux-armv7l = "armv7l-hf-multiplatform";
-        linux-riscv64 = "riscv64";
-        linux-loongarch64 = "loongarch64-linux";
-        linux-ppc64le = "powernv";
-        linux-mipsel = "mipsel-linux-gnu";
-        freebsd-x86_64 = "x86_64-freebsd";
-        freebsd-aarch64 = "aarch64-freebsd";
-        netbsd-x86_64 = "x86_64-netbsd";
-        openbsd-x86_64 = "x86_64-openbsd";
+        i686-linux = pkgs: pkgs.pkgsi686Linux;
+        armv7l-linux = "armv7l-hf-multiplatform";
+        riscv64-linux = "riscv64";
+        loongarch64-linux = "loongarch64-linux";
+        ppc64le-linux = "powernv";
+        mipsel-linux = "mipsel-linux-gnu";
+        x86_64-freebsd = "x86_64-freebsd";
+        aarch64-freebsd = "aarch64-freebsd";
+        x86_64-netbsd = "x86_64-netbsd";
+        x86_64-openbsd = "x86_64-openbsd";
       };
       crossPkgs =
         pkgs: target:

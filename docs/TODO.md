@@ -293,7 +293,7 @@ de-hardcoding, new features, and last what is out of our hands.
 - **Check the packages nobody here can run**: the macOS `.dmg`, the BSD and Gentoo
   recipes and the Homebrew cask and Scoop manifest; the Windows XP zip on real XP (a
   static check of its imports against XP's DLL exports would catch most of it).
-- **Unit tests on more targets**: freebsd-aarch64 (an emulated VM, slow), and Android
+- **Unit tests on more targets**: aarch64-freebsd (an emulated VM, slow), and Android
   once that port is in.
 - **CI caching**: Cachix retention, a push filter if the free tier fills (the cross
   editors' wxWidgets builds first), and whether Magic Nix Cache

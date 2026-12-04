@@ -5,7 +5,7 @@
 # or under qemu-user for another CPU); the Windows and BSD unit tests and the data
 # tests (the installed games: tools/check.sh) aren't run here.
 #
-# Usage: tools/ci-local.sh [attribute-prefix]   e.g. tools/ci-local.sh cross.linux
+# Usage: tools/ci-local.sh [attribute-prefix]   e.g. tools/ci-local.sh cross.i686-linux
 set -u
 cd "$(dirname "$0")/.." || exit 1
 NIXOPT=(--option auto-optimise-store false --accept-flake-config)
@@ -33,7 +33,7 @@ nix eval "${NIXOPT[@]}" --raw ".#ciJobs.$root" --apply '
   || { echo "evaluation failed"; exit 1; }
 echo >> "$log/attrs"
 done
-# (the prefix is matched after the system: `cross.linux` for x86_64-linux.cross.linux...)
+# (the prefix is matched after the system: `cross.i686` for x86_64-linux.cross.i686-linux...)
 mapfile -t attrs < <(grep -v '^$' "$log/attrs" | grep -E "^($sys\.)?${prefix//./\\.}")
 
 failed=()
