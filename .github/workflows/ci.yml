@@ -348,3 +348,13 @@ jobs:
             gh release create nightly --prerelease --target "$GITHUB_SHA" \
               --title "Nightly $id" --notes-file packaging/release-notes.md dist/*
           fi
+      # the distribution recipes with this release's version and checksums, to submit
+      # by hand (packaging/README.md)
+      - name: Fill in the recipes
+        if: github.ref_type == 'tag'
+        run: packaging/fill-recipes.sh "${GITHUB_REF_NAME#v}" dist recipes
+      - uses: actions/upload-artifact@v4
+        if: github.ref_type == 'tag'
+        with:
+          name: recipes-${{ github.ref_name }}
+          path: recipes/

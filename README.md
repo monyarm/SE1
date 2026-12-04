@@ -36,8 +36,42 @@ behaviour is selected at **runtime** from a `GameInfo` profile.
 - **Self-check flags** that print state and exit, for scripts/CI: `--print-game-info`,
   `--list-content`, `--dump-config`, `--check-data`.
 
-Not yet done (scripts, Revolution, HUD presets, level fixups, Nix/CI, retro toolchains)
-is tracked in [`docs/TODO.md`](docs/TODO.md).
+Not yet done (scripts, Revolution, HUD presets, level fixups, retro toolchains) is
+tracked in [`docs/TODO.md`](docs/TODO.md).
+
+## Downloads and support
+
+Releases and the rolling `nightly` build are on the
+[releases page](https://github.com/monyarm/SE1/releases). No game data is included:
+SE1 runs a supported game from an installed copy.
+
+| Game | Type (`--game`) | Status | Stores |
+| --- | --- | --- | --- |
+| Serious Sam Classic: The First Encounter | `tfe` | supported | [Steam](https://store.steampowered.com/app/41050/), [GOG](https://www.gog.com/game/serious_sam_the_first_encounter) |
+| Serious Sam Classic: The Second Encounter | `tse` | supported | [Steam](https://store.steampowered.com/app/41060/), [GOG](https://www.gog.com/game/serious_sam_the_second_encounter) |
+| Serious Sam Classics: Revolution | none yet | not tested ([`docs/TODO.md`](docs/TODO.md)) | [Steam](https://store.steampowered.com/app/227780/) |
+| Rakion | none | not supported | [Softnyx](https://rakion.softnyx.com/Downloads/GameDownload.aspx) |
+
+Every other Serious Engine 1 game ([`docs/GAMES.md`](docs/GAMES.md)) has no digital release.
+
+| Platform | Architectures | Tier | Packages |
+| --- | --- | --- | --- |
+| Linux | x86_64, aarch64 | 1 | tarball, AppImage; `.deb` and `.rpm` on x86_64 |
+| Linux | i686, armv7l, riscv64, loongarch64, ppc64le, mipsel | 2 | none (build from source) |
+| macOS | x86_64, arm64 | 1 | universal `.dmg` |
+| Windows | x86_64 | 1 | zip |
+| Windows XP | i686 | 1.5 | zip, without the editors |
+| BSD (FreeBSD, NetBSD, OpenBSD) | x86_64 | 2 | none (build from source) |
+| Distribution recipes ([`packaging/`](packaging/README.md)) | as the distribution builds them | 3 | AUR, Gentoo, BSD ports, Homebrew, Scoop |
+
+- **Tier 1:** built and tested on every change, released.
+- **Tier 1.5:** released; its tests run on current Windows, which checks its code but
+  not XP's API level.
+- **Tier 2:** built and tested on every change (Nix), no release package.
+- **Tier 3:** kept current and fixed when reported broken, not built in CI.
+
+The packages aren't signed: on macOS, right-click the app and choose Open the first
+time; on Windows, SmartScreen's "More info", then "Run anyway".
 
 ## Usage
 
@@ -137,7 +171,7 @@ table, then its type's, falling back to `[general]`. Command-line flags override
 ## Documentation
 
 - [`docs/FEATURES.md`](docs/FEATURES.md) — every feature, where it comes from, and its status.
-- [`docs/TODO.md`](docs/TODO.md) — the deferred-work roadmap (scripting, Revolution, HUD, fixups, packaging/CI, …).
+- [`docs/TODO.md`](docs/TODO.md) — the deferred-work roadmap (scripting, Revolution, HUD, fixups, …).
 - [`docs/SPLITTING.md`](docs/SPLITTING.md) — remaining split / de-hardcoding inventory.
 - [`docs/CORPUS.md`](docs/CORPUS.md) / `corpus.jsonl` — every applicable code project with what it adds and integration status.
 - [`docs/GAMES.md`](docs/GAMES.md) / `games.jsonl` — every SE1 game, build, prototype, regional release and licensee title.
@@ -160,8 +194,9 @@ the configure skips the editors.
 `-DSE1_PARTS=...` limits what is built (`engine;game;exe;tools;editors`).
 
 See the [SeriousSamClassic wiki](https://github.com/tx00100xt/SeriousSamClassic/wiki)
-for base build details; the legacy `Sam*` packaging/CI paths are being reworked (see
-[`docs/TODO.md`](docs/TODO.md)).
+for base build details, and [`packaging/`](packaging/README.md) for how the release
+packages and the distribution recipes are made. A build for your own machine is
+compiled for its CPU (`-march=native`); `-DSE1_NATIVE_CPU=OFF` builds for others.
 
 ## License
 

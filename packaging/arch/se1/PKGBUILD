@@ -1,0 +1,24 @@
+# SE1 release package for the AUR (master copy: packaging/arch/se1 in the SE1 repo;
+# the release job fills in pkgver and the checksum).
+pkgname=se1
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc="Serious Engine 1 for Serious Sam Classic (First and Second Encounter) and its mods, with the editors"
+arch=(x86_64 aarch64)
+url="https://github.com/monyarm/SE1"
+license=(GPL-2.0-only)
+depends=(sdl2 libvorbis mpg123 luajit zlib wxwidgets-gtk3 assimp glu hicolor-icon-theme)
+makedepends=(cmake bison flex git)
+optdepends=()
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('@SHA256@')
+
+build() {
+  cmake -S "SE1-$pkgver" -B build \
+    -DCMAKE_BUILD_TYPE=Release -DLOCAL_INSTALL=ON -DSE1_NATIVE_CPU=OFF
+  cmake --build build
+}
+
+package() {
+  "SE1-$pkgver/packaging/install.sh" build "$pkgdir" /usr "$pkgver"
+}

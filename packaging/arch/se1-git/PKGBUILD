@@ -1,0 +1,32 @@
+# SE1 from the main branch, for the AUR (master copy: packaging/arch/se1-git in the
+# SE1 repo).
+pkgname=se1-git
+pkgver=r0
+pkgrel=1
+pkgdesc="Serious Engine 1 for Serious Sam Classic (First and Second Encounter) and its mods, with the editors (development version)"
+arch=(x86_64 aarch64)
+url="https://github.com/monyarm/SE1"
+license=(GPL-2.0-only)
+depends=(sdl2 libvorbis mpg123 luajit zlib wxwidgets-gtk3 assimp glu hicolor-icon-theme)
+makedepends=(cmake bison flex git)
+provides=(se1)
+conflicts=(se1)
+source=("SE1::git+$url.git")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd SE1
+  # VERSION (0.2.0-dev) and the commits since it changed: 0.2.0.dev.r123.gabc1234
+  printf '%s.r%s.g%s' "$(sed 's/-/./g' VERSION)" \
+    "$(git rev-list --count "$(git log -1 --format=%H -- VERSION)"..HEAD)" "$(git rev-parse --short=7 HEAD)"
+}
+
+build() {
+  cmake -S SE1 -B build \
+    -DCMAKE_BUILD_TYPE=Release -DLOCAL_INSTALL=ON -DSE1_NATIVE_CPU=OFF
+  cmake --build build
+}
+
+package() {
+  SE1/packaging/install.sh build "$pkgdir" /usr "$pkgver"
+}

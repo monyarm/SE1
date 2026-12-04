@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<upstream>
+		<remote-id type="github">monyarm/SE1</remote-id>
+		<bugs-to>https://github.com/monyarm/SE1/issues</bugs-to>
+	</upstream>
+	<use>
+		<flag name="editors">Build the editors (WorldEditor, Modeler, SeriousSkaStudio, RCon) with <pkg>x11-libs/wxGTK</pkg> and <pkg>media-libs/assimp</pkg></flag>
+	</use>
+</pkgmetadata>

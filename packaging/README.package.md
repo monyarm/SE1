@@ -7,12 +7,16 @@ installed copy of the game. Source, issues and documentation:
 
 ## The game data
 
-No game data comes with this package. You need an installed copy of the game:
+No game data comes with this package. You need an installed copy of a supported game:
 
-- Serious Sam Classic: The First Encounter —
-  <https://store.steampowered.com/app/41050/>
-- Serious Sam Classic: The Second Encounter —
-  <https://store.steampowered.com/app/41060/>
+| Game | Status | Stores |
+| --- | --- | --- |
+| Serious Sam Classic: The First Encounter | supported | [Steam](https://store.steampowered.com/app/41050/), [GOG](https://www.gog.com/game/serious_sam_the_first_encounter) |
+| Serious Sam Classic: The Second Encounter | supported | [Steam](https://store.steampowered.com/app/41060/), [GOG](https://www.gog.com/game/serious_sam_the_second_encounter) |
+| Serious Sam Classics: Revolution | not tested | [Steam](https://store.steampowered.com/app/227780/) |
+| Rakion | not supported | [Softnyx](https://rakion.softnyx.com/Downloads/GameDownload.aspx) |
+
+Every other Serious Engine 1 game has no digital release.
 
 Point SE1 at the install:
 
@@ -68,12 +72,21 @@ they are in `Bin/`; the editor AppImage starts a picker, or one editor with
 
 ## Support
 
-| Tier | What | Means |
-| --- | --- | --- |
-| 1 | Linux (x86_64, aarch64: tarball, AppImage), macOS, Windows | built and tested on every change, released |
-| 1.5 | Windows XP | released; tested on current Windows |
-| 2 | other Linux CPUs, FreeBSD, NetBSD, OpenBSD | built and tested on every change, no release package (build from source) |
-| 3 | the distribution recipes in `packaging/` | kept current, fixed when reported broken, not tested |
+| Platform | Architectures | Tier | Packages |
+| --- | --- | --- | --- |
+| Linux | x86_64, aarch64 | 1 | tarball, AppImage; `.deb` and `.rpm` on x86_64 |
+| Linux | i686, armv7l, riscv64, loongarch64, ppc64le, mipsel | 2 | none (build from source) |
+| macOS | x86_64, arm64 | 1 | universal `.dmg` |
+| Windows | x86_64 | 1 | zip |
+| Windows XP | i686 | 1.5 | zip, without the editors |
+| BSD (FreeBSD, NetBSD, OpenBSD) | x86_64 | 2 | none (build from source) |
+| Distribution recipes (`packaging/` in the source) | as the distribution builds them | 3 | AUR, Gentoo, BSD ports, Homebrew, Scoop |
+
+- **Tier 1:** built and tested on every change, released.
+- **Tier 1.5:** released; its tests run on current Windows, which checks its code but
+  not XP's API level.
+- **Tier 2:** built and tested on every change (Nix), no release package.
+- **Tier 3:** kept current and fixed when reported broken, not built in CI.
 
 ## Licence
 

@@ -1,0 +1,31 @@
+{
+    "version": "@VERSION@",
+    "description": "Serious Engine 1 for Serious Sam Classic and its mods, with the editors",
+    "homepage": "https://github.com/monyarm/SE1",
+    "license": "GPL-2.0-only",
+    "notes": "SE1 needs an installed copy of Serious Sam Classic: The First Encounter or The Second Encounter; see README.md in the install directory.",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/monyarm/SE1/releases/download/v@VERSION@/SE1-@VERSION@-windows-x86_64.zip",
+            "hash": "@SHA256@",
+            "extract_dir": "SE1-@VERSION@-windows-x86_64"
+        }
+    },
+    "bin": "Bin\\SE1.exe",
+    "shortcuts": [
+        ["Bin\\SE1.exe", "SE1"],
+        ["Bin\\WorldEditor.exe", "SE1 WorldEditor"],
+        ["Bin\\Modeler.exe", "SE1 Modeler"],
+        ["Bin\\SeriousSkaStudio.exe", "SE1 SeriousSkaStudio"],
+        ["Bin\\RCon.exe", "SE1 RCon"]
+    ],
+    "checkver": "github",
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/monyarm/SE1/releases/download/v$version/SE1-$version-windows-x86_64.zip",
+                "extract_dir": "SE1-$version-windows-x86_64"
+            }
+        }
+    }
+}

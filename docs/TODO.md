@@ -273,8 +273,21 @@ de-hardcoding, new features, and last what is out of our hands.
 
 ## Build, packaging and CI
 
-- **Distro packaging** (AppImage, flatpak, a desktop file and icons) built from the
-  Nix package; the old upstream packaging is gone.
+- **Icons.** SE1, the editors and the packages use a plain-text placeholder
+  (`packaging/linux/io.github.monyarm.SE1.svg`); the Windows executables and the
+  macOS apps have none.
+- **Code signing**: SignPath.io (free for open source) for the Windows executables;
+  the macOS apps are only ad-hoc signed.
+- **Flatpak** (Flathub), with the same desktop and AppStream files.
+- **Check the packages nobody here can run**: the macOS `.dmg`, the BSD and Gentoo
+  recipes and the Homebrew cask and Scoop manifest; the Windows XP zip on real XP (a
+  static check of its imports against XP's DLL exports would catch most of it).
+- **Unit tests on more targets**: freebsd-aarch64 (an emulated VM, slow), and Android
+  once that port is in.
+- **CI caching**: Cachix retention, a push filter if the free tier fills (the cross
+  editors' wxWidgets builds first), and whether Magic Nix Cache
+  (`DeterminateSystems/magic-nix-cache-action`) still works and is free since GitHub
+  replaced its cache API, as a second cache under Cachix.
 - **Ogg in the smoke tests.** The engine loads libvorbisfile at runtime, and the test
   environment has none on its library path, so every smoke run has Ogg playback off.
   The Nix wrapper puts it on the path; the tests should run the wrapped build.
