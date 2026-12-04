@@ -700,9 +700,14 @@ include_directories(
 set(SE1_PARTS "engine;game;exe;tools;editors;tests" CACHE STRING "parts to build: engine;game;exe;tools;editors;tests")
 set(SE1_PREBUILT "" CACHE PATH "install prefix of the parts not built here")
 # ... and found where they are when a part runs: Nix's linker wrapper adds a linked
-# library's directory itself on Linux and the BSDs, but not on macOS (install names)
-if(SE1_PREBUILT AND APPLE)
-  add_link_options("LINKER:-rpath,${SE1_PREBUILT}/Bin")
+# library's directory itself on Linux and the BSDs, but not on macOS (install names).
+# There the installed files get the search paths from CMake (install_name_tool):
+# beside themselves, and the prebuilt parts' Bin/
+if(APPLE)
+  set(CMAKE_INSTALL_RPATH "@loader_path")
+  if(SE1_PREBUILT)
+    list(APPEND CMAKE_INSTALL_RPATH "${SE1_PREBUILT}/Bin")
+  endif()
 endif()
 option(SE1_EDITORS_REQUIRED "fail when the editors' libraries are missing" OFF)
 foreach(_part engine game exe tools editors tests)
