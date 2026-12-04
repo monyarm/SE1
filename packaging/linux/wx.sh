@@ -20,4 +20,6 @@ cd "$WORK/wxWidgets-$WX_VERSION"
   --with-expat=builtin --with-regex=builtin
 make -j"$(nproc)"
 make install
+# its licence, for the packages that carry the editors
+cp docs/licence.txt docs/lgpl.txt "$PREFIX/"
 echo "$WX_VERSION" > "$PREFIX/wx-version"

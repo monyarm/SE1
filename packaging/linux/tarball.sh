@@ -50,5 +50,8 @@ bundle() {
 bundle $(ldd "$PKG/Bin/Modeler" | awk '/libassimp/{print $3}')
 
 "$ROOT/packaging/stage.sh" "$PKG"
+# shellcheck disable=SC2046 # one path per line
+"$ROOT/packaging/linux/notices.sh" "$PKG" $(find "$PKG/Bin" -name 'lib*.so*' ! -name 'libEngine.so' \
+  ! -name 'libGame*' ! -name 'libEntities*' ! -name 'libShaders.so')
 tar -C "$WORK" -czf "$OUT/$NAME.tar.gz" "$NAME"
 echo "$OUT/$NAME.tar.gz"

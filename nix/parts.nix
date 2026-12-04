@@ -25,6 +25,7 @@
   windows,
   sdl3,
   callPackage,
+  writeTextDir,
   buildId ? "unknown",
   # the wxWidgets editors in the package (the flake turns them off where wx isn't
   # practical to cross-build: the BSDs and the exotic Linux CPUs)
@@ -317,6 +318,48 @@ let
     done
   '';
 
+  # THIRD-PARTY.md: the libraries a package carries (on Windows and in the .dmg, every
+  # one SE1 and the editors link), with version, licence and source
+  notices =
+    let
+      libs = lib.unique (
+        lib.filter lib.isDerivation (
+          [ SDL2 sdl3 zlib libvorbis libogg mpg123 ]
+          ++ lib.optional withLuajit luajit
+          ++ lib.optionals stdenv.hostPlatform.isWindows [ windows.pthreads windows.mcfgthreads stdenv.cc.cc ]
+          ++ lib.optionals withEditors ([ wx assimp' ] ++ (wx.buildInputs or [ ]) ++ (assimp'.buildInputs or [ ]))
+        )
+      );
+      # where nixpkgs' metadata leaves out the runtime exception these are under
+      exact = {
+        mcfgthread = "LGPL-3.0-or-later WITH GCC-exception-3.1";
+      };
+      isGcc = l: l == stdenv.cc.cc;
+      name = l: if isGcc l then "GCC runtime (libgcc, libstdc++)" else l.pname or l.name;
+      licence =
+        l:
+        if isGcc l then
+          "GPL-3.0-or-later WITH GCC-exception-3.1"
+        else
+          exact.${l.pname or ""} or (lib.concatMapStringsSep ", " (x: x.spdxId or x.shortName or "see source") (
+            lib.toList (l.meta.license or [ ])
+          ));
+      row = l: "| ${name l} | ${l.version or ""} | ${licence l} | ${l.meta.homepage or ""} |";
+      # one row per library (a library can come twice, as two builds of it)
+      uniqueByName = ls: lib.attrValues (lib.listToAttrs (map (l: lib.nameValuePair (name l) l) ls));
+    in
+    writeTextDir "share/doc/se1/THIRD-PARTY.md" ''
+      # Third-party libraries
+
+      SE1 is GPLv2 (LICENSE.md). This package also carries these libraries, each
+      under its own licence; their source is at the address given (the versions
+      are nixpkgs').
+
+      | Library | Version | Licence | Source |
+      | --- | --- | --- | --- |
+      ${lib.concatMapStringsSep "\n" row (uniqueByName libs)}
+    '';
+
   # SE1 runs from <prefix>/Bin with its modules beside it
   se1 =
     if stdenv.hostPlatform.isWindows then
@@ -337,6 +380,7 @@ let
         + ''
           echo ${buildId} > $out/Bin/build-id
           cp -r ${games}/share/se1/games $out/games
+          cp ${notices}/share/doc/se1/THIRD-PARTY.md $out/THIRD-PARTY.md
         '';
         inherit meta;
       }
@@ -348,6 +392,7 @@ let
           engine
           game
           exe
+          notices
         ]
         ++ lib.optional withEditors editors;
         nativeBuildInputs = [ makeWrapper ];

@@ -60,11 +60,15 @@ run() {
   fi
   LD_LIBRARY_PATH="$PKG/Bin" linuxdeploy --appdir "$dir" "${args[@]}" --library "$VORBISFILE" \
     --desktop-file "$desktop" --icon-file "$HERE/io.github.monyarm.SE1.svg" \
-    --custom-apprun "$apprun" "$@" --output appimage
+    --custom-apprun "$apprun" "$@"
+  # the notices for what it bundled, then the AppImage
+  "$HERE/notices.sh" "$dir/usr/share/se1" "$dir"/usr/lib/*.so*
+  linuxdeploy --appdir "$dir" --output appimage
 }
 
 appdir se1.AppDir SE1
-run se1.AppDir "$HERE/io.github.monyarm.SE1.desktop" "$HERE/appimage/AppRun.se1" "SE1-$ID-$ARCH.AppImage"
+# (no editors, so no wxWidgets)
+WX_PREFIX=/nonexistent run se1.AppDir "$HERE/io.github.monyarm.SE1.desktop" "$HERE/appimage/AppRun.se1" "SE1-$ID-$ARCH.AppImage"
 
 appdir editors.AppDir WorldEditor Modeler SeriousSkaStudio RCon se1-editors
 DEPLOY_GTK_VERSION=3 run editors.AppDir "$HERE/appimage/io.github.monyarm.SE1.Editors.desktop" \

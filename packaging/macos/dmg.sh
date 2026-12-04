@@ -79,6 +79,7 @@ app() {
   cp "$WORK"/uni/Frameworks/* "$a/Frameworks/"
   cp -r "$ROOT/games" "$a/Resources/games"
   echo "$ID" > "$a/Resources/build-id"
+  cp "$X86/share/doc/se1/THIRD-PARTY.md" "$a/Resources/"
   cat > "$a/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -105,6 +106,7 @@ done
 
 "$ROOT/packaging/stage.sh" "$WORK/extra"
 cp "$WORK/extra/README.md" "$WORK/extra/LICENSE.md" "$WORK/dmg/"
+cp "$X86/share/doc/se1/THIRD-PARTY.md" "$WORK/dmg/"
 cp -r "$WORK/extra/licenses" "$WORK/dmg/"
 ln -s /Applications "$WORK/dmg/Applications"
 hdiutil create -volname "SE1 $ID" -srcfolder "$WORK/dmg" -format UDZO -ov \
