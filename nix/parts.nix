@@ -1,7 +1,7 @@
 # The engine, built as separate derivations so a change rebuilds only what depends
 # on it: each part's source is a fileset of the files it compiles plus the headers
 # it includes, and the parts it links come in prebuilt (CMake: SE1_PARTS and
-# SE1_PREBUILT). games/ is data, a derivation of its own that no C++ part sees.
+# SE1_PREBUILT). games/ is data, its source as it is, which no C++ part sees.
 {
   lib,
   stdenv,
@@ -293,13 +293,10 @@ let
   };
 
   # the shipped game profiles, scripts and UI presets
-  games = stdenv.mkDerivation {
-    pname = "se1-games";
-    version = "0";
-    src = src ../games;
-    dontBuild = true;
-    installPhase = "mkdir -p $out/share/se1 && cp -r games $out/share/se1/games";
-  };
+  # games/: data, the same for every target. The source itself, not a derivation: one
+  # store path for all of them, and a change to it rebuilds no part (se1-bin)
+  games = src ../games;
+  gamesDir = "${games}/games";
 
   meta = {
     description = "Serious Engine 1, unified: one binary for every SE1-family game";
@@ -395,9 +392,9 @@ let
       ${lib.concatMapStringsSep "\n" row (uniqueByName libs)}
     '';
 
-  # the build machine can run what it builds (native, i686 on x86_64): the package
-  # checks itself
-  canRun = stdenv.buildPlatform.canExecute stdenv.hostPlatform;
+  # SE1's self-checks (tools/tests, the `binary` label: the self-check flags, start and
+  # quit, the UI presets) run for the targets the build machine runs natively (i686 on
+  # x86_64 too)
   testsTree = src ../tools/tests;
   selfChecks = [
     "selfcheck.sh --game tfe --print-game-info"
@@ -413,14 +410,15 @@ let
     "ui-presets.sh"
   ];
 
-  # SE1 runs from <prefix>/Bin with its modules beside it
-  se1 =
+  # SE1 runs from <prefix>/Bin with its modules beside it. se1-bin is everything built
+  # (SE1, its modules, the tools and editors, the libraries on Windows); it has no
+  # games/, so a change to games/ rebuilds none of it. se1 adds games/ and the
+  # wrappers (or the build id) to it, in seconds.
+  se1-bin =
     if stdenv.hostPlatform.isWindows then
-      # a folder to zip up: Bin/ with every DLL it needs, and games/ beside it, which
-      # SE1 finds by walking up from its own directory
       stdenv.mkDerivation {
-        pname = "se1";
-        version = buildId;
+        pname = "se1-bin";
+        version = "0";
         dontUnpack = true;
         installPhase = ''
           mkdir -p $out/Bin
@@ -431,16 +429,13 @@ let
         ''
         + collectDlls "$out/Bin" withEditors
         + ''
-          echo ${buildId} > $out/Bin/build-id
-          cp -r ${games}/share/se1/games $out/games
           cp ${notices}/share/doc/se1/THIRD-PARTY.md $out/THIRD-PARTY.md
         '';
         inherit meta;
       }
     else
       symlinkJoin {
-        name = "se1";
-        # games/ is not joined: the config scan skips symlinks, so SE1 reads it in place
+        name = "se1-bin";
         paths = [
           engine
           game
@@ -449,13 +444,31 @@ let
           notices
         ]
         ++ lib.optional withEditors editors;
+        inherit meta;
+      };
+
+  se1 =
+    if stdenv.hostPlatform.isWindows then
+      # a folder to zip up: Bin/ with every DLL it needs, and games/ beside it, which
+      # SE1 finds by walking up from its own directory
+      buildPackages.runCommand "se1-${buildId}" { inherit meta; } ''
+        mkdir -p $out
+        cp -r ${se1-bin}/. $out/ && chmod -R u+w $out
+        echo ${buildId} > $out/Bin/build-id
+        cp -r ${gamesDir} $out/games
+      ''
+    else
+      symlinkJoin {
+        name = "se1";
+        # games/ is not joined: the config scan skips symlinks, so SE1 reads it in place
+        paths = [ se1-bin ];
         # a compiled wrapper: a script one would need the target's bash, which nixpkgs
         # can't cross-build for every target (NetBSD, OpenBSD)
-        nativeBuildInputs = [ makeBinaryWrapper ] ++ lib.optional canRun buildPackages.python3;
+        nativeBuildInputs = [ makeBinaryWrapper ];
         postBuild = ''
           # the engine loads libvorbisfile at runtime
           makeWrapper $out/Bin/SE1 $out/bin/SE1 \
-            --set-default SE1_GAMES_DIR ${games}/share/se1/games \
+            --set-default SE1_GAMES_DIR ${gamesDir} \
             --set-default SE1_BUILD_ID ${buildId} \
             --prefix ${
               if stdenv.hostPlatform.isDarwin then "DYLD_LIBRARY_PATH" else "LD_LIBRARY_PATH"
@@ -464,21 +477,33 @@ let
           for e in $out/Bin/*; do
             n=$(basename $e)
             case $n in SE1|lib*|*.so*|*.dylib) continue ;; esac
-            [ -x $e ] && makeWrapper $e $out/bin/$n --set-default SE1_GAMES_DIR ${games}/share/se1/games \
+            [ -x $e ] && makeWrapper $e $out/bin/$n --set-default SE1_GAMES_DIR ${gamesDir} \
               --set-default SE1_BUILD_ID ${buildId}
-          done
-        ''
-        # SE1's self-checks (tools/tests, the `binary` label: the self-check flags, start
-        # and quit, the UI presets) on the package, where the build machine runs it
-        + lib.optionalString canRun ''
-          export SE1_ROOT=${testsTree} HOME=$TMPDIR SE1=$out/bin/SE1
-          for t in ${lib.escapeShellArgs selfChecks}; do
-            echo "self-check: $t"
-            bash ${testsTree}/tools/tests/$t
           done
         '';
         inherit meta;
       };
+
+  # the self-checks: se1-bin with games/
+  selfcheck =
+    if stdenv.buildPlatform.canExecute stdenv.hostPlatform then
+      buildPackages.runCommand "se1-selfcheck" { nativeBuildInputs = [ buildPackages.python3 ]; } ''
+        cat > $TMPDIR/SE1 <<EOF
+        #!${buildPackages.runtimeShell}
+        export SE1_GAMES_DIR=${gamesDir} SE1_BUILD_ID=${buildId}
+        exec ${se1-bin}/Bin/SE1 "\$@"
+        EOF
+        chmod +x $TMPDIR/SE1
+        export SE1_ROOT=${testsTree} HOME=$TMPDIR SE1=$TMPDIR/SE1
+        for t in ${lib.escapeShellArgs selfChecks}; do
+          echo "self-check: $t"
+          bash ${testsTree}/tools/tests/$t
+        done
+        touch $out
+      ''
+    else
+      null;
+
 in
 {
   inherit
@@ -490,7 +515,9 @@ in
     editors
     wx
     games
+    se1-bin
     se1
+    selfcheck
     testBundle
     ;
 }

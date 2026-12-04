@@ -38,6 +38,21 @@
             (final: prev: {
               SDL2 = final.callPackage ./nix/sdl2-classic.nix { };
             })
+            # OpenBSD: libmpg123 alone. Its audio output library's loadable modules
+            # don't link there (libtool), and only the decoder is used.
+            (
+              final: prev:
+              lib.optionalAttrs prev.stdenv.hostPlatform.isOpenBSD {
+                libmpg123 = prev.libmpg123.overrideAttrs (old: {
+                  configureFlags = (old.configureFlags or [ ]) ++ [
+                    "--disable-components"
+                    "--enable-libmpg123"
+                  ];
+                  # (the man pages are the programs', which aren't built)
+                  outputs = lib.remove "man" old.outputs;
+                });
+              }
+            )
           ]
         # A cross-built Linux leaves out what of SDL3 the engine doesn't need and no
         # cache has cross-built (native builds keep it all: they're cached):
@@ -144,8 +159,9 @@
             exe
             tools
             editors
-            games
+            se1-bin
             se1
+            selfcheck
             ;
           default = p.se1;
         }
@@ -179,14 +195,19 @@
       ciJobs = lib.genAttrs systems (
         system:
         {
-          # the package: SE1, its tools and editors, which checks itself as it builds
-          # (SE1's self-checks, tools/tests' `binary` label)
-          inherit (self.packages.${system}) se1;
+          # what is built (se1-bin: no games/, so a change to games/ rebuilds none of it),
+          # then SE1's self-checks on it with games/ (a later CI stage: se1-bin comes
+          # from the cache)
+          inherit (self.packages.${system}) se1-bin selfcheck;
         }
         // lib.optionalAttrs (system == "x86_64-linux") {
-          # (and the unit tests packed for the CI runners of the targets Nix can't run)
+          # (the self-checks where this machine runs the target natively, i686; the unit
+          # tests packed for the CI runners of the targets Nix can't run them for)
           cross = lib.mapAttrs (
-            _: c: { inherit (c) se1; } // lib.optionalAttrs (c.testBundle != null) { inherit (c) testBundle; }
+            _: c:
+            { inherit (c) se1-bin; }
+            // lib.optionalAttrs (c.selfcheck != null) { inherit (c) selfcheck; }
+            // lib.optionalAttrs (c.testBundle != null) { inherit (c) testBundle; }
           ) self.legacyPackages.${system}.cross;
         }
       )

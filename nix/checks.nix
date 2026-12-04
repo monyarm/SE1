@@ -78,6 +78,6 @@ in
     '';
 
   # SE1's self-check flags, on the built package
-  # SE1's self-checks: the se1 package runs them as it builds (nix/parts.nix)
-  binary = parts.se1;
+  # SE1's self-checks (nix/parts.nix)
+  binary = parts.selfcheck;
 }

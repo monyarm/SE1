@@ -28,6 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
+      selfcheck: ${{ steps.matrix.outputs.selfcheck }}
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
@@ -50,21 +51,28 @@ jobs:
           fi
           # one entry per output the cache lacks, with the runner for its system (else
           # the one its name starts with: i686-linux builds on x86_64-linux)
-          jq -sc '
-            {
-              "x86_64-linux": "ubuntu-latest",
-              "aarch64-linux": "ubuntu-24.04-arm",
-              "aarch64-darwin": "macos-latest"
-            } as $runners
-            | map(select(.cacheStatus != "cached" and .cacheStatus != "local"))
-            | map({ attr: .attr, system: .system,
-                    # shown without the cross prefix of the build machine: i686-linux.se1
-                    name: (.attr | sub("^x86_64-linux\\.cross\\."; "")),
-                    runner: ($runners[.system] // $runners[.attr | split(".")[0]] // "ubuntu-latest") })
-            | { include: (if length == 0 then [{ attr: "", name: "", system: "none", runner: "ubuntu-latest" }] else . end) }
-          ' jobs.jsonl > matrix.json
-          echo "matrix=$(cat matrix.json)" >> "$GITHUB_OUTPUT"
-          jq -r '.include[] | "- \(.name) (\(.runner))"' matrix.json >> "$GITHUB_STEP_SUMMARY"
+          # two matrices: the builds, and the self-checks, a stage after them (so what
+          # they check comes from the cache instead of being built twice at once)
+          for stage in build selfcheck; do
+            jq -sc --arg stage "$stage" '
+              {
+                "x86_64-linux": "ubuntu-latest",
+                "aarch64-linux": "ubuntu-24.04-arm",
+                "aarch64-darwin": "macos-latest"
+              } as $runners
+              | map(select(.cacheStatus != "cached" and .cacheStatus != "local"))
+              | map(select((.attr | endswith(".selfcheck")) == ($stage == "selfcheck")))
+              | map({ attr: .attr, system: .system,
+                      # shown without the cross prefix of the build machine: i686-linux.se1-bin
+                      name: (.attr | sub("^x86_64-linux\\.cross\\."; "")),
+                      runner: ($runners[.system] // $runners[.attr | split(".")[0]] // "ubuntu-latest") })
+              | { include: (if length == 0 then [{ attr: "", name: "", system: "none", runner: "ubuntu-latest" }] else . end) }
+            ' jobs.jsonl > "$stage.json"
+            out="$stage"; [ "$stage" = build ] && out=matrix
+            echo "$out=$(cat "$stage.json")" >> "$GITHUB_OUTPUT"
+            echo "**$stage**" >> "$GITHUB_STEP_SUMMARY"
+            jq -r '.include[] | select(.attr != "") | "- \(.name) (\(.runner))"' "$stage.json" >> "$GITHUB_STEP_SUMMARY"
+          done
 
   build:
     name: ${{ matrix.name || 'nothing to build' }}
@@ -106,6 +114,31 @@ jobs:
             cachix pin "$CACHIX_CACHE" "${{ matrix.attr }}${out#result}" \
               "$(readlink "$out")" --keep-revisions 2
           done
+
+  # SE1's self-checks on what build built (from the cache), with games/: on each
+  # system, and i686 on x86_64
+  selfcheck:
+    name: ${{ matrix.name || 'nothing to check' }}
+    needs: [eval, build]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix: ${{ fromJSON(needs.eval.outputs.selfcheck) }}
+    steps:
+      - uses: actions/checkout@v4
+        if: matrix.attr != ''
+      - uses: cachix/install-nix-action@v31
+        if: matrix.attr != ''
+      - uses: cachix/cachix-action@v16
+        if: matrix.attr != ''
+        with:
+          name: ${{ env.CACHIX_CACHE }}
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - name: Self-checks
+        if: matrix.attr != ''
+        run: nix build -L ".#ciJobs.${{ matrix.attr }}"
 
   # The unit tests of the targets Nix can't run them for (it runs the others in their
   # engine builds): each target's test bundle, from the cache, on its own OS.
@@ -251,7 +284,7 @@ jobs:
 
   results:
     name: Results
-    needs: [eval, build, test-windows, test-bsd]
+    needs: [eval, build, selfcheck, test-windows, test-bsd]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -259,6 +292,7 @@ jobs:
         run: |
           [ "${{ needs.eval.result }}" = success ] || { echo "evaluation failed"; exit 1; }
           [ "${{ needs.build.result }}" = success ] || { echo "a build failed: see the failed jobs above, named by output"; exit 1; }
+          [ "${{ needs.selfcheck.result }}" = success ] || { echo "a self-check failed: see the failed jobs above"; exit 1; }
           [ "${{ needs.test-windows.result }}" = success ] || { echo "the Windows unit tests failed"; exit 1; }
           [ "${{ needs.test-bsd.result }}" = success ] || { echo "the BSD unit tests failed"; exit 1; }
 
@@ -284,8 +318,8 @@ jobs:
           mkdir -p dist
           for t in x86_64-windows:windows-x86_64 i686-windows-xp:windows-xp-i686; do
             target="${t%%:*}"; name="SE1-$id-${t#*:}"
-            # --max-jobs 0: substitute only, never build here
-            nix build --max-jobs 0 -o "res-$target" ".#ciJobs.x86_64-linux.cross.$target.se1"
+            # (se1-bin from the cache; the package adds games/ to it here)
+            nix build -o "res-$target" ".#legacyPackages.x86_64-linux.cross.$target.se1"
             cp -rL "res-$target" "dist/$name" && chmod -R u+w "dist/$name"
             packaging/stage.sh "dist/$name"
             (cd dist && zip -qr "$name.zip" "$name" && rm -rf "$name")
@@ -311,8 +345,8 @@ jobs:
           name: ${{ env.CACHIX_CACHE }}
           skipPush: true
       - name: Fetch the package
-        # --max-jobs 0: substitute only, never build here
-        run: nix build --max-jobs 0 -o se1 .#ciJobs.aarch64-darwin.se1
+        # (se1-bin from the cache; the package adds games/ to it here)
+        run: nix build -o se1 .#packages.aarch64-darwin.se1
       - name: Make the .dmg
         run: packaging/macos/dmg.sh se1 dist
       - uses: actions/upload-artifact@v4
