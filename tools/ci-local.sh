@@ -14,24 +14,32 @@ prefix="${1:-}"
 log="$(mktemp -d)"
 trap 'rm -rf "$log"' EXIT
 
-echo "== evaluating .#ciJobs.$sys"
+# this system's jobs, and on x86_64-linux the ones named without a system (checks)
+roots="$sys"
+[ "$sys" = x86_64-linux ] && roots="$sys checks"
+echo "== evaluating .#ciJobs: $roots"
 # (plain `nix eval`: nix-eval-jobs brings its own Nix, which can disagree with the
 # system's about the checkout's hash)
 # shellcheck disable=SC2016 # the ${...} below is Nix
-nix eval "${NIXOPT[@]}" --raw ".#ciJobs.$sys" --apply '
+for root in $roots; do
+nix eval "${NIXOPT[@]}" --raw ".#ciJobs.$root" --apply '
   let
     walk = path: v:
       if v ? type && v.type == "derivation" then [ path ]
       else if builtins.isAttrs v then
         builtins.concatLists (map (n: walk (if path == "" then n else "${path}.${n}") v.${n}) (builtins.attrNames v))
       else [ ];
-  in j: builtins.concatStringsSep "\n" (walk "" j)' > "$log/attrs" || { echo "evaluation failed"; exit 1; }
-mapfile -t attrs < <(grep -E "^${prefix//./\\.}" "$log/attrs")
+  in j: builtins.concatStringsSep "\n" (walk "" j)' | sed "s|^|$root.|" >> "$log/attrs" \
+  || { echo "evaluation failed"; exit 1; }
+echo >> "$log/attrs"
+done
+# (the prefix is matched after the system: `cross.linux` for x86_64-linux.cross.linux...)
+mapfile -t attrs < <(grep -v '^$' "$log/attrs" | grep -E "^($sys\.)?${prefix//./\\.}")
 
 failed=()
 for a in "${attrs[@]}"; do
   echo "== $a"
-  if nix build "${NIXOPT[@]}" --no-link -L ".#ciJobs.$sys.$a" > "$log/build.log" 2>&1; then
+  if nix build "${NIXOPT[@]}" --no-link -L ".#ciJobs.$a" > "$log/build.log" 2>&1; then
     grep -h 'tests passed' "$log/build.log" | sed 's/^/   /'
     echo "   ok"
   else

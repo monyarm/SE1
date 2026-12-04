@@ -32,7 +32,9 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   flex, stylua, luacheck, actionlint, shellcheck), pulls from the `se1` Cachix cache,
   reads `.env` (gitignored: `CACHIX_AUTH_TOKEN`), and puts `tools/direnv/nix` first on
   PATH: with a token, `nix build`/`develop`/`run`/`flake` run under `cachix
-  watch-exec se1`, so what you build lands in the cache. CI pins each output it builds
+  watch-exec se1`, so what you build lands in the cache. It also sets
+  `core.hooksPath tools/git-hooks`: a commit first runs the `lint` and `golden-ids`
+  Nix checks on the working tree (`--no-verify` skips them). CI pins each output it builds
   on `main` (its runtime closure with it) so the cache's retention keeps it.
 - `. tools/se1-env.sh` — machine build flags (`SE1_CMAKE_FLAGS`). On this machine
   cmake/ninja/bison/flex/SDL2/zlib/libvorbis/mpg123 come from a `nix profile` and are

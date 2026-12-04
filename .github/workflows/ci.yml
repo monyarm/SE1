@@ -54,8 +54,7 @@ jobs:
               "aarch64-darwin": "macos-latest"
             } as $runners
             | map(select(.cacheStatus != "cached" and .cacheStatus != "local"))
-            | map(.attr as $a | { attr: $a, system: ($a | split(".")[0]),
-                                  runner: $runners[$a | split(".")[0]] })
+            | map({ attr: .attr, system: .system, runner: $runners[.system] })
             | { include: (if length == 0 then [{ attr: "", system: "none", runner: "ubuntu-latest" }] else . end) }
           ' jobs.jsonl > matrix.json
           echo "matrix=$(cat matrix.json)" >> "$GITHUB_OUTPUT"

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Before a commit: the lint and golden-ids checks (flake.nix checks), the ones that
+# need no build or game, on the working tree. .envrc points git here
+# (core.hooksPath); `git commit --no-verify` skips it.
+set -euo pipefail
+case "$(uname -m)-$(uname -s)" in
+  x86_64-Linux) sys=x86_64-linux ;;
+  aarch64-Linux) sys=aarch64-linux ;;
+  arm64-Darwin) sys=aarch64-darwin ;;
+  *) echo "pre-commit: no checks for $(uname -m)-$(uname -s), skipped"; exit 0 ;;
+esac
+log="$(mktemp)"
+echo "pre-commit: lint, golden-ids"
+if ! nix build --option auto-optimise-store false --no-link -L \
+    ".#checks.$sys.lint" ".#checks.$sys.golden-ids" > "$log" 2>&1; then
+  grep -E 'FAIL|error:|DIFFERS|changed' "$log" | head -20
+  echo "pre-commit: a check failed (full log: $log; --no-verify skips)"
+  exit 1
+fi
+rm -f "$log"
