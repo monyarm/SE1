@@ -242,15 +242,8 @@ endif()
 
 if(APPLE)
     set(MACOSX TRUE)
-    if(CMAKE_GENERATOR STREQUAL "Unix Makefiles")
-      set(RPATH_SETTINGS "-rpath,$ORIGIN")
-      message(STATUS "Using cmake generator 'Unix Makefiles'")
-    elseif(CMAKE_GENERATOR STREQUAL "Ninja")
-      set(RPATH_SETTINGS "-rpath=/tmp")     
-      message(STATUS "Using cmake generator 'Ninja'")
-    else()
-        message(FATAL_ERROR "Unknown cmake generator")
-    endif()
+    # Apple's linker: its $ORIGIN is @loader_path, and it takes no -rpath=<dir>
+    set(RPATH_SETTINGS "-rpath,@loader_path")
 endif()
 
 if(MINGW)
