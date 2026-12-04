@@ -188,7 +188,7 @@ endif()
 # Note:
 # "-rpath,$ORIGIN" allows you not to use LD_LIBRARY_PATH and is well suited for local installation
 # "-rpath,$ORIGIN" don't like new versions of clang + ninja and crashes during linking of the Engine library
-# "-rpath=/tmp" is suitable for linking clang + ninja and installing the game into the system
+# (with Ninja, as on the BSDs, the search path is CMake's own, $ORIGIN, instead)
 # "-rpath=/var/tmp/portage" is suitable for Gentoo and installing the game into the system
 # Windows has no rpath (a DLL is found beside the exe); the flag only has to be a
 # valid one, as -Wl,${RPATH_SETTINGS} goes on every link
@@ -223,17 +223,18 @@ if(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD" OR CMAKE_SYSTEM_NAME STREQUAL "OpenBSD" 
       endif()
       message(STATUS "Using cmake generator 'Unix Makefiles'")
     elseif(CMAKE_GENERATOR STREQUAL "Ninja")                                       # defalt for install to the system
-      if(CMAKE_SYSTEM_PROCESSOR MATCHES "i386|i686|x86|amd64|AMD64" AND CMAKE_SIZEOF_VOID_P EQUAL 4)
-        if(USE_ASM)
-          set(RPATH_SETTINGS "-z,notext,-rpath=/tmp")
-          message(STATUS "Arch i386 using -Wl,-z,notext LD flags")
-        else()
-          set(RPATH_SETTINGS "-rpath=/tmp")
-          message(STATUS "Arch i386 portable C instead of all ASM")
-        endif()
+      # The search path is CMake's here: Ninja's shell would empty a $ORIGIN in the
+      # link flags, which CMake escapes for it. (This was -rpath=/tmp, a directory
+      # with nothing in it: SE1 couldn't find libEngine beside it.)
+      set(CMAKE_INSTALL_RPATH "$ORIGIN")
+      set(CMAKE_BUILD_WITH_INSTALL_RPATH ON)
+      if(CMAKE_SYSTEM_PROCESSOR MATCHES "i386|i686|x86|amd64|AMD64" AND CMAKE_SIZEOF_VOID_P EQUAL 4 AND USE_ASM)
+        set(RPATH_SETTINGS "-z,notext")
+        message(STATUS "Arch i386 using -Wl,-z,notext LD flags")
       else()
-        set(RPATH_SETTINGS "-rpath=/tmp")
-      endif()  
+        # (a valid flag: -Wl,${RPATH_SETTINGS} goes on every link)
+        set(RPATH_SETTINGS "-O1")
+      endif()
       message(STATUS "Using cmake generator 'Ninja'")
     else()
         message(FATAL_ERROR "Unknown cmake generator")
@@ -244,6 +245,10 @@ if(APPLE)
     set(MACOSX TRUE)
     # Apple's linker: its $ORIGIN is @loader_path, and it takes no -rpath=<dir>
     set(RPATH_SETTINGS "-rpath,@loader_path")
+    # a library is named @rpath/<file>, so its users find it beside them (Bin/)
+    # through that search path; not under the directory it was built for (Nix sets
+    # that to $out/lib, where nothing is)
+    set(CMAKE_INSTALL_NAME_DIR "@rpath")
 endif()
 
 if(MINGW)
@@ -1469,8 +1474,12 @@ if(SE1_PART_TESTS)
         set_target_properties(se1-tests PROPERTIES LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
     endif()
     # installed to tests/ (Nix moves it to an output of its own), finding the engine
-    # in the prefix's Bin/
+    # in the prefix's Bin/. At link time: an install-time rewrite needs a build-time
+    # search path to rewrite, which Nix's builds have none of
     set_target_properties(se1-tests PROPERTIES INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/Bin")
+    if(UNIX AND NOT MINGW)
+        target_link_options(se1-tests PRIVATE "LINKER:-rpath,${CMAKE_INSTALL_PREFIX}/Bin")
+    endif()
     install(TARGETS se1-tests RUNTIME DESTINATION "tests")
 endif()
 
