@@ -306,7 +306,8 @@ MY_STATIC_ASSERT(size_tSize, sizeof(size_t) == sizeof(void*));
     }
 
     typedef uint64_t __uint64;
-    #if (!defined __INTEL_COMPILER) && (!defined PLATFORM_FREEBSD) && (!defined PLATFORM_MACOSX) && (!defined PLATFORM_MINGW)
+    // (clang has __int64 built in under -fms-extensions)
+    #if (!defined __INTEL_COMPILER) && (!defined __clang__) && (!defined PLATFORM_FREEBSD) && (!defined PLATFORM_MACOSX) && (!defined PLATFORM_MINGW)
       typedef int64_t __int64;
     #elif (!defined PLATFORM_FREEBSD) && (!defined PLATFORM_MACOSX) && (!defined PLATFORM_MINGW)
       typedef long long int __int64;

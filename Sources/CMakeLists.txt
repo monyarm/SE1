@@ -449,6 +449,11 @@ endif()
 	add_compile_options(-pipe)
 	add_compile_options(-fPIC)
 	add_compile_options(-fms-extensions)
+	# clang's -fms-extensions makes __wchar_t a keyword (MSVC's wide character), and
+	# OpenBSD's libc headers declare a type by that name: theirs is renamed
+	if(CMAKE_SYSTEM_NAME STREQUAL "OpenBSD" AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+		add_compile_definitions(__wchar_t=__se1_libc_wchar_t)
+	endif()
 	if(NOT PANDORA AND NOT PYRA AND NOT RPI4 AND NOT (MACOSX AND CMAKE_SYSTEM_PROCESSOR STREQUAL "arm64"))
 		if(${CMAKE_SYSTEM_PROCESSOR} MATCHES "riscv64")
 			add_compile_options(-march=rv64gc)
