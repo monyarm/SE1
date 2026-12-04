@@ -71,7 +71,7 @@ static CTFileName fnmPersistentSymbols = CTString("Scripts\\PersistentSymbols.in
   sprintf( strIni, "%f", var);                                \
   _strupr( strIni);
 #define SET_STRING( var)                                      \
-  sprintf( strIni, "%s", var);
+  sprintf( strIni, "%s", (const char *)(var));
 
 #define INI_WRITE( strname)                                   \
   theApp.WriteProfileString( "World editor prefs", CString( strname ), CString(strIni))
@@ -2195,7 +2195,7 @@ void CWorldEditorApp::OnConvertWorlds()
       }
       else
       {
-        ThrowF_t( "Unsupported file format: %s", (CTString&)fnmExt);
+        ThrowF_t( "Unsupported file format: %s", (const char *)(CTString&)fnmExt);
       }
     }
 
@@ -2209,7 +2209,7 @@ void CWorldEditorApp::OnConvertWorlds()
           bConvertError = TRUE;
         }
         // report error to file
-        strReport.PrintF( "File: %s\nHad error: %s\n", (CTString)fnmFile, strError);
+        strReport.PrintF( "File: %s\nHad error: %s\n", (const char *)(CTString)fnmFile, strError);
 
         fsErrorFile.PutString_t( strReport);
         fsErrorFile.PutLine_t( "-----------------------------------------------");
@@ -2235,7 +2235,7 @@ void CWorldEditorApp::OnConvertWorlds()
   if( bConvertError) {
     fsErrorFile.PutLine_t( "DONE.");
     fsErrorFile.Close();
-    WarningMessage( "There were some errors in conversion. They are listed in file:\n %s", fnErrorFile);
+    WarningMessage( "There were some errors in conversion. They are listed in file:\n %s", (const char *)fnErrorFile);
   }
 }
 
@@ -2648,7 +2648,7 @@ void FindEmptyBrushes( void)
             if( itbm->bm_abscSectors.Count() == 0)
             {
               CPrintF("Found brush named %s, without sectors in mip %d at coordinates: (%g, %g, %g)\n",
-                iten->GetName(), iMip, vPos(1), vPos(2), vPos(3));
+                (const char *)iten->GetName(), iMip, vPos(1), vPos(2), vPos(3));
             }
             iMip++;
           }
@@ -2672,7 +2672,7 @@ void CWorldEditorApp::DisplayHelp(const CTFileName &fnHlk, UINT uCommand, DWORD 
   {
     (void) strError;
     if (fnHlk.FileExt()==".ecl") {
-      WarningMessage("No help available for class: %s", fnHlk.FileName());
+      WarningMessage("No help available for class: %s", (const char *)fnHlk.FileName());
     }
     bHlkFound = FALSE;
   }

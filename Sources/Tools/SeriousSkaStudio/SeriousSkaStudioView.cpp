@@ -287,7 +287,7 @@ void CreateCurrentAnimationList(CModelInstance *pmi,CTString &strAnimations)
 
         FLOAT fAnimLength = an.an_iFrames * an.an_fSecPerFrame;
         FLOAT fFadeFactor = CalculateFadeFactor(alList);
-        strText.PrintF("%s %g - %g",ska_GetStringFromTable(pa.pa_iAnimID),f,fFadeFactor);
+        strText.PrintF("%s %g - %g",(const char *)ska_GetStringFromTable(pa.pa_iAnimID),f,fFadeFactor);
         INDEX iLength = strText.Length();
         if(iLength<30) {
           strTemp.PrintF(MAKESPACE(30-iLength));
@@ -896,7 +896,7 @@ BOOL CSeriousSkaStudioView::OnAddMeshlist()
   // check if file allready exist
   if(FileExists(fnSim))
   {
-    CTString strText = CTString(0,"File '%s' exist\n\nPress OK to load it, Cancel to overwrite it",fnSim);
+    CTString strText = CTString(0,"File '%s' exist\n\nPress OK to load it, Cancel to overwrite it",(const char *)fnSim);
     int iRet = AfxMessageBox(CString(strText),MB_OKCANCEL);
     if(iRet == IDOK)
     {
@@ -987,7 +987,7 @@ void CSeriousSkaStudioView::OnAddSkeletonlist()
   // check if file allready exist
   if(FileExists(fnSim))
   {
-    CTString strText = CTString(0,"File '%s' exist\n\nPress OK to load it, Cancel to overwrite it",fnSim);
+    CTString strText = CTString(0,"File '%s' exist\n\nPress OK to load it, Cancel to overwrite it",(const char *)fnSim);
     int iRet = AfxMessageBox(CString(strText),MB_OKCANCEL);
     if(iRet == IDOK)
     {
@@ -1062,7 +1062,7 @@ void CSeriousSkaStudioView::OnAddAnimset()
   // check if file allready exist
   if(FileExists(fnSim))
   {
-    CTString strText = CTString(0,"File '%s' exist\n\nPress OK to load it, Cancel to overwrite it",fnSim);
+    CTString strText = CTString(0,"File '%s' exist\n\nPress OK to load it, Cancel to overwrite it",(const char *)fnSim);
     int iRet = AfxMessageBox(CString(strText),MB_OKCANCEL);
     if(iRet == IDOK)
     {

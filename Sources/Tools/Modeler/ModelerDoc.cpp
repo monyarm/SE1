@@ -173,7 +173,7 @@ BOOL CModelerDoc::OnSaveDocument(const CTFileName &fnModelFile)
       {
         CTString strMessage;
         CTFileName fnDoc = pmdCurrent->GetPathName();
-        strMessage.PrintF("Do you want to save model \"%s\" before reloading its attachments?", fnDoc.FileName() );
+        strMessage.PrintF("Do you want to save model \"%s\" before reloading its attachments?", (const char *)fnDoc.FileName() );
         if( EdMessageBoxA( strMessage,
                         "Warning !", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON1 | 
                         MB_TASKMODAL | MB_TOPMOST) != IDYES)

@@ -515,7 +515,7 @@ void CSeriousSkaStudioApp::SaveSmcFile(CModelInstance &mi,BOOL bSaveChildren)
     ostrFile.Create_t(fnSmc,CTStream::CM_TEXT);
     SaveModelInstance_t(pmiFirst,pmiParent,ostrFile,bSaveChildren);
     ostrFile.Close();
-    NotificationMessage("Smc '%s' saved.",pmiFirst->mi_fnSourceFile); 
+    NotificationMessage("Smc '%s' saved.",(const char *)pmiFirst->mi_fnSourceFile); 
   } catch( const char *strError) {
     ErrorMessage(strError);
   }
@@ -879,7 +879,7 @@ void CSeriousSkaStudioApp::SaveModelInstance_t(CModelInstance *pmi,CModelInstanc
   {
     ostrFile.FPrintF_t(MAKESPACE(iCurSpaces+2));
     ColisionBox &cb = pmi->mi_cbAABox[icb];
-    ostrFile.FPrintF_t("\"%s\"  {%g,%g,%g,%g,%g,%g;}\n",cb.GetName(),
+    ostrFile.FPrintF_t("\"%s\"  {%g,%g,%g,%g,%g,%g;}\n",(const char *)cb.GetName(),
       cb.Min()(1),cb.Min()(2),cb.Min()(3),
       cb.Max()(1),cb.Max()(2),cb.Max()(3));
   }
@@ -1162,7 +1162,7 @@ CModelInstance *CSeriousSkaStudioApp::OnAddNewModelInstance()
   // check if file allready exist
   if(FileExists(fnSim))
   {
-    CTString strText = CTString(0,"'%s' already exists.\nDo you want to overwrite it?",fnSim);
+    CTString strText = CTString(0,"'%s' already exists.\nDo you want to overwrite it?",(const char *)fnSim);
     int iRet = AfxMessageBox(CString(strText),MB_YESNO);
     if(iRet == IDNO) {
       return NULL;
@@ -1217,7 +1217,7 @@ CModelInstance *CSeriousSkaStudioApp::OnOpenExistingInstance(CTString strModelIn
   }
   else
   {
-    ErrorMessage("File '%s' does not exist",strModelInstance);
+    ErrorMessage("File '%s' does not exist",(const char *)strModelInstance);
     return NULL;
   }
   return pmi;

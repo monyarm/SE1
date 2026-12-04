@@ -78,7 +78,7 @@ BOOL CEditConsole::PreTranslateMessage(MSG* pMsg)
     {
       // extract string to execute
       CTString strToExecute = GetLine( iCurrentLine);
-      CPrintF( ">%s\n", strToExecute);
+      CPrintF( ">%s\n", (const char *)strToExecute);
       if( ((const char*)strToExecute)[strlen(strToExecute)-1] != ';')
       {
         strToExecute += ";";

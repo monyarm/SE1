@@ -75,7 +75,7 @@ void GenerateTerrainBrushTexture( INDEX iBrush, FLOAT fHotSpot, FLOAT fFallOff);
 static CTString _strToolTip;
 static void GetToolTipText(void *pTerrainInterface, char *pToolTipText)
 {
-  pToolTipText+= sprintf(pToolTipText, "%s", _strToolTip);
+  pToolTipText+= sprintf(pToolTipText, "%s", (const char *)_strToolTip);
 }
 
 CTFileName GetBrushTextureName(INDEX iBrush)
@@ -1371,7 +1371,7 @@ CTString GetNormalizedPercentageInfo(CTIButton *ptib, CPoint pt, CDrawPort *pdp,
     {
       FLOAT *pfNormalized=(FLOAT *)((UBYTE*)ptlLayer+(ULONG_PTR)ptib->tib_pfData1);
       FLOAT fValue=*pfNormalized;
-      strInfo.PrintF("%s: %d%%", ptib->tib_strToolTip, INDEX(floor(fValue*100.0f+0.5f)));
+      strInfo.PrintF("%s: %d%%", (const char *)ptib->tib_strToolTip, INDEX(floor(fValue*100.0f+0.5f)));
       return strInfo;
     }
   }

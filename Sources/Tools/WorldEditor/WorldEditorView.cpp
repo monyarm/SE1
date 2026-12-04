@@ -3854,7 +3854,7 @@ void CWorldEditorView::SetEditingDataPaneInfo( BOOL bImidiateRepainting)
   else if( bTerrainMode)
   {
     // pane data text has bee obtained on render's ray cast
-    sprintf(strDataPaneText, "%s", m_strTerrainDataPaneText);
+    sprintf(strDataPaneText, "%s", (const char *)m_strTerrainDataPaneText);
   }
   else if( bCSGOn)
   {
@@ -7627,7 +7627,7 @@ void CWorldEditorView::OnLastPrimitive()
     {
       // exit cut mode
       theApp.m_bCutModeOn = FALSE;
-      WarningMessage( "%s", strError);
+      WarningMessage( "%s", (const char *)strError);
       return;
     }
 
@@ -7934,7 +7934,9 @@ void CWorldEditorView::GetToolTipText( char *pToolTipText)
     pdecDLLClass = penEntity->GetClass()->ec_pdecDLLClass;
     pchrCursor += sprintf(pchrCursor, "Class: %-24.24s\n", pdecDLLClass->dec_strName);
     size_t ctLetters = strlen("Class: ")+strlen(pdecDLLClass->dec_strName);
-    memset(pchrCursor, 'ï¿½', ctLetters);
+    // (underlines and separators are '-': the original character was lost before
+    // Croteam published the source, which has U+FFFD in these four places)
+    memset(pchrCursor, '-', ctLetters);
     pchrCursor+=ctLetters;
     *pchrCursor = '\n';
     pchrCursor++;
@@ -8030,7 +8032,7 @@ void CWorldEditorView::GetToolTipText( char *pToolTipText)
       "No of edges:", ctEdges,
       "No of vertices:", ctVertices,
       "No of planes:", ctPlanes);
-    pchrCursor += sprintf(pchrCursor, "%s\n", "ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½");
+    pchrCursor += sprintf(pchrCursor, "%s\n", "------------------------------");
 
     if( !bCountSelection)
     {
@@ -8046,10 +8048,10 @@ void CWorldEditorView::GetToolTipText( char *pToolTipText)
             FLOAT fMipSwitchDistance = itbm->GetMipDistance();
             CTString strTmp;
             strTmp.PrintF("Mip %d is visible until ", iMip);
-            pchrCursor += sprintf(pchrCursor, "%-24s %g m\n", strTmp, fMipSwitchDistance);
+            pchrCursor += sprintf(pchrCursor, "%-24s %g m\n", (const char *)strTmp, fMipSwitchDistance);
             iMip++;
           }
-          pchrCursor += sprintf(pchrCursor, "%s\n", "ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½");
+          pchrCursor += sprintf(pchrCursor, "%s\n", "------------------------------");
         }
       }
     }
@@ -8077,11 +8079,11 @@ void CWorldEditorView::GetToolTipText( char *pToolTipText)
 ptd = (CTextureData*) mp.bpt_toTexture.GetData();\
 if( ptd == NULL) pchrCursor += sprintf(pchrCursor, "%-24s None\n", tex_name);\
 else {\
-  pchrCursor += sprintf(pchrCursor, "%-24s %.64s %s\n", tex_name, CTString(ptd->GetName()),\
-                ptd->GetDescription() );\
+  pchrCursor += sprintf(pchrCursor, "%-24s %.64s %s\n", tex_name, (const char *)CTString(ptd->GetName()),\
+                (const char *)(ptd->GetDescription()) );\
   pchrCursor += sprintf(pchrCursor, "%-24s %s     %s\n", " ",\
-      "Scroll: \""+pDoc->m_woWorld.wo_attTextureTransformations[mp.s.bpt_ubScroll].tt_strName+"\"",\
-      "Blend: \""+pDoc->m_woWorld.wo_atbTextureBlendings[mp.s.bpt_ubBlend].tb_strName+"\"");}
+      (const char *)("Scroll: \""+pDoc->m_woWorld.wo_attTextureTransformations[mp.s.bpt_ubScroll].tt_strName+"\""),\
+      (const char *)("Blend: \""+pDoc->m_woWorld.wo_atbTextureBlendings[mp.s.bpt_ubBlend].tb_strName+"\""));}
 
       CBrushPolygon &bpo = *crRayHit.cr_pbpoBrushPolygon;
 	  SET_MAPPING_INFO(bpo.bpo_abptTextures[0], (const char*)"Texture 1");
@@ -8140,15 +8142,15 @@ else {\
 
       pchrCursor += sprintf(pchrCursor, "%-24.24s %.64s\n%-24s %d\n%-24s %d\n%-24s %d\n%-24s %d\n%-24s"
         "(R=%d G=%d B=%d) (H=%d S=%d V=%d)\n%-24.24s %.64s\n%-24.24s %.64s\n%-24.24s %.64s\n",
-        "Name:", strSectorName,
+        "Name:", (const char *)strSectorName,
         "No of polygons:", ctPolygons,
         "No of edges:", ctEdges,
         "No of vertices:", ctVertices,
         "No of planes:", ctPlanes,
         "Ambient color:", ubR, ubG, ubB, ubH, ubS, ubV,
-        "Content type:", strContentType,
-        "Environment type:", strEnvironmentType,
-        "Force type:", strForceType);
+        "Content type:", (const char *)strContentType,
+        "Environment type:", (const char *)strEnvironmentType,
+        "Force type:", (const char *)strForceType);
     }
   }
   if( pDoc->GetEditingMode() == CSG_MODE)
@@ -8180,7 +8182,7 @@ else {\
         }
       }
     }
-    pchrCursor += sprintf(pchrCursor, "Primitive info:\nï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½\n%-24s %d\n%-24s %d\n%-24s %d\n%-24s %d",
+    pchrCursor += sprintf(pchrCursor, "Primitive info:\n---------------\n%-24s %d\n%-24s %d\n%-24s %d\n%-24s %d",
       "No of polygons:", ctPolygons,
       "No of edges:", ctEdges,
       "No of vertices:", ctVertices,
@@ -8201,7 +8203,7 @@ else {\
     {FOREACHSRCOFDST(penEntity->en_rdSectors, CBrushSector, bsc_rsEntities, pbsc)
       if( pbsc->bsc_strName != "")
       {
-        INDEX ctLetters = sprintf(pchrCursor, "In: %-24.24s\n", pbsc->bsc_strName);
+        INDEX ctLetters = sprintf(pchrCursor, "In: %-24.24s\n", (const char *)pbsc->bsc_strName);
         if( ctLetters > iLongestLineLetters) iLongestLineLetters = ctLetters;
         pchrCursor += ctLetters;
       }
@@ -8338,7 +8340,7 @@ else {\
             break;
           }
         }
-        INDEX ctLetters = sprintf(pchrCursor, "%-24.24s %.64s \n", epProperty.ep_strName, strValue);
+        INDEX ctLetters = sprintf(pchrCursor, "%-24.24s %.64s \n", epProperty.ep_strName, (const char *)strValue);
         if( ctLetters > iLongestLineLetters) iLongestLineLetters = ctLetters;
         pchrCursor += ctLetters;
       }
@@ -8354,7 +8356,7 @@ else {\
 
     if( penEntity->GetParent() != NULL)
     {
-      pchrCursor += sprintf(pchrCursor, "Parent: %s\n", penEntity->GetParent()->GetName());
+      pchrCursor += sprintf(pchrCursor, "Parent: %s\n", (const char *)penEntity->GetParent()->GetName());
     }
     else
     {
@@ -8379,7 +8381,7 @@ else {\
       if( ulSpawn & SPF_DEATHMATCH) strSpawn+="Deathmatch,";
       if( strSpawn != "")
       {
-        pchrCursor += sprintf(pchrCursor, "%s", strSpawn);
+        pchrCursor += sprintf(pchrCursor, "%s", (const char *)strSpawn);
         *(pchrCursor-1) = 0;
       }
       else
@@ -11184,7 +11186,7 @@ void CWorldEditorView::OnCutMode()
     if( !bCutEnabled)
     {
       // warn user
-      WarningMessage( "%s", strError);
+      WarningMessage( "%s", (const char *)strError);
       return;
     }
   }

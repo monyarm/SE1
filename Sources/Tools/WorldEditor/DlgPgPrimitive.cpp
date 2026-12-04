@@ -543,14 +543,14 @@ BOOL CDlgPgPrimitive::OnInitDialog()
           itPrim->pihb_vfpPrimitive.vfp_iSlicesPerHeight);
          if( itPrim->pihb_vfpPrimitive.vfp_fnDisplacement != "")
          {
-           strDescription.PrintF( "%s, Displ.: \"%s\", Amp. %g", strDescription,
+           strDescription.PrintF( "%s, Displ.: \"%s\", Amp. %g", (const char *)strDescription,
              (const char *)(itPrim->pihb_vfpPrimitive.vfp_fnDisplacement.FileName()+
              itPrim->pihb_vfpPrimitive.vfp_fnDisplacement.FileExt()),
              itPrim->pihb_vfpPrimitive.vfp_fAmplitude);
          }
          else
          {
-           strDescription.PrintF( "%s, No displacement picture", strDescription);
+           strDescription.PrintF( "%s, No displacement picture", (const char *)strDescription);
          }
         break;
       }
