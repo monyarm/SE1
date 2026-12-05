@@ -180,6 +180,12 @@ jobs:
             nix build --max-jobs 0 -o "bundle-$t" ".#ciJobs.x86_64-linux.cross.$t.testBundle"
             mkdir "out-$t" && cp -rL "bundle-$t/." "out-$t/"
           done
+      - name: Check the Windows XP imports
+        # Windows resolves a program's imports before main() runs and XP has no
+        # control over which functions it has: one Windows 7 call and nothing starts
+        run: |
+          nix build --max-jobs 0 -o xp ".#ciJobs.x86_64-linux.cross.i686-windows-xp.se1-bin"
+          python3 tools/xp-imports.py check xp/Bin tools/xp-imports.txt
       - uses: actions/upload-artifact@v4
         with:
           name: test-bundle-x86_64-windows
@@ -208,15 +214,17 @@ jobs:
         run: .\bundle\se1-tests.exe
 
   test-bsd:
-    name: Unit tests ${{ matrix.os.name }}
+    name: Unit tests ${{ matrix.os.target }}
     needs: build-cross
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        # the releases nixpkgs builds against (pkgs/os-specific/bsd)
+        # the releases nixpkgs builds against (pkgs/os-specific/bsd); aarch64 boots
+        # under QEMU (slow), which is the only way to run those tests
         os:
           - { name: freebsd, version: "15.0", target: x86_64-freebsd }
+          - { name: freebsd, version: "15.0", target: aarch64-freebsd, architecture: arm64 }
           - { name: netbsd, version: "11.0", target: x86_64-netbsd }
           - { name: openbsd, version: "7.9", target: x86_64-openbsd }
     steps:
@@ -236,7 +244,7 @@ jobs:
         with:
           operating_system: ${{ matrix.os.name }}
           version: ${{ matrix.os.version }}
-          architecture: x86-64
+          architecture: ${{ matrix.os.architecture || 'x86-64' }}
           sync_files: runner-to-vm
           # the closure unpacks at the /nix/store paths the program was built for
           run: |

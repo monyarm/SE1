@@ -21,8 +21,8 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   (the game types `[type.tfe]` / `[type.tse]`), plus per-game `fixups.toml` and `netricsa/models/`.
 - `tools/` — dev harness only (`check.sh`, `smoke.sh`, `hudcmp.sh`, `run.sh`, `se1-env.sh`,
   `golden-ids.py`, `classify-entities.py`, `extract-compmodels.py`, `record-demo.sh`,
-  `demo-hits.py`, `save-test.sh`, `xvfb.sh`, and the test demos in `demos/`). Engine/tool
-  sources live in `Sources/`, not here.
+  `demo-hits.py`, `save-test.sh`, `xvfb.sh`, `xp-imports.py`, and the test demos in
+  `demos/`). Engine/tool sources live in `Sources/`, not here.
 - `docs/` — `FEATURES.md`, `BUGFIX.md`, `TODO.md`, `SPLITTING.md`, `CORPUS.md`,
   `GAMES.md`.
 - No `/Bin`; build output goes to `build/` (`build-tse/` is gitignored too).
@@ -67,7 +67,9 @@ merged into one `Sources/` and deleted — do not reintroduce them.
 - **CI** (`.github/workflows/ci.yml`): `nix-eval-jobs` over `ciJobs` in `flake.nix`, one
   build job per output the `se1` Cachix cache lacks (the engine builds run the unit
   tests, natively or under qemu-user), the unit tests of Windows/XP on a Windows runner
-  and of FreeBSD/NetBSD/OpenBSD in VMs (`testBundle`s, from the cache), the results job;
+  and of FreeBSD (x86_64 and aarch64), NetBSD and OpenBSD in VMs (`testBundle`s, from the
+  cache), the Windows XP package's system imports checked against a reviewed baseline
+  (`tools/xp-imports.py`; Windows resolves them before `main()`), the results job;
   on pushes to `main` and tags also the Linux tarball (`packaging/linux/tarball.sh`,
   plain CMake in a Debian 12 container: the oldest supported Debian/Ubuntu LTS release
   that packages our dependencies, with wx.sh's static wxWidgets, cached), the Windows
