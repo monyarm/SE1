@@ -21,8 +21,8 @@ CMAKE_CONFIGURE_ARGS+=	-DLOCAL_INSTALL=ON -DSE1_NATIVE_CPU=OFF
 
 # the files install.sh put there (the game profiles change between versions)
 GENERATE_PLIST+=	cd ${DESTDIR}${PREFIX} && ${FIND} bin lib/se1 share/applications \
-			share/icons share/licenses/se1 share/metainfo \
-			\( -type f -o -type l \) | ${SORT};
+			share/doc/se1 share/icons share/licenses/se1 share/metainfo \
+			share/se1 \( -type f -o -type l \) | ${SORT};
 
 do-install:
 	${TOOLS_PATH.bash} ${WRKSRC}/packaging/install.sh ${WRKSRC}/${CMAKE_BUILD_DIR} \

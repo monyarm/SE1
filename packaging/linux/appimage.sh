@@ -29,48 +29,37 @@ export PATH="$WORK:$PATH"
 
 tar -xzf "$TARBALL"
 PKG="$WORK/$(basename "$TARBALL" .tar.gz)"
-VERSION="$(echo "$ID" | sed 's/-dev-/~dev./; s/-dev$/~dev/')"
-"$HERE/metainfo.sh" "$WORK/io.github.monyarm.SE1.metainfo.xml" "$VERSION"
 VORBISFILE="$(ldconfig -p | awk '/libvorbisfile\.so\.3 .*'"$( [ "$ARCH" = x86_64 ] && echo x86-64 || echo AArch64)"'/{print $NF; exit}')"
 
-# appdir <dir> <programs...>: usr/bin with the programs and the modules (which load
-# from beside the executable), the game profiles, licences and AppStream file;
-# linuxdeploy puts the rest (libEngine, assimp, the system's) in usr/lib
+# appdir <dir>: the tarball's tree (bin/, lib/se1/, share/) as the AppDir's usr/
 appdir() {
-  local dir="$1"; shift
-  mkdir -p "$dir/usr/bin" "$dir/usr/share/se1" "$dir/usr/share/metainfo"
-  for p in "$@"; do cp -a "$PKG/Bin/$p" "$dir/usr/bin/"; done
-  cp -a "$PKG"/Bin/libGame*.so "$PKG"/Bin/libEntities*.so "$PKG"/Bin/libShaders.so "$dir/usr/bin/"
-  cp -r "$PKG/games" "$PKG/licenses" "$PKG/LICENSE.md" "$PKG/README.md" "$dir/usr/share/se1/"
-  cp "$WORK/io.github.monyarm.SE1.metainfo.xml" "$dir/usr/share/metainfo/"
+  local dir="$1"
+  mkdir -p "$dir/usr"
+  cp -a "$PKG/." "$dir/usr/"
 }
 # run <dir> <desktop file> <AppRun> <output name> [linuxdeploy arguments...]
 run() {
   local dir="$1" desktop="$2" apprun="$3" name="$4"; shift 4
   local args=()
-  for f in "$dir"/usr/bin/*; do
-    case "$(basename "$f")" in
-      lib*) args+=(--deploy-deps-only "$f") ;;
-      *) args+=(--executable "$f") ;;
-    esac
-  done
+  for f in "$dir"/usr/bin/*; do args+=(--executable "$f"); done
+  for f in "$dir"/usr/lib/se1/*.so*; do args+=(--deploy-deps-only "$f"); done
   export LDAI_OUTPUT="$OUT/$name"
   if [ -n "$CHANNEL" ]; then
     export LDAI_UPDATE_INFORMATION="gh-releases-zsync|monyarm|SE1|$CHANNEL|${name%%-"$ID"*}-*-$ARCH.AppImage.zsync"
   fi
-  LD_LIBRARY_PATH="$PKG/Bin" linuxdeploy --appdir "$dir" "${args[@]}" --library "$VORBISFILE" \
+  LD_LIBRARY_PATH="$PKG/lib/se1" linuxdeploy --appdir "$dir" "${args[@]}" --library "$VORBISFILE" \
     --desktop-file "$desktop" --icon-file "$HERE/io.github.monyarm.SE1.svg" \
     --custom-apprun "$apprun" "$@"
   # the notices for what it bundled, then the AppImage
-  "$HERE/notices.sh" "$dir/usr/share/se1" "$dir"/usr/lib/*.so*
+  "$HERE/notices.sh" "$dir/usr/share/doc/se1" "$dir/usr/share/licenses/se1" "$dir"/usr/lib/*.so*
   linuxdeploy --appdir "$dir" --output appimage
 }
 
-appdir se1.AppDir SE1
+appdir se1.AppDir
 # (no editors, so no wxWidgets)
 WX_PREFIX=/nonexistent run se1.AppDir "$HERE/io.github.monyarm.SE1.desktop" "$HERE/appimage/AppRun.se1" "SE1-$ID-$ARCH.AppImage"
 
-appdir editors.AppDir WorldEditor Modeler SeriousSkaStudio RCon se1-editors
+appdir editors.AppDir
 DEPLOY_GTK_VERSION=3 run editors.AppDir "$HERE/appimage/io.github.monyarm.SE1.Editors.desktop" \
   "$HERE/appimage/AppRun.editors" "SE1-Editors-$ID-$ARCH.AppImage" --plugin gtk
 # appimagetool writes the .zsync files beside where it runs

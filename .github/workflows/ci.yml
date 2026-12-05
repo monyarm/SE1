@@ -279,11 +279,11 @@ jobs:
       - name: Build the tarball
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          packaging/linux/tarball.sh dist
+          packaging/linux/tarball.sh dist build-ci
       # a .deb and an .rpm: x86_64 only, other CPUs take the tarball
       - name: Build the .deb and .rpm
         if: matrix.arch == 'x86_64'
-        run: packaging/linux/debrpm.sh dist/SE1-*-linux-x86_64.tar.gz dist
+        run: packaging/linux/debrpm.sh build-ci dist
       # SE1's and the editors' AppImages; they update (zsync) from the release they
       # come from: the latest release, or the nightly one
       - name: Build the AppImages

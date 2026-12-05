@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# What every binary package carries beside Bin/: the shipped games/ profiles (SE1
-# finds them by walking up from its own directory), the licences and the package
-# README.
+# What the self-contained packages (the Windows zip and the macOS .dmg's folder) carry
+# beside Bin/: the shipped games/ profiles (SE1 finds them by walking up from its own
+# directory), the licences and the package README. The Unix packages get the same files
+# in the layout from packaging/install.sh.
 #   stage.sh <package dir>
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

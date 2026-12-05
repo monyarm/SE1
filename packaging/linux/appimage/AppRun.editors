@@ -4,6 +4,7 @@
 # the program.
 HERE="$(dirname "$(readlink -f "$0")")"
 export SE1_GAMES_DIR="${SE1_GAMES_DIR:-$HERE/usr/share/se1/games}"
+export LD_LIBRARY_PATH="$HERE/usr/lib/se1${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 case "${1:-}" in
   --worldeditor) shift; exec "$HERE/usr/bin/WorldEditor" "$@" ;;
   --modeler) shift; exec "$HERE/usr/bin/Modeler" "$@" ;;

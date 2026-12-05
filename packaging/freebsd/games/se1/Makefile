@@ -38,7 +38,8 @@ do-install:
 
 # the files install.sh put there (the game profiles change between versions)
 post-install:
-	cd ${STAGEDIR}${PREFIX} && ${FIND} bin lib/se1 share/applications share/icons \
-		share/licenses/se1 share/metainfo \( -type f -o -type l \) | ${SORT} >> ${TMPPLIST}
+	cd ${STAGEDIR}${PREFIX} && ${FIND} bin lib/se1 share/applications share/doc/se1 \
+		share/icons share/licenses/se1 share/metainfo share/se1 \
+		\( -type f -o -type l \) | ${SORT} >> ${TMPPLIST}
 
 .include <bsd.port.mk>
