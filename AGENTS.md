@@ -55,6 +55,15 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   save runs; they skip without `SE1_TFE_DATA`/`SE1_TSE_DATA`). `cd build && ctest -L
   lint`, `ctest -R demo-tse -V`. A new check is a script there plus one `se1_test(...)`
   line; the ones that need no game also go in `nix/checks.nix` (`nix flake check`).
+- **Installed layout** (CMake's install rules, then `packaging/install.sh` for what lives
+  in the repo): `bin/` (SE1, the tools, the editors), `lib/se1/` (the engine, its
+  modules, the shaders, and in the self-contained packages assimp with its dependencies),
+  `share/se1/games/`, and `share/{applications,metainfo,icons,licenses/se1,doc/se1}/`.
+  SE1 loads its modules through `$ORIGIN/../lib/se1` (`@loader_path` on macOS) and finds
+  the games by walking up from its directory to `share/se1/games` or `games`. The tarball,
+  `.deb`/`.rpm`, AppImages and the Nix package all use it (`nix/parts.nix`'s `se1`); the
+  Windows zip keeps one `Bin/` beside the exe with `games/` next to it, and the macOS
+  `.app` keeps `Contents/MacOS`, `Contents/Frameworks` and `Contents/Resources/games`.
 - **CI** (`.github/workflows/ci.yml`): `nix-eval-jobs` over `ciJobs` in `flake.nix`, one
   build job per output the `se1` Cachix cache lacks (the engine builds run the unit
   tests, natively or under qemu-user), the unit tests of Windows/XP on a Windows runner
@@ -66,8 +75,9 @@ merged into one `Sources/` and deleted — do not reintroduce them.
   SE1's, and the editors' with the `se1-editors` picker; linuxdeploy) and the release
   job: a `v*` tag publishes a release, a push to `main` replaces
   the `nightly` pre-release (assets named by build id, `SHA256SUMS`, provenance
-  attestations). Every package carries `packaging/stage.sh`'s files (`games/`, licences,
-  `packaging/README.package.md` as its README). The `data` tests don't run in CI.
+  attestations). Every package carries the game profiles, the licences and
+  `packaging/README.package.md` as its README: the Unix ones through `install.sh`, the
+  Windows zip and the `.dmg`'s folder through `stage.sh`. The `data` tests don't run in CI.
   `tools/ci-local.sh [prefix]` builds this machine's CI jobs the same way and lists what
   failed.
 - **Version:** `VERSION` holds the version being worked on (e.g. `0.2.0-dev`); the build id

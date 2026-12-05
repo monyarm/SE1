@@ -300,8 +300,8 @@ de-hardcoding, new features, and last what is out of our hands.
   (`DeterminateSystems/magic-nix-cache-action`) still works and is free since GitHub
   replaced its cache API, as a second cache under Cachix.
 - **Ogg in the smoke tests.** The engine loads libvorbisfile at runtime, and the test
-  environment has none on its library path, so every smoke run has Ogg playback off.
-  The Nix wrapper puts it on the path; the tests should run the wrapped build.
+  environment has none on its library path, so every smoke run has Ogg playback off
+  (the packages carry it in `lib/se1/`). The tests should find that copy.
 - **e2k (Elbrus).** The upstream ifdefs stay but are untested: the only compiler is
   MCST's proprietary LCC, and nixpkgs has no e2k toolchain. Look into whether it can
   be built or tested at all.

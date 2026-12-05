@@ -38,8 +38,9 @@ and start it by name: `SE1 tse`.
 
 ## Running it
 
-**Linux (tarball):** run `Bin/SE1`. The tarball uses the system's libraries for
-everything every distribution packages:
+**Linux (tarball):** extract it anywhere and run `bin/SE1`. The game profiles are in
+`share/se1/games/`, the engine and its modules in `lib/se1/`. The tarball uses the
+system's libraries for everything every distribution packages:
 
 | Distribution | Install |
 | --- | --- |
@@ -51,6 +52,8 @@ The editors also need GTK 3, which every desktop has.
 
 It needs glibc 2.36 or newer (Debian 12, Ubuntu 24.04, and newer releases of
 the others).
+
+**Linux (.deb, .rpm):** install it and run `SE1`; the same tree goes to `/usr`.
 
 **Linux (AppImage):** make it executable (`chmod +x SE1-*.AppImage`) and run it. It
 carries everything it needs.
@@ -67,7 +70,7 @@ choose "More info", then "Run anyway". The Windows XP package has no editors
 
 WorldEditor, Modeler, SeriousSkaStudio and RCon take the same game arguments as
 `SE1` (`--folder`, a configured game's name). In the Linux and Windows packages
-they are in `Bin/`; the editor AppImage starts a picker, or one editor with
+they are in `bin/` (Windows: `Bin/`); the editor AppImage starts a picker, or one editor with
 `--worldeditor`, `--modeler`, `--skastudio` or `--rcon`.
 
 ## Support
