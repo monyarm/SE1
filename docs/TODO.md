@@ -294,8 +294,7 @@ de-hardcoding, new features, and last what is out of our hands.
   recipes and the Homebrew cask and Scoop manifest, and the Windows XP zip on real XP
   (CI compares its system imports with `tools/xp-imports.txt`, which catches a function
   from a newer Windows creeping in, not a wrong one going missing).
-- **Unit tests on more targets**: aarch64-freebsd (an emulated VM, slow), and Android
-  once that port is in.
+- **Unit tests on more targets**: Android once that port is in.
 - **CI caching**: nothing to configure while the released closures stay pinned — Cachix
   collects unpinned paths by least-recent use only when the account reaches its storage
   limit, and a retained pin protects a release's whole runtime closure. Revisit if the
