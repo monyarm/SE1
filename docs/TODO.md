@@ -291,14 +291,15 @@ de-hardcoding, new features, and last what is out of our hands.
   the macOS apps are only ad-hoc signed.
 - **Flatpak** (Flathub), with the same desktop and AppStream files.
 - **Check the packages nobody here can run**: the macOS `.dmg`, the BSD and Gentoo
-  recipes and the Homebrew cask and Scoop manifest; the Windows XP zip on real XP (a
-  static check of its imports against XP's DLL exports would catch most of it).
+  recipes and the Homebrew cask and Scoop manifest, and the Windows XP zip on real XP
+  (CI compares its system imports with `tools/xp-imports.txt`, which catches a function
+  from a newer Windows creeping in, not a wrong one going missing).
 - **Unit tests on more targets**: aarch64-freebsd (an emulated VM, slow), and Android
   once that port is in.
-- **CI caching**: Cachix retention, a push filter if the free tier fills (the cross
-  editors' wxWidgets builds first), and whether Magic Nix Cache
-  (`DeterminateSystems/magic-nix-cache-action`) still works and is free since GitHub
-  replaced its cache API, as a second cache under Cachix.
+- **CI caching**: nothing to configure while the released closures stay pinned — Cachix
+  collects unpinned paths by least-recent use only when the account reaches its storage
+  limit, and a retained pin protects a release's whole runtime closure. Revisit if the
+  account starts hitting the limit (the cross editors' wxWidgets builds are the bulk).
 - **Ogg in the smoke tests.** The engine loads libvorbisfile at runtime, and the test
   environment has none on its library path, so every smoke run has Ogg playback off
   (the packages carry it in `lib/se1/`). The tests should find that copy.
