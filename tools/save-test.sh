@@ -26,9 +26,11 @@ esac
 RUN="$(mktemp -d /tmp/se1-savetest.XXXXXX)"
 mkdir -p "$RUN/home" "$RUN/overlay"
 printf 'sam_bAutoPlayDemos = 0;\ncht_bEnableCheats = 1;\n' > "$RUN/overlay/__save.ini"
+# (the build's own modules first, then whatever the caller's path has: on a machine whose
+# SDL2 is not the system's, it comes from there)
 ( cd "$RUN" && exec env -u LD_LIBRARY_PATH HOME="$RUN/home" XDG_DATA_HOME="$RUN/home/.local/share" \
     XDG_CONFIG_HOME="$RUN/home/.config" SDL_AUDIODRIVER=dummy SE1_GAMES_DIR="$ROOT/games" \
-    LD_LIBRARY_PATH="$B/Sources/Debug" "$B/Sources/SE1" --game "$G" --folder "$D" \
+    LD_LIBRARY_PATH="$B/Sources/Debug${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" "$B/Sources/SE1" --game "$G" --folder "$D" \
     --folder "$RUN/overlay" +script __save.ini +level "$LVL" > "$RUN/out.log" 2>&1 ) & PID=$!
 LOG() { cat "$RUN"/home/.local/share/Serious-Engine/*/SeriousSam.log 2>/dev/null; }
 

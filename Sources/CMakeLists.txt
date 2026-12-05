@@ -68,6 +68,10 @@ endif()
 
 
 find_package(SDL2 REQUIRED)
+# The engine links SDL2 by absolute path when it comes from a prefix (as in Nix), so
+# SDL2's directory is not in the programs' RUNPATH; the unit tests run with only the
+# engine's directory on their library path and would not find it (see below).
+get_filename_component(SE1_SDL2_LIBDIR "${SDL2_LIBRARY}" DIRECTORY)
 include_directories(${SDL2_INCLUDE_DIR})
 
 find_package(ZLIB REQUIRED)
@@ -189,21 +193,36 @@ endif()
 # "-rpath,$ORIGIN" allows you not to use LD_LIBRARY_PATH and is well suited for local installation
 # "-rpath,$ORIGIN" don't like new versions of clang + ninja and crashes during linking of the Engine library
 # (with Ninja, as on the BSDs, the search path is CMake's own, $ORIGIN, instead)
-# "-rpath=/var/tmp/portage" is suitable for Gentoo and installing the game into the system
 # Windows has no rpath (a DLL is found beside the exe); the flag only has to be a
 # valid one, as -Wl,${RPATH_SETTINGS} goes on every link
 if(MINGW)
     set(RPATH_SETTINGS "--enable-auto-import")
 endif()
+# The installed layout, which the search paths above and beneath a system install
+# follow: the Unix packages have the programs in bin/ and the engine with its modules
+# in lib/se1/ (SE1 finds them there); packaging/install.sh adds the game data in
+# share/se1/games/, which is in the repository, not here. Windows keeps one Bin/,
+# beside the exe, which is the folder its zip ships.
+if(MINGW)
+    set(SE1_INSTALL_BIN "Bin")
+    set(SE1_INSTALL_LIB "Bin")
+else()
+    set(SE1_INSTALL_BIN "bin")
+    set(SE1_INSTALL_LIB "lib/se1")
+endif()
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE_SYSTEM_NAME MATCHES "GNU")
     set(LINUX TRUE)
     message(STATUS "Set GNU Linux TRUE")
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-reorder -Wno-unused-but-set-variable -Wno-maybe-uninitialized -Wno-class-memaccess -Wno-unused-function")
-    if(CMAKE_OS_NAME STREQUAL "Gentoo" AND USE_SYSTEM_INSTALL)
-      set(RPATH_SETTINGS "-rpath=/var/tmp/portage")
-      message(STATUS "Build for Gentoo with '-rpath=/var/tmp/portage'")
+    # beside the program (a folder install), and <prefix>/lib/se1 (an installed
+    # system: <prefix>/bin/SE1). With Ninja the search path is CMake's, as its shell
+    # would empty a $ORIGIN in the link flags
+    if(CMAKE_GENERATOR STREQUAL "Ninja")
+      set(CMAKE_INSTALL_RPATH "$ORIGIN;$ORIGIN/../lib/se1")
+      set(CMAKE_BUILD_WITH_INSTALL_RPATH ON)
+      set(RPATH_SETTINGS "-O1")
     else()
-      set(RPATH_SETTINGS "-rpath,$ORIGIN")
+      set(RPATH_SETTINGS "-rpath,$ORIGIN:$ORIGIN/../lib/se1")
     endif()
 endif()
 if(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD" OR CMAKE_SYSTEM_NAME STREQUAL "OpenBSD" OR CMAKE_SYSTEM_NAME STREQUAL "NetBSD")
@@ -212,21 +231,21 @@ if(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD" OR CMAKE_SYSTEM_NAME STREQUAL "OpenBSD" 
     if(CMAKE_GENERATOR STREQUAL "Unix Makefiles")                                  # for local instal
       if(CMAKE_SYSTEM_PROCESSOR MATCHES "i386|i686|x86|amd64|AMD64" AND CMAKE_SIZEOF_VOID_P EQUAL 4)
         if(USE_ASM)
-          set(RPATH_SETTINGS "-z,notext,-rpath,$ORIGIN")
+          set(RPATH_SETTINGS "-z,notext,-rpath,$ORIGIN:$ORIGIN/../lib/se1")
           message(STATUS "Arch i386 using -Wl,-z,notext LD flags")
         else()
-          set(RPATH_SETTINGS "-rpath,$ORIGIN")
+          set(RPATH_SETTINGS "-rpath,$ORIGIN:$ORIGIN/../lib/se1")
           message(STATUS "Arch i386 portable C instead of all ASM")
         endif()
       else()
-        set(RPATH_SETTINGS "-rpath,$ORIGIN")
+        set(RPATH_SETTINGS "-rpath,$ORIGIN:$ORIGIN/../lib/se1")
       endif()
       message(STATUS "Using cmake generator 'Unix Makefiles'")
     elseif(CMAKE_GENERATOR STREQUAL "Ninja")                                       # defalt for install to the system
       # The search path is CMake's here: Ninja's shell would empty a $ORIGIN in the
       # link flags, which CMake escapes for it. (This was -rpath=/tmp, a directory
       # with nothing in it: SE1 couldn't find libEngine beside it.)
-      set(CMAKE_INSTALL_RPATH "$ORIGIN")
+      set(CMAKE_INSTALL_RPATH "$ORIGIN;$ORIGIN/../lib/se1")
       set(CMAKE_BUILD_WITH_INSTALL_RPATH ON)
       if(CMAKE_SYSTEM_PROCESSOR MATCHES "i386|i686|x86|amd64|AMD64" AND CMAKE_SIZEOF_VOID_P EQUAL 4 AND USE_ASM)
         set(RPATH_SETTINGS "-z,notext")
@@ -704,9 +723,9 @@ set(SE1_PREBUILT "" CACHE PATH "install prefix of the parts not built here")
 # There the installed files get the search paths from CMake (install_name_tool):
 # beside themselves, and the prebuilt parts' Bin/
 if(APPLE)
-  set(CMAKE_INSTALL_RPATH "@loader_path")
+  set(CMAKE_INSTALL_RPATH "@loader_path;@loader_path/../lib/se1")
   if(SE1_PREBUILT)
-    list(APPEND CMAKE_INSTALL_RPATH "${SE1_PREBUILT}/Bin")
+    list(APPEND CMAKE_INSTALL_RPATH "${SE1_PREBUILT}/${SE1_INSTALL_LIB}")
   endif()
 endif()
 option(SE1_EDITORS_REQUIRED "fail when the editors' libraries are missing" OFF)
@@ -721,12 +740,14 @@ endforeach()
 # a prebuilt library from SE1_PREBUILT, under the name the targets link
 function(se1_prebuilt_library NAME)
   add_library(${NAME} SHARED IMPORTED GLOBAL)
-  set_target_properties(${NAME} PROPERTIES IMPORTED_LOCATION
-    "${SE1_PREBUILT}/Bin/${CMAKE_SHARED_LIBRARY_PREFIX}${NAME}${CMAKE_SHARED_LIBRARY_SUFFIX}")
-  if(WIN32)
+  if(MINGW)
     # a DLL is linked through its import library
-    set_target_properties(${NAME} PROPERTIES IMPORTED_IMPLIB
-      "${SE1_PREBUILT}/lib/${CMAKE_IMPORT_LIBRARY_PREFIX}${NAME}${CMAKE_IMPORT_LIBRARY_SUFFIX}")
+    set_target_properties(${NAME} PROPERTIES
+      IMPORTED_LOCATION "${SE1_PREBUILT}/Bin/${CMAKE_SHARED_LIBRARY_PREFIX}${NAME}${CMAKE_SHARED_LIBRARY_SUFFIX}"
+      IMPORTED_IMPLIB "${SE1_PREBUILT}/lib/${CMAKE_IMPORT_LIBRARY_PREFIX}${NAME}${CMAKE_IMPORT_LIBRARY_SUFFIX}")
+  else()
+    set_target_properties(${NAME} PROPERTIES IMPORTED_LOCATION
+      "${SE1_PREBUILT}/${SE1_INSTALL_LIB}/${CMAKE_SHARED_LIBRARY_PREFIX}${NAME}${CMAKE_SHARED_LIBRARY_SUFFIX}")
   endif()
 endfunction()
 
@@ -1484,11 +1505,11 @@ if(SE1_PART_TESTS)
         set_target_properties(se1-tests PROPERTIES LINK_FLAGS "-Wl,${RPATH_SETTINGS}")
     endif()
     # installed to tests/ (Nix moves it to an output of its own), finding the engine
-    # in the prefix's Bin/. At link time: an install-time rewrite needs a build-time
-    # search path to rewrite, which Nix's builds have none of
-    set_target_properties(se1-tests PROPERTIES INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/Bin")
+    # in the prefix's lib/se1. At link time: an install-time rewrite needs a
+    # build-time search path to rewrite, which Nix's builds have none of
+    set_target_properties(se1-tests PROPERTIES INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/${SE1_INSTALL_LIB}")
     if(UNIX AND NOT MINGW)
-        target_link_options(se1-tests PRIVATE "LINKER:-rpath,${CMAKE_INSTALL_PREFIX}/Bin")
+        target_link_options(se1-tests PRIVATE "LINKER:-rpath,${CMAKE_INSTALL_PREFIX}/${SE1_INSTALL_LIB}")
     endif()
     install(TARGETS se1-tests RUNTIME DESTINATION "tests")
 endif()
@@ -1868,8 +1889,9 @@ foreach(_t SeriousSam MakeFONT TEXConv)
 endforeach()
 endif() # NOT XPLUS
 
-# Install: everything into <prefix>/Bin, the layout SE1 runs from (modules beside
-# the executable). An XPLUS build installs only its modules, into Mods/XPLUS/Bin.
+# Install: the programs into bin/, the engine and its modules into lib/se1/ (or
+# everything into Bin/ on Windows), the layout SE1 runs from. An XPLUS build installs
+# only its modules, into Mods/XPLUS/Bin.
 set(_se1_install "")
 get_property(SE1_EDITOR_TARGETS GLOBAL PROPERTY SE1_EDITOR_TARGETS)
 foreach(_t SeriousSam MakeFONT TEXConv Depend ${SE1_EDITOR_TARGETS} ${ENGINELIB} ${SHADERSLIB} se1lua51 ${SE1_MODULE_LIBS})
@@ -1883,7 +1905,8 @@ endforeach()
 if(XPLUS)
   install(TARGETS ${SE1_MODULE_LIBS} LIBRARY DESTINATION "Mods/XPLUS/Bin")
 elseif(_se1_install)
-  install(TARGETS ${_se1_install} RUNTIME DESTINATION "Bin" LIBRARY DESTINATION "Bin" ARCHIVE DESTINATION "lib")
+  install(TARGETS ${_se1_install} RUNTIME DESTINATION "${SE1_INSTALL_BIN}"
+    LIBRARY DESTINATION "${SE1_INSTALL_LIB}" ARCHIVE DESTINATION "lib")
 endif()
 
 # Tests (tools/tests/): `ctest` runs them all, `ctest -L lint` one label, and
@@ -1915,6 +1938,13 @@ endif()
 # each TEST_CASE("...") in Sources/Tests is its own CTest test, read from the
 # sources (nothing runs at build time, so cross builds register them too)
 if(TARGET se1-tests)
+  # (the tests run with only the engine's directory on their library path, so SDL2's
+  # comes along when it is not the system's: the engine links it by absolute path)
+  if(SE1_SDL2_LIBDIR)
+    set(_se1_test_ld "$<TARGET_FILE_DIR:${ENGINELIB}>:${SE1_SDL2_LIBDIR}")
+  else()
+    set(_se1_test_ld "$<TARGET_FILE_DIR:${ENGINELIB}>")
+  endif()
   foreach(_src IN LISTS _se1_test_srcs)
     file(STRINGS ${_src} _cases REGEX "^TEST_CASE\\(\"[^\"]+\"")
     foreach(_case IN LISTS _cases)
@@ -1923,7 +1953,7 @@ if(TARGET se1-tests)
       string(REGEX REPLACE "[^A-Za-z0-9_]+" "-" _slug "${_name}")
       add_test(NAME "unit-${_slug}" COMMAND se1-tests "--test-case=${_name}" --no-intro)
       set_tests_properties("unit-${_slug}" PROPERTIES LABELS unit
-        ENVIRONMENT "LD_LIBRARY_PATH=$<TARGET_FILE_DIR:${ENGINELIB}>")
+        ENVIRONMENT "LD_LIBRARY_PATH=${_se1_test_ld}")
     endforeach()
   endforeach()
 endif()

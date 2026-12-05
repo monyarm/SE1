@@ -234,6 +234,12 @@ static bool games_root_from(const std::string &start, std::string &out) {
       out = d + "/Resources/games";
       return true;
     }
+    // an installed system in <prefix>/share/se1 (the walk from <prefix>/bin passes
+    // <prefix>)
+    if (file_exists(d + "/share/se1/games/base/game.toml")) {
+      out = d + "/share/se1/games";
+      return true;
+    }
     std::string parent = d;
     if (parent.size() > 1 && parent[parent.size() - 1] == '/') parent.erase(parent.size() - 1);
     size_t slash = parent.find_last_of('/');

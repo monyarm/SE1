@@ -202,12 +202,14 @@ void CUnixDynamicLoader::DoOpen(const char *lib)
     // <data>/Bin to find them in. Last, let dlopen search LD_LIBRARY_PATH.
     if (module == NULL && lib != NULL && _libvorbisfile != 0) {
         const CTFileName fnmExeDir = _fnmApplicationExe.FileDir();
-        const CTString astrTry[3] = {
+        // (an installed system's: <prefix>/bin/SE1 with them in <prefix>/lib/se1/)
+        const CTString astrTry[4] = {
             fnmExeDir + fnmLib.FileName() + fnmLib.FileExt(),
             fnmExeDir + "Debug/" + fnmLib.FileName() + fnmLib.FileExt(),
+            fnmExeDir + "../lib/se1/" + fnmLib.FileName() + fnmLib.FileExt(),
             fnmLib.FileName() + fnmLib.FileExt(),
         };
-        for (int i = 0; i < 3 && module == NULL; i++) {
+        for (int i = 0; i < 4 && module == NULL; i++) {
             module = ::dlopen((const char *)astrTry[i], RTLD_LAZY | RTLD_GLOBAL);
         }
     }
