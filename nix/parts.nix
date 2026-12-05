@@ -489,7 +489,7 @@ let
         cat > $TMPDIR/SE1 <<EOF
         #!${buildPackages.runtimeShell}
         export SE1_GAMES_DIR=${gamesDir} SE1_BUILD_ID=${buildId}
-        exec ${se1-bin}/Bin/SE1 "\$@"
+        exec ${se1-bin}/bin/SE1 "\$@"
         EOF
         chmod +x $TMPDIR/SE1
         export SE1_ROOT=${testsTree} HOME=$TMPDIR SE1=$TMPDIR/SE1
