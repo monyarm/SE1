@@ -115,10 +115,21 @@
       # toolchain and SDL (the Vita and Switch forks) plugs in.
       crossTargets = {
         x86_64-windows = "ucrt64";
-        i686-windows-xp = {
-          config = "i686-w64-mingw32";
-          libc = "msvcrt";
-        };
+        # Windows XP: the posix thread model (winpthreads). nixpkgs' default for
+        # MinGW, mcfgthread, imports GetLogicalProcessorInformationEx and the like,
+        # which XP doesn't have, and the loader resolves them before main() runs; the
+        # engine uses std::mutex, so the win32 model (no std::mutex at all) is no
+        # alternative
+        i686-windows-xp =
+          pkgs:
+          import nixpkgs {
+            localSystem = pkgs.stdenv.buildPlatform.system;
+            crossSystem = {
+              config = "i686-w64-mingw32";
+              libc = "msvcrt";
+            };
+            overlays = [ (final: _: { threads = final.windows.pthreads; }) ];
+          };
         # i686 through nixpkgs' native 32-bit set rather than a cross toolchain: an
         # x86_64 machine runs it, and cache.nixos.org has its libraries (Hydra builds
         # them for Steam and Wine), where it has only the compilers of a cross target

@@ -24,6 +24,9 @@
   assimp,
   libGL,
   windows,
+  # the threading library the MinGW toolchain links: nixpkgs' `threads`, mcfgthread
+  # unless a target (Windows XP) overrides it, as the flake does, with the posix model
+  threads ? null,
   sdl3,
   callPackage,
   writeTextDir,
@@ -316,7 +319,8 @@ let
     ''
     dirs="${lib.concatMapStringsSep " " (d: "${d}/bin ${d}/lib")
       (lib.concatMap (p: [ (lib.getBin p) (lib.getDev p) (lib.getLib p) ]) (
-        [ SDL2 zlib libvorbis libogg libmpg123 windows.pthreads windows.mcfgthreads ]
+        [ SDL2 zlib libvorbis libogg libmpg123 ]
+        ++ lib.optional (threads != null) threads
         ++ lib.optional sdlCompat sdl3
         ++ lib.optional withLuajit luajit
         ++ lib.optionals withEditorLibs [ wx assimp' ]
@@ -356,7 +360,9 @@ let
           # (under sdl2-compat; XP has the original SDL2)
           ++ lib.optional ((SDL2.pname or "") == "sdl2-compat") sdl3
           ++ lib.optional withLuajit luajit
-          ++ lib.optionals stdenv.hostPlatform.isWindows [ windows.pthreads windows.mcfgthreads stdenv.cc.cc ]
+          ++ lib.optionals stdenv.hostPlatform.isWindows (
+            [ stdenv.cc.cc ] ++ lib.optional (threads != null) threads
+          )
           ++ lib.optionals withEditors ([ wx assimp' ] ++ (wx.buildInputs or [ ]) ++ (assimp'.buildInputs or [ ]))
         )
       );
