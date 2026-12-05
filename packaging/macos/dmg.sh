@@ -25,7 +25,7 @@ stage() {
   # libvorbisfile is dlopened, so nothing names it: the wrapper's library path does
   # (a compiled wrapper: -a reads it as text)
   local vorbis
-  vorbis="$(grep -ao '/nix/store/[^:"]*libvorbis[^:"]*/lib' "$pkg/bin/SE1" | head -n1)"
+  vorbis="$(grep -aoE '/nix/store/[a-z0-9]{32}-libvorbis-[0-9.]+/lib' "$pkg/bin/SE1" | head -n1)"
   cp -L "$vorbis"/libvorbisfile*.dylib "$d/Frameworks/"
   chmod -R u+w "$d"
   local queue=("$d"/Bin/* "$d"/Frameworks/*) f dep name
@@ -65,7 +65,7 @@ app() {
   cp "$U"/Frameworks/* "$a/Frameworks/"
   cp -r "$ROOT/games" "$a/Resources/games"
   echo "$ID" > "$a/Resources/build-id"
-  cp "$PKG/lib/se1/share/doc/se1/THIRD-PARTY.md" "$a/Resources/"
+  cp "$PKG/share/doc/se1/THIRD-PARTY.md" "$a/Resources/"
   cat > "$a/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -92,7 +92,7 @@ done
 
 "$ROOT/packaging/stage.sh" "$WORK/extra"
 cp "$WORK/extra/README.md" "$WORK/extra/LICENSE.md" "$WORK/dmg/"
-cp "$PKG/lib/se1/share/doc/se1/THIRD-PARTY.md" "$WORK/dmg/"
+cp "$PKG/share/doc/se1/THIRD-PARTY.md" "$WORK/dmg/"
 cp -r "$WORK/extra/licenses" "$WORK/dmg/"
 ln -s /Applications "$WORK/dmg/Applications"
 hdiutil create -volname "SE1 $ID" -srcfolder "$WORK/dmg" -format UDZO -ov \

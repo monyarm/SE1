@@ -458,7 +458,7 @@ let
         cp -r ${gamesDir} $out/games
       ''
     else
-      # the program tree in lib/se1/ (SE1 runs from its Bin/), the wrappers in bin/: not
+      # the program tree in lib/se1/Bin/ (where SE1 runs), the wrappers in bin/: not
       # Bin/ and bin/ side by side, one directory on a case-insensitive file system
       # (macOS), where a wrapper would be written over its program
       buildPackages.runCommand "se1"
@@ -472,7 +472,8 @@ let
           mkdir -p $out/lib/se1 $out/bin
           # (games/ is not linked in: the config scan skips symlinks, so SE1 reads it in
           # place, through SE1_GAMES_DIR)
-          for d in ${se1-bin}/*; do ln -s $d $out/lib/se1/; done
+          ln -s ${se1-bin}/Bin $out/lib/se1/Bin
+          ln -s ${se1-bin}/share $out/share
           app=$out/lib/se1/Bin
           # the engine loads libvorbisfile at runtime
           makeWrapper $app/SE1 $out/bin/SE1 \
