@@ -16,17 +16,22 @@ trap 'rm -rf "$WORK"' EXIT
 is_macho() { file -b "$1" | grep -q Mach-O; }
 nix_deps() { otool -L "$1" | awk 'NR>1 {print $1}' | grep '^/nix/store/' || true; }
 
-# stage <arch> <package>: $WORK/<arch>/{Bin,Frameworks}, with every library from
-# /nix/store the programs need copied in and every path to one made @rpath/<name>
+# stage <arch> <package>: $WORK/<arch>/{Bin,Frameworks}, the package's programs and
+# modules, with every library from /nix/store they need copied in and every path to
+# one made @rpath/<name>
 stage() {
   local d="$WORK/$1" pkg="$2"
   mkdir -p "$d/Bin" "$d/Frameworks"
-  cp -L "$pkg"/lib/se1/Bin/* "$d/Bin/"
-  # libvorbisfile is dlopened, so nothing names it: the wrapper's library path does
-  # (a compiled wrapper: -a reads it as text)
-  local vorbis
-  vorbis="$(grep -aoE '/nix/store/[a-z0-9]{32}-libvorbis-[0-9.]+/lib' "$pkg/bin/SE1" | head -n1)"
-  cp -L "$vorbis"/libvorbisfile*.dylib "$d/Frameworks/"
+  cp -L "$pkg"/bin/* "$d/Bin/"
+  # the modules beside the programs; libvorbisfile is dlopened, so nothing names it
+  # (the engine looks for it in the Frameworks) and the package keeps a link to it
+  local l
+  for l in "$pkg"/lib/se1/*; do
+    case "$(basename "$l")" in
+      libvorbisfile*) cp -L "$l" "$d/Frameworks/" ;;
+      *) cp -L "$l" "$d/Bin/" ;;
+    esac
+  done
   chmod -R u+w "$d"
   local queue=("$d"/Bin/* "$d"/Frameworks/*) f dep name
   while [ ${#queue[@]} -gt 0 ]; do

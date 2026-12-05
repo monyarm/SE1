@@ -11,7 +11,6 @@
   bison,
   flex,
   pkg-config,
-  makeBinaryWrapper,
   symlinkJoin,
   SDL2,
   zlib,
@@ -410,10 +409,10 @@ let
     "ui-presets.sh"
   ];
 
-  # SE1 runs from <prefix>/Bin with its modules beside it. se1-bin is everything built
-  # (SE1, its modules, the tools and editors, the libraries on Windows); it has no
-  # games/, so a change to games/ rebuilds none of it. se1 adds games/ and the
-  # wrappers (or the build id) to it, in seconds.
+  # se1-bin is everything built (SE1, its modules, the tools and editors, the
+  # libraries on Windows), in the install layout: bin/ and lib/se1/ (or one Bin/ on
+  # Windows). It has no games/, so a change to games/ rebuilds none of it. se1 adds
+  # games/ and the build id to it, in seconds.
   se1-bin =
     if stdenv.hostPlatform.isWindows then
       stdenv.mkDerivation {
@@ -458,38 +457,24 @@ let
         cp -r ${gamesDir} $out/games
       ''
     else
-      # the program tree in lib/se1/Bin/ (where SE1 runs), the wrappers in bin/: not
-      # Bin/ and bin/ side by side, one directory on a case-insensitive file system
-      # (macOS), where a wrapper would be written over its program
-      buildPackages.runCommand "se1"
-        {
-          # a compiled wrapper: a script one would need the target's bash, which nixpkgs
-          # can't cross-build for every target (NetBSD, OpenBSD)
-          nativeBuildInputs = [ makeBinaryWrapper ];
-          inherit meta;
-        }
-        ''
-          mkdir -p $out/lib/se1 $out/bin
-          # (games/ is not linked in: the config scan skips symlinks, so SE1 reads it in
-          # place, through SE1_GAMES_DIR)
-          ln -s ${se1-bin}/Bin $out/lib/se1/Bin
-          ln -s ${se1-bin}/share $out/share
-          app=$out/lib/se1/Bin
-          # the engine loads libvorbisfile at runtime
-          makeWrapper $app/SE1 $out/bin/SE1 \
-            --set-default SE1_GAMES_DIR ${gamesDir} \
-            --set-default SE1_BUILD_ID ${buildId} \
-            --prefix ${
-              if stdenv.hostPlatform.isDarwin then "DYLD_LIBRARY_PATH" else "LD_LIBRARY_PATH"
-            } : ${lib.makeLibraryPath [ libvorbis ]}
-          # the tools and editors
-          for e in $app/*; do
-            n=$(basename $e)
-            case $n in SE1|lib*|*.so*|*.dylib) continue ;; esac
-            [ -x $e ] && makeWrapper $e $out/bin/$n --set-default SE1_GAMES_DIR ${gamesDir} \
-              --set-default SE1_BUILD_ID ${buildId}
-          done
-        '';
+      # the Unix layout: bin/ (SE1, the tools, the editors), lib/se1/ (its modules and
+      # libraries), share/se1/games/ (the game profiles, which SE1 finds by walking up
+      # from its own directory) and the build id beside the program
+      buildPackages.runCommand "se1" { inherit meta; } ''
+        mkdir -p $out/bin $out/lib/se1 $out/share/se1 $out/share/doc/se1
+        # (copies, not links: run as a bare name from $PATH the program resolves its own
+        # executable, and a link would lead it to se1-bin, where the games are not)
+        cp -L ${se1-bin}/bin/* $out/bin/
+        ln -s ${se1-bin}/lib/se1/* $out/lib/se1/
+        # (a copy: the content scan does not follow a symlinked directory)
+        cp -r ${gamesDir} $out/share/se1/games
+        echo ${buildId} > $out/bin/build-id
+        cp ${notices}/share/doc/se1/THIRD-PARTY.md $out/share/doc/se1/
+        # the engine dlopens libvorbisfile by name; the store copy is not linked
+        for l in ${libvorbis}/lib/libvorbisfile*.so* ${libvorbis}/lib/libvorbisfile*.dylib; do
+          if [ -e "$l" ]; then ln -s "$l" $out/lib/se1/; fi
+        done
+      '';
 
   # the self-checks: se1-bin with games/
   selfcheck =
